@@ -11,8 +11,11 @@ export type {
   Club,
   ClubId,
   Contract,
+  Fixture,
+  FixtureId,
   League,
   LeagueId,
+  MatchResult,
   Player,
   PlayerId,
   Position,
@@ -28,3 +31,12 @@ export {
   squadStrength,
   weeklyWage,
 } from './model/generate.ts';
+
+export { fixturesOfRound, generateSchedule, roundCount } from './league/schedule.ts';
+export type { TableEntrant, TableRow } from './league/table.ts';
+export {
+  computeTable,
+  POINTS_PER_DRAW,
+  POINTS_PER_WIN,
+  tablePosition,
+} from './league/table.ts';

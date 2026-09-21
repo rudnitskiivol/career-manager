@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "squad": "node src/harness/print-squad.ts",
+    "season": "node src/harness/print-season.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "check": "npm run lint && npm run typecheck && npm run test"

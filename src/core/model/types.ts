@@ -81,3 +81,20 @@ export interface League {
   readonly name: string;
   readonly clubs: readonly Club[];
 }
+
+export type FixtureId = string;
+
+export interface MatchResult {
+  readonly homeGoals: number;
+  readonly awayGoals: number;
+}
+
+export interface Fixture {
+  readonly id: FixtureId;
+  /** Номер тура, начиная с 1. */
+  readonly round: number;
+  readonly homeId: ClubId;
+  readonly awayId: ClubId;
+  /** Отсутствует, пока матч не сыгран. */
+  readonly result?: MatchResult;
+}
