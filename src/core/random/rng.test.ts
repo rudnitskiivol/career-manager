@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, pick, seedFromString, shuffle } from './rng';
+import { createRng, pick, seedFromString, shuffle } from './rng.ts';
 
 const take = (seed: number, count: number): number[] => {
   const rng = createRng(seed);

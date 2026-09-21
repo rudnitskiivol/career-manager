@@ -1,0 +1,44 @@
+{
+  "id": "default",
+  "name": "Высший дивизион",
+  "clubs": [
+    { "name": "Ashford United", "shortName": "ASH", "reputation": 88, "stadiumCapacity": 62000 },
+    { "name": "Nordvik FK", "shortName": "NOR", "reputation": 85, "stadiumCapacity": 58000 },
+    { "name": "Real Valmera", "shortName": "VAL", "reputation": 83, "stadiumCapacity": 55000 },
+    { "name": "Olimpia Kastel", "shortName": "KAS", "reputation": 80, "stadiumCapacity": 51000 },
+    { "name": "Brackenfield City", "shortName": "BRC", "reputation": 77, "stadiumCapacity": 48000 },
+    { "name": "Sporting Talavena", "shortName": "TAL", "reputation": 74, "stadiumCapacity": 45000 },
+    { "name": "Eisenberg SV", "shortName": "EIS", "reputation": 71, "stadiumCapacity": 42000 },
+    { "name": "Marlow Athletic", "shortName": "MAR", "reputation": 68, "stadiumCapacity": 38000 },
+    { "name": "Riverton Rovers", "shortName": "RIV", "reputation": 65, "stadiumCapacity": 35000 },
+    { "name": "Deportivo Sarena", "shortName": "SAR", "reputation": 62, "stadiumCapacity": 33000 },
+    { "name": "Hollowbrook FC", "shortName": "HOL", "reputation": 59, "stadiumCapacity": 31000 },
+    { "name": "Vallenstad IF", "shortName": "VAS", "reputation": 56, "stadiumCapacity": 29000 },
+    { "name": "Ardenne Metz", "shortName": "ARD", "reputation": 53, "stadiumCapacity": 27000 },
+    { "name": "Kingsmere Town", "shortName": "KIN", "reputation": 50, "stadiumCapacity": 25000 },
+    { "name": "Porto Alvena", "shortName": "ALV", "reputation": 47, "stadiumCapacity": 23000 },
+    { "name": "Drachen Werder", "shortName": "DRA", "reputation": 44, "stadiumCapacity": 21000 },
+    { "name": "Stonegate Albion", "shortName": "STO", "reputation": 41, "stadiumCapacity": 19000 },
+    { "name": "Fjordheim BK", "shortName": "FJO", "reputation": 38, "stadiumCapacity": 17000 },
+    { "name": "Castellan Nova", "shortName": "CAS", "reputation": 35, "stadiumCapacity": 15000 },
+    { "name": "Whitmore Park", "shortName": "WHI", "reputation": 32, "stadiumCapacity": 13000 }
+  ],
+  "firstNames": [
+    "Adrian", "Aleks", "Andres", "Anton", "Arne", "Bruno", "Casper", "Damir", "Daniel", "Denis",
+    "Diego", "Eduard", "Emil", "Fabio", "Felix", "Filip", "Gabriel", "Goran", "Henrik", "Hugo",
+    "Ivan", "Jakob", "Janis", "Joel", "Jonas", "Karim", "Kasper", "Lars", "Leon", "Lucas",
+    "Marek", "Mateo", "Mikkel", "Milan", "Nico", "Noah", "Oliver", "Omar", "Oscar", "Pavel",
+    "Pedro", "Rafael", "Raul", "Remi", "Robin", "Samuel", "Sergio", "Simon", "Stefan", "Teodor",
+    "Thiago", "Tobias", "Tomas", "Valdis", "Victor", "Vlad", "Yannick", "Yuri", "Zoran", "Aurel"
+  ],
+  "lastNames": [
+    "Abrego", "Almeida", "Anderle", "Bakken", "Baltazar", "Benitez", "Bergstrom", "Bielik",
+    "Brandao", "Brennan", "Cabral", "Calvet", "Cardoso", "Chernik", "Costa", "Dahlberg",
+    "Delacroix", "Dombrov", "Eriksen", "Falkner", "Ferreira", "Fiorelli", "Gaspar", "Gorlicki",
+    "Grimaldi", "Halvard", "Hansen", "Herrera", "Ibanez", "Jelinek", "Kaminski", "Keller",
+    "Kovalev", "Langmar", "Lindqvist", "Lombardi", "Maldini", "Marchetti", "Mendez", "Moravec",
+    "Navarro", "Nielsen", "Orlov", "Pastore", "Petrescu", "Quintana", "Radulov", "Reinholt",
+    "Rivas", "Rosales", "Salvatore", "Sandberg", "Schroder", "Serrano", "Skalsky", "Sorensen",
+    "Tavares", "Thorne", "Vasquez", "Verbeek", "Vidmar", "Wallenberg", "Zagorski", "Zielinski"
+  ]
+}

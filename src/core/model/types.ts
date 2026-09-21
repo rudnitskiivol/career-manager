@@ -1,0 +1,83 @@
+/**
+ * Доменные модели. Все числовые величины — целые: атрибуты 1..99,
+ * фитнес и мораль 0..100, деньги в евро, форма −5..+5.
+ */
+
+export type PlayerId = string;
+export type ClubId = string;
+export type LeagueId = string;
+
+export const POSITIONS = ['GK', 'CB', 'LB', 'RB', 'DM', 'CM', 'AM', 'LW', 'RW', 'ST'] as const;
+
+export type Position = (typeof POSITIONS)[number];
+
+export const ATTRIBUTE_KEYS = [
+  'pace',
+  'shooting',
+  'passing',
+  'dribbling',
+  'defending',
+  'physical',
+  'goalkeeping',
+] as const;
+
+export type AttributeKey = (typeof ATTRIBUTE_KEYS)[number];
+
+export type Attributes = {
+  readonly [K in AttributeKey]: number;
+};
+
+export interface Contract {
+  /** Зарплата в евро в неделю. */
+  readonly wage: number;
+  /** Номер сезона, в конце которого контракт истекает. */
+  readonly untilSeason: number;
+}
+
+export interface Player {
+  readonly id: PlayerId;
+  readonly name: string;
+  readonly age: number;
+  readonly position: Position;
+  readonly altPositions: readonly Position[];
+  readonly attributes: Attributes;
+  /** Текущая сила 1..99, вычисляется из атрибутов по позиции. */
+  readonly overall: number;
+  /** Потолок силы 1..99, не ниже overall. */
+  readonly potential: number;
+  /** Форма −5..+5. */
+  readonly form: number;
+  /** Физическая готовность 0..100. */
+  readonly fitness: number;
+  /** Мораль 0..100. */
+  readonly morale: number;
+  readonly contract: Contract;
+  /** Рыночная стоимость в евро. */
+  readonly value: number;
+  /** Дней до выздоровления; 0 — здоров. */
+  readonly injuryDaysLeft: number;
+}
+
+export interface Budget {
+  /** Трансферный бюджет в евро. */
+  readonly transfer: number;
+  /** Свободная недельная зарплатная ведомость в евро. */
+  readonly wage: number;
+}
+
+export interface Club {
+  readonly id: ClubId;
+  readonly name: string;
+  readonly shortName: string;
+  /** Репутация 1..100: влияет на силу состава, бюджет и трансферы. */
+  readonly reputation: number;
+  readonly budget: Budget;
+  readonly stadiumCapacity: number;
+  readonly squad: readonly Player[];
+}
+
+export interface League {
+  readonly id: LeagueId;
+  readonly name: string;
+  readonly clubs: readonly Club[];
+}
