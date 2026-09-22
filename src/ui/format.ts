@@ -1,5 +1,6 @@
 /** Форматирование чисел и подписей для экранов. */
 import type {
+  CareerEventKind,
   Club,
   DepartureReason,
   Fixture,
@@ -10,6 +11,7 @@ import type {
   TransferKind,
   TransferWindow,
 } from '@core/index';
+import { TRUST_FIRE, TRUST_START, TRUST_WARNING } from '@core/index';
 
 const POSITION_LABELS: Record<string, string> = {
   GK: 'ВРТ',
@@ -154,4 +156,40 @@ export function departureLabel(reason: DepartureReason): string {
 /** Место в таблице с указанием числа клубов. */
 export function place(position: number, total: number): string {
   return `${position} из ${total}`;
+}
+
+const CAREER_EVENT_LABELS: Record<CareerEventKind, string> = {
+  hired: 'назначен',
+  warned: 'предупреждение совета',
+  fired: 'уволен',
+  'objective-met': 'задача выполнена',
+  'objective-failed': 'задача провалена',
+};
+
+export function careerEventLabel(kind: CareerEventKind): string {
+  return CAREER_EVENT_LABELS[kind];
+}
+
+/** Тон значка доверия: запас, тревога или край увольнения. */
+export function trustTone(trust: number): 'win' | 'draw' | 'loss' {
+  if (trust >= TRUST_START) {
+    return 'win';
+  }
+  return trust >= TRUST_WARNING ? 'draw' : 'loss';
+}
+
+/** Настроение совета одной строкой. */
+export function trustText(trust: number): string {
+  if (trust >= TRUST_START) {
+    return 'совет доволен';
+  }
+  if (trust >= TRUST_WARNING) {
+    return 'совет ждёт результата';
+  }
+  return trust >= TRUST_FIRE ? 'совет терпит' : 'совет готов к увольнению';
+}
+
+/** Задача совета: место не ниже требуемого. */
+export function objectiveText(targetPlace: number, total: number): string {
+  return targetPlace >= total ? 'сохранить место в лиге' : `место не ниже ${targetPlace}`;
 }

@@ -4,12 +4,13 @@
  * См. docs/plan.md, раздел 4, пункт 6.
  */
 import type { ClubId } from '../model/types.ts';
+import { MANAGER_REPUTATION_START, TRUST_START } from '../career/types.ts';
 import type { SeasonState } from '../season/season.ts';
 import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -54,7 +55,39 @@ function addSeasonHistory(data: SaveData): SaveData {
   };
 }
 
-export const SAVE_MIGRATIONS: readonly SaveMigration[] = [addTransfers, addSeasonHistory];
+/**
+ * Версия 3 не знала о совете. Восстановить доверие по прошлым сезонам нельзя,
+ * поэтому тренер считается только что назначенным: задача — середина таблицы,
+ * доверие стартовое, история событий начинается назначением.
+ */
+function addBoard(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const league = readObject(season.league, 'сейв.game.season.league');
+  const clubCount = Array.isArray(league.clubs) ? league.clubs.length : 0;
+  const clubId = readString(season.managedClubId, 'сейв.game.season.managedClubId');
+  const seasonNo = readInt(season.seasonNo, 'сейв.game.season.seasonNo');
+  return {
+    ...data,
+    season: {
+      ...season,
+      career: {
+        employed: true,
+        trust: TRUST_START,
+        reputation: MANAGER_REPUTATION_START,
+        objective: { seasonNo, clubId, targetPlace: Math.max(1, Math.ceil(clubCount / 2)) },
+        events: [{ seasonNo, kind: 'hired', clubId, trust: TRUST_START }],
+        offers: [],
+        nextJobNo: 1,
+      },
+    },
+  };
+}
+
+export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
+  addTransfers,
+  addSeasonHistory,
+  addBoard,
+];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */
 export function serializeSave(game: SaveGame): string {

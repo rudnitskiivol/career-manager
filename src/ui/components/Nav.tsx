@@ -10,6 +10,7 @@ const TITLES: Record<ScreenId, string> = {
   squad: 'Состав',
   transfers: 'Трансферы',
   season: 'Сезон',
+  career: 'Совет',
 };
 
 const ICONS: Record<ScreenId, string> = {
@@ -20,6 +21,7 @@ const ICONS: Record<ScreenId, string> = {
   squad: '⚑',
   transfers: '⇄',
   season: '★',
+  career: '⚖',
 };
 
 export interface NavProps {

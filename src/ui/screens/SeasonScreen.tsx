@@ -80,7 +80,11 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
         title="Сезон"
         note={`${club.name} · сезон ${season.seasonNo} · ${finished ? 'завершён' : `тур ${season.nextRound} из ${seasonRoundCount(season)}`}`}
         actions={
-          <Button variant="primary" onClick={game.newSeason} disabled={!finished}>
+          <Button
+            variant="primary"
+            onClick={game.newSeason}
+            disabled={!finished || !season.career.employed}
+          >
             Начать новый сезон
           </Button>
         }

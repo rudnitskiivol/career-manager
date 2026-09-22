@@ -20,6 +20,7 @@ import { tablePosition } from '../league/table.ts';
 import type { SeasonState } from '../season/season.ts';
 import { isSeasonFinished, seasonTable } from '../season/season.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
+import { settleCareer } from '../career/job.ts';
 import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
 import { developPlayer } from './progress.ts';
 import type { Departure, DepartureReason, SeasonSummary } from './summary.ts';
@@ -183,12 +184,15 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   });
 
   const league: League = { ...returned, clubs };
+  const managedPlace = tablePosition(table, state.managedClubId);
+  // Задача нового сезона считается по репутациям после межсезонья.
+  const career = settleCareer(state.career, clubs, managedPlace, seasonNo, rng);
   const summary: SeasonSummary = {
     seasonNo: state.seasonNo,
     championClubId: champion.clubId,
     championPoints: champion.points,
     managedClubId: state.managedClubId,
-    managedPlace: tablePosition(table, state.managedClubId),
+    managedPlace,
     ...(topScorer === undefined ? {} : { topScorer }),
     ...(bestPlayer === undefined ? {} : { bestPlayer }),
     departures,
@@ -210,5 +214,6 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     transfer: EMPTY_TRANSFER_STATE,
     seasonNo,
     history: [...state.history, summary],
+    career,
   };
 }

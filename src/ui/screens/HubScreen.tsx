@@ -93,6 +93,8 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const finished = isSeasonFinished(season);
   const rounds = seasonRoundCount(season);
   const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
+  // Уволенный тренер не ведёт матчи: сезон продолжается только после назначения.
+  const idle = !season.career.employed;
 
   return (
     <>
@@ -101,19 +103,25 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
         note={`${season.league.name} · сезон ${finished ? 'завершён' : `тур ${season.nextRound} из ${rounds}`}`}
         actions={
           <>
-            <Button variant="primary" onClick={game.nextRound} disabled={finished}>
+            <Button variant="primary" onClick={game.nextRound} disabled={finished || idle}>
               Сыграть тур
             </Button>
-            <Button onClick={game.wholeSeason} disabled={finished}>
+            <Button onClick={game.wholeSeason} disabled={finished || idle}>
               Сыграть сезон
             </Button>
-            <Button onClick={game.newSeason} disabled={!finished}>
+            <Button onClick={game.newSeason} disabled={!finished || idle}>
               Новый сезон
             </Button>
             <Button onClick={game.restart}>Сбросить</Button>
           </>
         }
       />
+
+      {idle && (
+        <p className="screen-header__note" data-testid="idle-note">
+          Совет уволил тренера: примите предложение работы на экране «Совет»
+        </p>
+      )}
 
       <label className="field">
         <span className="field__label">Клуб</span>

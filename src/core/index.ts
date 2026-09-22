@@ -126,8 +126,59 @@ export {
   seasonRoundCount,
   seasonTable,
   setClubTactics,
-  setManagedClub,
 } from './season/season.ts';
+
+export type {
+  CareerEvent,
+  CareerEventKind,
+  CareerObjective,
+  CareerState,
+  JobOffer,
+} from './career/types.ts';
+export {
+  CAREER_EVENT_KINDS,
+  jobOfferId,
+  MANAGER_REPUTATION_START,
+  TRUST_FIRE,
+  TRUST_MAX,
+  TRUST_MIN,
+  TRUST_START,
+  TRUST_WARNING,
+} from './career/types.ts';
+export {
+  clubsByReputation,
+  OBJECTIVE_SLACK,
+  objectiveMet,
+  reputationRank,
+  targetPlace,
+} from './career/objective.ts';
+export type { RoundOutcome } from './career/trust.ts';
+export {
+  matchOutcome,
+  roundTrustDelta,
+  seasonTrustDelta,
+  TRUST_DRAW,
+  TRUST_LOSS,
+  TRUST_OBJECTIVE_BONUS,
+  TRUST_PER_PLACE,
+  TRUST_ROUND_MAX,
+  TRUST_SEASON_MAX,
+  TRUST_WIN,
+  withTrust,
+} from './career/trust.ts';
+export {
+  boardFires,
+  hireAt,
+  HIRE_REPUTATION_GAP,
+  jobCandidates,
+  jobOffers,
+  MAX_JOB_OFFERS,
+  POACH_GAP,
+  REPUTATION_STEP,
+  settleCareer,
+  startCareer,
+} from './career/job.ts';
+export { acceptJob, jobOffer, rejectJob, setManagedClub } from './season/board.ts';
 
 export type {
   OfferReason,

@@ -26,6 +26,14 @@ import type {
 import { TRANSFER_KINDS } from '../transfer/types.ts';
 import type { AwardEntry, Departure, DepartureReason, SeasonSummary } from '../offseason/summary.ts';
 import { DEPARTURE_REASONS } from '../offseason/summary.ts';
+import type {
+  CareerEvent,
+  CareerEventKind,
+  CareerObjective,
+  CareerState,
+  JobOffer,
+} from '../career/types.ts';
+import { CAREER_EVENT_KINDS } from '../career/types.ts';
 
 type Rec = Record<string, unknown>;
 
@@ -57,6 +65,13 @@ export function readString(value: unknown, path: string): string {
 export function readInt(value: unknown, path: string): number {
   if (typeof value !== 'number' || !Number.isInteger(value)) {
     fail(path, 'целое число');
+  }
+  return value;
+}
+
+function readBool(value: unknown, path: string): boolean {
+  if (typeof value !== 'boolean') {
+    fail(path, 'true или false');
   }
   return value;
 }
@@ -306,6 +321,52 @@ function readSummary(value: unknown, path: string): SeasonSummary {
   };
 }
 
+function readObjective(value: unknown, path: string): CareerObjective {
+  const source = readObject(value, path);
+  return {
+    seasonNo: readInt(source.seasonNo, `${path}.seasonNo`),
+    clubId: readString(source.clubId, `${path}.clubId`),
+    targetPlace: readInt(source.targetPlace, `${path}.targetPlace`),
+  };
+}
+
+function readCareerEvent(value: unknown, path: string): CareerEvent {
+  const source = readObject(value, path);
+  return {
+    seasonNo: readInt(source.seasonNo, `${path}.seasonNo`),
+    kind: readEnum<CareerEventKind>(source.kind, CAREER_EVENT_KINDS, `${path}.kind`),
+    clubId: readString(source.clubId, `${path}.clubId`),
+    trust: readInt(source.trust, `${path}.trust`),
+  };
+}
+
+function readJobOffer(value: unknown, path: string): JobOffer {
+  const source = readObject(value, path);
+  return {
+    id: readString(source.id, `${path}.id`),
+    clubId: readString(source.clubId, `${path}.clubId`),
+    seasonNo: readInt(source.seasonNo, `${path}.seasonNo`),
+    targetPlace: readInt(source.targetPlace, `${path}.targetPlace`),
+  };
+}
+
+function readCareerState(value: unknown, path: string): CareerState {
+  const source = readObject(value, path);
+  return {
+    employed: readBool(source.employed, `${path}.employed`),
+    trust: readInt(source.trust, `${path}.trust`),
+    reputation: readInt(source.reputation, `${path}.reputation`),
+    objective: readObjective(source.objective, `${path}.objective`),
+    events: readArray(source.events, `${path}.events`).map((item, index) =>
+      readCareerEvent(item, `${path}.events[${index}]`),
+    ),
+    offers: readArray(source.offers, `${path}.offers`).map((item, index) =>
+      readJobOffer(item, `${path}.offers[${index}]`),
+    ),
+    nextJobNo: readInt(source.nextJobNo, `${path}.nextJobNo`),
+  };
+}
+
 /** Состояние сезона из разобранного JSON. */
 export function readSeasonState(value: unknown, path: string): SeasonState {
   const source = readObject(value, path);
@@ -325,5 +386,6 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     history: readArray(source.history, `${path}.history`).map((item, index) =>
       readSummary(item, `${path}.history[${index}]`),
     ),
+    career: readCareerState(source.career, `${path}.career`),
   };
 }

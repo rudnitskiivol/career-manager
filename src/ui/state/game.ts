@@ -14,17 +14,20 @@ import type {
 } from '@core/index';
 import {
   acceptIncoming,
+  acceptJob,
   assignToSlot,
   autoTactics,
   clubOf,
   createSeason,
   generateLeague,
+  jobOffer,
   makeOffer,
   parseLeagueDataset,
   parseSave,
   playRound,
   playSeason,
   rejectIncoming,
+  rejectJob,
   runOffseason,
   seedFromString,
   serializeSave,
@@ -43,6 +46,7 @@ export const SCREENS = [
   'squad',
   'transfers',
   'season',
+  'career',
 ] as const;
 
 export type ScreenId = (typeof SCREENS)[number];
@@ -82,6 +86,11 @@ export interface GameApi extends Game {
   readonly rejectOffer: (id: string) => void;
   /** Итог последнего трансферного действия для показа в интерфейсе. */
   readonly transferNote: string;
+  /** Принять предложение работы: тренер уходит в клуб из предложения. */
+  readonly takeJob: (id: string) => void;
+  readonly declineJob: (id: string) => void;
+  /** Итог последнего разговора с советом для показа в интерфейсе. */
+  readonly careerNote: string;
   /** Занятые слоты сохранений с временем записи и размером. */
   readonly slots: readonly SaveSlotInfo[];
   /** Итог последней операции с сохранениями для показа в интерфейсе. */
@@ -113,6 +122,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
   const [slots, setSlots] = useState<readonly SaveSlotInfo[]>([]);
   const [saveNote, setSaveNote] = useState('');
   const [transferNote, setTransferNote] = useState('');
+  const [careerNote, setCareerNote] = useState('');
   // Автосейв делается не в обработчике, а в эффекте: обработчик обязан быть
   // чистой заменой состояния, иначе повторный вызов в StrictMode пишет файл дважды.
   const autosaveArmed = useRef(false);
@@ -272,6 +282,27 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     setTransferNote('предложение отклонено');
   }, []);
 
+  // Клуб предложения нужен и в state, и в подписи, поэтому берётся до setGame.
+  const takeJob = useCallback((id: string) => {
+    const offer = jobOffer(latest.current.season, id);
+    if (offer === undefined) {
+      setCareerNote('предложение уже снято');
+      return;
+    }
+    setGame((current) => ({
+      ...current,
+      clubId: offer.clubId,
+      season: acceptJob(current.season, id),
+    }));
+    const club = latest.current.season.league.clubs.find((item) => item.id === offer.clubId);
+    setCareerNote(`новый клуб: ${club?.name ?? offer.clubId}`);
+  }, []);
+
+  const declineJob = useCallback((id: string) => {
+    setGame((current) => ({ ...current, season: rejectJob(current.season, id) }));
+    setCareerNote('предложение отклонено');
+  }, []);
+
   return useMemo(
     () => ({
       ...game,
@@ -288,6 +319,9 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       acceptOffer,
       rejectOffer,
       transferNote,
+      takeJob,
+      declineJob,
+      careerNote,
       slots,
       saveNote,
       saveTo,
@@ -309,6 +343,9 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       acceptOffer,
       rejectOffer,
       transferNote,
+      takeJob,
+      declineJob,
+      careerNote,
       slots,
       saveNote,
       saveTo,

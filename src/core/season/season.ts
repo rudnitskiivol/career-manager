@@ -8,7 +8,10 @@ import { createRng } from '../random/rng.ts';
 import { withTactics } from '../tactics/lineup.ts';
 import { fixturesOfRound, generateSchedule, roundCount } from '../league/schedule.ts';
 import type { TableRow } from '../league/table.ts';
-import { computeTable } from '../league/table.ts';
+import { computeTable, tablePosition } from '../league/table.ts';
+import type { CareerState } from '../career/types.ts';
+import { startCareer } from '../career/job.ts';
+import { matchOutcome, roundTrustDelta, withTrust } from '../career/trust.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
@@ -33,6 +36,8 @@ export interface SeasonState {
   readonly seasonNo: number;
   /** Итоги завершённых сезонов в порядке от первого к последнему. */
   readonly history: readonly SeasonSummary[];
+  /** Совет и карьера тренера: задача, доверие, предложения работы. */
+  readonly career: CareerState;
 }
 
 /** Календарь от seed; результатов ещё нет. */
@@ -51,28 +56,18 @@ export function createSeason(
   if (first === undefined) {
     throw new Error('В лиге нет клубов');
   }
+  const clubId = managedClubId ?? first.id;
   return {
     league,
     fixtures,
     nextRound: 1,
     rngState: rng.getState(),
     playerStats: [],
-    managedClubId: managedClubId ?? first.id,
+    managedClubId: clubId,
     transfer: EMPTY_TRANSFER_STATE,
     seasonNo,
     history: [],
-  };
-}
-
-/** Сезон с другим клубом под управлением: входящие предложения обнуляются. */
-export function setManagedClub(state: SeasonState, clubId: ClubId): SeasonState {
-  if (state.managedClubId === clubId) {
-    return state;
-  }
-  return {
-    ...state,
-    managedClubId: clubId,
-    transfer: { ...state.transfer, incoming: [] },
+    career: startCareer(league.clubs, clubId, seasonNo),
   };
 }
 
@@ -83,6 +78,33 @@ export function seasonRoundCount(state: SeasonState): number {
 
 export function isSeasonFinished(state: SeasonState): boolean {
   return state.nextRound > seasonRoundCount(state);
+}
+
+/**
+ * Доверие совета после тура. Считается по матчу управляемого клуба и его месту
+ * в обновлённой таблице; уволенный тренер доверие не копит.
+ */
+function careerAfterRound(
+  state: SeasonState,
+  league: League,
+  fixtures: readonly Fixture[],
+): CareerState {
+  const career = state.career;
+  if (!career.employed) {
+    return career;
+  }
+  const own = fixturesOfRound(fixtures, state.nextRound).find(
+    (fixture) => fixture.homeId === state.managedClubId || fixture.awayId === state.managedClubId,
+  );
+  const outcome = own === undefined ? undefined : matchOutcome(own, state.managedClubId);
+  if (outcome === undefined) {
+    return career;
+  }
+  const place = tablePosition(computeTable(league.clubs, fixtures), state.managedClubId);
+  return {
+    ...career,
+    trust: withTrust(career.trust, roundTrustDelta(outcome, place, career.objective.targetPlace)),
+  };
 }
 
 /** Играет следующий тур; законченный сезон возвращается без изменений. */
@@ -106,14 +128,17 @@ export function playRound(state: SeasonState): SeasonState {
   );
   const played = new Map(reports.map((one) => [one.fixture.id, one.fixture]));
   const matchReports = reports.map((one) => one.report);
+  const league = applyRoundFitness(market.league, matchReports);
+  const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
   return {
     ...state,
-    league: applyRoundFitness(market.league, matchReports),
-    fixtures: state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture),
+    league,
+    fixtures,
     nextRound: state.nextRound + 1,
     rngState: rng.getState(),
     playerStats: mergePlayerStats(state.playerStats, matchReports),
     transfer: market.transfer,
+    career: careerAfterRound(state, league, fixtures),
   };
 }
 

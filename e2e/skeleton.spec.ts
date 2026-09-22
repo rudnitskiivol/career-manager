@@ -34,6 +34,7 @@ test('навигация открывает все экраны', async ({ page 
     ['Состав', 'Состав'],
     ['Трансферы', 'Трансферы'],
     ['Сезон', 'Сезон'],
+    ['Совет', 'Совет'],
     ['Хаб', 'Ashford United'],
   ] as const) {
     await page.getByRole('navigation').getByRole('button', { name: tab }).click();
@@ -220,6 +221,27 @@ test('межсезонье открывает новый сезон и пише�
   await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Сыграть тур' })).toBeEnabled();
+});
+
+test('совет ставит задачу и пишет решение по итогам сезона', async ({ page }, info) => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Совет' }).click();
+  await expect(page.getByText('совет доволен')).toBeVisible();
+  await expect(page.getByText('в должности')).toBeVisible();
+  await expect(page.getByTestId('career-note')).toHaveText(/^Задача сезона: /);
+  await expect(page.getByText('Других клубов тренер пока не интересует')).toBeVisible();
+
+  const events = page.getByRole('table', { name: 'Решения совета' });
+  await expect(events.getByRole('row')).toHaveCount(2);
+  await expect(events.getByRole('row').nth(1)).toContainText('назначен');
+  await shot(page, info, 'career');
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await page.getByRole('button', { name: 'Новый сезон' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Совет' }).click();
+
+  await expect(events).toContainText(/задача (выполнена|провалена)/);
+  await shot(page, info, 'career-settled');
 });
 
 test('раскладка соответствует форм-фактору, область нажатия не меньше 44px', async ({

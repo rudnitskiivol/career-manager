@@ -3,6 +3,7 @@ import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import { createSeason, playRound, playSeason, seasonTable } from '../season/season.ts';
+import { TRUST_START } from '../career/types.ts';
 import { canonicalJson } from './json.ts';
 import type { SaveData, SaveGame } from './save.ts';
 import { applyMigrations, parseSave, SAVE_VERSION, serializeSave } from './save.ts';
@@ -117,6 +118,20 @@ describe('миграции', () => {
     const loaded = parseSave(canonicalJson(root));
     expect(loaded.season.seasonNo).toBe(1);
     expect(loaded.season.history).toEqual([]);
+  });
+
+  it('сейв версии 3 получает совет: тренер назначен, доверие стартовое', () => {
+    const root = JSON.parse(serializeSave(fresh)) as {
+      version: number;
+      game: { season: Record<string, unknown> };
+    };
+    root.version = 3;
+    delete root.game.season.career;
+    const loaded = parseSave(canonicalJson(root));
+    expect(loaded.season.career.employed).toBe(true);
+    expect(loaded.season.career.trust).toBe(TRUST_START);
+    expect(loaded.season.career.objective.clubId).toBe(loaded.season.managedClubId);
+    expect(loaded.season.career.events.map((event) => event.kind)).toEqual(['hired']);
   });
 
   it('версия вне диапазона отвергается', () => {

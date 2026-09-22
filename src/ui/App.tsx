@@ -1,6 +1,7 @@
 /** Оболочка приложения: навигация и активный экран. */
 import { Nav } from './components/Nav.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
+import { CareerScreen } from './screens/CareerScreen.tsx';
 import { HubScreen } from './screens/HubScreen.tsx';
 import { MatchScreen } from './screens/MatchScreen.tsx';
 import { SeasonScreen } from './screens/SeasonScreen.tsx';
@@ -26,6 +27,7 @@ export function App(): React.JSX.Element {
         {game.screen === 'squad' && <SquadScreen game={game} />}
         {game.screen === 'transfers' && <TransfersScreen game={game} />}
         {game.screen === 'season' && <SeasonScreen game={game} />}
+        {game.screen === 'career' && <CareerScreen game={game} />}
       </main>
     </div>
   );
