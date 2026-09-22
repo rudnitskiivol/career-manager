@@ -3,14 +3,16 @@
  * Функции чистые: каждый шаг возвращает новое состояние, вход не меняется.
  * Состояние PRNG хранится числом, поэтому сезон продолжается после загрузки сейва.
  */
-import type { ClubId, Fixture, League } from '../model/types.ts';
+import type { Club, ClubId, Fixture, League, Tactics } from '../model/types.ts';
 import { createRng } from '../random/rng.ts';
+import { withTactics } from '../tactics/lineup.ts';
 import { fixturesOfRound, generateSchedule, roundCount } from '../league/schedule.ts';
 import type { TableRow } from '../league/table.ts';
 import { computeTable } from '../league/table.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
+import { applyRoundFitness } from './fitness.ts';
 
 export interface SeasonState {
   readonly league: League;
@@ -53,15 +55,26 @@ export function playRound(state: SeasonState): SeasonState {
     rng,
   );
   const played = new Map(reports.map((one) => [one.fixture.id, one.fixture]));
+  const matchReports = reports.map((one) => one.report);
   return {
-    league: state.league,
+    league: applyRoundFitness(state.league, matchReports),
     fixtures: state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture),
     nextRound: state.nextRound + 1,
     rngState: rng.getState(),
-    playerStats: mergePlayerStats(
-      state.playerStats,
-      reports.map((one) => one.report),
-    ),
+    playerStats: mergePlayerStats(state.playerStats, matchReports),
+  };
+}
+
+/** Сезон с новой тактикой клуба: состояние PRNG и календарь не затрагиваются. */
+export function setClubTactics(state: SeasonState, clubId: ClubId, tactics: Tactics): SeasonState {
+  return {
+    ...state,
+    league: {
+      ...state.league,
+      clubs: state.league.clubs.map((club) =>
+        club.id === clubId ? withTactics(club, tactics) : club,
+      ),
+    },
   };
 }
 
@@ -96,6 +109,11 @@ export function lastFixtureFor(state: SeasonState, clubId: ClubId): Fixture | un
     }
   }
   return undefined;
+}
+
+/** Клуб сезона: состав и тактика меняются по ходу, поэтому берутся из состояния. */
+export function clubOf(state: SeasonState, clubId: ClubId): Club | undefined {
+  return state.league.clubs.find((club) => club.id === clubId);
 }
 
 /** Все матчи клуба в порядке календаря. */

@@ -1,22 +1,84 @@
-/** Состав: только чтение. Перестановки и тактика появятся в итерации 6. */
-import type { Club, Player } from '@core/index';
-import { selectLineup, squadStrength } from '@core/index';
+/** Состав и тактика: формация, расстановка по слотам, автосостав, готовность. */
+import type { Club, FormationId, Player, Position } from '@core/index';
+import {
+  formationById,
+  FORMATION_IDS,
+  positionRating,
+  resolveBench,
+  resolveLineup,
+  effectiveRating,
+  squadStrength,
+  teamStrength,
+} from '@core/index';
 import type { Column } from '../components/index.tsx';
-import { Badge, DataTable, ScreenHeader } from '../components/index.tsx';
+import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
 import { money, positionLabel, signed } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 
+interface Slot {
+  readonly index: number;
+  readonly position: Position;
+  readonly player: Player;
+}
+
 export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const club = game.season.league.clubs.find((item) => item.id === game.clubId) as Club;
-  const lineup = new Set(selectLineup(club).map((player) => player.id));
+  const formation = formationById(club.tactics.formation);
+  const starters = resolveLineup(club);
+  const lineup = new Set(starters.map((player) => player.id));
+  const bench = new Set(resolveBench(club, starters).map((player) => player.id));
+  const strength = teamStrength(club);
   const players = [...club.squad].sort((a, b) => b.overall - a.overall);
   const stats = new Map(game.season.playerStats.map((row) => [row.playerId, row]));
+  const healthy = club.squad.filter((player) => player.injuryDaysLeft === 0);
+
+  const slots: readonly Slot[] = starters.map((player, index) => ({
+    index,
+    position: formation.slots[index] as Position,
+    player,
+  }));
+
+  const slotColumns: readonly Column<Slot>[] = [
+    { key: 'pos', title: 'Слот', render: (slot) => positionLabel(slot.position) },
+    {
+      key: 'player',
+      title: 'Игрок',
+      text: true,
+      render: (slot) => (
+        <select
+          className="field__control field__control--inline"
+          aria-label={`Слот ${slot.index + 1}: ${positionLabel(slot.position)}`}
+          value={slot.player.id}
+          onChange={(event) => game.putInSlot(slot.index, event.target.value)}
+        >
+          {healthy.map((player) => (
+            <option key={player.id} value={player.id}>
+              {`${player.name} · ${positionLabel(player.position)} · ${positionRating(player, slot.position)}`}
+            </option>
+          ))}
+        </select>
+      ),
+    },
+    {
+      key: 'rating',
+      title: 'В слоте',
+      render: (slot) => effectiveRating(slot.player, slot.position),
+    },
+    { key: 'own', title: 'OVR', render: (slot) => slot.player.overall },
+    { key: 'fitness', title: 'Готовность', render: (slot) => `${slot.player.fitness}%` },
+    { key: 'form', title: 'Форма', render: (slot) => signed(slot.player.form) },
+  ];
 
   const columns: readonly Column<Player>[] = [
     {
       key: 'slot',
-      title: 'Основа',
-      render: (player) => (lineup.has(player.id) ? <Badge tone="win">да</Badge> : ''),
+      title: 'Роль',
+      render: (player) => {
+        if (lineup.has(player.id)) {
+          return <Badge tone="win">да</Badge>;
+        }
+        return bench.has(player.id) ? <Badge tone="draw">зап.</Badge> : '';
+      },
     },
     { key: 'pos', title: 'Поз.', render: (player) => positionLabel(player.position) },
     { key: 'name', title: 'Игрок', text: true, render: (player) => player.name },
@@ -37,7 +99,42 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
       <ScreenHeader
         title="Состав"
         note={`${club.name} · игроков ${club.squad.length} · сила состава ${squadStrength(club)}`}
+        actions={
+          <Button variant="primary" onClick={game.autoLineup}>
+            Автосостав
+          </Button>
+        }
       />
+
+      <div className="grid">
+        <Tile title="Тактика">
+          <label className="field">
+            <span className="field__label">Формация</span>
+            <select
+              className="field__control"
+              value={club.tactics.formation}
+              onChange={(event) => game.changeFormation(event.target.value as FormationId)}
+            >
+              {FORMATION_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Stat label="Атака" value={strength.attack} />
+          <Stat label="Центр" value={strength.midfield} />
+          <Stat label="Оборона" value={strength.defence} />
+        </Tile>
+      </div>
+
+      <DataTable
+        caption={`Расстановка клуба ${club.name}`}
+        columns={slotColumns}
+        items={slots}
+        rowKey={(slot) => String(slot.index)}
+      />
+
       <DataTable
         caption={`Состав клуба ${club.name}`}
         columns={columns}

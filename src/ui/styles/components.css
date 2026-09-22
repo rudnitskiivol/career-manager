@@ -137,6 +137,13 @@
   font: inherit;
 }
 
+/** Выпадающий список внутри строки таблицы: без лишней ширины. */
+.field__control--inline {
+  width: 100%;
+  max-width: 260px;
+  font-size: var(--font-sm);
+}
+
 .badge {
   display: inline-flex;
   align-items: center;

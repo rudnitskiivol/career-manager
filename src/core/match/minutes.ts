@@ -1,8 +1,8 @@
 /**
- * Симуляция матча, шаг B: 90 минут, удары и голы с конкретными исполнителями.
- * Ожидаемые голы берутся из шага A, поэтому результативность лиги не съезжает:
- * шанс удара в минуту = xG × SHOTS_PER_GOAL / 90, реализация — около 1 / SHOTS_PER_GOAL.
- * Вероятности в десятитысячных долях, чтобы обойтись целыми числами.
+ * Симуляция матча: 90 минут, удары и голы с конкретными исполнителями, усталость
+ * и замены. Ожидаемые голы берутся из шага A, поэтому результативность лиги
+ * не съезжает: шанс удара в минуту = xG × SHOTS_PER_GOAL / 90, реализация —
+ * около 1 / SHOTS_PER_GOAL. Вероятности в десятитысячных долях, чтобы обойтись целыми.
  */
 import type { Rng } from '../random/rng.ts';
 import type {
@@ -13,9 +13,14 @@ import type {
   MatchResult,
   Player,
   PlayerId,
+  Position,
 } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
-import { LINEUP_POSITIONS, lineupStrength, selectLineup } from './strength.ts';
+import type { Formation } from '../tactics/formations.ts';
+import { formationById, SLOTS_PER_LINEUP } from '../tactics/formations.ts';
+import { resolveBench, resolveLineup } from '../tactics/lineup.ts';
+import { ratingWithFitness } from '../tactics/rating.ts';
+import { lineupRatings, ratingsStrength } from './strength.ts';
 import { expectedGoals } from './simulate.ts';
 
 export const MINUTES_PER_MATCH = 90;
@@ -29,10 +34,42 @@ const MAX_CONVERSION = 2500;
 /** Доля голов, у которых есть автор передачи. */
 const ASSIST_CHANCE = 7000;
 
-/** Кто бьёт: веса слотов LINEUP_POSITIONS, в сумме 100. */
-const SHOT_WEIGHTS: readonly number[] = [0, 3, 3, 2, 2, 3, 9, 9, 19, 19, 31];
-/** Кто отдаёт: веса тех же слотов. */
-const ASSIST_WEIGHTS: readonly number[] = [0, 2, 2, 6, 6, 8, 14, 14, 16, 16, 16];
+/** Кто бьёт: веса по роли слота. */
+const SHOT_ROLE: Readonly<Record<Position, number>> = {
+  GK: 0,
+  CB: 3,
+  LB: 2,
+  RB: 2,
+  DM: 3,
+  CM: 9,
+  AM: 14,
+  LW: 19,
+  RW: 19,
+  ST: 31,
+};
+/** Кто отдаёт: веса по роли слота. */
+const ASSIST_ROLE: Readonly<Record<Position, number>> = {
+  GK: 0,
+  CB: 2,
+  LB: 6,
+  RB: 6,
+  DM: 8,
+  CM: 14,
+  AM: 18,
+  LW: 16,
+  RW: 16,
+  ST: 16,
+};
+
+/** Расход фитнеса за минуту в сотых долях: выносливые тратят меньше. */
+export const BASE_DRAIN_100 = 45;
+/** Рейтинги и шансы пересчитываются блоками, а не каждую минуту. */
+const REFRESH_EVERY = 15;
+/** Минуты, в которые тренер смотрит на замену, и лимит замен. */
+const SUB_MINUTES: readonly number[] = [60, 70, 80];
+export const MAX_SUBS = 3;
+/** Замена делается, если запасной сильнее уставшего хотя бы на столько пунктов. */
+const SUB_MARGIN = 2;
 
 export interface PlayerMatchStats {
   readonly playerId: PlayerId;
@@ -46,7 +83,7 @@ export interface PlayerMatchStats {
 export interface MatchReport {
   readonly result: MatchResult;
   readonly events: readonly MatchEvent[];
-  /** Статистика стартовых одиннадцати обеих команд. */
+  /** Статистика всех, кто был на поле, включая вышедших на замену. */
   readonly players: readonly PlayerMatchStats[];
   readonly homeShots: number;
   readonly awayShots: number;
@@ -54,29 +91,80 @@ export interface MatchReport {
   readonly homePossession: number;
 }
 
-interface Side {
+/** Команда на матч: формация, стартовые одиннадцать и скамейка. */
+export interface MatchSide {
   readonly clubId: ClubId;
+  readonly formation: Formation;
   readonly lineup: readonly Player[];
-  readonly shotChance: number;
-  readonly shotCumulative: readonly number[];
-  readonly assistCumulative: readonly number[];
+  readonly bench: readonly Player[];
+}
+
+interface SideState {
+  readonly clubId: ClubId;
+  readonly formation: Formation;
+  /** Занятые слоты формации: меняются при заменах. */
+  readonly slots: Player[];
+  /** Фитнес игроков слотов в сотых долях. */
+  readonly fitness100: number[];
+  readonly ratings: number[];
+  /** Минута выхода на поле для каждого слота. */
+  readonly enteredAt: number[];
   readonly shots: number[];
   readonly goals: number[];
   readonly assists: number[];
+  readonly bench: Player[];
+  readonly finished: PlayerMatchStats[];
+  shotCumulative: number[];
+  assistCumulative: number[];
+  shotChance: number;
+  subsUsed: number;
 }
 
-function cumulative(
-  lineup: readonly Player[],
-  weights: readonly number[],
+function cumulativeOf(
+  side: SideState,
+  role: Readonly<Record<Position, number>>,
   skill: (player: Player) => number,
 ): number[] {
   const result: number[] = [];
   let total = 0;
-  for (let i = 0; i < lineup.length; i += 1) {
-    total += (weights[i] as number) * skill(lineup[i] as Player);
+  for (let i = 0; i < side.slots.length; i += 1) {
+    const position = side.formation.slots[i] as Position;
+    total += role[position] * skill(side.slots[i] as Player);
     result.push(total);
   }
   return result;
+}
+
+function refreshWeights(side: SideState): void {
+  side.shotCumulative = cumulativeOf(side, SHOT_ROLE, (player) => player.attributes.shooting);
+  side.assistCumulative = cumulativeOf(side, ASSIST_ROLE, (player) => player.attributes.passing);
+}
+
+function refreshRatings(side: SideState): void {
+  for (let i = 0; i < side.slots.length; i += 1) {
+    side.ratings[i] = ratingWithFitness(
+      side.slots[i] as Player,
+      side.formation.slots[i] as Position,
+      Math.trunc((side.fitness100[i] as number) / 100),
+    );
+  }
+}
+
+function refreshChances(home: SideState, away: SideState): void {
+  const xg = expectedGoals(
+    ratingsStrength(home.ratings, home.formation),
+    ratingsStrength(away.ratings, away.formation),
+  );
+  home.shotChance = Math.trunc((xg.home100 * SHOTS_PER_GOAL * 100) / MINUTES_PER_MATCH);
+  away.shotChance = Math.trunc((xg.away100 * SHOTS_PER_GOAL * 100) / MINUTES_PER_MATCH);
+}
+
+function drain(side: SideState): void {
+  for (let i = 0; i < side.slots.length; i += 1) {
+    const player = side.slots[i] as Player;
+    const spent = BASE_DRAIN_100 - Math.trunc(player.attributes.physical / 5);
+    side.fitness100[i] = Math.max((side.fitness100[i] as number) - spent, 0);
+  }
 }
 
 /** Индекс слота по накопленным весам. */
@@ -91,62 +179,140 @@ function pickSlot(rng: Rng, cumulativeWeights: readonly number[]): number {
   return cumulativeWeights.length - 1;
 }
 
-function makeSide(clubId: ClubId, lineup: readonly Player[], xg100: number): Side {
-  if (lineup.length !== LINEUP_POSITIONS.length) {
-    throw new Error('Поминутная симуляция считается по составу из 11 игроков');
+function makeSide(side: MatchSide): SideState {
+  if (side.lineup.length !== SLOTS_PER_LINEUP) {
+    throw new Error(`Поминутная симуляция считается по составу из ${SLOTS_PER_LINEUP} игроков`);
   }
-  return {
-    clubId,
-    lineup,
-    shotChance: Math.trunc((xg100 * SHOTS_PER_GOAL * 100) / MINUTES_PER_MATCH),
-    shotCumulative: cumulative(lineup, SHOT_WEIGHTS, (player) => player.attributes.shooting),
-    assistCumulative: cumulative(lineup, ASSIST_WEIGHTS, (player) => player.attributes.passing),
-    shots: new Array<number>(lineup.length).fill(0),
-    goals: new Array<number>(lineup.length).fill(0),
-    assists: new Array<number>(lineup.length).fill(0),
+  const state: SideState = {
+    clubId: side.clubId,
+    formation: side.formation,
+    slots: [...side.lineup],
+    fitness100: side.lineup.map((player) => player.fitness * 100),
+    ratings: lineupRatings(side.lineup, side.formation),
+    enteredAt: side.lineup.map(() => 0),
+    shots: new Array<number>(SLOTS_PER_LINEUP).fill(0),
+    goals: new Array<number>(SLOTS_PER_LINEUP).fill(0),
+    assists: new Array<number>(SLOTS_PER_LINEUP).fill(0),
+    bench: [...side.bench],
+    finished: [],
+    shotCumulative: [],
+    assistCumulative: [],
+    shotChance: 0,
+    subsUsed: 0,
   };
+  refreshWeights(state);
+  return state;
 }
 
-function statsOf(side: Side): PlayerMatchStats[] {
-  return side.lineup.map((player, index) => ({
+/** Записывает статистику покидающего поле и освобождает слот. */
+function flushSlot(side: SideState, slot: number, minute: number): void {
+  const player = side.slots[slot] as Player;
+  side.finished.push({
     playerId: player.id,
     clubId: side.clubId,
-    minutes: MINUTES_PER_MATCH,
-    shots: side.shots[index] as number,
-    goals: side.goals[index] as number,
-    assists: side.assists[index] as number,
-  }));
+    minutes: minute - (side.enteredAt[slot] as number),
+    shots: side.shots[slot] as number,
+    goals: side.goals[slot] as number,
+    assists: side.assists[slot] as number,
+  });
+  side.shots[slot] = 0;
+  side.goals[slot] = 0;
+  side.assists[slot] = 0;
 }
 
 /**
- * Лента матча по стартовым составам. Внутри минуты сначала разыгрывается атака
- * хозяев, затем гостей: порядок фиксирован, иначе результат зависел бы от вызова.
+ * Замена самого слабого в этот момент игрока поля, если на скамейке есть заметно
+ * сильнее. Вратарь не меняется: травмы и удаления появятся позже.
  */
-export function simulateMatchMinutes(
-  homeId: ClubId,
-  homeLineup: readonly Player[],
-  awayId: ClubId,
-  awayLineup: readonly Player[],
-  rng: Rng,
-): MatchReport {
-  const homeStrength = lineupStrength(homeLineup);
-  const awayStrength = lineupStrength(awayLineup);
-  const xg = expectedGoals(homeStrength, awayStrength);
-  const home = makeSide(homeId, homeLineup, xg.home100);
-  const away = makeSide(awayId, awayLineup, xg.away100);
+function substitute(side: SideState, minute: number): MatchEvent | undefined {
+  if (side.subsUsed >= MAX_SUBS || side.bench.length === 0) {
+    return undefined;
+  }
+  let worstSlot = -1;
+  let worstRating = 100;
+  for (let i = 1; i < side.slots.length; i += 1) {
+    const rating = side.ratings[i] as number;
+    if (rating < worstRating) {
+      worstRating = rating;
+      worstSlot = i;
+    }
+  }
+  if (worstSlot < 0) {
+    return undefined;
+  }
+  const position = side.formation.slots[worstSlot] as Position;
+  let bestIndex = -1;
+  let bestRating = worstRating + SUB_MARGIN;
+  for (let i = 0; i < side.bench.length; i += 1) {
+    const candidate = side.bench[i] as Player;
+    const rating = ratingWithFitness(candidate, position, candidate.fitness);
+    if (rating > bestRating) {
+      bestRating = rating;
+      bestIndex = i;
+    }
+  }
+  if (bestIndex < 0) {
+    return undefined;
+  }
+  const incoming = side.bench.splice(bestIndex, 1)[0] as Player;
+  const outgoing = side.slots[worstSlot] as Player;
+  flushSlot(side, worstSlot, minute);
+  side.slots[worstSlot] = incoming;
+  side.fitness100[worstSlot] = incoming.fitness * 100;
+  side.ratings[worstSlot] = bestRating;
+  side.enteredAt[worstSlot] = minute;
+  side.subsUsed += 1;
+  refreshWeights(side);
+  return {
+    minute,
+    kind: 'substitution',
+    clubId: side.clubId,
+    playerId: incoming.id,
+    replacedId: outgoing.id,
+    homeGoals: 0,
+    awayGoals: 0,
+  };
+}
+
+function statsOf(side: SideState): PlayerMatchStats[] {
+  const rows = [...side.finished];
+  for (let i = 0; i < side.slots.length; i += 1) {
+    const player = side.slots[i] as Player;
+    rows.push({
+      playerId: player.id,
+      clubId: side.clubId,
+      minutes: MINUTES_PER_MATCH - (side.enteredAt[i] as number),
+      shots: side.shots[i] as number,
+      goals: side.goals[i] as number,
+      assists: side.assists[i] as number,
+    });
+  }
+  return rows;
+}
+
+/**
+ * Лента матча. Внутри минуты сначала разыгрывается атака хозяев, затем гостей,
+ * после чего тратится фитнес: порядок фиксирован, иначе результат зависел бы от вызова.
+ */
+export function simulateMatchMinutes(home0: MatchSide, away0: MatchSide, rng: Rng): MatchReport {
+  const home = makeSide(home0);
+  const away = makeSide(away0);
+  const kickoffHome = ratingsStrength(home.ratings, home.formation);
+  const kickoffAway = ratingsStrength(away.ratings, away.formation);
+  refreshChances(home, away);
   const events: MatchEvent[] = [];
   let homeGoals = 0;
   let awayGoals = 0;
 
-  const attack = (side: Side, opponent: Side, minute: number, isHome: boolean): void => {
+  const attack = (side: SideState, opponent: SideState, minute: number, isHome: boolean): void => {
     if (rng.nextInt(1, 10_000) > side.shotChance) {
       return;
     }
     const shooterSlot = pickSlot(rng, side.shotCumulative);
-    const shooter = side.lineup[shooterSlot] as Player;
+    const shooter = side.slots[shooterSlot] as Player;
     side.shots[shooterSlot] = (side.shots[shooterSlot] as number) + 1;
 
-    const keeper = opponent.lineup[0] as Player;
+    const keeper = opponent.slots[0] as Player;
     const conversion = clampInt(
       BASE_CONVERSION +
         (shooter.attributes.shooting - keeper.attributes.goalkeeping) * FINISH_EDGE,
@@ -172,7 +338,7 @@ export function simulateMatchMinutes(
       }
       if (assistSlot !== shooterSlot) {
         side.assists[assistSlot] = (side.assists[assistSlot] as number) + 1;
-        assistId = (side.lineup[assistSlot] as Player).id;
+        assistId = (side.slots[assistSlot] as Player).id;
       }
     }
 
@@ -187,25 +353,53 @@ export function simulateMatchMinutes(
     });
   };
 
+  const trySub = (side: SideState, minute: number): void => {
+    const event = substitute(side, minute);
+    if (event !== undefined) {
+      events.push({ ...event, homeGoals, awayGoals });
+    }
+  };
+
   for (let minute = 1; minute <= MINUTES_PER_MATCH; minute += 1) {
     attack(home, away, minute, true);
     attack(away, home, minute, false);
+    drain(home);
+    drain(away);
+    if (minute % REFRESH_EVERY === 0) {
+      refreshRatings(home);
+      refreshRatings(away);
+      refreshChances(home, away);
+    }
+    if (SUB_MINUTES.includes(minute)) {
+      trySub(home, minute);
+      trySub(away, minute);
+      refreshChances(home, away);
+    }
   }
 
-  const midfieldTotal = homeStrength.midfield + awayStrength.midfield;
+  const homeStats = statsOf(home);
+  const awayStats = statsOf(away);
+  const midfieldTotal = kickoffHome.midfield + kickoffAway.midfield;
   return {
     result: { homeGoals, awayGoals },
     events,
-    players: [...statsOf(home), ...statsOf(away)],
-    homeShots: home.shots.reduce((sum, value) => sum + value, 0),
-    awayShots: away.shots.reduce((sum, value) => sum + value, 0),
-    homePossession: Math.trunc((homeStrength.midfield * 100) / midfieldTotal),
+    players: [...homeStats, ...awayStats],
+    homeShots: homeStats.reduce((sum, row) => sum + row.shots, 0),
+    awayShots: awayStats.reduce((sum, row) => sum + row.shots, 0),
+    homePossession: Math.trunc((kickoffHome.midfield * 100) / midfieldTotal),
   };
 }
 
-/** Лента матча двух клубов по сильнейшим доступным составам. */
+/** Команда на матч по тактике клуба. */
+export function matchSideOf(club: Club): MatchSide {
+  const formation = formationById(club.tactics.formation);
+  const lineup = resolveLineup(club);
+  return { clubId: club.id, formation, lineup, bench: resolveBench(club, lineup) };
+}
+
+/** Лента матча двух клубов по их тактикам. */
 export function simulateClubMatch(home: Club, away: Club, rng: Rng): MatchReport {
-  return simulateMatchMinutes(home.id, selectLineup(home), away.id, selectLineup(away), rng);
+  return simulateMatchMinutes(matchSideOf(home), matchSideOf(away), rng);
 }
 
 export interface FixtureReport {
@@ -222,16 +416,14 @@ export function simulateFixtureReports(
   fixtures: readonly Fixture[],
   rng: Rng,
 ): FixtureReport[] {
-  const lineups = new Map<ClubId, readonly Player[]>(
-    clubs.map((club) => [club.id, selectLineup(club)]),
-  );
+  const sides = new Map<ClubId, MatchSide>(clubs.map((club) => [club.id, matchSideOf(club)]));
   return fixtures.map((fixture) => {
-    const home = lineups.get(fixture.homeId);
-    const away = lineups.get(fixture.awayId);
+    const home = sides.get(fixture.homeId);
+    const away = sides.get(fixture.awayId);
     if (home === undefined || away === undefined) {
       throw new Error(`Матч ${fixture.id} ссылается на клуб вне лиги`);
     }
-    const report = simulateMatchMinutes(fixture.homeId, home, fixture.awayId, away, rng);
+    const report = simulateMatchMinutes(home, away, rng);
     return {
       fixture: { ...fixture, result: report.result, events: report.events },
       report,

@@ -7,6 +7,7 @@ import { simulateFixtureReports } from '../match/minutes.ts';
 import { createRng } from '../random/rng.ts';
 import type { Club } from '../model/types.ts';
 import {
+  clubOf,
   createSeason,
   fixturesOfClub,
   isSeasonFinished,
@@ -51,14 +52,34 @@ describe('playRound', () => {
     expect(after.nextRound).toBe(2);
   });
 
-  it('пошаговая симуляция совпадает с разовой по всему календарю', () => {
+  // Со второго тура составы выходят с накопленной усталостью, поэтому сравнивать
+  // с разовой симуляцией всего календаря можно только первый тур.
+  it('первый тур совпадает с разовой симуляцией', () => {
     const rng = createRng(2026);
     const schedule = generateSchedule(
       league.clubs.map((club) => club.id),
       rng,
     );
-    const atOnce = simulateFixtureReports(league.clubs, schedule, rng).map((one) => one.fixture);
-    expect(finished.fixtures).toEqual(atOnce);
+    const atOnce = simulateFixtureReports(
+      league.clubs,
+      fixturesOfRound(schedule, 1),
+      rng,
+    ).map((one) => one.fixture);
+    expect(fixturesOfRound(playRound(fresh).fixtures, 1)).toEqual(atOnce);
+  });
+
+  it('фитнес падает у игравших и держится у не выходивших', () => {
+    const after = playRound(fresh);
+    const before = clubOf(fresh, (league.clubs[0] as Club).id) as Club;
+    const now = clubOf(after, before.id) as Club;
+    const involved = new Set([...before.tactics.lineup, ...before.tactics.bench]);
+    const lowest = Math.min(...now.squad.map((player) => player.fitness));
+    expect(lowest).toBeLessThan(100);
+    for (const player of now.squad) {
+      if (!involved.has(player.id)) {
+        expect(player.fitness, player.id).toBe(100);
+      }
+    }
   });
 
   it('законченный сезон возвращается без изменений', () => {
@@ -79,11 +100,25 @@ describe('playSeason', () => {
     expect(playSeason(createSeason(league, 9))).toEqual(playSeason(createSeason(league, 9)));
   });
 
+  // Равновесие восстановления: игрок основы за 38 туров не должен уйти в ноль,
+  // иначе к концу сезона все составы играли бы на голом характере.
+  it('к концу сезона фитнес не обрушивается', () => {
+    for (const club of finished.league.clubs) {
+      const fit = club.squad.filter((player) => player.fitness >= 60).length;
+      expect(fit, club.id).toBeGreaterThanOrEqual(11);
+      for (const player of club.squad) {
+        expect(player.fitness, `${club.id}/${player.id}`).toBeGreaterThan(40);
+      }
+    }
+  });
+
   it('статистика игроков накапливается по турам', () => {
     expect(fresh.playerStats).toHaveLength(0);
     const afterOne = playRound(fresh);
-    expect(afterOne.playerStats).toHaveLength(220);
+    expect(afterOne.playerStats.length).toBeGreaterThanOrEqual(220);
     expect(afterOne.playerStats.every((row) => row.matches === 1)).toBe(true);
+    const minutes = afterOne.playerStats.reduce((sum, row) => sum + row.minutes, 0);
+    expect(minutes).toBe(20 * 11 * 90);
 
     const leagueGoals = finished.fixtures.reduce(
       (sum, fixture) => sum + (fixture.result?.homeGoals ?? 0) + (fixture.result?.awayGoals ?? 0),

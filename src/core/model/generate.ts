@@ -5,6 +5,8 @@
 import type { LeagueDataset } from '../data/dataset.ts';
 import type { Rng } from '../random/rng.ts';
 import { createRng, pick } from '../random/rng.ts';
+import { DEFAULT_FORMATION } from '../tactics/formations.ts';
+import { autoTactics } from '../tactics/lineup.ts';
 import { bestPositions, clampInt, computeOverall, POSITION_WEIGHTS } from './rating.ts';
 import type { Attributes, AttributeKey, Club, League, Player, Position } from './types.ts';
 import { ATTRIBUTE_KEYS } from './types.ts';
@@ -176,6 +178,7 @@ function generateClub(
   const payroll = squad.reduce((sum, player) => sum + player.contract.wage, 0);
   return {
     id,
+    tactics: autoTactics(squad, DEFAULT_FORMATION),
     name: seed.name,
     shortName: seed.shortName,
     reputation: seed.reputation,

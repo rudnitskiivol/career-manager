@@ -33,8 +33,19 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   const outcome = outcomeFor(fixture, clubId);
   const events = fixture.events ?? [];
 
+  const goals = events.filter((event) => event.kind === 'goal');
+
   const columns: readonly Column<MatchEvent>[] = [
     { key: 'minute', title: 'Мин.', render: (event) => `${event.minute}'` },
+    {
+      key: 'kind',
+      title: 'Событие',
+      render: (event) => (
+        <Badge tone={event.kind === 'goal' ? 'win' : 'neutral'}>
+          {event.kind === 'goal' ? 'гол' : 'замена'}
+        </Badge>
+      ),
+    },
     { key: 'score', title: 'Счёт', render: (event) => `${event.homeGoals}:${event.awayGoals}` },
     {
       key: 'club',
@@ -44,16 +55,18 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     },
     {
       key: 'player',
-      title: 'Гол',
+      title: 'Игрок',
       text: true,
       render: (event) => players.get(event.playerId) ?? event.playerId,
     },
     {
-      key: 'assist',
-      title: 'Передача',
+      key: 'second',
+      title: 'Передача / вышел вместо',
       text: true,
-      render: (event) =>
-        event.assistId === undefined ? '' : (players.get(event.assistId) ?? event.assistId),
+      render: (event) => {
+        const other = event.kind === 'goal' ? event.assistId : event.replacedId;
+        return other === undefined ? '' : (players.get(other) ?? other);
+      },
     },
   ];
 
@@ -88,7 +101,8 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
               </Badge>
             }
           />
-          <Stat label="Голов в матче" value={events.length} />
+          <Stat label="Голов в матче" value={goals.length} />
+          <Stat label="Замен" value={events.length - goals.length} />
         </Tile>
       </div>
 
@@ -96,9 +110,9 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         caption={`Лента матча тура ${fixture.round}`}
         columns={columns}
         items={events}
-        rowKey={(event) => `${event.minute}-${event.playerId}`}
+        rowKey={(event) => `${event.minute}-${event.kind}-${event.playerId}`}
         highlight={(event) => event.clubId === clubId}
-        emptyNote="Матч закончился без голов"
+        emptyNote="Матч прошёл без событий"
       />
     </>
   );

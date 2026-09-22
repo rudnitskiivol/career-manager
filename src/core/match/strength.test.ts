@@ -3,7 +3,10 @@ import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import type { Club, Player } from '../model/types.ts';
-import { LINEUP_POSITIONS, lineupStrength, selectLineup, teamStrength } from './strength.ts';
+import { formationById, SLOTS_PER_LINEUP } from '../tactics/formations.ts';
+import { resolveBench } from '../tactics/lineup.ts';
+import { effectiveRating } from '../tactics/rating.ts';
+import { lineupStrength, selectLineup, teamStrength } from './strength.ts';
 
 const league = generateLeague(parseLeagueDataset(datasetJson), 2024);
 const byReputation = [...league.clubs].sort((a, b) => b.reputation - a.reputation);
@@ -13,19 +16,27 @@ const weakest = byReputation[byReputation.length - 1] as Club;
 describe('selectLineup', () => {
   it('ставит 11 разных игроков', () => {
     const lineup = selectLineup(strongest);
-    expect(lineup).toHaveLength(LINEUP_POSITIONS.length);
-    expect(new Set(lineup.map((player) => player.id)).size).toBe(LINEUP_POSITIONS.length);
+    expect(lineup).toHaveLength(SLOTS_PER_LINEUP);
+    expect(new Set(lineup.map((player) => player.id)).size).toBe(SLOTS_PER_LINEUP);
   });
 
-  it('закрывает каждый слот игроком подходящей позиции', () => {
+  it('вратарский слот закрыт вратарём', () => {
+    for (const club of league.clubs) {
+      expect((selectLineup(club)[0] as Player).position, club.id).toBe('GK');
+    }
+  });
+
+  it('на каждом слоте нет игрока слабее запасного', () => {
     for (const club of league.clubs) {
       const lineup = selectLineup(club);
-      LINEUP_POSITIONS.forEach((position, index) => {
-        const player = lineup[index] as Player;
-        expect(
-          player.position === position || player.altPositions.includes(position),
-          `${club.id}: слот ${position}`,
-        ).toBe(true);
+      const bench = resolveBench(club, lineup);
+      formationById(club.tactics.formation).slots.forEach((position, index) => {
+        const chosen = effectiveRating(lineup[index] as Player, position);
+        for (const spare of bench) {
+          expect(effectiveRating(spare, position), `${club.id}: слот ${position}`).toBeLessThanOrEqual(
+            chosen,
+          );
+        }
       });
     }
   });
@@ -70,6 +81,9 @@ describe('teamStrength', () => {
   });
 
   it('требует ровно 11 игроков', () => {
-    expect(() => lineupStrength(selectLineup(strongest).slice(0, 10))).toThrow(/11 игроков/);
+    const formation = formationById(strongest.tactics.formation);
+    expect(() => lineupStrength(selectLineup(strongest).slice(0, 10), formation)).toThrow(
+      /11 игроков/,
+    );
   });
 });

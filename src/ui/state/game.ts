@@ -4,14 +4,18 @@
  */
 import { useCallback, useMemo, useState } from 'react';
 import datasetJson from '../../../data/leagues/default.json';
-import type { ClubId, SeasonState } from '@core/index';
+import type { Club, ClubId, FormationId, SeasonState, Tactics } from '@core/index';
 import {
+  assignToSlot,
+  autoTactics,
+  clubOf,
   createSeason,
   generateLeague,
   parseLeagueDataset,
   playRound,
   playSeason,
   seedFromString,
+  setClubTactics,
 } from '@core/index';
 
 export const SCREENS = ['hub', 'match', 'table', 'calendar', 'squad'] as const;
@@ -35,6 +39,10 @@ export interface GameApi extends Game {
   readonly nextRound: () => void;
   readonly wholeSeason: () => void;
   readonly restart: () => void;
+  /** Поставить игрока в слот состава выбранного клуба. */
+  readonly putInSlot: (slot: number, playerId: string) => void;
+  readonly changeFormation: (formation: FormationId) => void;
+  readonly autoLineup: () => void;
 }
 
 function startGame(seed: number): Game {
@@ -69,8 +77,59 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     setGame((current) => ({ ...startGame(current.seed), clubId: current.clubId }));
   }, []);
 
+  const changeTactics = useCallback((make: (tactics: Tactics, squad: Club['squad']) => Tactics) => {
+    setGame((current) => {
+      const club = clubOf(current.season, current.clubId);
+      if (club === undefined) {
+        return current;
+      }
+      return {
+        ...current,
+        season: setClubTactics(current.season, club.id, make(club.tactics, club.squad)),
+      };
+    });
+  }, []);
+
+  const putInSlot = useCallback(
+    (slot: number, playerId: string) => {
+      changeTactics((tactics) => assignToSlot(tactics, slot, playerId));
+    },
+    [changeTactics],
+  );
+
+  const changeFormation = useCallback(
+    (formation: FormationId) => {
+      changeTactics((tactics) => ({ ...tactics, formation }));
+    },
+    [changeTactics],
+  );
+
+  const autoLineup = useCallback(() => {
+    changeTactics((tactics, squad) => autoTactics(squad, tactics.formation));
+  }, [changeTactics]);
+
   return useMemo(
-    () => ({ ...game, openScreen, selectClub, nextRound, wholeSeason, restart }),
-    [game, openScreen, selectClub, nextRound, wholeSeason, restart],
+    () => ({
+      ...game,
+      openScreen,
+      selectClub,
+      nextRound,
+      wholeSeason,
+      restart,
+      putInSlot,
+      changeFormation,
+      autoLineup,
+    }),
+    [
+      game,
+      openScreen,
+      selectClub,
+      nextRound,
+      wholeSeason,
+      restart,
+      putInSlot,
+      changeFormation,
+      autoLineup,
+    ],
   );
 }

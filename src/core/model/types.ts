@@ -58,6 +58,18 @@ export interface Player {
   readonly injuryDaysLeft: number;
 }
 
+export const FORMATION_IDS = ['4-3-3', '4-4-2', '4-2-3-1', '3-5-2', '5-3-2'] as const;
+
+export type FormationId = (typeof FORMATION_IDS)[number];
+
+export interface Tactics {
+  readonly formation: FormationId;
+  /** Игроки по слотам формации: ровно 11 идентификаторов. */
+  readonly lineup: readonly PlayerId[];
+  /** Порядок выхода на замену. */
+  readonly bench: readonly PlayerId[];
+}
+
 export interface Budget {
   /** Трансферный бюджет в евро. */
   readonly transfer: number;
@@ -74,6 +86,8 @@ export interface Club {
   readonly budget: Budget;
   readonly stadiumCapacity: number;
   readonly squad: readonly Player[];
+  /** Формация, стартовый состав и порядок запасных. */
+  readonly tactics: Tactics;
 }
 
 export interface League {
@@ -89,8 +103,8 @@ export interface MatchResult {
   readonly awayGoals: number;
 }
 
-/** Виды событий матча. Карточки, травмы и замены появятся в шаге C. */
-export const MATCH_EVENT_KINDS = ['goal'] as const;
+/** Виды событий матча. Карточки и травмы появятся позже. */
+export const MATCH_EVENT_KINDS = ['goal', 'substitution'] as const;
 
 export type MatchEventKind = (typeof MATCH_EVENT_KINDS)[number];
 
@@ -99,9 +113,12 @@ export interface MatchEvent {
   readonly minute: number;
   readonly kind: MatchEventKind;
   readonly clubId: ClubId;
+  /** Автор гола либо вышедший на замену. */
   readonly playerId: PlayerId;
   /** Автор передачи; отсутствует, если гол без ассиста. */
   readonly assistId?: PlayerId;
+  /** Покинувший поле; только у замены. */
+  readonly replacedId?: PlayerId;
   /** Счёт хозяев сразу после события. */
   readonly homeGoals: number;
   /** Счёт гостей сразу после события. */

@@ -1,27 +1,12 @@
 /**
- * Сила команды из состава. Пока формация одна (4-3-3) и позиционные штрафы не
- * применяются — тактика появится в итерации 6. Все веса целые и дают в сумме 100.
+ * Сила команды из состава и формации. Рейтинг игрока в слоте учитывает позиционный
+ * штраф, форму и фитнес, веса линий приходят из формации и в сумме дают 100.
  */
-import type { Club, Player, Position } from '../model/types.ts';
-
-/** Слоты стартового состава: порядок важен, веса ниже привязаны к индексам. */
-export const LINEUP_POSITIONS: readonly Position[] = [
-  'GK',
-  'CB',
-  'CB',
-  'LB',
-  'RB',
-  'DM',
-  'CM',
-  'CM',
-  'LW',
-  'RW',
-  'ST',
-];
-
-const DEFENCE_WEIGHTS: readonly number[] = [24, 19, 19, 12, 12, 14, 0, 0, 0, 0, 0];
-const MIDFIELD_WEIGHTS: readonly number[] = [0, 0, 0, 0, 0, 24, 26, 26, 12, 12, 0];
-const ATTACK_WEIGHTS: readonly number[] = [0, 0, 0, 0, 0, 4, 12, 12, 21, 21, 30];
+import type { Club, Player } from '../model/types.ts';
+import type { Formation } from '../tactics/formations.ts';
+import { formationById, formationWeights, SLOTS_PER_LINEUP } from '../tactics/formations.ts';
+import { resolveLineup } from '../tactics/lineup.ts';
+import { effectiveRating } from '../tactics/rating.ts';
 
 export interface TeamStrength {
   /** Сила атаки 1..99. */
@@ -32,70 +17,48 @@ export interface TeamStrength {
   readonly defence: number;
 }
 
-/** Здоровые игроки: травмированных в состав не ставим. */
-function available(club: Club): Player[] {
-  return club.squad.filter((player) => player.injuryDaysLeft === 0);
-}
-
-function takeBest(pool: Player[], matches: (player: Player) => boolean): Player | undefined {
-  let bestIndex = -1;
-  for (let i = 0; i < pool.length; i += 1) {
-    const player = pool[i] as Player;
-    if (!matches(player)) {
-      continue;
-    }
-    const best = bestIndex < 0 ? undefined : (pool[bestIndex] as Player);
-    if (best === undefined || player.overall > best.overall) {
-      bestIndex = i;
-    }
-  }
-  if (bestIndex < 0) {
-    return undefined;
-  }
-  return pool.splice(bestIndex, 1)[0] as Player;
-}
-
-/**
- * Стартовые одиннадцать в порядке LINEUP_POSITIONS: сначала игрок основной позиции,
- * затем умеющий играть там, в крайнем случае — сильнейший из оставшихся.
- */
-export function selectLineup(club: Club): Player[] {
-  const pool = available(club);
-  if (pool.length < LINEUP_POSITIONS.length) {
-    throw new Error(`Клубу ${club.id} не хватает здоровых игроков на стартовый состав`);
-  }
-  const lineup: Player[] = [];
-  for (const position of LINEUP_POSITIONS) {
-    const player =
-      takeBest(pool, (candidate) => candidate.position === position) ??
-      takeBest(pool, (candidate) => candidate.altPositions.includes(position)) ??
-      takeBest(pool, () => true);
-    lineup.push(player as Player);
-  }
-  return lineup;
-}
-
-function weightedAverage(lineup: readonly Player[], weights: readonly number[]): number {
+function weightedAverage(ratings: readonly number[], weights: readonly number[]): number {
   let total = 0;
-  for (let i = 0; i < lineup.length; i += 1) {
-    total += (weights[i] as number) * (lineup[i] as Player).overall;
+  for (let i = 0; i < ratings.length; i += 1) {
+    total += (weights[i] as number) * (ratings[i] as number);
   }
   return Math.trunc(total / 100);
 }
 
-/** Сила линий по стартовому составу. */
-export function lineupStrength(lineup: readonly Player[]): TeamStrength {
-  if (lineup.length !== LINEUP_POSITIONS.length) {
-    throw new Error('Сила считается по составу из 11 игроков');
+/** Сила линий по рейтингам слотов: нужна внутри матча, где рейтинги падают от усталости. */
+export function ratingsStrength(ratings: readonly number[], formation: Formation): TeamStrength {
+  if (ratings.length !== SLOTS_PER_LINEUP) {
+    throw new Error(`Сила считается по составу из ${SLOTS_PER_LINEUP} игроков`);
   }
+  const weights = formationWeights(formation);
   return {
-    attack: weightedAverage(lineup, ATTACK_WEIGHTS),
-    midfield: weightedAverage(lineup, MIDFIELD_WEIGHTS),
-    defence: weightedAverage(lineup, DEFENCE_WEIGHTS),
+    attack: weightedAverage(ratings, weights.attack),
+    midfield: weightedAverage(ratings, weights.midfield),
+    defence: weightedAverage(ratings, weights.defence),
   };
 }
 
-/** Сила клуба по сильнейшему доступному составу. */
+/** Рейтинги игроков по слотам формации с учётом их состояния. */
+export function lineupRatings(lineup: readonly Player[], formation: Formation): number[] {
+  return lineup.map((player, index) =>
+    effectiveRating(player, formation.slots[index] as Player['position']),
+  );
+}
+
+/** Сила линий по стартовому составу в формации. */
+export function lineupStrength(lineup: readonly Player[], formation: Formation): TeamStrength {
+  if (lineup.length !== SLOTS_PER_LINEUP) {
+    throw new Error(`Сила считается по составу из ${SLOTS_PER_LINEUP} игроков`);
+  }
+  return ratingsStrength(lineupRatings(lineup, formation), formation);
+}
+
+/** Стартовые одиннадцать по тактике клуба. */
+export function selectLineup(club: Club): Player[] {
+  return resolveLineup(club);
+}
+
+/** Сила клуба по его текущей тактике. */
 export function teamStrength(club: Club): TeamStrength {
-  return lineupStrength(selectLineup(club));
+  return lineupStrength(selectLineup(club), formationById(club.tactics.formation));
 }

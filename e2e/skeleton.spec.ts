@@ -94,11 +94,45 @@ test('бомбардиры лиги заполняются за сезон', asy
   await shot(page, info, 'scorers');
 });
 
-test('состав показывает основу и стоимость', async ({ page }, info) => {
+test('состав показывает расстановку, основу и стоимость', async ({ page }, info) => {
   await page.getByRole('navigation').getByRole('button', { name: 'Состав' }).click();
-  await expect(page.getByRole('row')).toHaveCount(26);
+  // 11 слотов расстановки и 25 игроков состава, у каждой таблицы своя шапка.
+  await expect(page.getByRole('row')).toHaveCount(38);
   await expect(page.getByText('да', { exact: true })).toHaveCount(11);
+  await expect(page.getByText('зап.', { exact: true })).toHaveCount(7);
   await shot(page, info, 'squad');
+});
+
+test('перестановка в слоте и автосостав меняют силу линий', async ({ page }, info) => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Состав' }).click();
+  const attack = page.getByText('Атака').locator('..').getByText(/^\d+$/);
+  const before = Number(await attack.innerText());
+
+  // В слот форварда ставится вратарь: атака обязана просесть.
+  const slot = page.getByRole('combobox', { name: /^Слот 11/ });
+  const keeperOption = slot.locator('option', { hasText: 'ВРТ' }).first();
+  await slot.selectOption((await keeperOption.getAttribute('value')) ?? '');
+  const spoiled = Number(await attack.innerText());
+  expect(spoiled).toBeLessThan(before);
+  await shot(page, info, 'squad-spoiled');
+
+  await page.getByRole('button', { name: 'Автосостав' }).click();
+  expect(Number(await attack.innerText())).toBeGreaterThan(spoiled);
+
+  await page.getByRole('combobox', { name: 'Формация' }).selectOption('4-2-3-1');
+  await expect(page.getByRole('combobox', { name: /АПЗ/ })).toBeVisible();
+  await shot(page, info, 'squad-tactics');
+});
+
+test('замены попадают в ленту матча', async ({ page }, info) => {
+  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Матч' }).click();
+
+  // Счётчик в итоге матча обязан совпадать с числом строк «замена» в ленте.
+  const counter = page.getByText('Замен', { exact: true }).locator('..').getByText(/^\d+$/);
+  const subs = Number(await counter.innerText());
+  await expect(page.getByText('замена', { exact: true })).toHaveCount(subs);
+  await shot(page, info, 'match-subs');
 });
 
 test('раскладка соответствует форм-фактору, область нажатия не меньше 44px', async ({
