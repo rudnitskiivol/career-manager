@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import datasetJson from '../../../data/leagues/default.json';
+import { parseLeagueDataset } from '../data/dataset.ts';
+import { generateLeague } from '../model/generate.ts';
+import type { Club, Player } from '../model/types.ts';
+import { LINEUP_POSITIONS, lineupStrength, selectLineup, teamStrength } from './strength.ts';
+
+const league = generateLeague(parseLeagueDataset(datasetJson), 2024);
+const byReputation = [...league.clubs].sort((a, b) => b.reputation - a.reputation);
+const strongest = byReputation[0] as Club;
+const weakest = byReputation[byReputation.length - 1] as Club;
+
+describe('selectLineup', () => {
+  it('ставит 11 разных игроков', () => {
+    const lineup = selectLineup(strongest);
+    expect(lineup).toHaveLength(LINEUP_POSITIONS.length);
+    expect(new Set(lineup.map((player) => player.id)).size).toBe(LINEUP_POSITIONS.length);
+  });
+
+  it('закрывает каждый слот игроком подходящей позиции', () => {
+    for (const club of league.clubs) {
+      const lineup = selectLineup(club);
+      LINEUP_POSITIONS.forEach((position, index) => {
+        const player = lineup[index] as Player;
+        expect(
+          player.position === position || player.altPositions.includes(position),
+          `${club.id}: слот ${position}`,
+        ).toBe(true);
+      });
+    }
+  });
+
+  it('выбирает сильнейшего вратаря из здоровых', () => {
+    const goalkeepers = strongest.squad.filter((player) => player.position === 'GK');
+    const best = goalkeepers.reduce((top, player) => (player.overall > top.overall ? player : top));
+    expect((selectLineup(strongest)[0] as Player).id).toBe(best.id);
+
+    const injured: Club = {
+      ...strongest,
+      squad: strongest.squad.map((player) =>
+        player.id === best.id ? { ...player, injuryDaysLeft: 5 } : player,
+      ),
+    };
+    expect((selectLineup(injured)[0] as Player).id).not.toBe(best.id);
+  });
+
+  it('требует достаточного числа здоровых игроков', () => {
+    const short: Club = { ...strongest, squad: strongest.squad.slice(0, 10) };
+    expect(() => selectLineup(short)).toThrow(/не хватает/);
+  });
+});
+
+describe('teamStrength', () => {
+  it('все линии в пределах 1..99', () => {
+    for (const club of league.clubs) {
+      const strength = teamStrength(club);
+      for (const [line, value] of Object.entries(strength)) {
+        expect(value, `${club.id}.${line}`).toBeGreaterThan(0);
+        expect(value, `${club.id}.${line}`).toBeLessThan(100);
+      }
+    }
+  });
+
+  it('репутация клуба отражается в силе линий', () => {
+    const top = teamStrength(strongest);
+    const bottom = teamStrength(weakest);
+    expect(top.attack).toBeGreaterThan(bottom.attack);
+    expect(top.midfield).toBeGreaterThan(bottom.midfield);
+    expect(top.defence).toBeGreaterThan(bottom.defence);
+  });
+
+  it('требует ровно 11 игроков', () => {
+    expect(() => lineupStrength(selectLineup(strongest).slice(0, 10))).toThrow(/11 игроков/);
+  });
+});

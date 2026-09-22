@@ -32,6 +32,25 @@ export {
   weeklyWage,
 } from './model/generate.ts';
 
+export { MAX_LAMBDA_100, MAX_POISSON_VALUE, samplePoisson } from './random/poisson.ts';
+
+export type { TeamStrength } from './match/strength.ts';
+export {
+  LINEUP_POSITIONS,
+  lineupStrength,
+  selectLineup,
+  teamStrength,
+} from './match/strength.ts';
+export type { ExpectedGoals } from './match/simulate.ts';
+export {
+  BASE_XG_AWAY_100,
+  BASE_XG_HOME_100,
+  expectedGoals,
+  simulateFixtures,
+  simulateMatch,
+  simulateMatchFromStrength,
+} from './match/simulate.ts';
+
 export { fixturesOfRound, generateSchedule, roundCount } from './league/schedule.ts';
 export type { TableEntrant, TableRow } from './league/table.ts';
 export {
