@@ -6,6 +6,9 @@ const { app, BrowserWindow, ipcMain, shell } = require('electron');
 
 const devServerUrl = process.env.VITE_DEV_SERVER_URL;
 
+/** Заголовок из index.html: по нему видно, что на порту отвечает именно эта игра. */
+const APP_TITLE = 'Career Manager';
+
 const SLOT_ID = /^[a-z0-9_-]{1,32}$/i;
 
 function savesDir() {
@@ -83,10 +86,16 @@ async function loadRenderer(window) {
   for (let attempt = 0; attempt < 40; attempt += 1) {
     try {
       await window.loadURL(devServerUrl);
-      return;
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 250));
+      continue;
     }
+    // Порт мог занять dev-сервер другого проекта: молча открывать его нельзя.
+    const title = window.webContents.getTitle();
+    if (title !== APP_TITLE) {
+      throw new Error(`На ${devServerUrl} отвечает другое приложение: «${title}». Освободите порт.`);
+    }
+    return;
   }
   throw new Error(`Не удалось подключиться к dev-серверу ${devServerUrl}`);
 }

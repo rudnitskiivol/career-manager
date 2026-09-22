@@ -7,6 +7,12 @@ const resolvePath = (relative: string) => fileURLToPath(new URL(relative, import
 export default defineConfig({
   base: './',
   plugins: [react()],
+  // Свой порт и запрет подмены: иначе при занятом порте Vite возьмёт соседний,
+  // а Electron откроет чужой dev-сервер вместо этой игры.
+  server: {
+    port: 5175,
+    strictPort: true,
+  },
   resolve: {
     alias: {
       '@core': resolvePath('./src/core'),
