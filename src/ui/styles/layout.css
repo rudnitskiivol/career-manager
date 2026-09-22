@@ -127,20 +127,23 @@
   .nav__items {
     flex-direction: row;
     padding: var(--space-1) var(--space-1);
+    /* Пунктов меню больше, чем помещается в 44pt-плитки на 390px: строка
+       прокручивается вместо того, чтобы ужимать область нажатия ниже 44pt. */
+    overflow-x: auto;
   }
 
   .nav__items > li {
-    flex: 1;
-    min-width: 0;
+    flex: 0 0 auto;
+    min-width: 44px;
   }
 
   .nav__button {
-    flex: 1;
     flex-direction: column;
     justify-content: center;
     gap: 2px;
     min-height: var(--nav-height);
-    padding: 0;
+    min-width: 44px;
+    padding: 0 var(--space-1);
     font-size: var(--font-xs);
     text-align: center;
   }

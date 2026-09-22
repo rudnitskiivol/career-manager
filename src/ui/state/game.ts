@@ -10,6 +10,7 @@ import type {
   FormationId,
   SeasonState,
   Tactics,
+  TrainingFocusId,
   TransferKind,
 } from '@core/index';
 import {
@@ -33,6 +34,7 @@ import {
   serializeSave,
   setClubTactics,
   setManagedClub,
+  setTrainingFocus as setClubTrainingFocus,
 } from '@core/index';
 import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
@@ -44,6 +46,7 @@ export const SCREENS = [
   'table',
   'calendar',
   'squad',
+  'training',
   'transfers',
   'season',
   'career',
@@ -80,6 +83,8 @@ export interface GameApi extends Game {
   readonly putInSlot: (slot: number, playerId: string) => void;
   readonly changeFormation: (formation: FormationId) => void;
   readonly autoLineup: () => void;
+  /** Сменить акцент тренировок выбранного клуба. */
+  readonly setTrainingFocus: (focus: TrainingFocusId) => void;
   /** Предложение клуба игрока по чужому игроку: покупка или аренда. */
   readonly bidFor: (playerId: string, kind: TransferKind) => void;
   readonly acceptOffer: (id: string) => void;
@@ -264,6 +269,13 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     changeTactics((tactics, squad) => autoTactics(squad, tactics.formation));
   }, [changeTactics]);
 
+  const setTrainingFocus = useCallback((focus: TrainingFocusId) => {
+    setGame((current) => ({
+      ...current,
+      season: setClubTrainingFocus(current.season, current.clubId, focus),
+    }));
+  }, []);
+
   // Ответ владельца нужен в подписи, поэтому сделка считается до setGame,
   // от текущего состояния из ref: обработчик остаётся чистой заменой состояния.
   const bidFor = useCallback((playerId: string, kind: TransferKind) => {
@@ -315,6 +327,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       putInSlot,
       changeFormation,
       autoLineup,
+      setTrainingFocus,
       bidFor,
       acceptOffer,
       rejectOffer,
@@ -339,6 +352,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       putInSlot,
       changeFormation,
       autoLineup,
+      setTrainingFocus,
       bidFor,
       acceptOffer,
       rejectOffer,

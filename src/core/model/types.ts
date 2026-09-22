@@ -61,9 +61,17 @@ export interface Player {
   readonly value: number;
   /** Дней до выздоровления; 0 — здоров. */
   readonly injuryDaysLeft: number;
+  /** Жёлтые карточки в текущем сезоне: при достижении порога дают дисквалификацию. */
+  readonly yellowCards: number;
+  /** Пропущенных туров за дисквалификацию; 0 — доступен. */
+  readonly suspendedMatches: number;
   /** Условия аренды; отсутствует у игрока в собственности клуба. */
   readonly loan?: Loan;
 }
+
+export const TRAINING_FOCUS_IDS = ['balanced', 'attacking', 'defending', 'physical', 'recovery'] as const;
+
+export type TrainingFocusId = (typeof TRAINING_FOCUS_IDS)[number];
 
 export const FORMATION_IDS = ['4-3-3', '4-4-2', '4-2-3-1', '3-5-2', '5-3-2'] as const;
 
@@ -95,6 +103,8 @@ export interface Club {
   readonly squad: readonly Player[];
   /** Формация, стартовый состав и порядок запасных. */
   readonly tactics: Tactics;
+  /** Акцент тренировок: влияет на риск травм и развитие состава в межсезонье. */
+  readonly trainingFocus: TrainingFocusId;
 }
 
 export interface League {
@@ -110,8 +120,8 @@ export interface MatchResult {
   readonly awayGoals: number;
 }
 
-/** Виды событий матча. Карточки и травмы появятся позже. */
-export const MATCH_EVENT_KINDS = ['goal', 'substitution'] as const;
+/** Виды событий матча. */
+export const MATCH_EVENT_KINDS = ['goal', 'substitution', 'yellow-card', 'red-card', 'injury'] as const;
 
 export type MatchEventKind = (typeof MATCH_EVENT_KINDS)[number];
 
@@ -120,12 +130,14 @@ export interface MatchEvent {
   readonly minute: number;
   readonly kind: MatchEventKind;
   readonly clubId: ClubId;
-  /** Автор гола либо вышедший на замену. */
+  /** Автор гола, вышедший на замену, либо игрок, с которым случилось событие. */
   readonly playerId: PlayerId;
   /** Автор передачи; отсутствует, если гол без ассиста. */
   readonly assistId?: PlayerId;
   /** Покинувший поле; только у замены. */
   readonly replacedId?: PlayerId;
+  /** Дней вне игры; только у травмы. */
+  readonly daysOut?: number;
   /** Счёт хозяев сразу после события. */
   readonly homeGoals: number;
   /** Счёт гостей сразу после события. */

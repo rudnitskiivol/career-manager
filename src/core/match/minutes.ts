@@ -14,6 +14,7 @@ import type {
   Player,
   PlayerId,
   Position,
+  TrainingFocusId,
 } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
 import type { Formation } from '../tactics/formations.ts';
@@ -71,6 +72,48 @@ export const MAX_SUBS = 3;
 /** Замена делается, если запасной сильнее уставшего хотя бы на столько пунктов. */
 const SUB_MARGIN = 2;
 
+/** Кто получает карточку: веса по роли слота, вратарь — редко. */
+const CARD_ROLE: Readonly<Record<Position, number>> = {
+  GK: 2,
+  CB: 12,
+  LB: 10,
+  RB: 10,
+  DM: 14,
+  CM: 12,
+  AM: 8,
+  LW: 6,
+  RW: 6,
+  ST: 6,
+};
+/** Кто получает травму: равные шансы для любого игрока на поле. */
+const INJURY_ROLE: Readonly<Record<Position, number>> = {
+  GK: 1,
+  CB: 1,
+  LB: 1,
+  RB: 1,
+  DM: 1,
+  CM: 1,
+  AM: 1,
+  LW: 1,
+  RW: 1,
+  ST: 1,
+};
+
+/** Шанс карточки за минуту на команду, в десятитысячных долях: ~1.8 карточки на команду за матч. */
+const CARD_CHANCE_10000 = 200;
+/** Доля карточек, сразу красных, в десятитысячных долях. */
+const STRAIGHT_RED_SHARE_10000 = 500;
+/** Шанс травмы за минуту на команду при обычном тренировочном акценте, в десятитысячных долях. */
+const INJURY_CHANCE_10000 = 22;
+/** Модификатор шанса травмы по акценту тренировок, в процентах от базового. */
+const INJURY_RISK_PCT: Readonly<Record<TrainingFocusId, number>> = {
+  balanced: 100,
+  attacking: 115,
+  defending: 115,
+  physical: 115,
+  recovery: 60,
+};
+
 export interface PlayerMatchStats {
   readonly playerId: PlayerId;
   readonly clubId: ClubId;
@@ -97,6 +140,8 @@ export interface MatchSide {
   readonly formation: Formation;
   readonly lineup: readonly Player[];
   readonly bench: readonly Player[];
+  /** Акцент тренировок клуба: влияет на риск травм по ходу матча. */
+  readonly trainingFocus: TrainingFocusId;
 }
 
 interface SideState {
@@ -112,14 +157,21 @@ interface SideState {
   readonly shots: number[];
   readonly goals: number[];
   readonly assists: number[];
+  /** Жёлтые карточки слота в этом матче: вторая означает удаление. */
+  readonly yellows: number[];
+  /** Слот выбыл (удаление или травма без замены) и не участвует в игре. */
+  readonly outOfPlay: boolean[];
   readonly bench: Player[];
   readonly finished: PlayerMatchStats[];
   shotCumulative: number[];
   assistCumulative: number[];
   shotChance: number;
   subsUsed: number;
+  /** Шанс травмы за минуту с учётом акцента тренировок, в десятитысячных долях. */
+  readonly injuryChance: number;
 }
 
+/** Выбывшие из игры (удаление, травма без замены) не участвуют в розыгрыше. */
 function cumulativeOf(
   side: SideState,
   role: Readonly<Record<Position, number>>,
@@ -128,8 +180,10 @@ function cumulativeOf(
   const result: number[] = [];
   let total = 0;
   for (let i = 0; i < side.slots.length; i += 1) {
-    const position = side.formation.slots[i] as Position;
-    total += role[position] * skill(side.slots[i] as Player);
+    if (!side.outOfPlay[i]) {
+      const position = side.formation.slots[i] as Position;
+      total += role[position] * skill(side.slots[i] as Player);
+    }
     result.push(total);
   }
   return result;
@@ -142,6 +196,10 @@ function refreshWeights(side: SideState): void {
 
 function refreshRatings(side: SideState): void {
   for (let i = 0; i < side.slots.length; i += 1) {
+    if (side.outOfPlay[i]) {
+      side.ratings[i] = 0;
+      continue;
+    }
     side.ratings[i] = ratingWithFitness(
       side.slots[i] as Player,
       side.formation.slots[i] as Position,
@@ -193,12 +251,15 @@ function makeSide(side: MatchSide): SideState {
     shots: new Array<number>(SLOTS_PER_LINEUP).fill(0),
     goals: new Array<number>(SLOTS_PER_LINEUP).fill(0),
     assists: new Array<number>(SLOTS_PER_LINEUP).fill(0),
+    yellows: new Array<number>(SLOTS_PER_LINEUP).fill(0),
+    outOfPlay: new Array<boolean>(SLOTS_PER_LINEUP).fill(false),
     bench: [...side.bench],
     finished: [],
     shotCumulative: [],
     assistCumulative: [],
     shotChance: 0,
     subsUsed: 0,
+    injuryChance: Math.trunc((INJURY_CHANCE_10000 * INJURY_RISK_PCT[side.trainingFocus]) / 100),
   };
   refreshWeights(state);
   return state;
@@ -220,29 +281,27 @@ function flushSlot(side: SideState, slot: number, minute: number): void {
   side.assists[slot] = 0;
 }
 
-/**
- * Замена самого слабого в этот момент игрока поля, если на скамейке есть заметно
- * сильнее. Вратарь не меняется: травмы и удаления появятся позже.
- */
-function substitute(side: SideState, minute: number): MatchEvent | undefined {
-  if (side.subsUsed >= MAX_SUBS || side.bench.length === 0) {
-    return undefined;
-  }
-  let worstSlot = -1;
-  let worstRating = 100;
-  for (let i = 1; i < side.slots.length; i += 1) {
-    const rating = side.ratings[i] as number;
-    if (rating < worstRating) {
-      worstRating = rating;
-      worstSlot = i;
+/** Лучший рейтинг скамейки для позиции: мера того, стоит ли вообще делать замену. */
+function bestBenchRatingFor(side: SideState, position: Position): number {
+  let best = -1;
+  for (const candidate of side.bench) {
+    const rating = ratingWithFitness(candidate, position, candidate.fitness);
+    if (rating > best) {
+      best = rating;
     }
   }
-  if (worstSlot < 0) {
-    return undefined;
-  }
-  const position = side.formation.slots[worstSlot] as Position;
+  return best;
+}
+
+/**
+ * Выводит сильнейшего по позиции запасного в указанный слот. Используется и
+ * тактической заменой, и вынужденной заменой при травме — слот в обоих случаях
+ * уже выбран вызывающим кодом.
+ */
+function bringOn(side: SideState, slot: number, minute: number): MatchEvent | undefined {
+  const position = side.formation.slots[slot] as Position;
   let bestIndex = -1;
-  let bestRating = worstRating + SUB_MARGIN;
+  let bestRating = -1;
   for (let i = 0; i < side.bench.length; i += 1) {
     const candidate = side.bench[i] as Player;
     const rating = ratingWithFitness(candidate, position, candidate.fitness);
@@ -255,12 +314,12 @@ function substitute(side: SideState, minute: number): MatchEvent | undefined {
     return undefined;
   }
   const incoming = side.bench.splice(bestIndex, 1)[0] as Player;
-  const outgoing = side.slots[worstSlot] as Player;
-  flushSlot(side, worstSlot, minute);
-  side.slots[worstSlot] = incoming;
-  side.fitness100[worstSlot] = incoming.fitness * 100;
-  side.ratings[worstSlot] = bestRating;
-  side.enteredAt[worstSlot] = minute;
+  const outgoing = side.slots[slot] as Player;
+  flushSlot(side, slot, minute);
+  side.slots[slot] = incoming;
+  side.fitness100[slot] = incoming.fitness * 100;
+  side.ratings[slot] = bestRating;
+  side.enteredAt[slot] = minute;
   side.subsUsed += 1;
   refreshWeights(side);
   return {
@@ -272,6 +331,114 @@ function substitute(side: SideState, minute: number): MatchEvent | undefined {
     homeGoals: 0,
     awayGoals: 0,
   };
+}
+
+/** Замена самого слабого в этот момент игрока поля, если на скамейке есть заметно сильнее. */
+function substitute(side: SideState, minute: number): MatchEvent | undefined {
+  if (side.subsUsed >= MAX_SUBS || side.bench.length === 0) {
+    return undefined;
+  }
+  let worstSlot = -1;
+  let worstRating = 100;
+  for (let i = 1; i < side.slots.length; i += 1) {
+    if (side.outOfPlay[i]) {
+      continue;
+    }
+    const rating = side.ratings[i] as number;
+    if (rating < worstRating) {
+      worstRating = rating;
+      worstSlot = i;
+    }
+  }
+  if (worstSlot < 0) {
+    return undefined;
+  }
+  const position = side.formation.slots[worstSlot] as Position;
+  if (bestBenchRatingFor(side, position) < worstRating + SUB_MARGIN) {
+    return undefined;
+  }
+  return bringOn(side, worstSlot, minute);
+}
+
+/** Дней вне игры по степени тяжести: лёгкая чаще, тяжёлая — редко. */
+function injurySeverityDays(rng: Rng): number {
+  const roll = rng.nextInt(1, 100);
+  if (roll <= 60) {
+    return rng.nextInt(3, 10);
+  }
+  if (roll <= 90) {
+    return rng.nextInt(14, 28);
+  }
+  return rng.nextInt(35, 70);
+}
+
+/**
+ * Карточка за минуту: вторая жёлтая одному игроку в матче становится красной,
+ * прямая красная возможна сразу. Удалённый выбывает без замены — так в
+ * футболе, поэтому вместо него команда доигрывает вдесятером.
+ */
+function rollCard(side: SideState, minute: number, rng: Rng): MatchEvent[] {
+  if (rng.nextInt(1, 10_000) > CARD_CHANCE_10000) {
+    return [];
+  }
+  const cumulative = cumulativeOf(side, CARD_ROLE, () => 1);
+  const total = cumulative[cumulative.length - 1] as number;
+  if (total <= 0) {
+    return [];
+  }
+  const slot = pickSlot(rng, cumulative);
+  const player = side.slots[slot] as Player;
+  const straight = rng.nextInt(1, 10_000) <= STRAIGHT_RED_SHARE_10000;
+  const secondYellow = (side.yellows[slot] as number) >= 1;
+  if (straight || secondYellow) {
+    side.outOfPlay[slot] = true;
+    side.ratings[slot] = 0;
+    refreshWeights(side);
+    return [
+      { minute, kind: 'red-card', clubId: side.clubId, playerId: player.id, homeGoals: 0, awayGoals: 0 },
+    ];
+  }
+  side.yellows[slot] = (side.yellows[slot] as number) + 1;
+  return [
+    { minute, kind: 'yellow-card', clubId: side.clubId, playerId: player.id, homeGoals: 0, awayGoals: 0 },
+  ];
+}
+
+/**
+ * Травма за минуту: выбывший заменяется, если остались лимит замен и скамейка,
+ * иначе команда доигрывает без него — так же, как при удалении.
+ */
+function rollInjury(side: SideState, minute: number, rng: Rng): MatchEvent[] {
+  if (rng.nextInt(1, 10_000) > side.injuryChance) {
+    return [];
+  }
+  const cumulative = cumulativeOf(side, INJURY_ROLE, () => 1);
+  const total = cumulative[cumulative.length - 1] as number;
+  if (total <= 0) {
+    return [];
+  }
+  const slot = pickSlot(rng, cumulative);
+  const player = side.slots[slot] as Player;
+  const daysOut = injurySeverityDays(rng);
+  const injuryEvent: MatchEvent = {
+    minute,
+    kind: 'injury',
+    clubId: side.clubId,
+    playerId: player.id,
+    daysOut,
+    homeGoals: 0,
+    awayGoals: 0,
+  };
+  if (side.subsUsed < MAX_SUBS && side.bench.length > 0) {
+    const subEvent = bringOn(side, slot, minute);
+    if (subEvent !== undefined) {
+      return [injuryEvent, subEvent];
+    }
+  }
+  side.outOfPlay[slot] = true;
+  side.ratings[slot] = 0;
+  refreshWeights(side);
+  return [injuryEvent];
 }
 
 function statsOf(side: SideState): PlayerMatchStats[] {
@@ -291,8 +458,9 @@ function statsOf(side: SideState): PlayerMatchStats[] {
 }
 
 /**
- * Лента матча. Внутри минуты сначала разыгрывается атака хозяев, затем гостей,
- * после чего тратится фитнес: порядок фиксирован, иначе результат зависел бы от вызова.
+ * Лента матча. Внутри минуты сначала разыгрываются карточки и травмы (хозяева,
+ * затем гости), затем атака хозяев, затем гостей, после чего тратится фитнес:
+ * порядок фиксирован, иначе результат зависел бы от вызова.
  */
 export function simulateMatchMinutes(home0: MatchSide, away0: MatchSide, rng: Rng): MatchReport {
   const home = makeSide(home0);
@@ -306,6 +474,9 @@ export function simulateMatchMinutes(home0: MatchSide, away0: MatchSide, rng: Rn
 
   const attack = (side: SideState, opponent: SideState, minute: number, isHome: boolean): void => {
     if (rng.nextInt(1, 10_000) > side.shotChance) {
+      return;
+    }
+    if ((side.shotCumulative[side.shotCumulative.length - 1] as number) <= 0) {
       return;
     }
     const shooterSlot = pickSlot(rng, side.shotCumulative);
@@ -331,7 +502,10 @@ export function simulateMatchMinutes(home0: MatchSide, away0: MatchSide, rng: Rn
     }
 
     let assistId: PlayerId | undefined;
-    if (rng.nextInt(1, 10_000) <= ASSIST_CHANCE) {
+    if (
+      rng.nextInt(1, 10_000) <= ASSIST_CHANCE &&
+      (side.assistCumulative[side.assistCumulative.length - 1] as number) > 0
+    ) {
       let assistSlot = pickSlot(rng, side.assistCumulative);
       if (assistSlot === shooterSlot) {
         assistSlot = pickSlot(rng, side.assistCumulative);
@@ -360,11 +534,36 @@ export function simulateMatchMinutes(home0: MatchSide, away0: MatchSide, rng: Rn
     }
   };
 
+  const tryCard = (side: SideState, minute: number): boolean => {
+    const results = rollCard(side, minute, rng);
+    for (const event of results) {
+      events.push({ ...event, homeGoals, awayGoals });
+    }
+    return results.some((event) => event.kind === 'red-card');
+  };
+
+  const tryInjury = (side: SideState, minute: number): boolean => {
+    const results = rollInjury(side, minute, rng);
+    for (const event of results) {
+      events.push({ ...event, homeGoals, awayGoals });
+    }
+    return results.some((event) => event.kind === 'injury');
+  };
+
+  // Порядок фиксирован для воспроизводимости: карточки и травмы (хозяева, затем
+  // гости), потом атака хозяев, затем гостей, затем расход фитнеса.
   for (let minute = 1; minute <= MINUTES_PER_MATCH; minute += 1) {
+    let changed = tryCard(home, minute);
+    changed = tryCard(away, minute) || changed;
+    changed = tryInjury(home, minute) || changed;
+    changed = tryInjury(away, minute) || changed;
     attack(home, away, minute, true);
     attack(away, home, minute, false);
     drain(home);
     drain(away);
+    if (changed) {
+      refreshChances(home, away);
+    }
     if (minute % REFRESH_EVERY === 0) {
       refreshRatings(home);
       refreshRatings(away);
@@ -394,7 +593,13 @@ export function simulateMatchMinutes(home0: MatchSide, away0: MatchSide, rng: Rn
 export function matchSideOf(club: Club): MatchSide {
   const formation = formationById(club.tactics.formation);
   const lineup = resolveLineup(club);
-  return { clubId: club.id, formation, lineup, bench: resolveBench(club, lineup) };
+  return {
+    clubId: club.id,
+    formation,
+    lineup,
+    bench: resolveBench(club, lineup),
+    trainingFocus: club.trainingFocus,
+  };
 }
 
 /** Лента матча двух клубов по их тактикам. */

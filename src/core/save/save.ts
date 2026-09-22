@@ -10,7 +10,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -83,10 +83,35 @@ function addBoard(data: SaveData): SaveData {
   };
 }
 
+/**
+ * Версия 4 не знала о тренировках и дисциплине: у игроков не было жёлтых карточек
+ * и дисквалификаций, у клубов — акцента тренировок. Прошлые составы считаются
+ * чистым листом, клубы — со сбалансированным акцентом.
+ */
+function addTrainingAndDiscipline(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const league = readObject(season.league, 'сейв.game.season.league');
+  const clubs = Array.isArray(league.clubs) ? league.clubs : [];
+  const nextClubs = clubs.map((value) => {
+    const club = readObject(value, 'сейв.game.season.league.clubs[]');
+    const squad = Array.isArray(club.squad) ? club.squad : [];
+    const nextSquad = squad.map((item) => {
+      const player = readObject(item, 'сейв.game.season.league.clubs[].squad[]');
+      return { ...player, yellowCards: 0, suspendedMatches: 0 };
+    });
+    return { ...club, squad: nextSquad, trainingFocus: 'balanced' };
+  });
+  return {
+    ...data,
+    season: { ...season, league: { ...league, clubs: nextClubs } },
+  };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
   addBoard,
+  addTrainingAndDiscipline,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */

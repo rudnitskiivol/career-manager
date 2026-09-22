@@ -30,7 +30,9 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   const strength = teamStrength(club);
   const players = [...club.squad].sort((a, b) => b.overall - a.overall);
   const stats = new Map(game.season.playerStats.map((row) => [row.playerId, row]));
-  const healthy = club.squad.filter((player) => player.injuryDaysLeft === 0);
+  const available = club.squad.filter(
+    (player) => player.injuryDaysLeft === 0 && player.suspendedMatches === 0,
+  );
 
   const slots: readonly Slot[] = starters.map((player, index) => ({
     index,
@@ -51,7 +53,7 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
           value={slot.player.id}
           onChange={(event) => game.putInSlot(slot.index, event.target.value)}
         >
-          {healthy.map((player) => (
+          {available.map((player) => (
             <option key={player.id} value={player.id}>
               {`${player.name} · ${positionLabel(player.position)} · ${positionRating(player, slot.position)}`}
             </option>
@@ -82,6 +84,17 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     },
     { key: 'pos', title: 'Поз.', render: (player) => positionLabel(player.position) },
     { key: 'name', title: 'Игрок', text: true, render: (player) => player.name },
+    {
+      key: 'status',
+      title: 'Статус',
+      text: true,
+      render: (player) => {
+        if (player.injuryDaysLeft > 0) {
+          return <Badge tone="loss">травма</Badge>;
+        }
+        return player.suspendedMatches > 0 ? <Badge tone="loss">дисквалиф.</Badge> : '';
+      },
+    },
     { key: 'age', title: 'Возраст', render: (player) => player.age },
     { key: 'overall', title: 'OVR', render: (player) => player.overall },
     { key: 'potential', title: 'Потенциал', render: (player) => player.potential },

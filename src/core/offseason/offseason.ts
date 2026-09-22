@@ -80,7 +80,9 @@ function settleSquad(
 ): { readonly squad: Player[]; readonly departures: Departure[] } {
   const developed: Club = {
     ...club,
-    squad: club.squad.map((player) => developPlayer(player, minutes.get(player.id) ?? 0, rng)),
+    squad: club.squad.map((player) =>
+      developPlayer(player, minutes.get(player.id) ?? 0, club.trainingFocus, rng),
+    ),
   };
   const squad: Player[] = [];
   const departures: Departure[] = [];

@@ -11,8 +11,9 @@ import { effectiveRating, positionRating } from './rating.ts';
 /** Сколько запасных держим наготове для замен. */
 export const BENCH_SIZE = 7;
 
-function healthy(squad: readonly Player[]): Player[] {
-  return squad.filter((player) => player.injuryDaysLeft === 0);
+/** Игрок доступен для выбора: не травмирован и не дисквалифицирован. */
+function available(squad: readonly Player[]): Player[] {
+  return squad.filter((player) => player.injuryDaysLeft === 0 && player.suspendedMatches === 0);
 }
 
 /** Забирает из пула сильнейшего для слота; пул уменьшается. */
@@ -52,17 +53,18 @@ function sortedBench(pool: readonly Player[], formation: Formation): Player[] {
 /** Автосостав по формации: сильнейшие на каждый слот и скамейка. */
 export function autoTactics(squad: readonly Player[], formationId: FormationId): Tactics {
   const formation = formationById(formationId);
-  const pool = healthy(squad);
+  const pool = available(squad);
   if (pool.length < SLOTS_PER_LINEUP) {
-    throw new Error(`Не хватает здоровых игроков на состав из ${SLOTS_PER_LINEUP}`);
+    throw new Error(`Не хватает доступных игроков на состав из ${SLOTS_PER_LINEUP}`);
   }
   const lineup = formation.slots.map((position) => takeBestFor(pool, position).id);
   return { formation: formationId, lineup, bench: sortedBench(pool, formation).map((p) => p.id) };
 }
 
 /**
- * Стартовые одиннадцать по тактике клуба. Пустые слоты, травмированные и повторы
- * закрываются автоматически: тактика может устареть после трансферов и травм.
+ * Стартовые одиннадцать по тактике клуба. Пустые слоты, травмированные,
+ * дисквалифицированные и повторы закрываются автоматически: тактика может
+ * устареть после трансферов, травм и карточек.
  */
 export function resolveLineup(club: Club): Player[] {
   const formation = formationById(club.tactics.formation);
@@ -71,20 +73,25 @@ export function resolveLineup(club: Club): Player[] {
   const slots: (Player | undefined)[] = formation.slots.map((_, index) => {
     const id = club.tactics.lineup[index];
     const player = id === undefined ? undefined : byId.get(id);
-    if (player === undefined || player.injuryDaysLeft > 0 || used.has(player.id)) {
+    if (
+      player === undefined ||
+      player.injuryDaysLeft > 0 ||
+      player.suspendedMatches > 0 ||
+      used.has(player.id)
+    ) {
       return undefined;
     }
     used.add(player.id);
     return player;
   });
 
-  const pool = healthy(club.squad).filter((player) => !used.has(player.id));
+  const pool = available(club.squad).filter((player) => !used.has(player.id));
   for (let index = 0; index < slots.length; index += 1) {
     if (slots[index] !== undefined) {
       continue;
     }
     if (pool.length === 0) {
-      throw new Error(`Клубу ${club.id} не хватает здоровых игроков на стартовый состав`);
+      throw new Error(`Клубу ${club.id} не хватает доступных игроков на стартовый состав`);
     }
     const player = takeBestFor(pool, formation.slots[index] as Player['position']);
     used.add(player.id);
@@ -101,7 +108,12 @@ export function resolveBench(club: Club, lineup: readonly Player[]): Player[] {
   const bench: Player[] = [];
   for (const id of club.tactics.bench) {
     const player = byId.get(id);
-    if (player === undefined || player.injuryDaysLeft > 0 || used.has(id)) {
+    if (
+      player === undefined ||
+      player.injuryDaysLeft > 0 ||
+      player.suspendedMatches > 0 ||
+      used.has(id)
+    ) {
       continue;
     }
     used.add(id);
@@ -110,7 +122,7 @@ export function resolveBench(club: Club, lineup: readonly Player[]): Player[] {
       return bench;
     }
   }
-  const rest = healthy(club.squad).filter((player) => !used.has(player.id));
+  const rest = available(club.squad).filter((player) => !used.has(player.id));
   for (const player of sortedBench(rest, formation)) {
     bench.push(player);
     if (bench.length === BENCH_SIZE) {

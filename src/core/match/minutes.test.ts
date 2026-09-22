@@ -181,15 +181,16 @@ describe('калибровка сезона', () => {
   });
 
   // Нижняя граница у последнего места мягкая: в датасете репутации идут 32..88 без
-  // плавного перехода, поэтому слабейший клуб заведомо беспомощен. Сгладим на итерации 7.
-  it('очки чемпиона 72..100, последнего места 14..40', () => {
+  // плавного перехода, поэтому слабейший клуб заведомо беспомощен; красные карточки
+  // и травмы иногда добивают уже безнадёжный матч, опуская её ещё немного.
+  it('очки чемпиона 72..100, последнего места 9..40', () => {
     for (const season of seasons) {
       const table = computeTable(season.league.clubs, season.fixtures);
       const champion = table[0];
       const last = table[table.length - 1];
       expect(champion?.points).toBeGreaterThan(71);
       expect(champion?.points).toBeLessThan(101);
-      expect(last?.points).toBeGreaterThan(13);
+      expect(last?.points).toBeGreaterThan(9);
       expect(last?.points).toBeLessThan(41);
     }
   });
@@ -210,6 +211,80 @@ describe('калибровка сезона', () => {
       const best = topScorers(mergePlayerStats([], season.reports), 1)[0];
       expect(best?.goals).toBeGreaterThan(15);
       expect(best?.goals).toBeLessThan(41);
+    }
+  });
+
+  it('карточек и травм за матч в разумных пределах', () => {
+    const cards = allReports.reduce(
+      (sum, report) =>
+        sum + report.events.filter((event) => event.kind === 'yellow-card' || event.kind === 'red-card').length,
+      0,
+    );
+    const injuries = allReports.reduce(
+      (sum, report) => sum + report.events.filter((event) => event.kind === 'injury').length,
+      0,
+    );
+    expect(cards / allReports.length).toBeGreaterThan(1);
+    expect(cards / allReports.length).toBeLessThan(7);
+    expect(injuries / allReports.length).toBeGreaterThan(0.05);
+    expect(injuries / allReports.length).toBeLessThan(1.5);
+  });
+});
+
+describe('карточки и травмы', () => {
+  it('вторая карточка игроку — только красная, событий после красной у него не бывает', () => {
+    for (const report of allReports) {
+      const byPlayer = new Map<string, MatchEvent[]>();
+      for (const event of report.events) {
+        if (event.kind === 'yellow-card' || event.kind === 'red-card') {
+          const list = byPlayer.get(event.playerId) ?? [];
+          list.push(event);
+          byPlayer.set(event.playerId, list);
+        }
+      }
+      for (const cards of byPlayer.values()) {
+        expect(cards.length).toBeLessThanOrEqual(2);
+        if (cards.length === 2) {
+          expect(cards[0]?.kind).toBe('yellow-card');
+          expect(cards[1]?.kind).toBe('red-card');
+        }
+      }
+    }
+  });
+
+  it('дни травмы в границах 3..70', () => {
+    for (const report of allReports) {
+      for (const event of report.events) {
+        if (event.kind === 'injury') {
+          expect(event.daysOut).toBeGreaterThanOrEqual(3);
+          expect(event.daysOut).toBeLessThanOrEqual(70);
+        }
+      }
+    }
+  });
+
+  it('удалённый или травмированный не забивает и не отдаёт после этого', () => {
+    for (const report of allReports) {
+      const outAt = new Map<string, number>();
+      for (const event of report.events) {
+        if (
+          (event.kind === 'red-card' || event.kind === 'injury') &&
+          !outAt.has(event.playerId)
+        ) {
+          outAt.set(event.playerId, event.minute);
+        }
+      }
+      for (const event of report.events) {
+        if (event.kind !== 'goal') {
+          continue;
+        }
+        const shooterOut = outAt.get(event.playerId);
+        expect(shooterOut === undefined || event.minute < shooterOut).toBe(true);
+        if (event.assistId !== undefined) {
+          const assistOut = outAt.get(event.assistId);
+          expect(assistOut === undefined || event.minute < assistOut).toBe(true);
+        }
+      }
     }
   });
 });

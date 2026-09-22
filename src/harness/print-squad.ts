@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { parseLeagueDataset } from '../core/data/dataset.ts';
 import { generateLeague, squadStrength } from '../core/model/generate.ts';
+import type { Player } from '../core/model/types.ts';
 import { seedFromString } from '../core/random/rng.ts';
 
 const [clubArg, seedArg] = process.argv.slice(2);
@@ -26,6 +27,13 @@ if (club === undefined) {
 
 const money = (value: number): string => `${new Intl.NumberFormat('ru-RU').format(value)} €`;
 
+const status = (player: Player): string => {
+  if (player.injuryDaysLeft > 0) {
+    return `травма ${player.injuryDaysLeft} дн.`;
+  }
+  return player.suspendedMatches > 0 ? `дисквалиф. ${player.suspendedMatches} тур.` : 'здоров';
+};
+
 console.log(`${league.name} · seed ${seed}`);
 console.log(
   `${club.name} (${club.shortName}) · репутация ${club.reputation} · сила состава ${squadStrength(club)}`,
@@ -46,6 +54,7 @@ console.table(
     'Зарплата/нед': money(player.contract.wage),
     Контракт: `до сезона ${player.contract.untilSeason}`,
     'Другие поз.': player.altPositions.join(', '),
+    Статус: status(player),
   })),
 );
 

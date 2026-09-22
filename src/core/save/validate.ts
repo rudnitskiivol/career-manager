@@ -13,8 +13,15 @@ import type {
   Player,
   Position,
   Tactics,
+  TrainingFocusId,
 } from '../model/types.ts';
-import { ATTRIBUTE_KEYS, FORMATION_IDS, MATCH_EVENT_KINDS, POSITIONS } from '../model/types.ts';
+import {
+  ATTRIBUTE_KEYS,
+  FORMATION_IDS,
+  MATCH_EVENT_KINDS,
+  POSITIONS,
+  TRAINING_FOCUS_IDS,
+} from '../model/types.ts';
 import type { SeasonState } from '../season/season.ts';
 import type { PlayerSeasonStats } from '../season/stats.ts';
 import type {
@@ -132,6 +139,8 @@ function readPlayer(value: unknown, path: string): Player {
     },
     value: readInt(source.value, `${path}.value`),
     injuryDaysLeft: readInt(source.injuryDaysLeft, `${path}.injuryDaysLeft`),
+    yellowCards: readInt(source.yellowCards, `${path}.yellowCards`),
+    suspendedMatches: readInt(source.suspendedMatches, `${path}.suspendedMatches`),
   };
 }
 
@@ -161,6 +170,11 @@ function readClub(value: unknown, path: string): Club {
       readPlayer(item, `${path}.squad[${index}]`),
     ),
     tactics: readTactics(source.tactics, `${path}.tactics`),
+    trainingFocus: readEnum<TrainingFocusId>(
+      source.trainingFocus,
+      TRAINING_FOCUS_IDS,
+      `${path}.trainingFocus`,
+    ),
   };
 }
 
@@ -187,6 +201,7 @@ function readEvent(value: unknown, path: string): MatchEvent {
   const source = readObject(value, path);
   const assistId = source.assistId;
   const replacedId = source.replacedId;
+  const daysOut = source.daysOut;
   return {
     minute: readInt(source.minute, `${path}.minute`),
     kind: readEnum(source.kind, MATCH_EVENT_KINDS, `${path}.kind`),
@@ -196,6 +211,7 @@ function readEvent(value: unknown, path: string): MatchEvent {
     ...(replacedId === undefined
       ? {}
       : { replacedId: readString(replacedId, `${path}.replacedId`) }),
+    ...(daysOut === undefined ? {} : { daysOut: readInt(daysOut, `${path}.daysOut`) }),
     homeGoals: readInt(source.homeGoals, `${path}.homeGoals`),
     awayGoals: readInt(source.awayGoals, `${path}.awayGoals`),
   };

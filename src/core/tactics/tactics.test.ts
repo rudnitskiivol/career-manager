@@ -137,6 +137,28 @@ describe('состав по тактике', () => {
     expect(new Set(ids).size).toBe(SLOTS_PER_LINEUP);
   });
 
+  it('дисквалифицированный заменяется доступным вне состава', () => {
+    const suspendedId = club.tactics.lineup[5] as string;
+    const patched: Club = {
+      ...club,
+      squad: club.squad.map((player) =>
+        player.id === suspendedId ? { ...player, suspendedMatches: 1 } : player,
+      ),
+    };
+    const ids = resolveLineup(patched).map((player) => player.id);
+    expect(ids).not.toContain(suspendedId);
+    expect(new Set(ids).size).toBe(SLOTS_PER_LINEUP);
+  });
+
+  it('автосостав не берёт дисквалифицированных', () => {
+    const suspendedId = club.squad[0]?.id as string;
+    const patched = club.squad.map((player) =>
+      player.id === suspendedId ? { ...player, suspendedMatches: 2 } : player,
+    );
+    const tactics = autoTactics(patched, DEFAULT_FORMATION);
+    expect([...tactics.lineup, ...tactics.bench]).not.toContain(suspendedId);
+  });
+
   it('пустая тактика закрывается автоматически', () => {
     const empty: Club = { ...club, tactics: { ...club.tactics, lineup: [], bench: [] } };
     const lineup = resolveLineup(empty);

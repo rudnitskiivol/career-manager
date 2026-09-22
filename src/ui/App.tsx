@@ -7,6 +7,7 @@ import { MatchScreen } from './screens/MatchScreen.tsx';
 import { SeasonScreen } from './screens/SeasonScreen.tsx';
 import { SquadScreen } from './screens/SquadScreen.tsx';
 import { TableScreen } from './screens/TableScreen.tsx';
+import { TrainingScreen } from './screens/TrainingScreen.tsx';
 import { TransfersScreen } from './screens/TransfersScreen.tsx';
 import { useGame } from './state/game.ts';
 
@@ -25,6 +26,7 @@ export function App(): React.JSX.Element {
         {game.screen === 'table' && <TableScreen game={game} />}
         {game.screen === 'calendar' && <CalendarScreen game={game} />}
         {game.screen === 'squad' && <SquadScreen game={game} />}
+        {game.screen === 'training' && <TrainingScreen game={game} />}
         {game.screen === 'transfers' && <TransfersScreen game={game} />}
         {game.screen === 'season' && <SeasonScreen game={game} />}
         {game.screen === 'career' && <CareerScreen game={game} />}

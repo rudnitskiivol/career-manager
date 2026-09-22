@@ -24,12 +24,14 @@ export type {
   PlayerId,
   Position,
   Tactics,
+  TrainingFocusId,
 } from './model/types.ts';
 export {
   ATTRIBUTE_KEYS,
   FORMATION_IDS,
   MATCH_EVENT_KINDS,
   POSITIONS,
+  TRAINING_FOCUS_IDS,
 } from './model/types.ts';
 
 export type { Formation, LineWeights } from './tactics/formations.ts';
@@ -113,6 +115,13 @@ export {
   RECOVERY_BASE,
   RECOVERY_DEFICIT_SHARE,
 } from './season/fitness.ts';
+export {
+  applyRoundHealth,
+  INJURY_HEAL_PER_ROUND,
+  RED_CARD_SUSPENSION,
+  YELLOW_SUSPENSION_MATCHES,
+  YELLOW_SUSPENSION_THRESHOLD,
+} from './season/discipline.ts';
 export type { SeasonState } from './season/season.ts';
 export {
   clubOf,
@@ -126,6 +135,7 @@ export {
   seasonRoundCount,
   seasonTable,
   setClubTactics,
+  setTrainingFocus,
 } from './season/season.ts';
 
 export type {
@@ -243,6 +253,8 @@ export {
   PEAK_AGE,
   playtimePct,
   PRESEASON_MORALE,
+  TRAINING_FOCUS_ATTRIBUTES,
+  TRAINING_FOCUS_BONUS,
 } from './offseason/progress.ts';
 export {
   contractExpired,

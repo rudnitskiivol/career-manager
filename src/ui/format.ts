@@ -4,10 +4,12 @@ import type {
   Club,
   DepartureReason,
   Fixture,
+  MatchEventKind,
   MatchResult,
   OfferReason,
   OfferVerdict,
   PlayerId,
+  TrainingFocusId,
   TransferKind,
   TransferWindow,
 } from '@core/index';
@@ -192,4 +194,28 @@ export function trustText(trust: number): string {
 /** Задача совета: место не ниже требуемого. */
 export function objectiveText(targetPlace: number, total: number): string {
   return targetPlace >= total ? 'сохранить место в лиге' : `место не ниже ${targetPlace}`;
+}
+
+const TRAINING_FOCUS_LABELS: Record<TrainingFocusId, string> = {
+  balanced: 'сбалансированный',
+  attacking: 'атакующий',
+  defending: 'защитный',
+  physical: 'физический',
+  recovery: 'восстановительный',
+};
+
+export function trainingFocusLabel(focus: TrainingFocusId): string {
+  return TRAINING_FOCUS_LABELS[focus];
+}
+
+const MATCH_EVENT_LABELS: Record<MatchEventKind, string> = {
+  goal: 'гол',
+  substitution: 'замена',
+  'yellow-card': 'жёлтая',
+  'red-card': 'красная',
+  injury: 'травма',
+};
+
+export function matchEventLabel(kind: MatchEventKind): string {
+  return MATCH_EVENT_LABELS[kind];
 }

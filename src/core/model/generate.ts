@@ -178,6 +178,8 @@ function makePlayer(
     contract: { wage: weeklyWage(value, overall), untilSeason: currentSeason + rng.nextInt(1, 4) },
     value,
     injuryDaysLeft: 0,
+    yellowCards: 0,
+    suspendedMatches: 0,
   };
 }
 
@@ -248,6 +250,7 @@ function generateClub(
     budget: { transfer: transferBudget(seed.reputation), wage: wageBudget(payroll) },
     stadiumCapacity: seed.stadiumCapacity,
     squad,
+    trainingFocus: 'balanced',
   };
 }
 

@@ -1,11 +1,19 @@
 /** Матч: лента событий сыгранного матча клуба с переходом по сыгранным турам. */
 import { useEffect, useState } from 'react';
-import type { MatchEvent } from '@core/index';
+import type { MatchEvent, MatchEventKind } from '@core/index';
 import { fixturesOfClub } from '@core/index';
-import type { Column } from '../components/index.tsx';
+import type { BadgeTone, Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
-import { OUTCOME_LABELS, outcomeFor, playerNameMap, score } from '../format.ts';
+import { matchEventLabel, OUTCOME_LABELS, outcomeFor, playerNameMap, score } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+
+const EVENT_TONE: Record<MatchEventKind, BadgeTone> = {
+  goal: 'win',
+  substitution: 'neutral',
+  'yellow-card': 'draw',
+  'red-card': 'loss',
+  injury: 'loss',
+};
 
 export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
@@ -34,17 +42,16 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   const events = fixture.events ?? [];
 
   const goals = events.filter((event) => event.kind === 'goal');
+  const substitutions = events.filter((event) => event.kind === 'substitution');
+  const cards = events.filter((event) => event.kind === 'yellow-card' || event.kind === 'red-card');
+  const injuries = events.filter((event) => event.kind === 'injury');
 
   const columns: readonly Column<MatchEvent>[] = [
     { key: 'minute', title: 'Мин.', render: (event) => `${event.minute}'` },
     {
       key: 'kind',
       title: 'Событие',
-      render: (event) => (
-        <Badge tone={event.kind === 'goal' ? 'win' : 'neutral'}>
-          {event.kind === 'goal' ? 'гол' : 'замена'}
-        </Badge>
-      ),
+      render: (event) => <Badge tone={EVENT_TONE[event.kind]}>{matchEventLabel(event.kind)}</Badge>,
     },
     { key: 'score', title: 'Счёт', render: (event) => `${event.homeGoals}:${event.awayGoals}` },
     {
@@ -61,9 +68,12 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     },
     {
       key: 'second',
-      title: 'Передача / вышел вместо',
+      title: 'Передача / вышел вместо / срок',
       text: true,
       render: (event) => {
+        if (event.kind === 'injury') {
+          return event.daysOut === undefined ? '' : `${event.daysOut} дн.`;
+        }
         const other = event.kind === 'goal' ? event.assistId : event.replacedId;
         return other === undefined ? '' : (players.get(other) ?? other);
       },
@@ -102,7 +112,9 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
             }
           />
           <Stat label="Голов в матче" value={goals.length} />
-          <Stat label="Замен" value={events.length - goals.length} />
+          <Stat label="Замен" value={substitutions.length} />
+          <Stat label="Карточек" value={cards.length} />
+          <Stat label="Травм" value={injuries.length} />
         </Tile>
       </div>
 

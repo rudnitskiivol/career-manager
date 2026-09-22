@@ -32,6 +32,7 @@ test('навигация открывает все экраны', async ({ page 
     ['Таблица', 'Таблица'],
     ['Календарь', 'Календарь'],
     ['Состав', 'Состав'],
+    ['Тренировки', 'Тренировки'],
     ['Трансферы', 'Трансферы'],
     ['Сезон', 'Сезон'],
     ['Совет', 'Совет'],
@@ -136,6 +137,49 @@ test('замены попадают в ленту матча', async ({ page }, 
   const subs = Number(await counter.innerText());
   await expect(page.getByText('замена', { exact: true })).toHaveCount(subs);
   await shot(page, info, 'match-subs');
+});
+
+test('тренировки меняют акцент, карточки копятся за сезон', async ({ page }, info) => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Тренировки' }).click();
+  await expect(page.getByText('акцент: сбалансированный')).toBeVisible();
+  await expect(page.getByText('недоступно игроков: 0')).toBeVisible();
+
+  const focus = page.getByRole('combobox', { name: 'Фокус клуба' });
+  await focus.selectOption('recovery');
+  await expect(page.getByText('акцент: восстановительный')).toBeVisible();
+  await shot(page, info, 'training');
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Тренировки' }).click();
+
+  // За 38 туров состав обязан набрать жёлтые карточки хотя бы кому-то.
+  const squad = page.getByRole('table', { name: /^Травмы и дисциплина клуба / });
+  const rows = squad.getByRole('row');
+  await expect(rows).toHaveCount(26);
+  let yellows = 0;
+  for (let i = 1; i < 26; i += 1) {
+    yellows += Number(await rows.nth(i).getByRole('cell').nth(4).innerText());
+  }
+  expect(yellows).toBeGreaterThan(0);
+  await shot(page, info, 'training-season');
+});
+
+test('карточки и травмы попадают в ленту матча', async ({ page }, info) => {
+  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Матч' }).click();
+
+  // Счётчики в итоге матча обязаны совпадать с числом строк в ленте.
+  const cards = page.getByText('Карточек', { exact: true }).locator('..').getByText(/^\d+$/);
+  const injuries = page.getByText('Травм', { exact: true }).locator('..').getByText(/^\d+$/);
+  const cardCount = Number(await cards.innerText());
+  const injuryCount = Number(await injuries.innerText());
+
+  const yellow = page.getByText('жёлтая', { exact: true });
+  const red = page.getByText('красная', { exact: true });
+  expect((await yellow.count()) + (await red.count())).toBe(cardCount);
+  await expect(page.getByText('травма', { exact: true })).toHaveCount(injuryCount);
+  await shot(page, info, 'match-discipline');
 });
 
 test('слот сохранения возвращает сезон на прежний тур', async ({ page }, info) => {

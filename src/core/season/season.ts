@@ -3,7 +3,7 @@
  * Функции чистые: каждый шаг возвращает новое состояние, вход не меняется.
  * Состояние PRNG хранится числом, поэтому сезон продолжается после загрузки сейва.
  */
-import type { Club, ClubId, Fixture, League, Tactics } from '../model/types.ts';
+import type { Club, ClubId, Fixture, League, Tactics, TrainingFocusId } from '../model/types.ts';
 import { createRng } from '../random/rng.ts';
 import { withTactics } from '../tactics/lineup.ts';
 import { fixturesOfRound, generateSchedule, roundCount } from '../league/schedule.ts';
@@ -16,6 +16,7 @@ import { simulateFixtureReports } from '../match/minutes.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
 import { applyRoundFitness } from './fitness.ts';
+import { applyRoundHealth } from './discipline.ts';
 import type { TransferState } from '../transfer/types.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import { runMarketRound } from '../transfer/ai.ts';
@@ -128,7 +129,7 @@ export function playRound(state: SeasonState): SeasonState {
   );
   const played = new Map(reports.map((one) => [one.fixture.id, one.fixture]));
   const matchReports = reports.map((one) => one.report);
-  const league = applyRoundFitness(market.league, matchReports);
+  const league = applyRoundHealth(applyRoundFitness(market.league, matchReports), matchReports);
   const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
   return {
     ...state,
@@ -150,6 +151,23 @@ export function setClubTactics(state: SeasonState, clubId: ClubId, tactics: Tact
       ...state.league,
       clubs: state.league.clubs.map((club) =>
         club.id === clubId ? withTactics(club, tactics) : club,
+      ),
+    },
+  };
+}
+
+/** Сезон с новым акцентом тренировок клуба. */
+export function setTrainingFocus(
+  state: SeasonState,
+  clubId: ClubId,
+  trainingFocus: TrainingFocusId,
+): SeasonState {
+  return {
+    ...state,
+    league: {
+      ...state.league,
+      clubs: state.league.clubs.map((club) =>
+        club.id === clubId ? { ...club, trainingFocus } : club,
       ),
     },
   };

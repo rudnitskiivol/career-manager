@@ -134,6 +134,29 @@ describe('миграции', () => {
     expect(loaded.season.career.events.map((event) => event.kind)).toEqual(['hired']);
   });
 
+  it('сейв версии 4 получает чистую дисциплину и сбалансированные тренировки', () => {
+    const root = JSON.parse(serializeSave(fresh)) as {
+      version: number;
+      game: { season: { league: { clubs: Record<string, unknown>[] } } };
+    };
+    root.version = 4;
+    for (const club of root.game.season.league.clubs) {
+      delete club.trainingFocus;
+      for (const player of club.squad as Record<string, unknown>[]) {
+        delete player.yellowCards;
+        delete player.suspendedMatches;
+      }
+    }
+    const loaded = parseSave(canonicalJson(root));
+    for (const club of loaded.season.league.clubs) {
+      expect(club.trainingFocus).toBe('balanced');
+      for (const player of club.squad) {
+        expect(player.yellowCards).toBe(0);
+        expect(player.suspendedMatches).toBe(0);
+      }
+    }
+  });
+
   it('версия вне диапазона отвергается', () => {
     expect(() => applyMigrations({}, 0, migrations)).toThrow(/ожидается 1\.\.3/);
     expect(() => applyMigrations({}, 4, migrations)).toThrow(/ожидается 1\.\.3/);

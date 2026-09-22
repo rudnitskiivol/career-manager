@@ -28,19 +28,21 @@ describe('developPlayer', () => {
   const young = (squadOf(finished, 0).squad.find((p) => p.age <= 21) ?? null) as Player | null;
 
   it('возраст растёт, форма и фитнес сбрасываются к предсезонным', () => {
-    const player = squadOf(finished, 0).squad[0] as Player;
-    const after = developPlayer(player, 1800, createRng(1));
+    const player = { ...(squadOf(finished, 0).squad[0] as Player), yellowCards: 3, suspendedMatches: 1 };
+    const after = developPlayer(player, 1800, 'balanced', createRng(1));
     expect(after.age).toBe(player.age + 1);
     expect(after.fitness).toBe(100);
     expect(after.form).toBe(0);
     expect(after.morale).toBe(PRESEASON_MORALE);
     expect(after.injuryDaysLeft).toBe(0);
+    expect(after.yellowCards).toBe(0);
+    expect(after.suspendedMatches).toBe(0);
   });
 
   it('детерминирован по состоянию PRNG', () => {
     const player = squadOf(finished, 0).squad[0] as Player;
-    expect(developPlayer(player, 900, createRng(7))).toEqual(
-      developPlayer(player, 900, createRng(7)),
+    expect(developPlayer(player, 900, 'balanced', createRng(7))).toEqual(
+      developPlayer(player, 900, 'balanced', createRng(7)),
     );
   });
 
@@ -48,14 +50,14 @@ describe('developPlayer', () => {
     if (young === null) {
       return;
     }
-    const played = developPlayer(young, 2400, createRng(3)).overall;
-    const idle = developPlayer(young, 0, createRng(3)).overall;
+    const played = developPlayer(young, 2400, 'balanced', createRng(3)).overall;
+    const idle = developPlayer(young, 0, 'balanced', createRng(3)).overall;
     expect(played).toBeGreaterThanOrEqual(idle);
   });
 
   it('после DECLINE_AGE сила не растёт', () => {
     const veteran: Player = { ...(squadOf(finished, 0).squad[0] as Player), age: DECLINE_AGE + 2 };
-    expect(developPlayer(veteran, 2400, createRng(5)).overall).toBeLessThanOrEqual(
+    expect(developPlayer(veteran, 2400, 'balanced', createRng(5)).overall).toBeLessThanOrEqual(
       veteran.overall,
     );
   });
@@ -63,6 +65,13 @@ describe('developPlayer', () => {
   it('доля игрового времени ограничена сотней процентов', () => {
     expect(playtimePct(0)).toBe(0);
     expect(playtimePct(100_000)).toBe(100);
+  });
+
+  it('акцент тренировок подтягивает свои атрибуты сильнее, чем сбалансированный', () => {
+    const player = squadOf(finished, 0).squad.find((p) => p.position === 'ST') as Player;
+    const balanced = developPlayer(player, 1800, 'balanced', createRng(11));
+    const attacking = developPlayer(player, 1800, 'attacking', createRng(11));
+    expect(attacking.attributes.shooting).toBeGreaterThanOrEqual(balanced.attributes.shooting);
   });
 });
 
