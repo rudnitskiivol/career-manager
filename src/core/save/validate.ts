@@ -1,0 +1,216 @@
+/**
+ * Проверка структуры сохранения. Файл приходит из внешнего мира, поэтому каждое
+ * поле проверяется: иначе битый сейв упадёт где-то в середине симуляции,
+ * а не при загрузке. Ошибка указывает путь до поля.
+ */
+import type {
+  Attributes,
+  Club,
+  Fixture,
+  League,
+  MatchEvent,
+  MatchResult,
+  Player,
+  Position,
+  Tactics,
+} from '../model/types.ts';
+import { ATTRIBUTE_KEYS, FORMATION_IDS, MATCH_EVENT_KINDS, POSITIONS } from '../model/types.ts';
+import type { SeasonState } from '../season/season.ts';
+import type { PlayerSeasonStats } from '../season/stats.ts';
+
+type Rec = Record<string, unknown>;
+
+function fail(path: string, expected: string): never {
+  throw new Error(`Сохранение повреждено: ${path} — ожидается ${expected}`);
+}
+
+export function readObject(value: unknown, path: string): Rec {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    fail(path, 'объект');
+  }
+  return value as Rec;
+}
+
+function readArray(value: unknown, path: string): unknown[] {
+  if (!Array.isArray(value)) {
+    fail(path, 'массив');
+  }
+  return value;
+}
+
+export function readString(value: unknown, path: string): string {
+  if (typeof value !== 'string' || value.length === 0) {
+    fail(path, 'непустая строка');
+  }
+  return value;
+}
+
+export function readInt(value: unknown, path: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value)) {
+    fail(path, 'целое число');
+  }
+  return value;
+}
+
+function readEnum<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
+  if (typeof value !== 'string' || !allowed.includes(value as T)) {
+    fail(path, `одно из: ${allowed.join(', ')}`);
+  }
+  return value as T;
+}
+
+function readIds(value: unknown, path: string): string[] {
+  return readArray(value, path).map((item, index) => readString(item, `${path}[${index}]`));
+}
+
+function readAttributes(value: unknown, path: string): Attributes {
+  const source = readObject(value, path);
+  const result: Record<string, number> = {};
+  for (const key of ATTRIBUTE_KEYS) {
+    result[key] = readInt(source[key], `${path}.${key}`);
+  }
+  return result as unknown as Attributes;
+}
+
+function readPlayer(value: unknown, path: string): Player {
+  const source = readObject(value, path);
+  return {
+    id: readString(source.id, `${path}.id`),
+    name: readString(source.name, `${path}.name`),
+    age: readInt(source.age, `${path}.age`),
+    position: readEnum<Position>(source.position, POSITIONS, `${path}.position`),
+    altPositions: readArray(source.altPositions, `${path}.altPositions`).map((item, index) =>
+      readEnum<Position>(item, POSITIONS, `${path}.altPositions[${index}]`),
+    ),
+    attributes: readAttributes(source.attributes, `${path}.attributes`),
+    overall: readInt(source.overall, `${path}.overall`),
+    potential: readInt(source.potential, `${path}.potential`),
+    form: readInt(source.form, `${path}.form`),
+    fitness: readInt(source.fitness, `${path}.fitness`),
+    morale: readInt(source.morale, `${path}.morale`),
+    contract: {
+      wage: readInt(readObject(source.contract, `${path}.contract`).wage, `${path}.contract.wage`),
+      untilSeason: readInt(
+        readObject(source.contract, `${path}.contract`).untilSeason,
+        `${path}.contract.untilSeason`,
+      ),
+    },
+    value: readInt(source.value, `${path}.value`),
+    injuryDaysLeft: readInt(source.injuryDaysLeft, `${path}.injuryDaysLeft`),
+  };
+}
+
+function readTactics(value: unknown, path: string): Tactics {
+  const source = readObject(value, path);
+  return {
+    formation: readEnum(source.formation, FORMATION_IDS, `${path}.formation`),
+    lineup: readIds(source.lineup, `${path}.lineup`),
+    bench: readIds(source.bench, `${path}.bench`),
+  };
+}
+
+function readClub(value: unknown, path: string): Club {
+  const source = readObject(value, path);
+  const budget = readObject(source.budget, `${path}.budget`);
+  return {
+    id: readString(source.id, `${path}.id`),
+    name: readString(source.name, `${path}.name`),
+    shortName: readString(source.shortName, `${path}.shortName`),
+    reputation: readInt(source.reputation, `${path}.reputation`),
+    budget: {
+      transfer: readInt(budget.transfer, `${path}.budget.transfer`),
+      wage: readInt(budget.wage, `${path}.budget.wage`),
+    },
+    stadiumCapacity: readInt(source.stadiumCapacity, `${path}.stadiumCapacity`),
+    squad: readArray(source.squad, `${path}.squad`).map((item, index) =>
+      readPlayer(item, `${path}.squad[${index}]`),
+    ),
+    tactics: readTactics(source.tactics, `${path}.tactics`),
+  };
+}
+
+function readLeague(value: unknown, path: string): League {
+  const source = readObject(value, path);
+  return {
+    id: readString(source.id, `${path}.id`),
+    name: readString(source.name, `${path}.name`),
+    clubs: readArray(source.clubs, `${path}.clubs`).map((item, index) =>
+      readClub(item, `${path}.clubs[${index}]`),
+    ),
+  };
+}
+
+function readResult(value: unknown, path: string): MatchResult {
+  const source = readObject(value, path);
+  return {
+    homeGoals: readInt(source.homeGoals, `${path}.homeGoals`),
+    awayGoals: readInt(source.awayGoals, `${path}.awayGoals`),
+  };
+}
+
+function readEvent(value: unknown, path: string): MatchEvent {
+  const source = readObject(value, path);
+  const assistId = source.assistId;
+  const replacedId = source.replacedId;
+  return {
+    minute: readInt(source.minute, `${path}.minute`),
+    kind: readEnum(source.kind, MATCH_EVENT_KINDS, `${path}.kind`),
+    clubId: readString(source.clubId, `${path}.clubId`),
+    playerId: readString(source.playerId, `${path}.playerId`),
+    ...(assistId === undefined ? {} : { assistId: readString(assistId, `${path}.assistId`) }),
+    ...(replacedId === undefined
+      ? {}
+      : { replacedId: readString(replacedId, `${path}.replacedId`) }),
+    homeGoals: readInt(source.homeGoals, `${path}.homeGoals`),
+    awayGoals: readInt(source.awayGoals, `${path}.awayGoals`),
+  };
+}
+
+function readFixture(value: unknown, path: string): Fixture {
+  const source = readObject(value, path);
+  const result = source.result;
+  const events = source.events;
+  return {
+    id: readString(source.id, `${path}.id`),
+    round: readInt(source.round, `${path}.round`),
+    homeId: readString(source.homeId, `${path}.homeId`),
+    awayId: readString(source.awayId, `${path}.awayId`),
+    ...(result === undefined ? {} : { result: readResult(result, `${path}.result`) }),
+    ...(events === undefined
+      ? {}
+      : {
+          events: readArray(events, `${path}.events`).map((item, index) =>
+            readEvent(item, `${path}.events[${index}]`),
+          ),
+        }),
+  };
+}
+
+function readStats(value: unknown, path: string): PlayerSeasonStats {
+  const source = readObject(value, path);
+  return {
+    playerId: readString(source.playerId, `${path}.playerId`),
+    clubId: readString(source.clubId, `${path}.clubId`),
+    matches: readInt(source.matches, `${path}.matches`),
+    minutes: readInt(source.minutes, `${path}.minutes`),
+    shots: readInt(source.shots, `${path}.shots`),
+    goals: readInt(source.goals, `${path}.goals`),
+    assists: readInt(source.assists, `${path}.assists`),
+  };
+}
+
+/** Состояние сезона из разобранного JSON. */
+export function readSeasonState(value: unknown, path: string): SeasonState {
+  const source = readObject(value, path);
+  return {
+    league: readLeague(source.league, `${path}.league`),
+    fixtures: readArray(source.fixtures, `${path}.fixtures`).map((item, index) =>
+      readFixture(item, `${path}.fixtures[${index}]`),
+    ),
+    nextRound: readInt(source.nextRound, `${path}.nextRound`),
+    rngState: readInt(source.rngState, `${path}.rngState`),
+    playerStats: readArray(source.playerStats, `${path}.playerStats`).map((item, index) =>
+      readStats(item, `${path}.playerStats[${index}]`),
+    ),
+  };
+}

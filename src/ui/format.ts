@@ -70,3 +70,22 @@ export function playerNameMap(clubs: readonly Club[]): Map<PlayerId, string> {
 export function signed(value: number): string {
   return value > 0 ? `+${value}` : String(value);
 }
+
+/** Время записи сохранения: дата и часы-минуты. */
+export function dateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  return date.toLocaleString('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** Размер файла сохранения в килобайтах. */
+export function sizeKb(bytes: number): string {
+  return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('ru-RU')} КБ`;
+}

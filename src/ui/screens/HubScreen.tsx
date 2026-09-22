@@ -9,9 +9,76 @@ import {
   tablePosition,
   teamStrength,
 } from '@core/index';
-import { Badge, Button, ScreenHeader, Stat, Tile } from '../components/index.tsx';
-import { money, OUTCOME_LABELS, outcomeFor, score } from '../format.ts';
+import type { Column } from '../components/index.tsx';
+import {
+  Badge,
+  Button,
+  DataTable,
+  ScreenHeader,
+  Section,
+  Stat,
+  Tile,
+} from '../components/index.tsx';
+import { dateTime, money, OUTCOME_LABELS, outcomeFor, score, sizeKb } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { AUTOSAVE_SLOT, MANUAL_SLOTS } from '../state/game.ts';
+
+interface SlotRow {
+  readonly id: string;
+  readonly title: string;
+  readonly updatedAtIso?: string;
+  readonly sizeBytes?: number;
+  readonly manual: boolean;
+}
+
+function slotRows(game: GameApi): readonly SlotRow[] {
+  const known = new Map(game.slots.map((slot) => [slot.id, slot]));
+  const rows: SlotRow[] = [
+    { id: AUTOSAVE_SLOT, title: 'Автосейв', manual: false },
+    ...MANUAL_SLOTS.map((id, index) => ({ id, title: `Слот ${index + 1}`, manual: true })),
+  ];
+  return rows.map((row) => {
+    const found = known.get(row.id);
+    return found === undefined
+      ? row
+      : { ...row, updatedAtIso: found.updatedAtIso, sizeBytes: found.sizeBytes };
+  });
+}
+
+function slotColumns(game: GameApi): readonly Column<SlotRow>[] {
+  return [
+    { key: 'title', title: 'Слот', text: true, render: (row) => row.title },
+    {
+      key: 'updated',
+      title: 'Записан',
+      text: true,
+      render: (row) => (row.updatedAtIso === undefined ? 'пусто' : dateTime(row.updatedAtIso)),
+    },
+    {
+      key: 'size',
+      title: 'Размер',
+      render: (row) => (row.sizeBytes === undefined ? '—' : sizeKb(row.sizeBytes)),
+    },
+    {
+      key: 'actions',
+      title: 'Действия',
+      text: true,
+      render: (row) => (
+        <span className="screen-header__actions">
+          <Button onClick={() => game.saveTo(row.id)} disabled={!row.manual}>
+            Сохранить
+          </Button>
+          <Button onClick={() => game.loadFrom(row.id)} disabled={row.updatedAtIso === undefined}>
+            Загрузить
+          </Button>
+          <Button onClick={() => game.removeSlot(row.id)} disabled={row.updatedAtIso === undefined}>
+            Удалить
+          </Button>
+        </span>
+      ),
+    },
+  ];
+}
 
 export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
@@ -122,6 +189,18 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
           <Stat label="Игроков" value={club.squad.length} />
         </Tile>
       </div>
+
+      <Section title="Сохранения">
+        <p className="screen-header__note" data-testid="save-note">
+          {game.saveNote === '' ? 'Автосейв пишется после каждого тура' : game.saveNote}
+        </p>
+        <DataTable
+          caption="Слоты сохранений"
+          columns={slotColumns(game)}
+          items={slotRows(game)}
+          rowKey={(row) => row.id}
+        />
+      </Section>
     </>
   );
 }

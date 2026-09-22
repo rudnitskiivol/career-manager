@@ -135,6 +135,33 @@ test('замены попадают в ленту матча', async ({ page }, 
   await shot(page, info, 'match-subs');
 });
 
+test('слот сохранения возвращает сезон на прежний тур', async ({ page }, info) => {
+  const autosave = page.getByRole('row').filter({ hasText: 'Автосейв' });
+  const slot = page.getByRole('row').filter({ hasText: 'Слот 1' });
+  const note = page.getByTestId('save-note');
+
+  await expect(autosave.getByRole('cell').nth(1)).toHaveText('пусто');
+  await slot.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(note).toHaveText('сохранено: slot1');
+  await expect(slot.getByRole('cell').nth(1)).not.toHaveText('пусто');
+  await shot(page, info, 'hub-saves');
+
+  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await expect(note).toHaveText('автосохранение: autosave');
+  await expect(autosave.getByRole('cell').nth(1)).not.toHaveText('пусто');
+
+  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await expect(page.getByText('тур 3 из 38')).toBeVisible();
+
+  await slot.getByRole('button', { name: 'Загрузить' }).click();
+  await expect(note).toHaveText('загружено: slot1');
+  await expect(page.getByText('тур 1 из 38')).toBeVisible();
+
+  await slot.getByRole('button', { name: 'Удалить' }).click();
+  await expect(note).toHaveText('удалено: slot1');
+  await expect(slot.getByRole('cell').nth(1)).toHaveText('пусто');
+});
+
 test('раскладка соответствует форм-фактору, область нажатия не меньше 44px', async ({
   page,
 }, info) => {

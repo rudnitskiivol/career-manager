@@ -119,6 +119,16 @@ export {
   seasonTable,
   setClubTactics,
 } from './season/season.ts';
+export type { SaveData, SaveGame, SaveMigration } from './save/save.ts';
+export {
+  applyMigrations,
+  parseSave,
+  SAVE_MIGRATIONS,
+  SAVE_VERSION,
+  serializeSave,
+} from './save/save.ts';
+export { canonicalJson } from './save/json.ts';
+
 export type { TableEntrant, TableRow } from './league/table.ts';
 export {
   computeTable,

@@ -1,0 +1,87 @@
+/**
+ * Выбор реализации платформенных сервисов. Игра обязана запускаться без Steam,
+ * без Electron и без localStorage, поэтому у каждого сервиса есть заглушка
+ * (см. docs/plan.md, раздел 4, пункт 9).
+ */
+import type { IAchievements, ICloudSaves, IStorage, PlatformServices } from './types.ts';
+import type { StorageBridge } from './storage.ts';
+import { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
+
+interface PlatformBridge {
+  readonly name?: string;
+  readonly storage?: StorageBridge;
+}
+
+function bridge(): PlatformBridge | undefined {
+  return (globalThis as { platform?: PlatformBridge }).platform;
+}
+
+function localStore(): Storage | undefined {
+  try {
+    const store = (globalThis as { localStorage?: Storage }).localStorage;
+    if (store === undefined) {
+      return undefined;
+    }
+    // В приватном режиме объект есть, но запись бросает исключение.
+    const probe = 'career.probe';
+    store.setItem(probe, '1');
+    store.removeItem(probe);
+    return store;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Достижения без магазина: помнятся до конца сеанса. */
+export function memoryAchievements(): IAchievements {
+  const unlocked = new Set<string>();
+  return {
+    unlock: (id) => {
+      unlocked.add(id);
+      return Promise.resolve();
+    },
+    isUnlocked: (id) => Promise.resolve(unlocked.has(id)),
+  };
+}
+
+/** Облако недоступно: синхронизация ничего не делает. */
+export function noCloudSaves(): ICloudSaves {
+  return { available: false, sync: () => Promise.resolve() };
+}
+
+function detect(): PlatformServices {
+  const found = bridge();
+  if (found?.storage !== undefined) {
+    return {
+      name: 'electron',
+      storage: bridgeStorage(found.storage),
+      achievements: memoryAchievements(),
+      cloudSaves: noCloudSaves(),
+    };
+  }
+  const store = localStore();
+  const storage: IStorage = store === undefined ? memoryStorage() : webStorage(store);
+  return {
+    name: 'browser',
+    storage,
+    achievements: memoryAchievements(),
+    cloudSaves: noCloudSaves(),
+  };
+}
+
+let current: PlatformServices | undefined;
+
+/** Сервисы текущей платформы; выбор делается один раз за сеанс. */
+export function platform(): PlatformServices {
+  current ??= detect();
+  return current;
+}
+
+/** Подмена сервисов в тестах; без аргумента возвращает выбор по умолчанию. */
+export function setPlatform(services?: PlatformServices): void {
+  current = services;
+}
+
+export type { IAchievements, ICloudSaves, IStorage, PlatformServices, SaveSlotInfo } from './types.ts';
+export type { StorageBridge } from './storage.ts';
+export { bridgeStorage, memoryStorage, webStorage } from './storage.ts';

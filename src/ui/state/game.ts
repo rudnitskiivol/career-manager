@@ -2,7 +2,7 @@
  * Состояние интерфейса: какой сезон открыт, какой клуб выбран, какой экран показан.
  * Правила игры живут в ядре — здесь только вызовы его функций и React-обёртка.
  */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import datasetJson from '../../../data/leagues/default.json';
 import type { Club, ClubId, FormationId, SeasonState, Tactics } from '@core/index';
 import {
@@ -12,17 +12,27 @@ import {
   createSeason,
   generateLeague,
   parseLeagueDataset,
+  parseSave,
   playRound,
   playSeason,
   seedFromString,
+  serializeSave,
   setClubTactics,
 } from '@core/index';
+import type { SaveSlotInfo } from '@platform/index';
+import { platform } from '@platform/index';
 
 export const SCREENS = ['hub', 'match', 'table', 'calendar', 'squad'] as const;
 
 export type ScreenId = (typeof SCREENS)[number];
 
 export const DEFAULT_SEED = seedFromString('career-2026');
+
+/** Слот автосейва: перезаписывается после каждого сыгранного тура. */
+export const AUTOSAVE_SLOT = 'autosave';
+
+/** Слоты для ручного сохранения. */
+export const MANUAL_SLOTS = ['slot1', 'slot2', 'slot3'] as const;
 
 const dataset = parseLeagueDataset(datasetJson);
 
@@ -43,6 +53,13 @@ export interface GameApi extends Game {
   readonly putInSlot: (slot: number, playerId: string) => void;
   readonly changeFormation: (formation: FormationId) => void;
   readonly autoLineup: () => void;
+  /** Занятые слоты сохранений с временем записи и размером. */
+  readonly slots: readonly SaveSlotInfo[];
+  /** Итог последней операции с сохранениями для показа в интерфейсе. */
+  readonly saveNote: string;
+  readonly saveTo: (id: string) => void;
+  readonly loadFrom: (id: string) => void;
+  readonly removeSlot: (id: string) => void;
 }
 
 function startGame(seed: number): Game {
@@ -54,8 +71,54 @@ function startGame(seed: number): Game {
   return { season, clubId: first.id, screen: 'hub', seed };
 }
 
+function slotNote(action: string, id: string): string {
+  return `${action}: ${id}`;
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : 'Неизвестная ошибка';
+}
+
 export function useGame(seed: number = DEFAULT_SEED): GameApi {
   const [game, setGame] = useState<Game>(() => startGame(seed));
+  const [slots, setSlots] = useState<readonly SaveSlotInfo[]>([]);
+  const [saveNote, setSaveNote] = useState('');
+  // Автосейв делается не в обработчике, а в эффекте: обработчик обязан быть
+  // чистой заменой состояния, иначе повторный вызов в StrictMode пишет файл дважды.
+  const autosaveArmed = useRef(false);
+  const latest = useRef(game);
+  latest.current = game;
+
+  const refreshSlots = useCallback(() => {
+    platform()
+      .storage.list()
+      .then(setSlots)
+      .catch((error: unknown) => setSaveNote(errorText(error)));
+  }, []);
+
+  useEffect(refreshSlots, [refreshSlots]);
+
+  const writeSlot = useCallback(
+    (id: string, value: Game, action: string) => {
+      const text = serializeSave({ seed: value.seed, clubId: value.clubId, season: value.season });
+      platform()
+        .storage.write(id, text)
+        .then(() => {
+          setSaveNote(slotNote(action, id));
+          refreshSlots();
+        })
+        .catch((error: unknown) => setSaveNote(errorText(error)));
+    },
+    [refreshSlots],
+  );
+
+  useEffect(() => {
+    if (!autosaveArmed.current) {
+      return;
+    }
+    autosaveArmed.current = false;
+    writeSlot(AUTOSAVE_SLOT, game, 'автосохранение');
+  }, [game, writeSlot]);
 
   const openScreen = useCallback((screen: ScreenId) => {
     setGame((current) => ({ ...current, screen }));
@@ -66,12 +129,54 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
   }, []);
 
   const nextRound = useCallback(() => {
+    autosaveArmed.current = true;
     setGame((current) => ({ ...current, season: playRound(current.season) }));
   }, []);
 
   const wholeSeason = useCallback(() => {
+    autosaveArmed.current = true;
     setGame((current) => ({ ...current, season: playSeason(current.season) }));
   }, []);
+
+  const saveTo = useCallback(
+    (id: string) => {
+      writeSlot(id, latest.current, 'сохранено');
+    },
+    [writeSlot],
+  );
+
+  const loadFrom = useCallback((id: string) => {
+    platform()
+      .storage.read(id)
+      .then((text) => {
+        if (text === null) {
+          setSaveNote(slotNote('слот пуст', id));
+          return;
+        }
+        const loaded = parseSave(text);
+        setGame((current) => ({
+          season: loaded.season,
+          clubId: loaded.clubId,
+          seed: loaded.seed,
+          screen: current.screen,
+        }));
+        setSaveNote(slotNote('загружено', id));
+      })
+      .catch((error: unknown) => setSaveNote(errorText(error)));
+  }, []);
+
+  const removeSlot = useCallback(
+    (id: string) => {
+      platform()
+        .storage.remove(id)
+        .then(() => {
+          setSaveNote(slotNote('удалено', id));
+          refreshSlots();
+        })
+        .catch((error: unknown) => setSaveNote(errorText(error)));
+    },
+    [refreshSlots],
+  );
 
   const restart = useCallback(() => {
     setGame((current) => ({ ...startGame(current.seed), clubId: current.clubId }));
@@ -119,6 +224,11 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       putInSlot,
       changeFormation,
       autoLineup,
+      slots,
+      saveNote,
+      saveTo,
+      loadFrom,
+      removeSlot,
     }),
     [
       game,
@@ -130,6 +240,11 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       putInSlot,
       changeFormation,
       autoLineup,
+      slots,
+      saveNote,
+      saveTo,
+      loadFrom,
+      removeSlot,
     ],
   );
 }

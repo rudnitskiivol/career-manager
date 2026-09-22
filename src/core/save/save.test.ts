@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import datasetJson from '../../../data/leagues/default.json';
+import { parseLeagueDataset } from '../data/dataset.ts';
+import { generateLeague } from '../model/generate.ts';
+import { createSeason, playRound, playSeason, seasonTable } from '../season/season.ts';
+import { canonicalJson } from './json.ts';
+import type { SaveData, SaveGame } from './save.ts';
+import { applyMigrations, parseSave, SAVE_VERSION, serializeSave } from './save.ts';
+
+const dataset = parseLeagueDataset(datasetJson);
+const league = generateLeague(dataset, 2026);
+const clubId = (league.clubs[0] as { id: string }).id;
+
+const fresh: SaveGame = { seed: 2026, clubId, season: createSeason(league, 2026) };
+const midSeason: SaveGame = { ...fresh, season: playRound(playRound(fresh.season)) };
+
+describe('canonicalJson', () => {
+  it('ключи идут по алфавиту независимо от порядка полей', () => {
+    expect(canonicalJson({ b: 1, a: 2 })).toBe(canonicalJson({ a: 2, b: 1 }));
+    expect(canonicalJson({ b: 1, a: 2 })).toBe('{"a":2,"b":1}');
+  });
+
+  it('поля со значением undefined опускаются', () => {
+    expect(canonicalJson({ a: 1, b: undefined })).toBe('{"a":1}');
+  });
+
+  it('нечисловые значения и функции отвергаются', () => {
+    expect(() => canonicalJson({ a: Number.NaN })).toThrow(/конечные числа/);
+    expect(() => canonicalJson({ a: () => 1 })).toThrow(/нельзя сохранить/);
+  });
+});
+
+describe('serializeSave и parseSave', () => {
+  it('состояние восстанавливается без потерь', () => {
+    expect(parseSave(serializeSave(midSeason))).toEqual(midSeason);
+  });
+
+  it('повторная запись загруженного сейва даёт тот же текст', () => {
+    const text = serializeSave(midSeason);
+    expect(serializeSave(parseSave(text))).toBe(text);
+  });
+
+  it('в тексте есть номер версии схемы', () => {
+    expect(parseJsonVersion(serializeSave(fresh))).toBe(SAVE_VERSION);
+  });
+
+  it('сезон продолжается после загрузки и совпадает с несохранённым', () => {
+    const loaded = parseSave(serializeSave(midSeason));
+    expect(seasonTable(playSeason(loaded.season))).toEqual(
+      seasonTable(playSeason(midSeason.season)),
+    );
+  });
+
+  it('лента и статистика сыгранных матчей сохраняются', () => {
+    const loaded = parseSave(serializeSave(midSeason));
+    const played = loaded.season.fixtures.filter((fixture) => fixture.result !== undefined);
+    expect(played.length).toBe(20);
+    expect(played.every((fixture) => fixture.events !== undefined)).toBe(true);
+    expect(loaded.season.playerStats.length).toBeGreaterThan(0);
+  });
+});
+
+describe('отказы при загрузке', () => {
+  it('не JSON', () => {
+    expect(() => parseSave('{сломано')).toThrow(/не JSON/);
+  });
+
+  it('версия из будущего', () => {
+    expect(() => parseSave(canonicalJson({ version: 99, game: {} }))).toThrow(/не поддерживается/);
+  });
+
+  it('пропущенное поле указывается в ошибке', () => {
+    const broken = JSON.parse(serializeSave(fresh)) as { game: Record<string, unknown> };
+    delete broken.game.seed;
+    expect(() => parseSave(canonicalJson(broken))).toThrow(/game\.seed/);
+  });
+
+  it('нецелое значение отвергается', () => {
+    const broken = JSON.parse(serializeSave(fresh)) as {
+      game: { season: { nextRound: unknown } };
+    };
+    broken.game.season.nextRound = 1.5;
+    expect(() => parseSave(canonicalJson(broken))).toThrow(/nextRound — ожидается целое/);
+  });
+
+  it('клуб игрока обязан быть в лиге', () => {
+    expect(() => parseSave(serializeSave({ ...fresh, clubId: 'нет-такого' }))).toThrow(
+      /отсутствует в лиге/,
+    );
+  });
+});
+
+describe('миграции', () => {
+  const migrations = [
+    (data: SaveData): SaveData => ({ ...data, step: 'вторая' }),
+    (data: SaveData): SaveData => ({ ...data, step: 'третья' }),
+  ];
+
+  it('поднимают сейв до текущей версии по порядку', () => {
+    expect(applyMigrations({ step: 'первая' }, 1, migrations)).toEqual({ step: 'третья' });
+    expect(applyMigrations({ step: 'вторая' }, 2, migrations)).toEqual({ step: 'третья' });
+  });
+
+  it('текущая версия проходит без изменений', () => {
+    const data = { step: 'третья' };
+    expect(applyMigrations(data, 3, migrations)).toBe(data);
+  });
+
+  it('версия вне диапазона отвергается', () => {
+    expect(() => applyMigrations({}, 0, migrations)).toThrow(/ожидается 1\.\.3/);
+    expect(() => applyMigrations({}, 4, migrations)).toThrow(/ожидается 1\.\.3/);
+  });
+});
+
+function parseJsonVersion(text: string): number {
+  return (JSON.parse(text) as { version: number }).version;
+}

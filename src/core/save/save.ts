@@ -1,0 +1,71 @@
+/**
+ * Сохранение = состояние + номер версии схемы + миграции. Формат один на всех
+ * платформах: путь к файлу решает src/platform, ядро работает только с текстом.
+ * См. docs/plan.md, раздел 4, пункт 6.
+ */
+import type { ClubId } from '../model/types.ts';
+import type { SeasonState } from '../season/season.ts';
+import { canonicalJson, parseJson } from './json.ts';
+import { readInt, readObject, readSeasonState, readString } from './validate.ts';
+
+/** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
+export const SAVE_VERSION = 1;
+
+/** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
+export interface SaveGame {
+  readonly seed: number;
+  readonly clubId: ClubId;
+  readonly season: SeasonState;
+}
+
+export type SaveData = Record<string, unknown>;
+
+/**
+ * Миграция поднимает сейв на одну версию. Индекс i переводит версию i+1 в i+2,
+ * поэтому список нельзя переупорядочивать — только дописывать в конец.
+ */
+export type SaveMigration = (data: SaveData) => SaveData;
+
+export const SAVE_MIGRATIONS: readonly SaveMigration[] = [];
+
+/** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */
+export function serializeSave(game: SaveGame): string {
+  return canonicalJson({ version: SAVE_VERSION, game });
+}
+
+/**
+ * Последовательно применяет миграции от версии сейва до текущей.
+ * Сейв из будущей версии отвергается: угадывать формат вперёд нельзя.
+ */
+export function applyMigrations(
+  data: SaveData,
+  version: number,
+  migrations: readonly SaveMigration[] = SAVE_MIGRATIONS,
+): SaveData {
+  const latest = 1 + migrations.length;
+  if (version < 1 || version > latest) {
+    throw new Error(`Версия сохранения ${version} не поддерживается: ожидается 1..${latest}`);
+  }
+  let current = data;
+  for (let from = version; from < latest; from += 1) {
+    const migration = migrations[from - 1] as SaveMigration;
+    current = migration(current);
+  }
+  return current;
+}
+
+/** Разбор сейва: версия, миграции, проверка структуры, связность клуба и лиги. */
+export function parseSave(text: string): SaveGame {
+  const root = readObject(parseJson(text), 'сейв');
+  const version = readInt(root.version, 'сейв.version');
+  const migrated = applyMigrations(readObject(root.game, 'сейв.game'), version);
+  const game: SaveGame = {
+    seed: readInt(migrated.seed, 'сейв.game.seed'),
+    clubId: readString(migrated.clubId, 'сейв.game.clubId'),
+    season: readSeasonState(migrated.season, 'сейв.game.season'),
+  };
+  if (!game.season.league.clubs.some((club) => club.id === game.clubId)) {
+    throw new Error(`Сохранение повреждено: клуб ${game.clubId} отсутствует в лиге`);
+  }
+  return game;
+}
