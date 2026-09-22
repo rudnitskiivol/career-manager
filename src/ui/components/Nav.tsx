@@ -8,6 +8,7 @@ const TITLES: Record<ScreenId, string> = {
   table: 'Таблица',
   calendar: 'Календарь',
   squad: 'Состав',
+  transfers: 'Трансферы',
 };
 
 const ICONS: Record<ScreenId, string> = {
@@ -16,6 +17,7 @@ const ICONS: Record<ScreenId, string> = {
   table: '≡',
   calendar: '▦',
   squad: '⚑',
+  transfers: '⇄',
 };
 
 export interface NavProps {

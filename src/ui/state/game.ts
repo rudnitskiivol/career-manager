@@ -4,25 +4,37 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import datasetJson from '../../../data/leagues/default.json';
-import type { Club, ClubId, FormationId, SeasonState, Tactics } from '@core/index';
+import type {
+  Club,
+  ClubId,
+  FormationId,
+  SeasonState,
+  Tactics,
+  TransferKind,
+} from '@core/index';
 import {
+  acceptIncoming,
   assignToSlot,
   autoTactics,
   clubOf,
   createSeason,
   generateLeague,
+  makeOffer,
   parseLeagueDataset,
   parseSave,
   playRound,
   playSeason,
+  rejectIncoming,
   seedFromString,
   serializeSave,
   setClubTactics,
+  setManagedClub,
 } from '@core/index';
 import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
+import { verdictText } from '../format.ts';
 
-export const SCREENS = ['hub', 'match', 'table', 'calendar', 'squad'] as const;
+export const SCREENS = ['hub', 'match', 'table', 'calendar', 'squad', 'transfers'] as const;
 
 export type ScreenId = (typeof SCREENS)[number];
 
@@ -53,6 +65,12 @@ export interface GameApi extends Game {
   readonly putInSlot: (slot: number, playerId: string) => void;
   readonly changeFormation: (formation: FormationId) => void;
   readonly autoLineup: () => void;
+  /** Предложение клуба игрока по чужому игроку: покупка или аренда. */
+  readonly bidFor: (playerId: string, kind: TransferKind) => void;
+  readonly acceptOffer: (id: string) => void;
+  readonly rejectOffer: (id: string) => void;
+  /** Итог последнего трансферного действия для показа в интерфейсе. */
+  readonly transferNote: string;
   /** Занятые слоты сохранений с временем записи и размером. */
   readonly slots: readonly SaveSlotInfo[];
   /** Итог последней операции с сохранениями для показа в интерфейсе. */
@@ -83,6 +101,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
   const [game, setGame] = useState<Game>(() => startGame(seed));
   const [slots, setSlots] = useState<readonly SaveSlotInfo[]>([]);
   const [saveNote, setSaveNote] = useState('');
+  const [transferNote, setTransferNote] = useState('');
   // Автосейв делается не в обработчике, а в эффекте: обработчик обязан быть
   // чистой заменой состояния, иначе повторный вызов в StrictMode пишет файл дважды.
   const autosaveArmed = useRef(false);
@@ -124,8 +143,14 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     setGame((current) => ({ ...current, screen }));
   }, []);
 
+  // Управляемый клуб и выбранный в интерфейсе — одно и то же: входящие
+  // предложения обязаны приходить по составу того клуба, который открыт.
   const selectClub = useCallback((clubId: ClubId) => {
-    setGame((current) => ({ ...current, clubId }));
+    setGame((current) => ({
+      ...current,
+      clubId,
+      season: setManagedClub(current.season, clubId),
+    }));
   }, []);
 
   const nextRound = useCallback(() => {
@@ -213,6 +238,24 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     changeTactics((tactics, squad) => autoTactics(squad, tactics.formation));
   }, [changeTactics]);
 
+  // Ответ владельца нужен в подписи, поэтому сделка считается до setGame,
+  // от текущего состояния из ref: обработчик остаётся чистой заменой состояния.
+  const bidFor = useCallback((playerId: string, kind: TransferKind) => {
+    const outcome = makeOffer(latest.current.season, playerId, kind);
+    setGame((current) => ({ ...current, season: outcome.season }));
+    setTransferNote(verdictText(outcome.verdict));
+  }, []);
+
+  const acceptOffer = useCallback((id: string) => {
+    setGame((current) => ({ ...current, season: acceptIncoming(current.season, id) }));
+    setTransferNote('предложение принято');
+  }, []);
+
+  const rejectOffer = useCallback((id: string) => {
+    setGame((current) => ({ ...current, season: rejectIncoming(current.season, id) }));
+    setTransferNote('предложение отклонено');
+  }, []);
+
   return useMemo(
     () => ({
       ...game,
@@ -224,6 +267,10 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       putInSlot,
       changeFormation,
       autoLineup,
+      bidFor,
+      acceptOffer,
+      rejectOffer,
+      transferNote,
       slots,
       saveNote,
       saveTo,
@@ -240,6 +287,10 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       putInSlot,
       changeFormation,
       autoLineup,
+      bidFor,
+      acceptOffer,
+      rejectOffer,
+      transferNote,
       slots,
       saveNote,
       saveTo,

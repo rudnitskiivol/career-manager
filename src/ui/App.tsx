@@ -5,6 +5,7 @@ import { HubScreen } from './screens/HubScreen.tsx';
 import { MatchScreen } from './screens/MatchScreen.tsx';
 import { SquadScreen } from './screens/SquadScreen.tsx';
 import { TableScreen } from './screens/TableScreen.tsx';
+import { TransfersScreen } from './screens/TransfersScreen.tsx';
 import { useGame } from './state/game.ts';
 
 export function App(): React.JSX.Element {
@@ -22,6 +23,7 @@ export function App(): React.JSX.Element {
         {game.screen === 'table' && <TableScreen game={game} />}
         {game.screen === 'calendar' && <CalendarScreen game={game} />}
         {game.screen === 'squad' && <SquadScreen game={game} />}
+        {game.screen === 'transfers' && <TransfersScreen game={game} />}
       </main>
     </div>
   );

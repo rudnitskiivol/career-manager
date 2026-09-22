@@ -16,6 +16,7 @@ export type {
   FormationId,
   League,
   LeagueId,
+  Loan,
   MatchEvent,
   MatchEventKind,
   MatchResult,
@@ -118,7 +119,54 @@ export {
   seasonRoundCount,
   seasonTable,
   setClubTactics,
+  setManagedClub,
 } from './season/season.ts';
+
+export type {
+  OfferReason,
+  OfferStatus,
+  OfferVerdict,
+  TransferDeal,
+  TransferKind,
+  TransferOffer,
+  TransferState,
+} from './transfer/types.ts';
+export { EMPTY_TRANSFER_STATE, offerId, OFFER_REASONS, TRANSFER_KINDS } from './transfer/types.ts';
+export type { TransferWindow } from './transfer/window.ts';
+export {
+  isWindowOpen,
+  roundsLeftInWindow,
+  SUMMER_WINDOW_LAST_ROUND,
+  TRANSFER_WINDOWS,
+  windowAt,
+  WINTER_WINDOW_FIRST_ROUND,
+  WINTER_WINDOW_LAST_ROUND,
+} from './transfer/window.ts';
+export {
+  askingPrice,
+  canAccept,
+  canRelease,
+  loanFee,
+  MAX_SQUAD_SIZE,
+  MIN_SQUAD_SIZE,
+  positionBest,
+  positionCount,
+  priceOf,
+  wageDemand,
+} from './transfer/value.ts';
+export { checkOffer, dealOfOffer, HAGGLE_FLOOR_PCT, respondToOffer } from './transfer/offer.ts';
+export { applyDeal } from './transfer/apply.ts';
+export type { MarketEntry } from './transfer/market.ts';
+export { bestTarget, marketEntries, UPGRADE_MARGIN, upgradeGain } from './transfer/market.ts';
+export { AI_OFFERS_PER_ROUND, OFFER_LIFETIME_ROUNDS, runMarketRound } from './transfer/ai.ts';
+export type { OfferOutcome } from './season/transfers.ts';
+export {
+  acceptIncoming,
+  incomingOffer,
+  makeOffer,
+  ownerOf,
+  rejectIncoming,
+} from './season/transfers.ts';
 export type { SaveData, SaveGame, SaveMigration } from './save/save.ts';
 export {
   applyMigrations,

@@ -1,0 +1,84 @@
+/**
+ * Модели трансферного рынка. Предложение — намерение, сделка — уже состоявшийся
+ * переход. Причина ответа передаётся кодом: текст для игрока собирает интерфейс.
+ */
+import type { ClubId, PlayerId } from '../model/types.ts';
+
+export const TRANSFER_KINDS = ['buy', 'loan'] as const;
+
+export type TransferKind = (typeof TRANSFER_KINDS)[number];
+
+export const OFFER_STATUSES = ['accepted', 'countered', 'rejected'] as const;
+
+export type OfferStatus = (typeof OFFER_STATUSES)[number];
+
+/**
+ * Код ответа клуба-владельца. `ok` — препятствий нет;
+ * `price` — мало денег, `salary` — мало игроку, `budget` и `wage` — у покупателя,
+ * `squad-small` и `squad-full` — лимиты состава, `window` — окно закрыто,
+ * `missing` — игрока или клуба нет в лиге.
+ */
+export const OFFER_REASONS = [
+  'ok',
+  'price',
+  'salary',
+  'budget',
+  'wage',
+  'squad-small',
+  'squad-full',
+  'window',
+  'missing',
+] as const;
+
+export type OfferReason = (typeof OFFER_REASONS)[number];
+
+export interface TransferOffer {
+  readonly id: string;
+  readonly kind: TransferKind;
+  readonly playerId: PlayerId;
+  /** Клуб-владелец. */
+  readonly fromClubId: ClubId;
+  /** Клуб-покупатель. */
+  readonly toClubId: ClubId;
+  /** Сумма отступных в евро; у аренды — плата за аренду. */
+  readonly fee: number;
+  /** Предлагаемая игроку зарплата в евро в неделю. */
+  readonly wage: number;
+  /** Тур, в котором предложение сделано. */
+  readonly round: number;
+}
+
+export interface OfferVerdict {
+  readonly status: OfferStatus;
+  readonly reason: OfferReason;
+  /** Сумма, на которую владелец согласится; только при торге. */
+  readonly counterFee?: number;
+}
+
+export interface TransferDeal {
+  readonly round: number;
+  readonly kind: TransferKind;
+  readonly playerId: PlayerId;
+  /** Имя на момент сделки: лента переходов читается без обхода составов. */
+  readonly playerName: string;
+  readonly fromClubId: ClubId;
+  readonly toClubId: ClubId;
+  readonly fee: number;
+  readonly wage: number;
+}
+
+export interface TransferState {
+  /** Предложения по игрокам клуба игрока, ждут ответа. */
+  readonly incoming: readonly TransferOffer[];
+  /** Состоявшиеся переходы в порядке туров. */
+  readonly deals: readonly TransferDeal[];
+  /** Номер следующего предложения: идентификаторы обязаны быть воспроизводимы. */
+  readonly nextOfferNo: number;
+}
+
+export const EMPTY_TRANSFER_STATE: TransferState = { incoming: [], deals: [], nextOfferNo: 1 };
+
+/** Идентификатор предложения по его номеру. */
+export function offerId(no: number): string {
+  return `offer-${String(no).padStart(4, '0')}`;
+}

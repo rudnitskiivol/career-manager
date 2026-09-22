@@ -9,7 +9,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -26,7 +26,23 @@ export type SaveData = Record<string, unknown>;
  */
 export type SaveMigration = (data: SaveData) => SaveData;
 
-export const SAVE_MIGRATIONS: readonly SaveMigration[] = [];
+/**
+ * Версия 1 не знала о трансферах: клуб игрока хранился только в корне сейва,
+ * рынок был пуст. Переносим клуб в сезон и добавляем пустое состояние рынка.
+ */
+function addTransfers(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  return {
+    ...data,
+    season: {
+      ...season,
+      managedClubId: readString(data.clubId, 'сейв.game.clubId'),
+      transfer: { incoming: [], deals: [], nextOfferNo: 1 },
+    },
+  };
+}
+
+export const SAVE_MIGRATIONS: readonly SaveMigration[] = [addTransfers];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */
 export function serializeSave(game: SaveGame): string {

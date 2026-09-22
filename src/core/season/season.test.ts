@@ -6,6 +6,8 @@ import { fixturesOfRound, generateSchedule } from '../league/schedule.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
 import { createRng } from '../random/rng.ts';
 import type { Club } from '../model/types.ts';
+import { runMarketRound } from '../transfer/ai.ts';
+import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import {
   clubOf,
   createSeason,
@@ -53,15 +55,23 @@ describe('playRound', () => {
   });
 
   // Со второго тура составы выходят с накопленной усталостью, поэтому сравнивать
-  // с разовой симуляцией всего календаря можно только первый тур.
+  // с разовой симуляцией всего календаря можно только первый тур. Шаг рынка идёт
+  // до матчей и тоже тянет из PRNG, поэтому здесь он воспроизводится вручную.
   it('первый тур совпадает с разовой симуляцией', () => {
     const rng = createRng(2026);
     const schedule = generateSchedule(
       league.clubs.map((club) => club.id),
       rng,
     );
+    const market = runMarketRound(
+      league,
+      EMPTY_TRANSFER_STATE,
+      1,
+      rng,
+      fresh.managedClubId,
+    );
     const atOnce = simulateFixtureReports(
-      league.clubs,
+      market.league.clubs,
       fixturesOfRound(schedule, 1),
       rng,
     ).map((one) => one.fixture);

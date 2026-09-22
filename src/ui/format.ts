@@ -1,5 +1,14 @@
 /** Форматирование чисел и подписей для экранов. */
-import type { Club, Fixture, MatchResult, PlayerId } from '@core/index';
+import type {
+  Club,
+  Fixture,
+  MatchResult,
+  OfferReason,
+  OfferVerdict,
+  PlayerId,
+  TransferKind,
+  TransferWindow,
+} from '@core/index';
 
 const POSITION_LABELS: Record<string, string> = {
   GK: 'ВРТ',
@@ -88,4 +97,46 @@ export function dateTime(iso: string): string {
 /** Размер файла сохранения в килобайтах. */
 export function sizeKb(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('ru-RU')} КБ`;
+}
+
+const WINDOW_LABELS: Record<TransferWindow, string> = {
+  summer: 'летнее окно открыто',
+  winter: 'зимнее окно открыто',
+  closed: 'окно закрыто',
+};
+
+export function windowLabel(window: TransferWindow): string {
+  return WINDOW_LABELS[window];
+}
+
+const KIND_LABELS: Record<TransferKind, string> = {
+  buy: 'покупка',
+  loan: 'аренда',
+};
+
+export function transferKindLabel(kind: TransferKind): string {
+  return KIND_LABELS[kind];
+}
+
+const REASON_LABELS: Record<OfferReason, string> = {
+  ok: 'сделка согласована',
+  price: 'владельца не устроила сумма',
+  salary: 'игрока не устроила зарплата',
+  budget: 'не хватает трансферного бюджета',
+  wage: 'не хватает зарплатной ведомости',
+  'squad-small': 'владелец не отпускает: состав и так мал',
+  'squad-full': 'в составе нет места',
+  window: 'трансферное окно закрыто',
+  missing: 'игрок недоступен',
+};
+
+/** Ответ владельца одной строкой. */
+export function verdictText(verdict: OfferVerdict): string {
+  if (verdict.status === 'accepted') {
+    return 'переход оформлен';
+  }
+  if (verdict.status === 'countered') {
+    return `встречная цена: ${money(verdict.counterFee ?? 0)}`;
+  }
+  return `отказ: ${REASON_LABELS[verdict.reason]}`;
 }

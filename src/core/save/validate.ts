@@ -17,6 +17,13 @@ import type {
 import { ATTRIBUTE_KEYS, FORMATION_IDS, MATCH_EVENT_KINDS, POSITIONS } from '../model/types.ts';
 import type { SeasonState } from '../season/season.ts';
 import type { PlayerSeasonStats } from '../season/stats.ts';
+import type {
+  TransferDeal,
+  TransferKind,
+  TransferOffer,
+  TransferState,
+} from '../transfer/types.ts';
+import { TRANSFER_KINDS } from '../transfer/types.ts';
 
 type Rec = Record<string, unknown>;
 
@@ -74,7 +81,18 @@ function readAttributes(value: unknown, path: string): Attributes {
 
 function readPlayer(value: unknown, path: string): Player {
   const source = readObject(value, path);
+  const loan = source.loan;
   return {
+    ...(loan === undefined
+      ? {}
+      : {
+          loan: {
+            fromClubId: readString(
+              readObject(loan, `${path}.loan`).fromClubId,
+              `${path}.loan.fromClubId`,
+            ),
+          },
+        }),
     id: readString(source.id, `${path}.id`),
     name: readString(source.name, `${path}.name`),
     age: readInt(source.age, `${path}.age`),
@@ -199,6 +217,47 @@ function readStats(value: unknown, path: string): PlayerSeasonStats {
   };
 }
 
+function readOffer(value: unknown, path: string): TransferOffer {
+  const source = readObject(value, path);
+  return {
+    id: readString(source.id, `${path}.id`),
+    kind: readEnum<TransferKind>(source.kind, TRANSFER_KINDS, `${path}.kind`),
+    playerId: readString(source.playerId, `${path}.playerId`),
+    fromClubId: readString(source.fromClubId, `${path}.fromClubId`),
+    toClubId: readString(source.toClubId, `${path}.toClubId`),
+    fee: readInt(source.fee, `${path}.fee`),
+    wage: readInt(source.wage, `${path}.wage`),
+    round: readInt(source.round, `${path}.round`),
+  };
+}
+
+function readDeal(value: unknown, path: string): TransferDeal {
+  const source = readObject(value, path);
+  return {
+    round: readInt(source.round, `${path}.round`),
+    kind: readEnum<TransferKind>(source.kind, TRANSFER_KINDS, `${path}.kind`),
+    playerId: readString(source.playerId, `${path}.playerId`),
+    playerName: readString(source.playerName, `${path}.playerName`),
+    fromClubId: readString(source.fromClubId, `${path}.fromClubId`),
+    toClubId: readString(source.toClubId, `${path}.toClubId`),
+    fee: readInt(source.fee, `${path}.fee`),
+    wage: readInt(source.wage, `${path}.wage`),
+  };
+}
+
+function readTransferState(value: unknown, path: string): TransferState {
+  const source = readObject(value, path);
+  return {
+    incoming: readArray(source.incoming, `${path}.incoming`).map((item, index) =>
+      readOffer(item, `${path}.incoming[${index}]`),
+    ),
+    deals: readArray(source.deals, `${path}.deals`).map((item, index) =>
+      readDeal(item, `${path}.deals[${index}]`),
+    ),
+    nextOfferNo: readInt(source.nextOfferNo, `${path}.nextOfferNo`),
+  };
+}
+
 /** Состояние сезона из разобранного JSON. */
 export function readSeasonState(value: unknown, path: string): SeasonState {
   const source = readObject(value, path);
@@ -212,5 +271,7 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     playerStats: readArray(source.playerStats, `${path}.playerStats`).map((item, index) =>
       readStats(item, `${path}.playerStats[${index}]`),
     ),
+    managedClubId: readString(source.managedClubId, `${path}.managedClubId`),
+    transfer: readTransferState(source.transfer, `${path}.transfer`),
   };
 }

@@ -32,6 +32,7 @@ test('навигация открывает все экраны', async ({ page 
     ['Таблица', 'Таблица'],
     ['Календарь', 'Календарь'],
     ['Состав', 'Состав'],
+    ['Трансферы', 'Трансферы'],
     ['Хаб', 'Ashford United'],
   ] as const) {
     await page.getByRole('navigation').getByRole('button', { name: tab }).click();
@@ -160,6 +161,39 @@ test('слот сохранения возвращает сезон на пре�
   await slot.getByRole('button', { name: 'Удалить' }).click();
   await expect(note).toHaveText('удалено: slot1');
   await expect(slot.getByRole('cell').nth(1)).toHaveText('пусто');
+});
+
+test('покупка на рынке пополняет состав и ленту переходов', async ({ page }, info) => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Трансферы' }).click();
+  await expect(page.getByText('летнее окно открыто')).toBeVisible();
+
+  const squad = page.getByText('Игроков', { exact: true }).locator('..').getByText(/из 30$/);
+  await expect(squad).toHaveText('25 из 30');
+  await expect(page.getByText('Переходов ещё не было')).toBeVisible();
+
+  const market = page.getByRole('table', { name: 'Доступные игроки лиги' });
+  const target = market.getByRole('row').nth(1);
+  const name = await target.getByRole('cell').nth(1).innerText();
+  await target.getByRole('button', { name: 'Купить' }).click();
+
+  await expect(page.getByTestId('transfer-note')).toHaveText('переход оформлен');
+  await expect(squad).toHaveText('26 из 30');
+  const deals = page.getByRole('table', { name: 'Состоявшиеся переходы' });
+  await expect(deals.getByRole('row').nth(1)).toContainText(name);
+  await shot(page, info, 'transfers');
+});
+
+test('вне окна рынок закрыт, за сезон лига совершает переходы', async ({ page }, info) => {
+  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Трансферы' }).click();
+
+  await expect(page.getByText('окно закрыто')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Купить' }).first()).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Арендовать' }).first()).toBeDisabled();
+
+  const deals = page.getByRole('table', { name: 'Состоявшиеся переходы' });
+  expect(await deals.getByRole('row').count()).toBeGreaterThan(1);
+  await shot(page, info, 'transfers-closed');
 });
 
 test('раскладка соответствует форм-фактору, область нажатия не меньше 44px', async ({

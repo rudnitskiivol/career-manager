@@ -34,6 +34,11 @@ export interface Contract {
   readonly untilSeason: number;
 }
 
+export interface Loan {
+  /** Клуб-владелец: игрок вернётся к нему в межсезонье. */
+  readonly fromClubId: ClubId;
+}
+
 export interface Player {
   readonly id: PlayerId;
   readonly name: string;
@@ -56,6 +61,8 @@ export interface Player {
   readonly value: number;
   /** Дней до выздоровления; 0 — здоров. */
   readonly injuryDaysLeft: number;
+  /** Условия аренды; отсутствует у игрока в собственности клуба. */
+  readonly loan?: Loan;
 }
 
 export const FORMATION_IDS = ['4-3-3', '4-4-2', '4-2-3-1', '3-5-2', '5-3-2'] as const;

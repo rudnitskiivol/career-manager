@@ -13,6 +13,9 @@ import { simulateFixtureReports } from '../match/minutes.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
 import { applyRoundFitness } from './fitness.ts';
+import type { TransferState } from '../transfer/types.ts';
+import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
+import { runMarketRound } from '../transfer/ai.ts';
 
 export interface SeasonState {
   readonly league: League;
@@ -22,16 +25,43 @@ export interface SeasonState {
   readonly rngState: number;
   /** Статистика игроков по сыгранным матчам. */
   readonly playerStats: readonly PlayerSeasonStats[];
+  /** Клуб под управлением игрока: по его составу приходят входящие предложения. */
+  readonly managedClubId: ClubId;
+  readonly transfer: TransferState;
 }
 
 /** Календарь от seed; результатов ещё нет. */
-export function createSeason(league: League, seed: number): SeasonState {
+export function createSeason(league: League, seed: number, managedClubId?: ClubId): SeasonState {
   const rng = createRng(seed);
   const fixtures = generateSchedule(
     league.clubs.map((club) => club.id),
     rng,
   );
-  return { league, fixtures, nextRound: 1, rngState: rng.getState(), playerStats: [] };
+  const first = league.clubs[0];
+  if (first === undefined) {
+    throw new Error('В лиге нет клубов');
+  }
+  return {
+    league,
+    fixtures,
+    nextRound: 1,
+    rngState: rng.getState(),
+    playerStats: [],
+    managedClubId: managedClubId ?? first.id,
+    transfer: EMPTY_TRANSFER_STATE,
+  };
+}
+
+/** Сезон с другим клубом под управлением: входящие предложения обнуляются. */
+export function setManagedClub(state: SeasonState, clubId: ClubId): SeasonState {
+  if (state.managedClubId === clubId) {
+    return state;
+  }
+  return {
+    ...state,
+    managedClubId: clubId,
+    transfer: { ...state.transfer, incoming: [] },
+  };
 }
 
 /** Число туров в сезоне. */
@@ -49,19 +79,29 @@ export function playRound(state: SeasonState): SeasonState {
     return state;
   }
   const rng = createRng(state.rngState);
+  // Рынок работает до матчей: купленный игрок играет в этом же туре.
+  const market = runMarketRound(
+    state.league,
+    state.transfer,
+    state.nextRound,
+    rng,
+    state.managedClubId,
+  );
   const reports = simulateFixtureReports(
-    state.league.clubs,
+    market.league.clubs,
     fixturesOfRound(state.fixtures, state.nextRound),
     rng,
   );
   const played = new Map(reports.map((one) => [one.fixture.id, one.fixture]));
   const matchReports = reports.map((one) => one.report);
   return {
-    league: applyRoundFitness(state.league, matchReports),
+    ...state,
+    league: applyRoundFitness(market.league, matchReports),
     fixtures: state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture),
     nextRound: state.nextRound + 1,
     rngState: rng.getState(),
     playerStats: mergePlayerStats(state.playerStats, matchReports),
+    transfer: market.transfer,
   };
 }
 
