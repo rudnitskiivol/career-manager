@@ -1,0 +1,139 @@
+/**
+ * Действия интерфейса одним списком: клавиатура, геймпад и кнопки экранов
+ * вызывают одно и то же. Клавиша задаётся кодом (`event.code`), поэтому
+ * привязка не зависит от раскладки и работает на русской клавиатуре.
+ */
+import { isSeasonFinished } from '@core/index';
+import type { GameApi, ScreenId } from './game.ts';
+import { SCREENS } from './game.ts';
+
+export interface UiAction {
+  readonly id: string;
+  readonly title: string;
+  /** Код клавиши из KeyboardEvent.code; undefined — действие только для кнопки. */
+  readonly code?: string;
+  readonly shift?: boolean;
+  readonly enabled: boolean;
+  readonly run: () => void;
+}
+
+/** Подписи разделов: используются и в навигации, и в списке действий. */
+export const SCREEN_TITLES: Record<ScreenId, string> = {
+  hub: 'Хаб',
+  match: 'Матч',
+  table: 'Таблица',
+  calendar: 'Календарь',
+  squad: 'Состав',
+  training: 'Тренировки',
+  transfers: 'Трансферы',
+  season: 'Сезон',
+  career: 'Совет',
+};
+
+const KEY_LABELS: Readonly<Record<string, string>> = {
+  Space: 'Пробел',
+  Escape: 'Esc',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  Slash: '?',
+};
+
+/** Человекочитаемая подпись клавиши для панели справки. */
+export function keyLabel(action: UiAction): string {
+  if (action.code === undefined) {
+    return '';
+  }
+  const known = KEY_LABELS[action.code];
+  const base =
+    known ??
+    (action.code.startsWith('Digit') || action.code.startsWith('Key')
+      ? action.code.replace('Digit', '').replace('Key', '')
+      : action.code);
+  return action.shift === true ? `Shift+${base}` : base;
+}
+
+export interface UiActionsOptions {
+  /** Открыть или закрыть панель справки по клавишам. */
+  readonly toggleHelp: () => void;
+  readonly closeHelp: () => void;
+}
+
+/** Переход по разделам по кругу: шаг −1 назад, +1 вперёд. */
+function shiftScreen(game: GameApi, step: number): void {
+  const index = SCREENS.indexOf(game.screen);
+  const next = (index + step + SCREENS.length) % SCREENS.length;
+  game.openScreen(SCREENS[next] as ScreenId);
+}
+
+/** Действия сезона: те же вызовы, что у кнопок хаба. */
+function seasonActions(game: GameApi): readonly UiAction[] {
+  const finished = isSeasonFinished(game.season);
+  const idle = !game.season.career.employed;
+  return [
+    {
+      id: 'season:round',
+      title: 'Сыграть тур',
+      code: 'Space',
+      enabled: !finished && !idle,
+      run: game.nextRound,
+    },
+    {
+      id: 'season:whole',
+      title: 'Сыграть сезон',
+      code: 'Space',
+      shift: true,
+      enabled: !finished && !idle,
+      run: game.wholeSeason,
+    },
+    {
+      id: 'season:new',
+      title: 'Новый сезон',
+      code: 'KeyN',
+      enabled: finished && !idle,
+      run: game.newSeason,
+    },
+  ];
+}
+
+/** Полный список действий для текущего состояния игры. */
+export function uiActions(game: GameApi, options: UiActionsOptions): readonly UiAction[] {
+  const screens: UiAction[] = SCREENS.map((screen, index) => ({
+    id: `screen:${screen}`,
+    title: SCREEN_TITLES[screen],
+    code: `Digit${index + 1}`,
+    enabled: true,
+    run: () => game.openScreen(screen),
+  }));
+  return [
+    ...screens,
+    {
+      id: 'screen:prev',
+      title: 'Предыдущий раздел',
+      code: 'KeyQ',
+      enabled: true,
+      run: () => shiftScreen(game, -1),
+    },
+    {
+      id: 'screen:next',
+      title: 'Следующий раздел',
+      code: 'KeyE',
+      enabled: true,
+      run: () => shiftScreen(game, 1),
+    },
+    ...seasonActions(game),
+    {
+      id: 'ui:help',
+      title: 'Клавиши',
+      code: 'Slash',
+      enabled: true,
+      run: options.toggleHelp,
+    },
+    {
+      id: 'ui:close',
+      title: 'Закрыть панель',
+      code: 'Escape',
+      enabled: true,
+      run: options.closeHelp,
+    },
+  ];
+}

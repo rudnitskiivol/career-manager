@@ -288,6 +288,42 @@ test('совет ставит задачу и пишет решение по и�
   await shot(page, info, 'career-settled');
 });
 
+test('клавиши открывают разделы и панель справки', async ({ page }, info) => {
+  await page.keyboard.press('Digit3');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Таблица');
+  await page.keyboard.press('KeyE');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Календарь');
+  await page.keyboard.press('KeyQ');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Таблица');
+
+  await page.keyboard.press('Slash');
+  const help = page.getByTestId('hotkeys');
+  await expect(help).toBeVisible();
+  await expect(help.getByText('Сыграть тур')).toBeVisible();
+  await shot(page, info, 'hotkeys');
+
+  await page.keyboard.press('Escape');
+  await expect(help).toBeHidden();
+
+  await page.getByTestId('help-button').click();
+  await expect(help).toBeVisible();
+  await help.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(help).toBeHidden();
+});
+
+test('сезон проходится с клавиатуры', async ({ page }) => {
+  await page.keyboard.press('Space');
+  await expect(page.getByText('тур 2 из 38')).toBeVisible();
+
+  await page.keyboard.press('Shift+Space');
+  await expect(page.getByText('сезон завершён')).toBeVisible();
+
+  await page.keyboard.press('KeyN');
+  await expect(page.getByText('тур 1 из 38')).toBeVisible();
+  await page.keyboard.press('Digit8');
+  await expect(page.getByText('сезон 2 · тур 1 из 38')).toBeVisible();
+});
+
 test('раскладка соответствует форм-фактору, область нажатия не меньше 44px', async ({
   page,
 }, info) => {

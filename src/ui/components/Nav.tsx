@@ -1,18 +1,7 @@
 /** Навигация: рельса слева в широкой раскладке, табы снизу в узкой. */
+import { SCREEN_TITLES } from '../state/actions.ts';
 import type { ScreenId } from '../state/game.ts';
 import { SCREENS } from '../state/game.ts';
-
-const TITLES: Record<ScreenId, string> = {
-  hub: 'Хаб',
-  match: 'Матч',
-  table: 'Таблица',
-  calendar: 'Календарь',
-  squad: 'Состав',
-  training: 'Тренировки',
-  transfers: 'Трансферы',
-  season: 'Сезон',
-  career: 'Совет',
-};
 
 const ICONS: Record<ScreenId, string> = {
   hub: '⌂',
@@ -30,9 +19,10 @@ export interface NavProps {
   readonly current: ScreenId;
   readonly clubName: string;
   readonly onOpen: (screen: ScreenId) => void;
+  readonly onHelp: () => void;
 }
 
-export function Nav({ current, clubName, onOpen }: NavProps): React.JSX.Element {
+export function Nav({ current, clubName, onOpen, onHelp }: NavProps): React.JSX.Element {
   return (
     <nav className="nav" aria-label="Разделы">
       <p className="nav__brand">Career Manager</p>
@@ -49,10 +39,18 @@ export function Nav({ current, clubName, onOpen }: NavProps): React.JSX.Element 
               <span className="nav__icon" aria-hidden="true">
                 {ICONS[screen]}
               </span>
-              {TITLES[screen]}
+              {SCREEN_TITLES[screen]}
             </button>
           </li>
         ))}
+        <li>
+          <button type="button" className="nav__button" onClick={onHelp} data-testid="help-button">
+            <span className="nav__icon" aria-hidden="true">
+              ?
+            </span>
+            Клавиши
+          </button>
+        </li>
       </ul>
     </nav>
   );
