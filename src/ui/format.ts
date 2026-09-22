@@ -1,5 +1,5 @@
 /** Форматирование чисел и подписей для экранов. */
-import type { Fixture, MatchResult } from '@core/index';
+import type { Club, Fixture, MatchResult, PlayerId } from '@core/index';
 
 const POSITION_LABELS: Record<string, string> = {
   GK: 'ВРТ',
@@ -58,6 +58,13 @@ export const OUTCOME_LABELS: Record<Outcome, string> = {
   loss: 'Пр',
   none: '—',
 };
+
+/** Имена игроков всех клубов лиги по id. */
+export function playerNameMap(clubs: readonly Club[]): Map<PlayerId, string> {
+  return new Map(
+    clubs.flatMap((club) => club.squad.map((player) => [player.id, player.name] as const)),
+  );
+}
 
 /** Разница мячей со знаком. */
 export function signed(value: number): string {

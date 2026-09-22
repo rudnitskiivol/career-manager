@@ -47,6 +47,20 @@ export function Button({
   );
 }
 
+export interface SectionProps {
+  readonly title: string;
+  readonly children: ReactNode;
+}
+
+export function Section({ title, children }: SectionProps): React.JSX.Element {
+  return (
+    <section className="section">
+      <h2 className="section__title">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
 export interface TileProps {
   readonly title: string;
   readonly children: ReactNode;

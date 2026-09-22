@@ -1,15 +1,19 @@
-/** Таблица лиги: одна строка на клуб, выбранный клуб подсвечен. */
-import type { TableRow } from '@core/index';
-import { seasonRoundCount, seasonTable } from '@core/index';
+/** Таблица лиги: одна строка на клуб, выбранный клуб подсвечен, ниже бомбардиры. */
+import type { PlayerSeasonStats, TableRow } from '@core/index';
+import { seasonRoundCount, seasonTable, topScorers } from '@core/index';
 import type { Column } from '../components/index.tsx';
-import { DataTable, ScreenHeader } from '../components/index.tsx';
-import { signed } from '../format.ts';
+import { DataTable, ScreenHeader, Section } from '../components/index.tsx';
+import { playerNameMap, signed } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+
+const SCORERS_LIMIT = 10;
 
 export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
   const names = new Map(season.league.clubs.map((club) => [club.id, club.name]));
+  const players = playerNameMap(season.league.clubs);
   const rows = seasonTable(season);
+  const scorers = topScorers(season.playerStats, SCORERS_LIMIT);
 
   const columns: readonly Column<TableRow>[] = [
     { key: 'pos', title: '#', render: (_row, index) => index + 1 },
@@ -28,6 +32,26 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     { key: 'points', title: 'О', render: (row) => row.points },
   ];
 
+  const scorerColumns: readonly Column<PlayerSeasonStats>[] = [
+    { key: 'pos', title: '#', render: (_row, index) => index + 1 },
+    {
+      key: 'player',
+      title: 'Игрок',
+      text: true,
+      render: (row) => players.get(row.playerId) ?? row.playerId,
+    },
+    {
+      key: 'club',
+      title: 'Клуб',
+      text: true,
+      render: (row) => names.get(row.clubId) ?? row.clubId,
+    },
+    { key: 'matches', title: 'И', render: (row) => row.matches },
+    { key: 'goals', title: 'Голы', render: (row) => row.goals },
+    { key: 'assists', title: 'Пас', render: (row) => row.assists },
+    { key: 'shots', title: 'Удары', render: (row) => row.shots },
+  ];
+
   return (
     <>
       <ScreenHeader
@@ -41,6 +65,16 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         rowKey={(row) => row.clubId}
         highlight={(row) => row.clubId === clubId}
       />
+      <Section title="Бомбардиры">
+        <DataTable
+          caption="Лучшие бомбардиры лиги"
+          columns={scorerColumns}
+          items={scorers}
+          rowKey={(row) => row.playerId}
+          highlight={(row) => row.clubId === clubId}
+          emptyNote="Голов пока нет"
+        />
+      </Section>
     </>
   );
 }

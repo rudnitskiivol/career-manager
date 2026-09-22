@@ -15,12 +15,14 @@ export type {
   FixtureId,
   League,
   LeagueId,
+  MatchEvent,
+  MatchEventKind,
   MatchResult,
   Player,
   PlayerId,
   Position,
 } from './model/types.ts';
-export { ATTRIBUTE_KEYS, POSITIONS } from './model/types.ts';
+export { ATTRIBUTE_KEYS, MATCH_EVENT_KINDS, POSITIONS } from './model/types.ts';
 
 export { bestPositions, clampInt, computeOverall, POSITION_WEIGHTS } from './model/rating.ts';
 export {
@@ -42,16 +44,19 @@ export {
   teamStrength,
 } from './match/strength.ts';
 export type { ExpectedGoals } from './match/simulate.ts';
+export { BASE_XG_AWAY_100, BASE_XG_HOME_100, expectedGoals } from './match/simulate.ts';
+export type { FixtureReport, MatchReport, PlayerMatchStats } from './match/minutes.ts';
 export {
-  BASE_XG_AWAY_100,
-  BASE_XG_HOME_100,
-  expectedGoals,
-  simulateFixtures,
-  simulateMatch,
-  simulateMatchFromStrength,
-} from './match/simulate.ts';
+  MINUTES_PER_MATCH,
+  SHOTS_PER_GOAL,
+  simulateClubMatch,
+  simulateFixtureReports,
+  simulateMatchMinutes,
+} from './match/minutes.ts';
 
 export { fixturesOfRound, generateSchedule, roundCount } from './league/schedule.ts';
+export type { PlayerSeasonStats } from './season/stats.ts';
+export { mergePlayerStats, statsOfPlayer, topScorers } from './season/stats.ts';
 export type { SeasonState } from './season/season.ts';
 export {
   createSeason,

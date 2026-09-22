@@ -14,7 +14,7 @@ import {
   seedFromString,
 } from '@core/index';
 
-export const SCREENS = ['hub', 'table', 'calendar', 'squad'] as const;
+export const SCREENS = ['hub', 'match', 'table', 'calendar', 'squad'] as const;
 
 export type ScreenId = (typeof SCREENS)[number];
 

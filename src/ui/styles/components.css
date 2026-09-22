@@ -25,6 +25,18 @@
   gap: var(--space-2);
 }
 
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.section__title {
+  margin: 0;
+  font-size: var(--font-lg);
+  line-height: 1.2;
+}
+
 .tile {
   display: flex;
   flex-direction: column;

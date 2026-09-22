@@ -10,6 +10,7 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   const club = game.season.league.clubs.find((item) => item.id === game.clubId) as Club;
   const lineup = new Set(selectLineup(club).map((player) => player.id));
   const players = [...club.squad].sort((a, b) => b.overall - a.overall);
+  const stats = new Map(game.season.playerStats.map((row) => [row.playerId, row]));
 
   const columns: readonly Column<Player>[] = [
     {
@@ -24,6 +25,9 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     { key: 'potential', title: 'Потенциал', render: (player) => player.potential },
     { key: 'form', title: 'Форма', render: (player) => signed(player.form) },
     { key: 'fitness', title: 'Готовность', render: (player) => `${player.fitness}%` },
+    { key: 'matches', title: 'Матчи', render: (player) => stats.get(player.id)?.matches ?? 0 },
+    { key: 'goals', title: 'Голы', render: (player) => stats.get(player.id)?.goals ?? 0 },
+    { key: 'assists', title: 'Пас', render: (player) => stats.get(player.id)?.assists ?? 0 },
     { key: 'value', title: 'Стоимость', render: (player) => money(player.value) },
     { key: 'wage', title: 'Зарплата', render: (player) => `${money(player.contract.wage)} / нед.` },
   ];

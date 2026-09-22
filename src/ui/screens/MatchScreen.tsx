@@ -1,0 +1,105 @@
+/** Матч: лента событий сыгранного матча клуба с переходом по сыгранным турам. */
+import { useEffect, useState } from 'react';
+import type { MatchEvent } from '@core/index';
+import { fixturesOfClub } from '@core/index';
+import type { Column } from '../components/index.tsx';
+import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
+import { OUTCOME_LABELS, outcomeFor, playerNameMap, score } from '../format.ts';
+import type { GameApi } from '../state/game.ts';
+
+export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
+  const { season, clubId } = game;
+  const played = fixturesOfClub(season, clubId).filter((item) => item.result !== undefined);
+  const [index, setIndex] = useState(played.length - 1);
+
+  // Новый сыгранный тур или смена клуба переводят экран на последний матч.
+  useEffect(() => {
+    setIndex(played.length - 1);
+  }, [played.length, clubId]);
+
+  const names = new Map(season.league.clubs.map((club) => [club.id, club.name]));
+  const players = playerNameMap(season.league.clubs);
+  const fixture = played[Math.min(index, played.length - 1)];
+
+  if (fixture === undefined) {
+    return (
+      <>
+        <ScreenHeader title="Матч" note="Клуб ещё не играл в этом сезоне" />
+        <p className="empty">Сыграйте тур, чтобы увидеть ленту матча</p>
+      </>
+    );
+  }
+
+  const outcome = outcomeFor(fixture, clubId);
+  const events = fixture.events ?? [];
+
+  const columns: readonly Column<MatchEvent>[] = [
+    { key: 'minute', title: 'Мин.', render: (event) => `${event.minute}'` },
+    { key: 'score', title: 'Счёт', render: (event) => `${event.homeGoals}:${event.awayGoals}` },
+    {
+      key: 'club',
+      title: 'Клуб',
+      text: true,
+      render: (event) => names.get(event.clubId) ?? event.clubId,
+    },
+    {
+      key: 'player',
+      title: 'Гол',
+      text: true,
+      render: (event) => players.get(event.playerId) ?? event.playerId,
+    },
+    {
+      key: 'assist',
+      title: 'Передача',
+      text: true,
+      render: (event) =>
+        event.assistId === undefined ? '' : (players.get(event.assistId) ?? event.assistId),
+    },
+  ];
+
+  return (
+    <>
+      <ScreenHeader
+        title="Матч"
+        note={`Тур ${fixture.round} · ${names.get(fixture.homeId) ?? ''} — ${names.get(fixture.awayId) ?? ''}`}
+        actions={
+          <>
+            <Button onClick={() => setIndex((value) => value - 1)} disabled={index <= 0}>
+              Предыдущий
+            </Button>
+            <Button
+              onClick={() => setIndex((value) => value + 1)}
+              disabled={index >= played.length - 1}
+            >
+              Следующий
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid">
+        <Tile title="Итог">
+          <Stat big label="Счёт" value={score(fixture.result)} />
+          <Stat
+            label="Исход"
+            value={
+              <Badge tone={outcome === 'none' ? 'neutral' : outcome}>
+                {OUTCOME_LABELS[outcome]}
+              </Badge>
+            }
+          />
+          <Stat label="Голов в матче" value={events.length} />
+        </Tile>
+      </div>
+
+      <DataTable
+        caption={`Лента матча тура ${fixture.round}`}
+        columns={columns}
+        items={events}
+        rowKey={(event) => `${event.minute}-${event.playerId}`}
+        highlight={(event) => event.clubId === clubId}
+        emptyNote="Матч закончился без голов"
+      />
+    </>
+  );
+}

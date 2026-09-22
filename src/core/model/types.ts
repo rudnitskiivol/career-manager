@@ -89,6 +89,25 @@ export interface MatchResult {
   readonly awayGoals: number;
 }
 
+/** Виды событий матча. Карточки, травмы и замены появятся в шаге C. */
+export const MATCH_EVENT_KINDS = ['goal'] as const;
+
+export type MatchEventKind = (typeof MATCH_EVENT_KINDS)[number];
+
+export interface MatchEvent {
+  /** Минута 1..90. */
+  readonly minute: number;
+  readonly kind: MatchEventKind;
+  readonly clubId: ClubId;
+  readonly playerId: PlayerId;
+  /** Автор передачи; отсутствует, если гол без ассиста. */
+  readonly assistId?: PlayerId;
+  /** Счёт хозяев сразу после события. */
+  readonly homeGoals: number;
+  /** Счёт гостей сразу после события. */
+  readonly awayGoals: number;
+}
+
 export interface Fixture {
   readonly id: FixtureId;
   /** Номер тура, начиная с 1. */
@@ -97,4 +116,6 @@ export interface Fixture {
   readonly awayId: ClubId;
   /** Отсутствует, пока матч не сыгран. */
   readonly result?: MatchResult;
+  /** Лента матча в порядке минут; отсутствует, пока матч не сыгран. */
+  readonly events?: readonly MatchEvent[];
 }

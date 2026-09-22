@@ -8,7 +8,9 @@ import { createRng } from '../random/rng.ts';
 import { fixturesOfRound, generateSchedule, roundCount } from '../league/schedule.ts';
 import type { TableRow } from '../league/table.ts';
 import { computeTable } from '../league/table.ts';
-import { simulateFixtures } from '../match/simulate.ts';
+import { simulateFixtureReports } from '../match/minutes.ts';
+import type { PlayerSeasonStats } from './stats.ts';
+import { mergePlayerStats } from './stats.ts';
 
 export interface SeasonState {
   readonly league: League;
@@ -16,6 +18,8 @@ export interface SeasonState {
   /** Номер тура, который будет сыгран следующим; больше числа туров — сезон окончен. */
   readonly nextRound: number;
   readonly rngState: number;
+  /** Статистика игроков по сыгранным матчам. */
+  readonly playerStats: readonly PlayerSeasonStats[];
 }
 
 /** Календарь от seed; результатов ещё нет. */
@@ -25,7 +29,7 @@ export function createSeason(league: League, seed: number): SeasonState {
     league.clubs.map((club) => club.id),
     rng,
   );
-  return { league, fixtures, nextRound: 1, rngState: rng.getState() };
+  return { league, fixtures, nextRound: 1, rngState: rng.getState(), playerStats: [] };
 }
 
 /** Число туров в сезоне. */
@@ -43,18 +47,21 @@ export function playRound(state: SeasonState): SeasonState {
     return state;
   }
   const rng = createRng(state.rngState);
-  const played = new Map(
-    simulateFixtures(
-      state.league.clubs,
-      fixturesOfRound(state.fixtures, state.nextRound),
-      rng,
-    ).map((fixture) => [fixture.id, fixture]),
+  const reports = simulateFixtureReports(
+    state.league.clubs,
+    fixturesOfRound(state.fixtures, state.nextRound),
+    rng,
   );
+  const played = new Map(reports.map((one) => [one.fixture.id, one.fixture]));
   return {
     league: state.league,
     fixtures: state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture),
     nextRound: state.nextRound + 1,
     rngState: rng.getState(),
+    playerStats: mergePlayerStats(
+      state.playerStats,
+      reports.map((one) => one.report),
+    ),
   };
 }
 

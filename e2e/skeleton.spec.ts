@@ -26,8 +26,9 @@ test('хаб показывает клуб, место и следующий м�
   await shot(page, info, 'hub');
 });
 
-test('навигация открывает все четыре экрана', async ({ page }, info) => {
+test('навигация открывает все экраны', async ({ page }, info) => {
   for (const [tab, heading] of [
+    ['Матч', 'Матч'],
     ['Таблица', 'Таблица'],
     ['Календарь', 'Календарь'],
     ['Состав', 'Состав'],
@@ -63,6 +64,34 @@ test('один тур двигает календарь и таблицу', asyn
   await expect(page.getByText('Тур 1 из 38')).toBeVisible();
   await expect(page.getByRole('row').nth(1).getByRole('cell').nth(1)).toHaveText(/^\d+:\d+$/);
   await shot(page, info, 'calendar');
+});
+
+test('лента матча появляется после тура', async ({ page }, info) => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Матч' }).click();
+  await expect(page.getByText('Сыграйте тур, чтобы увидеть ленту матча')).toBeVisible();
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Матч' }).click();
+
+  await expect(page.getByText(/^Тур 1 · /)).toBeVisible();
+  await expect(page.getByText(/^\d+:\d+$/).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Предыдущий' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Следующий' })).toBeDisabled();
+  await shot(page, info, 'match');
+});
+
+test('бомбардиры лиги заполняются за сезон', async ({ page }, info) => {
+  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Таблица' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Бомбардиры' })).toBeVisible();
+  const scorers = page.getByRole('table').nth(1);
+  await expect(scorers.getByRole('row')).toHaveCount(11);
+
+  const goals = await scorers.getByRole('row').nth(1).getByRole('cell').nth(4).innerText();
+  expect(Number(goals)).toBeGreaterThanOrEqual(15);
+  await shot(page, info, 'scorers');
 });
 
 test('состав показывает основу и стоимость', async ({ page }, info) => {

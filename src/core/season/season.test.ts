@@ -3,7 +3,7 @@ import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import { fixturesOfRound, generateSchedule } from '../league/schedule.ts';
-import { simulateFixtures } from '../match/simulate.ts';
+import { simulateFixtureReports } from '../match/minutes.ts';
 import { createRng } from '../random/rng.ts';
 import type { Club } from '../model/types.ts';
 import {
@@ -57,7 +57,7 @@ describe('playRound', () => {
       league.clubs.map((club) => club.id),
       rng,
     );
-    const atOnce = simulateFixtures(league.clubs, schedule, rng);
+    const atOnce = simulateFixtureReports(league.clubs, schedule, rng).map((one) => one.fixture);
     expect(finished.fixtures).toEqual(atOnce);
   });
 
@@ -77,6 +77,20 @@ describe('playSeason', () => {
 
   it('детерминирован по seed', () => {
     expect(playSeason(createSeason(league, 9))).toEqual(playSeason(createSeason(league, 9)));
+  });
+
+  it('статистика игроков накапливается по турам', () => {
+    expect(fresh.playerStats).toHaveLength(0);
+    const afterOne = playRound(fresh);
+    expect(afterOne.playerStats).toHaveLength(220);
+    expect(afterOne.playerStats.every((row) => row.matches === 1)).toBe(true);
+
+    const leagueGoals = finished.fixtures.reduce(
+      (sum, fixture) => sum + (fixture.result?.homeGoals ?? 0) + (fixture.result?.awayGoals ?? 0),
+      0,
+    );
+    const playerGoals = finished.playerStats.reduce((sum, row) => sum + row.goals, 0);
+    expect(playerGoals).toBe(leagueGoals);
   });
 });
 

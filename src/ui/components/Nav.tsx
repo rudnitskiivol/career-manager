@@ -4,6 +4,7 @@ import { SCREENS } from '../state/game.ts';
 
 const TITLES: Record<ScreenId, string> = {
   hub: 'Хаб',
+  match: 'Матч',
   table: 'Таблица',
   calendar: 'Календарь',
   squad: 'Состав',
@@ -11,6 +12,7 @@ const TITLES: Record<ScreenId, string> = {
 
 const ICONS: Record<ScreenId, string> = {
   hub: '⌂',
+  match: '◉',
   table: '≡',
   calendar: '▦',
   squad: '⚑',

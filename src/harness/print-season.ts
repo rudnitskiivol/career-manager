@@ -1,15 +1,16 @@
 /**
- * Консольная утилита: сезон считается симуляцией матчей (шаг A) и печатается таблица.
+ * Консольная утилита: сезон считается поминутной симуляцией и печатается таблица.
  * Запуск: npm run season -- [seed]
  */
 import { readFileSync } from 'node:fs';
 import { parseLeagueDataset } from '../core/data/dataset.ts';
 import { generateLeague } from '../core/model/generate.ts';
-import { fixturesOfRound, generateSchedule, roundCount } from '../core/league/schedule.ts';
+import { fixturesOfRound, roundCount } from '../core/league/schedule.ts';
 import { computeTable } from '../core/league/table.ts';
-import { simulateFixtures } from '../core/match/simulate.ts';
 import { teamStrength } from '../core/match/strength.ts';
-import { createRng, seedFromString } from '../core/random/rng.ts';
+import { createSeason, playSeason } from '../core/season/season.ts';
+import { topScorers } from '../core/season/stats.ts';
+import { seedFromString } from '../core/random/rng.ts';
 
 const [seedArg] = process.argv.slice(2);
 const seed = seedArg === undefined ? seedFromString('default') : Number(seedArg);
@@ -19,18 +20,14 @@ if (!Number.isInteger(seed)) {
 
 const raw: unknown = JSON.parse(readFileSync('data/leagues/default.json', 'utf8'));
 const league = generateLeague(parseLeagueDataset(raw), seed);
-const rng = createRng(seed);
-const fixtures = simulateFixtures(
-  league.clubs,
-  generateSchedule(
-    league.clubs.map((club) => club.id),
-    rng,
-  ),
-  rng,
-);
+const season = playSeason(createSeason(league, seed));
+const fixtures = season.fixtures;
 
 const rounds = roundCount(league.clubs.length);
 const names = new Map(league.clubs.map((club) => [club.id, club.name]));
+const playerNames = new Map(
+  league.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.name])),
+);
 const table = computeTable(league.clubs, fixtures);
 const goals = fixtures.reduce(
   (sum, fixture) => sum + (fixture.result?.homeGoals ?? 0) + (fixture.result?.awayGoals ?? 0),
@@ -59,12 +56,43 @@ console.log(
 );
 console.log('');
 
+const shots = season.playerStats.reduce((sum, row) => sum + row.shots, 0);
+console.log(`Ударов за матч: ${(shots / fixtures.length).toFixed(1)}`);
+console.log('');
+
 console.log('Тур 1:');
 for (const fixture of fixturesOfRound(fixtures, 1)) {
   const home = names.get(fixture.homeId) ?? fixture.homeId;
   const away = names.get(fixture.awayId) ?? fixture.awayId;
   console.log(`  ${home} ${fixture.result?.homeGoals}:${fixture.result?.awayGoals} ${away}`);
 }
+console.log('');
+
+const [feed] = fixturesOfRound(fixtures, 1);
+if (feed !== undefined) {
+  console.log(
+    `Лента матча ${names.get(feed.homeId) ?? feed.homeId} — ${names.get(feed.awayId) ?? feed.awayId}:`,
+  );
+  for (const event of feed.events ?? []) {
+    const scorer = playerNames.get(event.playerId) ?? event.playerId;
+    const assist = event.assistId === undefined ? '' : ` (${playerNames.get(event.assistId)})`;
+    console.log(`  ${event.minute}' ${event.homeGoals}:${event.awayGoals} ${scorer}${assist}`);
+  }
+  console.log('');
+}
+
+console.log('Бомбардиры:');
+console.table(
+  topScorers(season.playerStats, 10).map((row, index) => ({
+    '#': index + 1,
+    Игрок: playerNames.get(row.playerId) ?? row.playerId,
+    Клуб: names.get(row.clubId) ?? row.clubId,
+    И: row.matches,
+    Голы: row.goals,
+    Пас: row.assists,
+    Удары: row.shots,
+  })),
+);
 console.log('');
 
 console.table(
