@@ -101,8 +101,13 @@ const INJURY_ROLE: Readonly<Record<Position, number>> = {
 
 /** Шанс карточки за минуту на команду, в десятитысячных долях: ~1.8 карточки на команду за матч. */
 const CARD_CHANCE_10000 = 200;
-/** Доля карточек, сразу красных, в десятитысячных долях. */
-const STRAIGHT_RED_SHARE_10000 = 500;
+/** Доля карточек, сразу красных, в десятитысячных долях: ~0.03 прямых удаления за матч. */
+const STRAIGHT_RED_SHARE_10000 = 150;
+/**
+ * Вес уже предупреждённого слота при выборе получателя карточки, в процентах:
+ * игрок с жёлтой играет осторожнее, поэтому вторых жёлтых мало.
+ */
+const CARD_REPEAT_PCT = 25;
 /** Шанс травмы за минуту на команду при обычном тренировочном акценте, в десятитысячных долях. */
 const INJURY_CHANCE_10000 = 22;
 /** Модификатор шанса травмы по акценту тренировок, в процентах от базового. */
@@ -183,6 +188,21 @@ function cumulativeOf(
     if (!side.outOfPlay[i]) {
       const position = side.formation.slots[i] as Position;
       total += role[position] * skill(side.slots[i] as Player);
+    }
+    result.push(total);
+  }
+  return result;
+}
+
+/** Веса получателя карточки: у предупреждённого слота вес занижен. */
+function cardCumulative(side: SideState): number[] {
+  const result: number[] = [];
+  let total = 0;
+  for (let i = 0; i < side.slots.length; i += 1) {
+    if (!side.outOfPlay[i]) {
+      const position = side.formation.slots[i] as Position;
+      const weight = CARD_ROLE[position] * 100;
+      total += (side.yellows[i] as number) >= 1 ? Math.trunc((weight * CARD_REPEAT_PCT) / 100) : weight;
     }
     result.push(total);
   }
@@ -381,7 +401,7 @@ function rollCard(side: SideState, minute: number, rng: Rng): MatchEvent[] {
   if (rng.nextInt(1, 10_000) > CARD_CHANCE_10000) {
     return [];
   }
-  const cumulative = cumulativeOf(side, CARD_ROLE, () => 1);
+  const cumulative = cardCumulative(side);
   const total = cumulative[cumulative.length - 1] as number;
   if (total <= 0) {
     return [];

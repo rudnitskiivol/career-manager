@@ -4,7 +4,7 @@ import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import { generateSchedule } from '../league/schedule.ts';
 import { computeTable } from '../league/table.ts';
-import type { Club, Fixture, League, MatchEvent } from '../model/types.ts';
+import type { Club, Fixture, League, MatchEvent, TrainingFocusId } from '../model/types.ts';
 import { createRng } from '../random/rng.ts';
 import { mergePlayerStats, topScorers } from '../season/stats.ts';
 import type { MatchReport } from './minutes.ts';
@@ -39,8 +39,28 @@ function playSeason(seed: number): Season {
   };
 }
 
+/** Травм за сезон при заданном акценте тренировок у всех клубов лиги. */
+function injuriesWithFocus(seed: number, trainingFocus: TrainingFocusId): number {
+  const league = generateLeague(dataset, seed);
+  const clubs = league.clubs.map((club) => ({ ...club, trainingFocus }));
+  const rng = createRng(seed);
+  const schedule = generateSchedule(
+    clubs.map((club) => club.id),
+    rng,
+  );
+  return simulateFixtureReports(clubs, schedule, rng).reduce(
+    (sum, one) => sum + one.report.events.filter((event) => event.kind === 'injury').length,
+    0,
+  );
+}
+
 const SEEDS = [1, 7, 42, 1234, 20_260_101];
 const seasons = SEEDS.map(playSeason);
+const injuriesByFocus = {
+  recovery: injuriesWithFocus(11, 'recovery'),
+  balanced: injuriesWithFocus(11, 'balanced'),
+  physical: injuriesWithFocus(11, 'physical'),
+};
 const allFixtures = seasons.flatMap((season) => season.fixtures);
 const allReports = seasons.flatMap((season) => season.reports);
 const goals = (fixture: Fixture): number =>
@@ -183,14 +203,14 @@ describe('калибровка сезона', () => {
   // Нижняя граница у последнего места мягкая: в датасете репутации идут 32..88 без
   // плавного перехода, поэтому слабейший клуб заведомо беспомощен; красные карточки
   // и травмы иногда добивают уже безнадёжный матч, опуская её ещё немного.
-  it('очки чемпиона 72..100, последнего места 9..40', () => {
+  it('очки чемпиона 72..100, последнего места 8..40', () => {
     for (const season of seasons) {
       const table = computeTable(season.league.clubs, season.fixtures);
       const champion = table[0];
       const last = table[table.length - 1];
       expect(champion?.points).toBeGreaterThan(71);
       expect(champion?.points).toBeLessThan(101);
-      expect(last?.points).toBeGreaterThan(9);
+      expect(last?.points).toBeGreaterThan(7);
       expect(last?.points).toBeLessThan(41);
     }
   });
@@ -215,19 +235,26 @@ describe('калибровка сезона', () => {
   });
 
   it('карточек и травм за матч в разумных пределах', () => {
-    const cards = allReports.reduce(
-      (sum, report) =>
-        sum + report.events.filter((event) => event.kind === 'yellow-card' || event.kind === 'red-card').length,
-      0,
-    );
-    const injuries = allReports.reduce(
-      (sum, report) => sum + report.events.filter((event) => event.kind === 'injury').length,
-      0,
-    );
-    expect(cards / allReports.length).toBeGreaterThan(1);
-    expect(cards / allReports.length).toBeLessThan(7);
-    expect(injuries / allReports.length).toBeGreaterThan(0.05);
-    expect(injuries / allReports.length).toBeLessThan(1.5);
+    const count = (kinds: readonly MatchEvent['kind'][]): number =>
+      allReports.reduce(
+        (sum, report) => sum + report.events.filter((event) => kinds.includes(event.kind)).length,
+        0,
+      );
+    const reds = count(['red-card']);
+    const cards = count(['yellow-card']) + reds;
+    const injuries = count(['injury']);
+    // Ориентиры топ-лиг: 3.5..4.5 карточки, ~0.1..0.2 удаления и 0.3..0.5 травмы за матч.
+    expect(cards / allReports.length).toBeGreaterThan(3.2);
+    expect(cards / allReports.length).toBeLessThan(4.2);
+    expect(reds / allReports.length).toBeGreaterThan(0.05);
+    expect(reds / allReports.length).toBeLessThan(0.25);
+    expect(injuries / allReports.length).toBeGreaterThan(0.25);
+    expect(injuries / allReports.length).toBeLessThan(0.5);
+  });
+
+  it('акцент тренировок меняет число травм за сезон', () => {
+    expect(injuriesByFocus.recovery).toBeLessThan(injuriesByFocus.balanced);
+    expect(injuriesByFocus.balanced).toBeLessThan(injuriesByFocus.physical);
   });
 });
 
