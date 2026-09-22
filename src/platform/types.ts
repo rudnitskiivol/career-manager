@@ -40,10 +40,17 @@ export interface IGamepads {
   read(): GamepadSnapshot;
 }
 
+/** Настройки интерфейса: пара «ключ — строка», доступна сразу, без промисов. */
+export interface IPreferences {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+}
+
 export interface PlatformServices {
   readonly name: 'electron' | 'browser' | 'mobile';
   readonly storage: IStorage;
   readonly achievements: IAchievements;
   readonly cloudSaves: ICloudSaves;
   readonly gamepads: IGamepads;
+  readonly preferences: IPreferences;
 }

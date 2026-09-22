@@ -3,10 +3,18 @@
  * без Electron и без localStorage, поэтому у каждого сервиса есть заглушка
  * (см. docs/plan.md, раздел 4, пункт 9).
  */
-import type { IAchievements, ICloudSaves, IGamepads, IStorage, PlatformServices } from './types.ts';
+import type {
+  IAchievements,
+  ICloudSaves,
+  IGamepads,
+  IPreferences,
+  IStorage,
+  PlatformServices,
+} from './types.ts';
 import type { StorageBridge } from './storage.ts';
 import { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
 import { navigatorGamepads, noGamepads } from './gamepad.ts';
+import { memoryPreferences, webPreferences } from './preferences.ts';
 
 interface PlatformBridge {
   readonly name?: string;
@@ -55,8 +63,13 @@ function gamepads(): IGamepads {
   return host?.getGamepads === undefined ? noGamepads() : navigatorGamepads(host);
 }
 
+function preferences(store: Storage | undefined): IPreferences {
+  return store === undefined ? memoryPreferences() : webPreferences(store);
+}
+
 function detect(): PlatformServices {
   const found = bridge();
+  const store = localStore();
   if (found?.storage !== undefined) {
     return {
       name: 'electron',
@@ -64,9 +77,9 @@ function detect(): PlatformServices {
       achievements: memoryAchievements(),
       cloudSaves: noCloudSaves(),
       gamepads: gamepads(),
+      preferences: preferences(store),
     };
   }
-  const store = localStore();
   const storage: IStorage = store === undefined ? memoryStorage() : webStorage(store);
   return {
     name: 'browser',
@@ -74,6 +87,7 @@ function detect(): PlatformServices {
     achievements: memoryAchievements(),
     cloudSaves: noCloudSaves(),
     gamepads: gamepads(),
+    preferences: preferences(store),
   };
 }
 
@@ -95,6 +109,7 @@ export type {
   IAchievements,
   ICloudSaves,
   IGamepads,
+  IPreferences,
   IStorage,
   PlatformServices,
   SaveSlotInfo,
@@ -102,3 +117,4 @@ export type {
 export type { StorageBridge } from './storage.ts';
 export { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
 export { navigatorGamepads, noGamepads } from './gamepad.ts';
+export { memoryPreferences, webPreferences } from './preferences.ts';

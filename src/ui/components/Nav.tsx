@@ -20,9 +20,16 @@ export interface NavProps {
   readonly clubName: string;
   readonly onOpen: (screen: ScreenId) => void;
   readonly onHelp: () => void;
+  readonly onSettings: () => void;
 }
 
-export function Nav({ current, clubName, onOpen, onHelp }: NavProps): React.JSX.Element {
+export function Nav({
+  current,
+  clubName,
+  onOpen,
+  onHelp,
+  onSettings,
+}: NavProps): React.JSX.Element {
   return (
     <nav className="nav" aria-label="Разделы">
       <p className="nav__brand">Career Manager</p>
@@ -49,6 +56,19 @@ export function Nav({ current, clubName, onOpen, onHelp }: NavProps): React.JSX.
               ?
             </span>
             Клавиши
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            className="nav__button"
+            onClick={onSettings}
+            data-testid="settings-button"
+          >
+            <span className="nav__icon" aria-hidden="true">
+              ⚙
+            </span>
+            Настройки
           </button>
         </li>
       </ul>

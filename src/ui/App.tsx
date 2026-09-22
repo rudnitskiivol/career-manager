@@ -1,7 +1,8 @@
-/** Оболочка приложения: навигация, активный экран и справка по клавишам. */
+/** Оболочка приложения: навигация, активный экран, справка по клавишам и настройки. */
 import { useCallback, useMemo, useState } from 'react';
 import { Hotkeys } from './components/Hotkeys.tsx';
 import { Nav } from './components/Nav.tsx';
+import { Settings } from './components/Settings.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen } from './screens/CareerScreen.tsx';
 import { HubScreen } from './screens/HubScreen.tsx';
@@ -15,17 +16,29 @@ import { uiActions } from './state/actions.ts';
 import { useGame } from './state/game.ts';
 import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
+import { useSettings } from './state/settings.ts';
+
+/** Поверх оболочки открыта не более одной панели. */
+type PanelId = 'none' | 'help' | 'settings';
 
 export function App(): React.JSX.Element {
   const game = useGame();
-  const [help, setHelp] = useState(false);
+  const settings = useSettings();
+  const [panel, setPanel] = useState<PanelId>('none');
   const club = game.season.league.clubs.find((item) => item.id === game.clubId);
 
-  const toggleHelp = useCallback(() => setHelp((open) => !open), []);
-  const closeHelp = useCallback(() => setHelp(false), []);
+  const toggleHelp = useCallback(
+    () => setPanel((current) => (current === 'help' ? 'none' : 'help')),
+    [],
+  );
+  const toggleSettings = useCallback(
+    () => setPanel((current) => (current === 'settings' ? 'none' : 'settings')),
+    [],
+  );
+  const closePanel = useCallback(() => setPanel('none'), []);
   const actions = useMemo(
-    () => uiActions(game, { toggleHelp, closeHelp }),
-    [game, toggleHelp, closeHelp],
+    () => uiActions(game, { toggleHelp, toggleSettings, closePanel }),
+    [game, toggleHelp, toggleSettings, closePanel],
   );
   useKeyboard(actions);
   useGamepad(actions);
@@ -38,6 +51,7 @@ export function App(): React.JSX.Element {
           clubName={club?.name ?? ''}
           onOpen={game.openScreen}
           onHelp={toggleHelp}
+          onSettings={toggleSettings}
         />
       </div>
       <main className="shell__main">
@@ -51,7 +65,8 @@ export function App(): React.JSX.Element {
         {game.screen === 'season' && <SeasonScreen game={game} />}
         {game.screen === 'career' && <CareerScreen game={game} />}
       </main>
-      {help && <Hotkeys actions={actions} onClose={closeHelp} />}
+      {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
+      {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
     </div>
   );
 }

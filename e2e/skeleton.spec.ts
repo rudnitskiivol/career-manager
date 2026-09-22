@@ -313,6 +313,31 @@ test('клавиши открывают разделы и панель спра�
   await expect(help).toBeHidden();
 });
 
+test('настройки меняют тему и переживают перезапуск', async ({ page }, info) => {
+  await page.keyboard.press('KeyS');
+  const panel = page.getByTestId('settings');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  await panel.getByTestId('theme-select').selectOption('light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await shot(page, info, 'settings-light');
+
+  await panel.getByTestId('sound-toggle').check();
+  await panel.getByTestId('motion-toggle').uncheck();
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
+
+  // Настройки лежат отдельно от сохранений, поэтому переживают перезагрузку страницы.
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByTestId('settings-button').click();
+  await expect(panel.getByTestId('sound-toggle')).toBeChecked();
+  await expect(panel.getByTestId('motion-toggle')).not.toBeChecked();
+
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+});
+
 test('сезон проходится с клавиатуры', async ({ page }) => {
   await page.keyboard.press('Space');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();

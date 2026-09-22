@@ -40,7 +40,8 @@ export function useKeyboard(actions: readonly UiAction[]): void {
         return;
       }
       const target = event.target;
-      if (target instanceof Element) {
+      // Escape закрывает панель из любого места: иначе из выпадающего списка настроек не выйти.
+      if (target instanceof Element && event.code !== 'Escape') {
         if (isTextField(target)) {
           return;
         }

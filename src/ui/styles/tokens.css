@@ -41,3 +41,37 @@
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
 }
+
+/** Светлая тема: те же токены, другие цвета. Разметка и размеры не меняются. */
+:root[data-theme='light'] {
+  --color-bg: #f4f6f9;
+  --color-surface: #ffffff;
+  --color-surface-2: #e9edf3;
+  --color-line: #cdd5e0;
+  --color-text: #161a21;
+  --color-muted: #5a6473;
+  --color-accent: #0a7d40;
+  --color-accent-text: #ffffff;
+  --color-win: #0a7d40;
+  --color-draw: #8a6d10;
+  --color-loss: #b3261e;
+
+  color-scheme: light;
+}
+
+/** Контрастная тема: максимальная разница яркости для плохой видимости экрана. */
+:root[data-theme='contrast'] {
+  --color-bg: #000000;
+  --color-surface: #000000;
+  --color-surface-2: #1a1a1a;
+  --color-line: #ffffff;
+  --color-text: #ffffff;
+  --color-muted: #d0d0d0;
+  --color-accent: #ffe100;
+  --color-accent-text: #000000;
+  --color-win: #59ff8f;
+  --color-draw: #ffe100;
+  --color-loss: #ff7a70;
+
+  color-scheme: dark;
+}

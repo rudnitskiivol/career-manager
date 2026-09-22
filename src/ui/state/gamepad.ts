@@ -28,6 +28,7 @@ export const PAD_BINDINGS: readonly PadBinding[] = [
   { index: 3, label: 'Y', target: 'season:whole' },
   { index: 4, label: 'LB', target: 'screen:prev' },
   { index: 5, label: 'RB', target: 'screen:next' },
+  { index: 8, label: 'Back', target: 'ui:settings' },
   { index: 9, label: 'Start', target: 'ui:help' },
   { index: 12, label: '↑', target: PAD_FOCUS_PREV },
   { index: 13, label: '↓', target: PAD_FOCUS_NEXT },

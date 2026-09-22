@@ -55,7 +55,9 @@ export function keyLabel(action: UiAction): string {
 export interface UiActionsOptions {
   /** Открыть или закрыть панель справки по клавишам. */
   readonly toggleHelp: () => void;
-  readonly closeHelp: () => void;
+  /** Открыть или закрыть панель настроек. */
+  readonly toggleSettings: () => void;
+  readonly closePanel: () => void;
 }
 
 /** Переход по разделам по кругу: шаг −1 назад, +1 вперёд. */
@@ -129,11 +131,18 @@ export function uiActions(game: GameApi, options: UiActionsOptions): readonly Ui
       run: options.toggleHelp,
     },
     {
+      id: 'ui:settings',
+      title: 'Настройки',
+      code: 'KeyS',
+      enabled: true,
+      run: options.toggleSettings,
+    },
+    {
       id: 'ui:close',
       title: 'Закрыть панель',
       code: 'Escape',
       enabled: true,
-      run: options.closeHelp,
+      run: options.closePanel,
     },
   ];
 }

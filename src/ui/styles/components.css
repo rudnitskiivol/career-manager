@@ -157,19 +157,20 @@
   font-weight: 600;
 }
 
+/** Подложка бейджа считается от его же цвета: тема меняет только токены. */
 .badge--win {
-  background: rgb(61 220 132 / 18%);
   color: var(--color-win);
+  background: color-mix(in srgb, currentcolor 18%, transparent);
 }
 
 .badge--draw {
-  background: rgb(216 193 90 / 18%);
   color: var(--color-draw);
+  background: color-mix(in srgb, currentcolor 18%, transparent);
 }
 
 .badge--loss {
-  background: rgb(226 104 95 / 18%);
   color: var(--color-loss);
+  background: color-mix(in srgb, currentcolor 18%, transparent);
 }
 
 .table-wrap {
@@ -213,7 +214,7 @@
 }
 
 .data-table tbody tr[data-highlight='true'] td {
-  background: rgb(61 220 132 / 8%);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .data-table td {
@@ -306,10 +307,25 @@
   background: transparent;
 }
 
+/** Переключатель настройки: галочка размером с палец, подпись справа. */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-sm);
+}
+
+.switch__input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--color-accent);
+}
+
 /** Фокус ведётся клавиатурой и геймпадом, поэтому обводка обязана быть заметной. */
 .button:focus-visible,
 .nav__button:focus-visible,
-.field__control:focus-visible {
+.field__control:focus-visible,
+.switch__input:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
