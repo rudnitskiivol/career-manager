@@ -17,6 +17,7 @@ import { useGame } from './state/game.ts';
 import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
 import { useSettings } from './state/settings.ts';
+import { useClickSound, useMatchSound, withClickSound } from './state/sound.ts';
 
 /** Поверх оболочки открыта не более одной панели. */
 type PanelId = 'none' | 'help' | 'settings';
@@ -40,8 +41,11 @@ export function App(): React.JSX.Element {
     () => uiActions(game, { toggleHelp, toggleSettings, closePanel }),
     [game, toggleHelp, toggleSettings, closePanel],
   );
-  useKeyboard(actions);
-  useGamepad(actions);
+  const keyActions = useMemo(() => withClickSound(actions, settings.sound), [actions, settings.sound]);
+  useKeyboard(keyActions);
+  useGamepad(keyActions);
+  useClickSound(settings.sound);
+  useMatchSound(game, settings.sound);
 
   return (
     <div className="shell">
@@ -54,7 +58,8 @@ export function App(): React.JSX.Element {
           onSettings={toggleSettings}
         />
       </div>
-      <main className="shell__main">
+      {/* Ключ по разделу: React пересоздаёт область, и переход проигрывается заново. */}
+      <main className="shell__main" key={game.screen}>
         {game.screen === 'hub' && <HubScreen game={game} />}
         {game.screen === 'match' && <MatchScreen game={game} />}
         {game.screen === 'table' && <TableScreen game={game} />}

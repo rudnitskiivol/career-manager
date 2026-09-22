@@ -307,6 +307,35 @@
   background: transparent;
 }
 
+/**
+ * Анимации: включаются атрибутом data-motion на корне документа (см. state/settings.ts),
+ * поэтому при выключенном движении разметка та же, а переходов нет.
+ */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:root[data-motion='on'] .shell__main {
+  animation: fade-up 160ms ease-out;
+}
+
+:root[data-motion='on'] .overlay__panel {
+  animation: fade-up 140ms ease-out;
+}
+
+/** Строки таблиц (в том числе события матча) проявляются вместе с экраном. */
+:root[data-motion='on'] .data-table tbody tr {
+  animation: fade-up 200ms ease-out;
+}
+
 /** Переключатель настройки: галочка размером с палец, подпись справа. */
 .switch {
   display: flex;

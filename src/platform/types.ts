@@ -46,6 +46,23 @@ export interface IPreferences {
   set(key: string, value: string): void;
 }
 
+/** Короткие звуки интерфейса: считаются на месте, файлов в сборке нет. */
+export type SoundId = 'goal' | 'whistle' | 'card' | 'click';
+
+export interface ISounds {
+  readonly available: boolean;
+  play(id: SoundId): void;
+}
+
+/** Часть AudioContext, которой хватает для коротких тонов. */
+export interface AudioHost {
+  readonly currentTime: number;
+  readonly destination: AudioNode;
+  createOscillator(): OscillatorNode;
+  createGain(): GainNode;
+  resume?(): Promise<void>;
+}
+
 export interface PlatformServices {
   readonly name: 'electron' | 'browser' | 'mobile';
   readonly storage: IStorage;
@@ -53,4 +70,5 @@ export interface PlatformServices {
   readonly cloudSaves: ICloudSaves;
   readonly gamepads: IGamepads;
   readonly preferences: IPreferences;
+  readonly sounds: ISounds;
 }

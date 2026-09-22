@@ -4,10 +4,12 @@
  * (см. docs/plan.md, раздел 4, пункт 9).
  */
 import type {
+  AudioHost,
   IAchievements,
   ICloudSaves,
   IGamepads,
   IPreferences,
+  ISounds,
   IStorage,
   PlatformServices,
 } from './types.ts';
@@ -15,6 +17,7 @@ import type { StorageBridge } from './storage.ts';
 import { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
 import { navigatorGamepads, noGamepads } from './gamepad.ts';
 import { memoryPreferences, webPreferences } from './preferences.ts';
+import { noSounds, webAudioSounds } from './audio.ts';
 
 interface PlatformBridge {
   readonly name?: string;
@@ -67,6 +70,11 @@ function preferences(store: Storage | undefined): IPreferences {
   return store === undefined ? memoryPreferences() : webPreferences(store);
 }
 
+function sounds(): ISounds {
+  const ctor = (globalThis as { AudioContext?: new () => AudioHost }).AudioContext;
+  return ctor === undefined ? noSounds() : webAudioSounds(() => new ctor());
+}
+
 function detect(): PlatformServices {
   const found = bridge();
   const store = localStore();
@@ -78,6 +86,7 @@ function detect(): PlatformServices {
       cloudSaves: noCloudSaves(),
       gamepads: gamepads(),
       preferences: preferences(store),
+      sounds: sounds(),
     };
   }
   const storage: IStorage = store === undefined ? memoryStorage() : webStorage(store);
@@ -88,6 +97,7 @@ function detect(): PlatformServices {
     cloudSaves: noCloudSaves(),
     gamepads: gamepads(),
     preferences: preferences(store),
+    sounds: sounds(),
   };
 }
 
@@ -105,16 +115,20 @@ export function setPlatform(services?: PlatformServices): void {
 }
 
 export type {
+  AudioHost,
   GamepadSnapshot,
   IAchievements,
   ICloudSaves,
   IGamepads,
   IPreferences,
+  ISounds,
   IStorage,
   PlatformServices,
   SaveSlotInfo,
+  SoundId,
 } from './types.ts';
 export type { StorageBridge } from './storage.ts';
 export { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
 export { navigatorGamepads, noGamepads } from './gamepad.ts';
 export { memoryPreferences, webPreferences } from './preferences.ts';
+export { noSounds, webAudioSounds } from './audio.ts';

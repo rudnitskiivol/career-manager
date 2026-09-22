@@ -338,6 +338,20 @@ test('настройки меняют тему и переживают пере�
   await expect(panel).toBeHidden();
 });
 
+test('включённый звук не мешает сыграть тур', async ({ page }) => {
+  const failures: string[] = [];
+  page.on('pageerror', (error) => failures.push(error.message));
+
+  await page.getByTestId('settings-button').click();
+  await page.getByTestId('settings').getByTestId('sound-toggle').check();
+  await page.keyboard.press('Escape');
+
+  // Тон матча считается в WebAudio: проверяется, что расчёт не валит страницу.
+  await page.keyboard.press('Space');
+  await expect(page.getByText('тур 2 из 38')).toBeVisible();
+  expect(failures).toEqual([]);
+});
+
 test('сезон проходится с клавиатуры', async ({ page }) => {
   await page.keyboard.press('Space');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
