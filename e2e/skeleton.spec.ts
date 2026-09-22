@@ -14,8 +14,27 @@ async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
   });
 }
 
+/**
+ * Раздел открывается кнопкой рельса, а в узкой раскладке второстепенные разделы
+ * спрятаны в панель «Ещё»: тесты ходят одинаково в обеих раскладках.
+ */
+async function open(page: Page, tab: string): Promise<void> {
+  const button = page.getByRole('navigation').getByRole('button', { name: tab });
+  if (await button.isVisible()) {
+    await button.click();
+    return;
+  }
+  await page.getByTestId('more-button').click();
+  await page.getByTestId('more-menu').getByRole('button', { name: tab }).click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  // Подсказка первого запуска перекрывает экран, поэтому закрывается до проверок.
+  const onboarding = page.getByTestId('onboarding');
+  await expect(onboarding).toBeVisible();
+  await onboarding.getByRole('button', { name: 'Начать' }).click();
+  await expect(onboarding).toBeHidden();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
@@ -38,10 +57,10 @@ test('навигация открывает все экраны', async ({ page 
     ['Совет', 'Совет'],
     ['Хаб', 'Ashford United'],
   ] as const) {
-    await page.getByRole('navigation').getByRole('button', { name: tab }).click();
+    await open(page, tab);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
   }
-  await page.getByRole('navigation').getByRole('button', { name: 'Таблица' }).click();
+  await open(page, 'Таблица');
   await expect(page.getByRole('row')).toHaveCount(21);
   await shot(page, info, 'table-empty');
 });
@@ -52,7 +71,7 @@ test('сезон симулируется одной кнопкой', async ({ p
   await expect(page.getByRole('button', { name: 'Сыграть тур' })).toBeDisabled();
   await shot(page, info, 'hub-finished');
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Таблица' }).click();
+  await open(page, 'Таблица');
   const played = page.getByRole('row').nth(1).getByRole('cell').nth(2);
   await expect(played).toHaveText('38');
   await shot(page, info, 'table-finished');
@@ -62,7 +81,7 @@ test('один тур двигает календарь и таблицу', asyn
   await page.getByRole('button', { name: 'Сыграть тур' }).click();
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Календарь' }).click();
+  await open(page, 'Календарь');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Календарь');
   await page.getByRole('button', { name: 'Назад' }).click();
   await expect(page.getByText('Тур 1 из 38')).toBeVisible();
@@ -71,12 +90,12 @@ test('один тур двигает календарь и таблицу', asyn
 });
 
 test('лента матча появляется после тура', async ({ page }, info) => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Матч' }).click();
+  await open(page, 'Матч');
   await expect(page.getByText('Сыграйте тур, чтобы увидеть ленту матча')).toBeVisible();
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await open(page, 'Хаб');
   await page.getByRole('button', { name: 'Сыграть тур' }).click();
-  await page.getByRole('navigation').getByRole('button', { name: 'Матч' }).click();
+  await open(page, 'Матч');
 
   await expect(page.getByText(/^Тур 1 · /)).toBeVisible();
   await expect(page.getByText(/^\d+:\d+$/).first()).toBeVisible();
@@ -87,7 +106,7 @@ test('лента матча появляется после тура', async ({ 
 
 test('бомбардиры лиги заполняются за сезон', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Сыграть сезон' }).click();
-  await page.getByRole('navigation').getByRole('button', { name: 'Таблица' }).click();
+  await open(page, 'Таблица');
 
   await expect(page.getByRole('heading', { name: 'Бомбардиры' })).toBeVisible();
   const scorers = page.getByRole('table').nth(1);
@@ -99,7 +118,7 @@ test('бомбардиры лиги заполняются за сезон', asy
 });
 
 test('состав показывает расстановку, основу и стоимость', async ({ page }, info) => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Состав' }).click();
+  await open(page, 'Состав');
   // 11 слотов расстановки и 25 игроков состава, у каждой таблицы своя шапка.
   await expect(page.getByRole('row')).toHaveCount(38);
   await expect(page.getByText('да', { exact: true })).toHaveCount(11);
@@ -108,7 +127,7 @@ test('состав показывает расстановку, основу и 
 });
 
 test('перестановка в слоте и автосостав меняют силу линий', async ({ page }, info) => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Состав' }).click();
+  await open(page, 'Состав');
   const attack = page.getByText('Атака').locator('..').getByText(/^\d+$/);
   const before = Number(await attack.innerText());
 
@@ -130,7 +149,7 @@ test('перестановка в слоте и автосостав меняю�
 
 test('замены попадают в ленту матча', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Сыграть тур' }).click();
-  await page.getByRole('navigation').getByRole('button', { name: 'Матч' }).click();
+  await open(page, 'Матч');
 
   // Счётчик в итоге матча обязан совпадать с числом строк «замена» в ленте.
   const counter = page.getByText('Замен', { exact: true }).locator('..').getByText(/^\d+$/);
@@ -140,7 +159,7 @@ test('замены попадают в ленту матча', async ({ page }, 
 });
 
 test('тренировки меняют акцент, карточки копятся за сезон', async ({ page }, info) => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Тренировки' }).click();
+  await open(page, 'Тренировки');
   await expect(page.getByText('акцент: сбалансированный')).toBeVisible();
   await expect(page.getByText('недоступно игроков: 0')).toBeVisible();
 
@@ -149,9 +168,9 @@ test('тренировки меняют акцент, карточки копя�
   await expect(page.getByText('акцент: восстановительный')).toBeVisible();
   await shot(page, info, 'training');
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await open(page, 'Хаб');
   await page.getByRole('button', { name: 'Сыграть сезон' }).click();
-  await page.getByRole('navigation').getByRole('button', { name: 'Тренировки' }).click();
+  await open(page, 'Тренировки');
 
   // За 38 туров состав обязан набрать жёлтые карточки хотя бы кому-то.
   const squad = page.getByRole('table', { name: /^Травмы и дисциплина клуба / });
@@ -167,7 +186,7 @@ test('тренировки меняют акцент, карточки копя�
 
 test('карточки и травмы попадают в ленту матча', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Сыграть тур' }).click();
-  await page.getByRole('navigation').getByRole('button', { name: 'Матч' }).click();
+  await open(page, 'Матч');
 
   // Счётчики в итоге матча обязаны совпадать с числом строк в ленте.
   const cards = page.getByText('Карточек', { exact: true }).locator('..').getByText(/^\d+$/);
@@ -210,7 +229,7 @@ test('слот сохранения возвращает сезон на пре�
 });
 
 test('покупка на рынке пополняет состав и ленту переходов', async ({ page }, info) => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Трансферы' }).click();
+  await open(page, 'Трансферы');
   await expect(page.getByText('летнее окно открыто')).toBeVisible();
 
   const squad = page.getByText('Игроков', { exact: true }).locator('..').getByText(/из 30$/);
@@ -231,7 +250,7 @@ test('покупка на рынке пополняет состав и лент
 
 test('вне окна рынок закрыт, за сезон лига совершает переходы', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Сыграть сезон' }).click();
-  await page.getByRole('navigation').getByRole('button', { name: 'Трансферы' }).click();
+  await open(page, 'Трансферы');
 
   await expect(page.getByText('окно закрыто')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Купить' }).first()).toBeDisabled();
@@ -243,13 +262,13 @@ test('вне окна рынок закрыт, за сезон лига сове
 });
 
 test('межсезонье открывает новый сезон и пишет итоги в историю', async ({ page }, info) => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Сезон' }).click();
+  await open(page, 'Сезон');
   await expect(page.getByRole('button', { name: 'Начать новый сезон' })).toBeDisabled();
   await expect(page.getByText('Первый сезон ещё не завершён')).toBeVisible();
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await open(page, 'Хаб');
   await page.getByRole('button', { name: 'Сыграть сезон' }).click();
-  await page.getByRole('navigation').getByRole('button', { name: 'Сезон' }).click();
+  await open(page, 'Сезон');
   await expect(page.getByText('сезон 1 · завершён')).toBeVisible();
   await shot(page, info, 'season-finished');
 
@@ -262,13 +281,13 @@ test('межсезонье открывает новый сезон и пише�
   expect(await departures.getByRole('row').count()).toBeGreaterThan(1);
   await shot(page, info, 'season-history');
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await open(page, 'Хаб');
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Сыграть тур' })).toBeEnabled();
 });
 
 test('совет ставит задачу и пишет решение по итогам сезона', async ({ page }, info) => {
-  await page.getByRole('navigation').getByRole('button', { name: 'Совет' }).click();
+  await open(page, 'Совет');
   await expect(page.getByText('совет доволен')).toBeVisible();
   await expect(page.getByText('в должности')).toBeVisible();
   await expect(page.getByTestId('career-note')).toHaveText(/^Задача сезона: /);
@@ -279,10 +298,10 @@ test('совет ставит задачу и пишет решение по и�
   await expect(events.getByRole('row').nth(1)).toContainText('назначен');
   await shot(page, info, 'career');
 
-  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await open(page, 'Хаб');
   await page.getByRole('button', { name: 'Сыграть сезон' }).click();
   await page.getByRole('button', { name: 'Новый сезон' }).click();
-  await page.getByRole('navigation').getByRole('button', { name: 'Совет' }).click();
+  await open(page, 'Совет');
 
   await expect(events).toContainText(/задача (выполнена|провалена)/);
   await shot(page, info, 'career-settled');
@@ -307,7 +326,7 @@ test('клавиши открывают разделы и панель спра�
   await page.keyboard.press('Escape');
   await expect(help).toBeHidden();
 
-  await page.getByTestId('help-button').click();
+  await open(page, 'Клавиши');
   await expect(help).toBeVisible();
   await help.getByRole('button', { name: 'Закрыть' }).click();
   await expect(help).toBeHidden();
@@ -330,7 +349,7 @@ test('настройки меняют тему и переживают пере�
   // Настройки лежат отдельно от сохранений, поэтому переживают перезагрузку страницы.
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.getByTestId('settings-button').click();
+  await open(page, 'Настройки');
   await expect(panel.getByTestId('sound-toggle')).toBeChecked();
   await expect(panel.getByTestId('motion-toggle')).not.toBeChecked();
 
@@ -342,7 +361,7 @@ test('включённый звук не мешает сыграть тур', as
   const failures: string[] = [];
   page.on('pageerror', (error) => failures.push(error.message));
 
-  await page.getByTestId('settings-button').click();
+  await open(page, 'Настройки');
   await page.getByTestId('settings').getByTestId('sound-toggle').check();
   await page.keyboard.press('Escape');
 
@@ -390,4 +409,43 @@ test('раскладка соответствует форм-фактору, о�
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TAP);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(MIN_TAP);
   }
+});
+
+test('подсказка первого запуска показывается один раз', async ({ page }, info) => {
+  const onboarding = page.getByTestId('onboarding');
+  await expect(onboarding).toBeHidden();
+
+  // Отметка о прочтении лежит в настройках: после их очистки подсказка возвращается.
+  await page.evaluate(() => {
+    localStorage.clear();
+  });
+  await page.reload();
+  await expect(onboarding).toBeVisible();
+  await expect(onboarding).toContainText('Ashford United');
+  await shot(page, info, 'onboarding');
+
+  await onboarding.getByRole('button', { name: 'Начать' }).click();
+  await expect(onboarding).toBeHidden();
+  await page.reload();
+  await expect(onboarding).toBeHidden();
+});
+
+test('узкая раскладка прячет второстепенные разделы в «Ещё»', async ({ page }, info) => {
+  test.skip(info.project.name !== 'narrow', 'проверка про нижние табы');
+
+  const nav = page.getByRole('navigation');
+  // Четыре раздела и «Ещё»: строка табов помещается целиком и не прокручивается.
+  await expect(nav.getByRole('button')).toHaveCount(5);
+  await expect(nav.getByRole('button', { name: 'Совет' })).toBeHidden();
+  const overflow = await nav.getByRole('list').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+
+  await page.getByTestId('more-button').click();
+  const sheet = page.getByTestId('more-menu');
+  await expect(sheet.getByRole('button', { name: 'Тренировки' })).toBeVisible();
+  await shot(page, info, 'more-menu');
+
+  await sheet.getByRole('button', { name: 'Совет' }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Совет');
 });

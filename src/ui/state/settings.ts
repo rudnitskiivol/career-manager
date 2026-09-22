@@ -19,17 +19,21 @@ export interface Settings {
   readonly theme: ThemeId;
   readonly sound: boolean;
   readonly motion: boolean;
+  /** Подсказка первого запуска уже прочитана. */
+  readonly onboarded: boolean;
 }
 
 export interface SettingsApi extends Settings {
   readonly setTheme: (theme: ThemeId) => void;
   readonly setSound: (sound: boolean) => void;
   readonly setMotion: (motion: boolean) => void;
+  readonly finishOnboarding: () => void;
 }
 
 const KEY_THEME = 'theme';
 const KEY_SOUND = 'sound';
 const KEY_MOTION = 'motion';
+const KEY_ONBOARDED = 'onboarded';
 
 function isTheme(value: string | null): value is ThemeId {
   return value !== null && (THEMES as readonly string[]).includes(value);
@@ -48,6 +52,7 @@ function stored(): Settings {
     theme: isTheme(theme) ? theme : 'dark',
     sound: prefs.get(KEY_SOUND) === 'on',
     motion: motion === null ? prefersMotion() : motion === 'on',
+    onboarded: prefs.get(KEY_ONBOARDED) === 'on',
   };
 }
 
@@ -74,8 +79,13 @@ export function useSettings(): SettingsApi {
     setSettings((current) => ({ ...current, motion }));
   }, []);
 
+  const finishOnboarding = useCallback(() => {
+    platform().preferences.set(KEY_ONBOARDED, 'on');
+    setSettings((current) => ({ ...current, onboarded: true }));
+  }, []);
+
   return useMemo(
-    () => ({ ...settings, setTheme, setSound, setMotion }),
-    [settings, setTheme, setSound, setMotion],
+    () => ({ ...settings, setTheme, setSound, setMotion, finishOnboarding }),
+    [settings, setTheme, setSound, setMotion, finishOnboarding],
   );
 }

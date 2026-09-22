@@ -1,7 +1,9 @@
 /** Оболочка приложения: навигация, активный экран, справка по клавишам и настройки. */
 import { useCallback, useMemo, useState } from 'react';
 import { Hotkeys } from './components/Hotkeys.tsx';
+import { MoreMenu } from './components/MoreMenu.tsx';
 import { Nav } from './components/Nav.tsx';
+import { Onboarding } from './components/Onboarding.tsx';
 import { Settings } from './components/Settings.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen } from './screens/CareerScreen.tsx';
@@ -13,6 +15,7 @@ import { TableScreen } from './screens/TableScreen.tsx';
 import { TrainingScreen } from './screens/TrainingScreen.tsx';
 import { TransfersScreen } from './screens/TransfersScreen.tsx';
 import { uiActions } from './state/actions.ts';
+import type { ScreenId } from './state/game.ts';
 import { useGame } from './state/game.ts';
 import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
@@ -20,7 +23,7 @@ import { useSettings } from './state/settings.ts';
 import { useClickSound, useMatchSound, withClickSound } from './state/sound.ts';
 
 /** Поверх оболочки открыта не более одной панели. */
-type PanelId = 'none' | 'help' | 'settings';
+type PanelId = 'none' | 'help' | 'settings' | 'more';
 
 export function App(): React.JSX.Element {
   const game = useGame();
@@ -36,16 +39,32 @@ export function App(): React.JSX.Element {
     () => setPanel((current) => (current === 'settings' ? 'none' : 'settings')),
     [],
   );
+  const toggleMore = useCallback(
+    () => setPanel((current) => (current === 'more' ? 'none' : 'more')),
+    [],
+  );
   const closePanel = useCallback(() => setPanel('none'), []);
   const actions = useMemo(
     () => uiActions(game, { toggleHelp, toggleSettings, closePanel }),
     [game, toggleHelp, toggleSettings, closePanel],
   );
-  const keyActions = useMemo(() => withClickSound(actions, settings.sound), [actions, settings.sound]);
+  const keyActions = useMemo(
+    () => withClickSound(actions, settings.sound),
+    [actions, settings.sound],
+  );
   useKeyboard(keyActions);
   useGamepad(keyActions);
   useClickSound(settings.sound);
   useMatchSound(game, settings.sound);
+
+  // Раздел из панели «Ещё» открывается вместе с её закрытием: иначе экран под ней не виден.
+  const openFromMore = useCallback(
+    (screen: ScreenId) => {
+      game.openScreen(screen);
+      closePanel();
+    },
+    [game, closePanel],
+  );
 
   return (
     <div className="shell">
@@ -56,6 +75,7 @@ export function App(): React.JSX.Element {
           onOpen={game.openScreen}
           onHelp={toggleHelp}
           onSettings={toggleSettings}
+          onMore={toggleMore}
         />
       </div>
       {/* Ключ по разделу: React пересоздаёт область, и переход проигрывается заново. */}
@@ -72,6 +92,18 @@ export function App(): React.JSX.Element {
       </main>
       {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
       {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
+      {panel === 'more' && (
+        <MoreMenu
+          current={game.screen}
+          onOpen={openFromMore}
+          onHelp={toggleHelp}
+          onSettings={toggleSettings}
+          onClose={closePanel}
+        />
+      )}
+      {!settings.onboarded && (
+        <Onboarding clubName={club?.name ?? ''} onDone={settings.finishOnboarding} />
+      )}
     </div>
   );
 }

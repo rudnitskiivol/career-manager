@@ -89,6 +89,19 @@
   text-align: center;
 }
 
+/**
+ * «Ещё» нужен только узкой раскладке: в рельсе все разделы видны сразу.
+ * Селектор с родителем — чтобы перебить `display: flex` у `.nav__items > li`.
+ */
+.nav__items > .nav__item--narrow {
+  display: none;
+}
+
+/** Панель «Ещё» показывает пункты столбиком независимо от раскладки. */
+.nav__items--sheet {
+  padding: 0;
+}
+
 /** Плиточная сетка экранов: сама раскладывается под ширину. */
 .grid {
   display: grid;
@@ -127,14 +140,37 @@
   .nav__items {
     flex-direction: row;
     padding: var(--space-1) var(--space-1);
-    /* Пунктов меню больше, чем помещается в 44pt-плитки на 390px: строка
-       прокручивается вместо того, чтобы ужимать область нажатия ниже 44pt. */
-    overflow-x: auto;
+  }
+
+  /* Четыре раздела и «Ещё» помещаются в 390px плитками не меньше 44pt:
+     прокрутка строки табов не нужна, остальные разделы живут в панели «Ещё». */
+  .nav__items > .nav__item--wide {
+    display: none;
+  }
+
+  .nav__items > .nav__item--narrow {
+    display: flex;
   }
 
   .nav__items > li {
-    flex: 0 0 auto;
+    flex: 1 1 0;
     min-width: 44px;
+  }
+
+  .nav__items--sheet {
+    flex-direction: column;
+  }
+
+  .nav__items--sheet > li {
+    flex: 0 0 auto;
+  }
+
+  .nav__items--sheet .nav__button {
+    flex-direction: row;
+    min-height: var(--tap);
+    padding: 0 var(--space-3);
+    font-size: var(--font-md);
+    text-align: left;
   }
 
   .nav__button {
