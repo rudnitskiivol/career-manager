@@ -294,3 +294,22 @@
   font-size: var(--font-xs);
   text-align: center;
 }
+
+/** Кнопка геймпада есть не у каждого действия: пустая подпись не рисует рамку. */
+.hotkeys__key--pad {
+  min-width: 46px;
+  color: var(--color-muted);
+}
+
+.hotkeys__key--pad:empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+/** Фокус ведётся клавиатурой и геймпадом, поэтому обводка обязана быть заметной. */
+.button:focus-visible,
+.nav__button:focus-visible,
+.field__control:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

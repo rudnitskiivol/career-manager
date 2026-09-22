@@ -3,9 +3,10 @@
  * без Electron и без localStorage, поэтому у каждого сервиса есть заглушка
  * (см. docs/plan.md, раздел 4, пункт 9).
  */
-import type { IAchievements, ICloudSaves, IStorage, PlatformServices } from './types.ts';
+import type { IAchievements, ICloudSaves, IGamepads, IStorage, PlatformServices } from './types.ts';
 import type { StorageBridge } from './storage.ts';
 import { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
+import { navigatorGamepads, noGamepads } from './gamepad.ts';
 
 interface PlatformBridge {
   readonly name?: string;
@@ -49,6 +50,11 @@ export function noCloudSaves(): ICloudSaves {
   return { available: false, sync: () => Promise.resolve() };
 }
 
+function gamepads(): IGamepads {
+  const host = (globalThis as { navigator?: { getGamepads?: () => (Gamepad | null)[] } }).navigator;
+  return host?.getGamepads === undefined ? noGamepads() : navigatorGamepads(host);
+}
+
 function detect(): PlatformServices {
   const found = bridge();
   if (found?.storage !== undefined) {
@@ -57,6 +63,7 @@ function detect(): PlatformServices {
       storage: bridgeStorage(found.storage),
       achievements: memoryAchievements(),
       cloudSaves: noCloudSaves(),
+      gamepads: gamepads(),
     };
   }
   const store = localStore();
@@ -66,6 +73,7 @@ function detect(): PlatformServices {
     storage,
     achievements: memoryAchievements(),
     cloudSaves: noCloudSaves(),
+    gamepads: gamepads(),
   };
 }
 
@@ -82,6 +90,15 @@ export function setPlatform(services?: PlatformServices): void {
   current = services;
 }
 
-export type { IAchievements, ICloudSaves, IStorage, PlatformServices, SaveSlotInfo } from './types.ts';
+export type {
+  GamepadSnapshot,
+  IAchievements,
+  ICloudSaves,
+  IGamepads,
+  IStorage,
+  PlatformServices,
+  SaveSlotInfo,
+} from './types.ts';
 export type { StorageBridge } from './storage.ts';
 export { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
+export { navigatorGamepads, noGamepads } from './gamepad.ts';

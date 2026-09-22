@@ -13,6 +13,7 @@ import { TrainingScreen } from './screens/TrainingScreen.tsx';
 import { TransfersScreen } from './screens/TransfersScreen.tsx';
 import { uiActions } from './state/actions.ts';
 import { useGame } from './state/game.ts';
+import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
 
 export function App(): React.JSX.Element {
@@ -27,6 +28,7 @@ export function App(): React.JSX.Element {
     [game, toggleHelp, closeHelp],
   );
   useKeyboard(actions);
+  useGamepad(actions);
 
   return (
     <div className="shell">

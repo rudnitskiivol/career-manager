@@ -27,9 +27,23 @@ export interface ICloudSaves {
   sync(): Promise<void>;
 }
 
+/** Мгновенное состояние геймпада: нажатия кнопок и положения осей. */
+export interface GamepadSnapshot {
+  readonly connected: boolean;
+  /** Нажатия по индексам стандартной раскладки (A=0, B=1, LB=4, D-pad=12..15). */
+  readonly buttons: readonly boolean[];
+  readonly axes: readonly number[];
+}
+
+export interface IGamepads {
+  readonly available: boolean;
+  read(): GamepadSnapshot;
+}
+
 export interface PlatformServices {
   readonly name: 'electron' | 'browser' | 'mobile';
   readonly storage: IStorage;
   readonly achievements: IAchievements;
   readonly cloudSaves: ICloudSaves;
+  readonly gamepads: IGamepads;
 }

@@ -1,6 +1,7 @@
-/** Панель справки по клавишам: список действий с их горячими клавишами. */
+/** Панель справки: действия с их клавишами и кнопками геймпада. */
 import type { UiAction } from '../state/actions.ts';
 import { keyLabel } from '../state/actions.ts';
+import { padLabel } from '../state/gamepad.ts';
 import { Button } from './index.tsx';
 
 export interface HotkeysProps {
@@ -18,10 +19,12 @@ export function Hotkeys({ actions, onClose }: HotkeysProps): React.JSX.Element {
           {listed.map((action) => (
             <li key={action.id} className="hotkeys__row" data-enabled={action.enabled}>
               <kbd className="hotkeys__key">{keyLabel(action)}</kbd>
+              <kbd className="hotkeys__key hotkeys__key--pad">{padLabel(action.id)}</kbd>
               <span className="hotkeys__title">{action.title}</span>
             </li>
           ))}
         </ul>
+        <p className="screen-header__note">Фокус: ↑ и ↓ на геймпаде, Tab на клавиатуре</p>
         <div className="screen-header__actions">
           <Button onClick={onClose}>Закрыть</Button>
         </div>

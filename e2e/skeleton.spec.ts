@@ -300,6 +300,8 @@ test('клавиши открывают разделы и панель спра�
   const help = page.getByTestId('hotkeys');
   await expect(help).toBeVisible();
   await expect(help.getByText('Сыграть тур')).toBeVisible();
+  // Кнопки геймпада перечислены рядом с клавишами: управление одно и то же.
+  await expect(help.getByText('Start', { exact: true })).toBeVisible();
   await shot(page, info, 'hotkeys');
 
   await page.keyboard.press('Escape');
