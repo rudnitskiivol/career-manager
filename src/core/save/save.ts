@@ -9,7 +9,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -42,7 +42,19 @@ function addTransfers(data: SaveData): SaveData {
   };
 }
 
-export const SAVE_MIGRATIONS: readonly SaveMigration[] = [addTransfers];
+/**
+ * Версия 2 знала только один сезон: номера сезона и истории в ней не было.
+ * Считаем такой сейв первым сезоном карьеры с пустой историей.
+ */
+function addSeasonHistory(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  return {
+    ...data,
+    season: { ...season, seasonNo: 1, history: [] },
+  };
+}
+
+export const SAVE_MIGRATIONS: readonly SaveMigration[] = [addTransfers, addSeasonHistory];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */
 export function serializeSave(game: SaveGame): string {

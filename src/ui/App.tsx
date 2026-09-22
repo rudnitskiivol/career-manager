@@ -3,6 +3,7 @@ import { Nav } from './components/Nav.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { HubScreen } from './screens/HubScreen.tsx';
 import { MatchScreen } from './screens/MatchScreen.tsx';
+import { SeasonScreen } from './screens/SeasonScreen.tsx';
 import { SquadScreen } from './screens/SquadScreen.tsx';
 import { TableScreen } from './screens/TableScreen.tsx';
 import { TransfersScreen } from './screens/TransfersScreen.tsx';
@@ -24,6 +25,7 @@ export function App(): React.JSX.Element {
         {game.screen === 'calendar' && <CalendarScreen game={game} />}
         {game.screen === 'squad' && <SquadScreen game={game} />}
         {game.screen === 'transfers' && <TransfersScreen game={game} />}
+        {game.screen === 'season' && <SeasonScreen game={game} />}
       </main>
     </div>
   );

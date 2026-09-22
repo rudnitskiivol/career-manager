@@ -118,7 +118,31 @@ function generateName(rng: Rng, dataset: LeagueDataset, used: Set<string>): stri
   throw new Error('Пулы имён слишком малы для генерации уникальных игроков');
 }
 
-function generatePlayer(
+/** Трансферный бюджет клуба по репутации, округлён до 100 тысяч. */
+export function transferBudget(reputation: number): number {
+  return Math.trunc((reputation * reputation * 8000) / 100_000) * 100_000;
+}
+
+/** Доля фонда зарплат, которую клуб держит свободной, в процентах. */
+export const WAGE_BUDGET_PCT = 15;
+
+/** Свободная зарплатная ведомость: доля от фонда зарплат, округлена до 500. */
+export function wageBudget(payroll: number): number {
+  return Math.trunc(Math.trunc((payroll * WAGE_BUDGET_PCT) / 100) / 500) * 500;
+}
+
+/** Возраст молодого игрока при доукомплектовании состава. */
+export const YOUTH_AGE_MIN = 17;
+export const YOUTH_AGE_MAX = 19;
+
+/** На сколько пунктов целевая сила молодого игрока ниже обычной. */
+export const YOUTH_PENALTY = 10;
+
+/**
+ * Игрок с заданным возрастом. `penalty` опускает целевую силу: молодёжь слабее
+ * состава, но получает потенциал по возрасту.
+ */
+function makePlayer(
   rng: Rng,
   dataset: LeagueDataset,
   used: Set<string>,
@@ -126,10 +150,11 @@ function generatePlayer(
   position: Position,
   reputation: number,
   currentSeason: number,
+  age: number,
+  penalty: number,
 ): Player {
-  // Треугольное распределение возраста: середина карьеры встречается чаще краёв.
-  const age = Math.trunc((rng.nextInt(17, 35) + rng.nextInt(17, 35)) / 2);
-  const attributes = generateAttributes(rng, position, targetOverall(rng, reputation));
+  const target = clampInt(targetOverall(rng, reputation) - penalty, 30, 95);
+  const attributes = generateAttributes(rng, position, target);
   const overall = computeOverall(attributes, position);
   const potential = generatePotential(rng, age, overall);
   const value = marketValue(overall, potential, age);
@@ -154,6 +179,44 @@ function generatePlayer(
     value,
     injuryDaysLeft: 0,
   };
+}
+
+function generatePlayer(
+  rng: Rng,
+  dataset: LeagueDataset,
+  used: Set<string>,
+  id: string,
+  position: Position,
+  reputation: number,
+  currentSeason: number,
+): Player {
+  // Треугольное распределение возраста: середина карьеры встречается чаще краёв.
+  const age = Math.trunc((rng.nextInt(17, 35) + rng.nextInt(17, 35)) / 2);
+  return makePlayer(rng, dataset, used, id, position, reputation, currentSeason, age, 0);
+}
+
+/** Молодой игрок для доукомплектования состава в межсезонье. */
+export function generateYouth(
+  rng: Rng,
+  dataset: LeagueDataset,
+  used: Set<string>,
+  id: string,
+  position: Position,
+  reputation: number,
+  currentSeason: number,
+): Player {
+  const age = rng.nextInt(YOUTH_AGE_MIN, YOUTH_AGE_MAX);
+  return makePlayer(
+    rng,
+    dataset,
+    used,
+    id,
+    position,
+    reputation,
+    currentSeason,
+    age,
+    YOUTH_PENALTY,
+  );
 }
 
 function generateClub(
@@ -182,10 +245,7 @@ function generateClub(
     name: seed.name,
     shortName: seed.shortName,
     reputation: seed.reputation,
-    budget: {
-      transfer: Math.trunc((seed.reputation * seed.reputation * 8000) / 100_000) * 100_000,
-      wage: Math.trunc(Math.trunc((payroll * 15) / 100) / 500) * 500,
-    },
+    budget: { transfer: transferBudget(seed.reputation), wage: wageBudget(payroll) },
     stadiumCapacity: seed.stadiumCapacity,
     squad,
   };

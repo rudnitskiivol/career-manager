@@ -106,6 +106,19 @@ describe('миграции', () => {
     expect(applyMigrations(data, 3, migrations)).toBe(data);
   });
 
+  it('сейв версии 2 получает номер сезона и пустую историю', () => {
+    const root = JSON.parse(serializeSave(fresh)) as {
+      version: number;
+      game: { season: Record<string, unknown> };
+    };
+    root.version = 2;
+    delete root.game.season.seasonNo;
+    delete root.game.season.history;
+    const loaded = parseSave(canonicalJson(root));
+    expect(loaded.season.seasonNo).toBe(1);
+    expect(loaded.season.history).toEqual([]);
+  });
+
   it('версия вне диапазона отвергается', () => {
     expect(() => applyMigrations({}, 0, migrations)).toThrow(/ожидается 1\.\.3/);
     expect(() => applyMigrations({}, 4, migrations)).toThrow(/ожидается 1\.\.3/);

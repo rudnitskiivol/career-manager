@@ -1,6 +1,7 @@
 /** Форматирование чисел и подписей для экранов. */
 import type {
   Club,
+  DepartureReason,
   Fixture,
   MatchResult,
   OfferReason,
@@ -139,4 +140,18 @@ export function verdictText(verdict: OfferVerdict): string {
     return `встречная цена: ${money(verdict.counterFee ?? 0)}`;
   }
   return `отказ: ${REASON_LABELS[verdict.reason]}`;
+}
+
+const DEPARTURE_LABELS: Record<DepartureReason, string> = {
+  retired: 'повесил бутсы',
+  released: 'контракт не продлён',
+};
+
+export function departureLabel(reason: DepartureReason): string {
+  return DEPARTURE_LABELS[reason];
+}
+
+/** Место в таблице с указанием числа клубов. */
+export function place(position: number, total: number): string {
+  return `${position} из ${total}`;
 }

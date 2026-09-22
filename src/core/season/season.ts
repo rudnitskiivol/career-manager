@@ -16,6 +16,7 @@ import { applyRoundFitness } from './fitness.ts';
 import type { TransferState } from '../transfer/types.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import { runMarketRound } from '../transfer/ai.ts';
+import type { SeasonSummary } from '../offseason/summary.ts';
 
 export interface SeasonState {
   readonly league: League;
@@ -28,10 +29,19 @@ export interface SeasonState {
   /** Клуб под управлением игрока: по его составу приходят входящие предложения. */
   readonly managedClubId: ClubId;
   readonly transfer: TransferState;
+  /** Номер текущего сезона карьеры, начиная с 1. */
+  readonly seasonNo: number;
+  /** Итоги завершённых сезонов в порядке от первого к последнему. */
+  readonly history: readonly SeasonSummary[];
 }
 
 /** Календарь от seed; результатов ещё нет. */
-export function createSeason(league: League, seed: number, managedClubId?: ClubId): SeasonState {
+export function createSeason(
+  league: League,
+  seed: number,
+  managedClubId?: ClubId,
+  seasonNo = 1,
+): SeasonState {
   const rng = createRng(seed);
   const fixtures = generateSchedule(
     league.clubs.map((club) => club.id),
@@ -49,6 +59,8 @@ export function createSeason(league: League, seed: number, managedClubId?: ClubI
     playerStats: [],
     managedClubId: managedClubId ?? first.id,
     transfer: EMPTY_TRANSFER_STATE,
+    seasonNo,
+    history: [],
   };
 }
 

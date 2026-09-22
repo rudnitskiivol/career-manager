@@ -60,11 +60,18 @@ export {
 export { bestPositions, clampInt, computeOverall, POSITION_WEIGHTS } from './model/rating.ts';
 export {
   generateLeague,
+  generateYouth,
   marketValue,
   SQUAD_QUOTAS,
   SQUAD_SIZE,
   squadStrength,
+  transferBudget,
+  wageBudget,
+  WAGE_BUDGET_PCT,
   weeklyWage,
+  YOUTH_AGE_MAX,
+  YOUTH_AGE_MIN,
+  YOUTH_PENALTY,
 } from './model/generate.ts';
 
 export { MAX_LAMBDA_100, MAX_POISSON_VALUE, samplePoisson } from './random/poisson.ts';
@@ -167,6 +174,39 @@ export {
   ownerOf,
   rejectIncoming,
 } from './season/transfers.ts';
+export type { AwardEntry, Departure, DepartureReason, SeasonSummary } from './offseason/summary.ts';
+export {
+  bestPlayerAward,
+  DEPARTURE_REASONS,
+  REPUTATION_MOVERS,
+  reputationMovers,
+  topScorerAward,
+} from './offseason/summary.ts';
+export {
+  DECLINE_AGE,
+  developPlayer,
+  FULL_SEASON_MINUTES,
+  MAX_DECLINE,
+  MAX_GROWTH,
+  overallDelta,
+  PEAK_AGE,
+  playtimePct,
+  PRESEASON_MORALE,
+} from './offseason/progress.ts';
+export {
+  contractExpired,
+  RENEW_TOLERANCE,
+  RENEW_YEARS_MAX,
+  RENEW_YEARS_MIN,
+  renewed,
+  RETIRE_AGE_MAX,
+  RETIRE_AGE_MIN,
+  retireChancePct,
+  retires,
+  willRenew,
+} from './offseason/contracts.ts';
+export { runOffseason } from './offseason/offseason.ts';
+
 export type { SaveData, SaveGame, SaveMigration } from './save/save.ts';
 export {
   applyMigrations,

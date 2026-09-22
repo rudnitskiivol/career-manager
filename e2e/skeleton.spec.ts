@@ -33,6 +33,7 @@ test('навигация открывает все экраны', async ({ page 
     ['Календарь', 'Календарь'],
     ['Состав', 'Состав'],
     ['Трансферы', 'Трансферы'],
+    ['Сезон', 'Сезон'],
     ['Хаб', 'Ashford United'],
   ] as const) {
     await page.getByRole('navigation').getByRole('button', { name: tab }).click();
@@ -194,6 +195,31 @@ test('вне окна рынок закрыт, за сезон лига сове
   const deals = page.getByRole('table', { name: 'Состоявшиеся переходы' });
   expect(await deals.getByRole('row').count()).toBeGreaterThan(1);
   await shot(page, info, 'transfers-closed');
+});
+
+test('межсезонье открывает новый сезон и пишет итоги в историю', async ({ page }, info) => {
+  await page.getByRole('navigation').getByRole('button', { name: 'Сезон' }).click();
+  await expect(page.getByRole('button', { name: 'Начать новый сезон' })).toBeDisabled();
+  await expect(page.getByText('Первый сезон ещё не завершён')).toBeVisible();
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Сезон' }).click();
+  await expect(page.getByText('сезон 1 · завершён')).toBeVisible();
+  await shot(page, info, 'season-finished');
+
+  await page.getByRole('button', { name: 'Начать новый сезон' }).click();
+  await expect(page.getByText('сезон 2 · тур 1 из 38')).toBeVisible();
+
+  const history = page.getByRole('table', { name: 'Итоги сезонов' });
+  await expect(history.getByRole('row')).toHaveCount(2);
+  const departures = page.getByRole('table', { name: 'Ушедшие игроки лиги' });
+  expect(await departures.getByRole('row').count()).toBeGreaterThan(1);
+  await shot(page, info, 'season-history');
+
+  await page.getByRole('navigation').getByRole('button', { name: 'Хаб' }).click();
+  await expect(page.getByText('тур 1 из 38')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Сыграть тур' })).toBeEnabled();
 });
 
 test('раскладка соответствует форм-фактору, область нажатия не меньше 44px', async ({

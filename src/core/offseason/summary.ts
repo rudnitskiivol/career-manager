@@ -1,0 +1,112 @@
+/**
+ * Итоги сезона: чемпион, награды, ушедшие игроки и движение репутации.
+ * Сводка считается по состоянию до межсезонья и остаётся в истории карьеры,
+ * поэтому имена игроков сохраняются строкой: сам игрок мог уже уйти.
+ */
+import type { ClubId, League, PlayerId } from '../model/types.ts';
+import type { TableRow } from '../league/table.ts';
+import type { PlayerSeasonStats } from '../season/stats.ts';
+import { topScorers } from '../season/stats.ts';
+
+/** Сколько клубов сверху и снизу таблицы меняют репутацию. */
+export const REPUTATION_MOVERS = 3;
+
+export const DEPARTURE_REASONS = ['retired', 'released'] as const;
+
+export type DepartureReason = (typeof DEPARTURE_REASONS)[number];
+
+export interface Departure {
+  readonly playerId: PlayerId;
+  readonly playerName: string;
+  readonly clubId: ClubId;
+  readonly age: number;
+  readonly reason: DepartureReason;
+}
+
+export interface AwardEntry {
+  readonly playerId: PlayerId;
+  readonly playerName: string;
+  readonly clubId: ClubId;
+  /** Голы для бомбардира, сила для лучшего игрока. */
+  readonly value: number;
+}
+
+export interface SeasonSummary {
+  readonly seasonNo: number;
+  readonly championClubId: ClubId;
+  readonly championPoints: number;
+  readonly managedClubId: ClubId;
+  /** Место управляемого клуба, начиная с 1. */
+  readonly managedPlace: number;
+  /** Отсутствует, если за сезон не забито ни одного мяча. */
+  readonly topScorer?: AwardEntry;
+  readonly bestPlayer?: AwardEntry;
+  readonly departures: readonly Departure[];
+  /** Клубы, прибавившие репутацию по итогам сезона. */
+  readonly reputationUp: readonly ClubId[];
+  readonly reputationDown: readonly ClubId[];
+  /** Сколько молодых игроков лига набрала взамен ушедших. */
+  readonly recruits: number;
+}
+
+function nameOf(league: League, playerId: PlayerId): string {
+  for (const club of league.clubs) {
+    for (const player of club.squad) {
+      if (player.id === playerId) {
+        return player.name;
+      }
+    }
+  }
+  return playerId;
+}
+
+/** Лучший бомбардир лиги. */
+export function topScorerAward(
+  league: League,
+  stats: readonly PlayerSeasonStats[],
+): AwardEntry | undefined {
+  const best = topScorers(stats, 1)[0];
+  if (best === undefined) {
+    return undefined;
+  }
+  return {
+    playerId: best.playerId,
+    playerName: nameOf(league, best.playerId),
+    clubId: best.clubId,
+    value: best.goals,
+  };
+}
+
+/** Сильнейший игрок лиги; при равенстве силы берётся меньший id. */
+export function bestPlayerAward(league: League): AwardEntry | undefined {
+  let best: AwardEntry | undefined;
+  for (const club of league.clubs) {
+    for (const player of club.squad) {
+      if (
+        best === undefined ||
+        player.overall > best.value ||
+        (player.overall === best.value && player.id < best.playerId)
+      ) {
+        best = {
+          playerId: player.id,
+          playerName: player.name,
+          clubId: club.id,
+          value: player.overall,
+        };
+      }
+    }
+  }
+  return best;
+}
+
+/** Клубы верхней и нижней части таблицы: им меняется репутация. */
+export function reputationMovers(table: readonly TableRow[]): {
+  readonly up: ClubId[];
+  readonly down: ClubId[];
+} {
+  const ids = table.map((row) => row.clubId);
+  return {
+    up: ids.slice(0, REPUTATION_MOVERS),
+    down: ids.slice(-REPUTATION_MOVERS),
+  };
+}

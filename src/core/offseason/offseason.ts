@@ -1,0 +1,214 @@
+/**
+ * Межсезонье целиком: возврат аренд, развитие игроков, контракты, доукомплектование
+ * молодёжью, репутация, бюджеты и календарь нового сезона. Состояние PRNG
+ * продолжается с конца сезона, поэтому карьера воспроизводима по одному seed.
+ */
+import type { LeagueDataset } from '../data/dataset.ts';
+import type { Club, ClubId, League, Player, PlayerId } from '../model/types.ts';
+import { clampInt } from '../model/rating.ts';
+import {
+  generateYouth,
+  SQUAD_QUOTAS,
+  transferBudget,
+  wageBudget,
+} from '../model/generate.ts';
+import type { Rng } from '../random/rng.ts';
+import { createRng } from '../random/rng.ts';
+import { autoTactics } from '../tactics/lineup.ts';
+import { generateSchedule } from '../league/schedule.ts';
+import { tablePosition } from '../league/table.ts';
+import type { SeasonState } from '../season/season.ts';
+import { isSeasonFinished, seasonTable } from '../season/season.ts';
+import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
+import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
+import { developPlayer } from './progress.ts';
+import type { Departure, DepartureReason, SeasonSummary } from './summary.ts';
+import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
+
+/** Игрок без пометки об аренде: он вернулся к владельцу. */
+function owned(player: Player): Player {
+  const result: Player = { ...player };
+  delete (result as { loan?: unknown }).loan;
+  return result;
+}
+
+/** Арендованные возвращаются к владельцам: аренда живёт один сезон. */
+function returnLoans(league: League): League {
+  const back = new Map<ClubId, Player[]>();
+  for (const club of league.clubs) {
+    for (const player of club.squad) {
+      if (player.loan !== undefined) {
+        const list = back.get(player.loan.fromClubId) ?? [];
+        list.push(owned(player));
+        back.set(player.loan.fromClubId, list);
+      }
+    }
+  }
+  if (back.size === 0) {
+    return league;
+  }
+  return {
+    ...league,
+    clubs: league.clubs.map((club) => ({
+      ...club,
+      squad: [...club.squad.filter((player) => player.loan === undefined), ...(back.get(club.id) ?? [])],
+    })),
+  };
+}
+
+function departure(clubId: ClubId, player: Player, reason: DepartureReason): Departure {
+  return {
+    playerId: player.id,
+    playerName: player.name,
+    clubId,
+    age: player.age,
+    reason,
+  };
+}
+
+/**
+ * Состав после развития и контрактов. Решения принимаются по уже постаревшему
+ * игроку, поэтому развитие идёт первым, а истечение контракта считается
+ * по номеру нового сезона.
+ */
+function settleSquad(
+  club: Club,
+  seasonNo: number,
+  minutes: Map<PlayerId, number>,
+  rng: Rng,
+): { readonly squad: Player[]; readonly departures: Departure[] } {
+  const developed: Club = {
+    ...club,
+    squad: club.squad.map((player) => developPlayer(player, minutes.get(player.id) ?? 0, rng)),
+  };
+  const squad: Player[] = [];
+  const departures: Departure[] = [];
+  for (const player of developed.squad) {
+    if (retires(player, rng)) {
+      departures.push(departure(club.id, player, 'retired'));
+    } else if (!contractExpired(player, seasonNo)) {
+      squad.push(player);
+    } else if (willRenew(developed, player)) {
+      squad.push(renewed(player, seasonNo, rng));
+    } else {
+      departures.push(departure(club.id, player, 'released'));
+    }
+  }
+  return { squad, departures };
+}
+
+/** Доукомплектование до позиционных квот: за ушедших приходит молодёжь. */
+function refill(
+  club: Club,
+  squad: readonly Player[],
+  seasonNo: number,
+  names: Set<string>,
+  dataset: LeagueDataset,
+  rng: Rng,
+): Player[] {
+  const result = [...squad];
+  for (const [position, quota] of SQUAD_QUOTAS) {
+    let have = result.filter((player) => player.position === position).length;
+    while (have < quota) {
+      const id = `${club.id}-s${seasonNo}-${String(result.length + 1).padStart(2, '0')}`;
+      result.push(generateYouth(rng, dataset, names, id, position, club.reputation, seasonNo));
+      have += 1;
+    }
+  }
+  return result;
+}
+
+/** Сдвиг репутации по итогам сезона: верх таблицы прибавляет, низ теряет. */
+function nextReputation(club: Club, up: readonly ClubId[], down: readonly ClubId[]): number {
+  if (up.includes(club.id)) {
+    return clampInt(club.reputation + 1, 1, 100);
+  }
+  return down.includes(club.id) ? clampInt(club.reputation - 1, 1, 100) : club.reputation;
+}
+
+/** Клуб к новому сезону: состав, тактика, репутация и бюджеты пересчитаны. */
+function nextClub(club: Club, squad: readonly Player[], reputation: number): Club {
+  const payroll = squad.reduce((sum, player) => sum + player.contract.wage, 0);
+  return {
+    ...club,
+    reputation,
+    squad,
+    tactics: autoTactics(squad, club.tactics.formation),
+    budget: { transfer: transferBudget(reputation), wage: wageBudget(payroll) },
+  };
+}
+
+/** Все занятые имена лиги: новые игроки не должны их повторять. */
+function usedNames(league: League): Set<string> {
+  const names = new Set<string>();
+  for (const club of league.clubs) {
+    for (const player of club.squad) {
+      names.add(player.name);
+    }
+  }
+  return names;
+}
+
+/**
+ * Новый сезон после завершённого. Незавершённый сезон возвращается без изменений:
+ * межсезонье наступает только после последнего тура.
+ */
+export function runOffseason(state: SeasonState, dataset: LeagueDataset): SeasonState {
+  if (!isSeasonFinished(state)) {
+    return state;
+  }
+  const table = seasonTable(state);
+  const champion = table[0];
+  if (champion === undefined) {
+    throw new Error('Итоги сезона: таблица пуста');
+  }
+  const topScorer = topScorerAward(state.league, state.playerStats);
+  const bestPlayer = bestPlayerAward(state.league);
+  const movers = reputationMovers(table);
+
+  const rng = createRng(state.rngState);
+  const seasonNo = state.seasonNo + 1;
+  const minutes = new Map(state.playerStats.map((row) => [row.playerId, row.minutes]));
+  const returned = returnLoans(state.league);
+  const names = usedNames(returned);
+  const departures: Departure[] = [];
+  let recruits = 0;
+
+  const clubs = returned.clubs.map((club) => {
+    const settled = settleSquad(club, seasonNo, minutes, rng);
+    departures.push(...settled.departures);
+    const squad = refill(club, settled.squad, seasonNo, names, dataset, rng);
+    recruits += squad.length - settled.squad.length;
+    return nextClub(club, squad, nextReputation(club, movers.up, movers.down));
+  });
+
+  const league: League = { ...returned, clubs };
+  const summary: SeasonSummary = {
+    seasonNo: state.seasonNo,
+    championClubId: champion.clubId,
+    championPoints: champion.points,
+    managedClubId: state.managedClubId,
+    managedPlace: tablePosition(table, state.managedClubId),
+    ...(topScorer === undefined ? {} : { topScorer }),
+    ...(bestPlayer === undefined ? {} : { bestPlayer }),
+    departures,
+    reputationUp: movers.up,
+    reputationDown: movers.down,
+    recruits,
+  };
+
+  return {
+    league,
+    fixtures: generateSchedule(
+      clubs.map((club) => club.id),
+      rng,
+    ),
+    nextRound: 1,
+    rngState: rng.getState(),
+    playerStats: [],
+    managedClubId: state.managedClubId,
+    transfer: EMPTY_TRANSFER_STATE,
+    seasonNo,
+    history: [...state.history, summary],
+  };
+}

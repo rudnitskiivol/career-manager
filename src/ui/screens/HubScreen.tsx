@@ -107,6 +107,9 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
             <Button onClick={game.wholeSeason} disabled={finished}>
               Сыграть сезон
             </Button>
+            <Button onClick={game.newSeason} disabled={!finished}>
+              Новый сезон
+            </Button>
             <Button onClick={game.restart}>Сбросить</Button>
           </>
         }

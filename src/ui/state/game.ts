@@ -25,6 +25,7 @@ import {
   playRound,
   playSeason,
   rejectIncoming,
+  runOffseason,
   seedFromString,
   serializeSave,
   setClubTactics,
@@ -34,7 +35,15 @@ import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
 import { verdictText } from '../format.ts';
 
-export const SCREENS = ['hub', 'match', 'table', 'calendar', 'squad', 'transfers'] as const;
+export const SCREENS = [
+  'hub',
+  'match',
+  'table',
+  'calendar',
+  'squad',
+  'transfers',
+  'season',
+] as const;
 
 export type ScreenId = (typeof SCREENS)[number];
 
@@ -60,6 +69,8 @@ export interface GameApi extends Game {
   readonly selectClub: (clubId: ClubId) => void;
   readonly nextRound: () => void;
   readonly wholeSeason: () => void;
+  /** Межсезонье и календарь следующего сезона; доступно только после последнего тура. */
+  readonly newSeason: () => void;
   readonly restart: () => void;
   /** Поставить игрока в слот состава выбранного клуба. */
   readonly putInSlot: (slot: number, playerId: string) => void;
@@ -163,6 +174,11 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     setGame((current) => ({ ...current, season: playSeason(current.season) }));
   }, []);
 
+  const newSeason = useCallback(() => {
+    autosaveArmed.current = true;
+    setGame((current) => ({ ...current, season: runOffseason(current.season, dataset) }));
+  }, []);
+
   const saveTo = useCallback(
     (id: string) => {
       writeSlot(id, latest.current, 'сохранено');
@@ -263,6 +279,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       selectClub,
       nextRound,
       wholeSeason,
+      newSeason,
       restart,
       putInSlot,
       changeFormation,
@@ -283,6 +300,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       selectClub,
       nextRound,
       wholeSeason,
+      newSeason,
       restart,
       putInSlot,
       changeFormation,

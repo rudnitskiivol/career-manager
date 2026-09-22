@@ -24,6 +24,8 @@ import type {
   TransferState,
 } from '../transfer/types.ts';
 import { TRANSFER_KINDS } from '../transfer/types.ts';
+import type { AwardEntry, Departure, DepartureReason, SeasonSummary } from '../offseason/summary.ts';
+import { DEPARTURE_REASONS } from '../offseason/summary.ts';
 
 type Rec = Record<string, unknown>;
 
@@ -258,6 +260,52 @@ function readTransferState(value: unknown, path: string): TransferState {
   };
 }
 
+function readAward(value: unknown, path: string): AwardEntry {
+  const source = readObject(value, path);
+  return {
+    playerId: readString(source.playerId, `${path}.playerId`),
+    playerName: readString(source.playerName, `${path}.playerName`),
+    clubId: readString(source.clubId, `${path}.clubId`),
+    value: readInt(source.value, `${path}.value`),
+  };
+}
+
+function readDeparture(value: unknown, path: string): Departure {
+  const source = readObject(value, path);
+  return {
+    playerId: readString(source.playerId, `${path}.playerId`),
+    playerName: readString(source.playerName, `${path}.playerName`),
+    clubId: readString(source.clubId, `${path}.clubId`),
+    age: readInt(source.age, `${path}.age`),
+    reason: readEnum<DepartureReason>(source.reason, DEPARTURE_REASONS, `${path}.reason`),
+  };
+}
+
+function readSummary(value: unknown, path: string): SeasonSummary {
+  const source = readObject(value, path);
+  const topScorer = source.topScorer;
+  const bestPlayer = source.bestPlayer;
+  return {
+    seasonNo: readInt(source.seasonNo, `${path}.seasonNo`),
+    championClubId: readString(source.championClubId, `${path}.championClubId`),
+    championPoints: readInt(source.championPoints, `${path}.championPoints`),
+    managedClubId: readString(source.managedClubId, `${path}.managedClubId`),
+    managedPlace: readInt(source.managedPlace, `${path}.managedPlace`),
+    ...(topScorer === undefined
+      ? {}
+      : { topScorer: readAward(topScorer, `${path}.topScorer`) }),
+    ...(bestPlayer === undefined
+      ? {}
+      : { bestPlayer: readAward(bestPlayer, `${path}.bestPlayer`) }),
+    departures: readArray(source.departures, `${path}.departures`).map((item, index) =>
+      readDeparture(item, `${path}.departures[${index}]`),
+    ),
+    reputationUp: readIds(source.reputationUp, `${path}.reputationUp`),
+    reputationDown: readIds(source.reputationDown, `${path}.reputationDown`),
+    recruits: readInt(source.recruits, `${path}.recruits`),
+  };
+}
+
 /** Состояние сезона из разобранного JSON. */
 export function readSeasonState(value: unknown, path: string): SeasonState {
   const source = readObject(value, path);
@@ -273,5 +321,9 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     ),
     managedClubId: readString(source.managedClubId, `${path}.managedClubId`),
     transfer: readTransferState(source.transfer, `${path}.transfer`),
+    seasonNo: readInt(source.seasonNo, `${path}.seasonNo`),
+    history: readArray(source.history, `${path}.history`).map((item, index) =>
+      readSummary(item, `${path}.history[${index}]`),
+    ),
   };
 }

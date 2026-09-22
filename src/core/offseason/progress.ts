@@ -1,0 +1,105 @@
+/**
+ * Развитие игрока между сезонами. Молодой растёт к потенциалу тем быстрее, чем
+ * больше играл; после DECLINE_AGE сила падает. Итог целочислен и зависит только
+ * от состояния игрока, его минут и переданного PRNG.
+ */
+import type { AttributeKey, Attributes, Player } from '../model/types.ts';
+import { ATTRIBUTE_KEYS } from '../model/types.ts';
+import type { Rng } from '../random/rng.ts';
+import { clampInt, computeOverall, POSITION_WEIGHTS } from '../model/rating.ts';
+import { marketValue } from '../model/generate.ts';
+
+/** Возраст, до которого игрок ещё способен расти. */
+export const PEAK_AGE = 27;
+
+/** Возраст, с которого начинается спад. */
+export const DECLINE_AGE = 31;
+
+/** Минуты, при которых игрок считается полностью заигранным за сезон. */
+export const FULL_SEASON_MINUTES = 2400;
+
+/** Предел роста за один сезон в пунктах силы. */
+export const MAX_GROWTH = 6;
+
+/** Предел спада за один сезон в пунктах силы. */
+export const MAX_DECLINE = 5;
+
+/** Мораль на старте сезона: сборы выравнивают настроение состава. */
+export const PRESEASON_MORALE = 70;
+
+/** Доля игрового времени в процентах, 0..100. */
+export function playtimePct(minutes: number): number {
+  return clampInt(Math.trunc((minutes * 100) / FULL_SEASON_MINUTES), 0, 100);
+}
+
+/**
+ * Рост силы: запас до потенциала, умноженный на игровое время. Без минут игрок
+ * прибавляет минимум — тренировки дают меньше, чем матчи.
+ */
+function growth(player: Player, minutes: number): number {
+  const headroom = player.potential - player.overall;
+  if (headroom <= 0) {
+    return 0;
+  }
+  const youth = player.age <= 21 ? 2 : 1;
+  const fromMinutes = Math.trunc((headroom * playtimePct(minutes)) / 100);
+  return Math.min(Math.trunc((fromMinutes + youth) / 2) + youth, headroom, MAX_GROWTH);
+}
+
+/** Спад силы: тем сильнее, чем дальше возраст ушёл от DECLINE_AGE. */
+function decline(player: Player): number {
+  const years = player.age - DECLINE_AGE + 1;
+  return Math.min(years, MAX_DECLINE);
+}
+
+/**
+ * Изменение силы за межсезонье. Возраст берётся прошлогодний: решение принимается
+ * по тому сезону, который игрок отыграл.
+ */
+export function overallDelta(player: Player, minutes: number, rng: Rng): number {
+  const noise = rng.nextInt(-1, 1);
+  if (player.age >= DECLINE_AGE) {
+    return -clampInt(decline(player) + noise, 0, MAX_DECLINE);
+  }
+  if (player.age > PEAK_AGE) {
+    return noise;
+  }
+  return clampInt(growth(player, minutes) + noise, 0, MAX_GROWTH);
+}
+
+/** Атрибуты со сдвигом: меняются только значимые для позиции, поэтому сила двигается ровно на delta. */
+function shiftAttributes(player: Player, delta: number): Attributes {
+  if (delta === 0) {
+    return player.attributes;
+  }
+  const weights = POSITION_WEIGHTS[player.position];
+  const next = {} as Record<AttributeKey, number>;
+  for (const key of ATTRIBUTE_KEYS) {
+    const value = player.attributes[key];
+    next[key] = weights[key] === 0 ? value : clampInt(value + delta, 1, 99);
+  }
+  return next;
+}
+
+/**
+ * Игрок на год старше: сила и стоимость пересчитаны, форма и фитнес обнулены
+ * к предсезонным значениям. Потенциал не меняется — это врождённый потолок.
+ */
+export function developPlayer(player: Player, minutes: number, rng: Rng): Player {
+  const delta = overallDelta(player, minutes, rng);
+  const attributes = shiftAttributes(player, delta);
+  const overall = computeOverall(attributes, player.position);
+  const age = player.age + 1;
+  return {
+    ...player,
+    age,
+    attributes,
+    overall,
+    potential: Math.max(player.potential, overall),
+    form: 0,
+    fitness: 100,
+    morale: PRESEASON_MORALE,
+    value: marketValue(overall, player.potential, age),
+    injuryDaysLeft: 0,
+  };
+}
