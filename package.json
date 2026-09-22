@@ -12,6 +12,7 @@
     "start": "electron .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e": "playwright test",
     "squad": "node src/harness/print-squad.ts",
     "season": "node src/harness/print-season.ts",
     "typecheck": "tsc --noEmit",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^26.6.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",

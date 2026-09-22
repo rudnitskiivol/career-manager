@@ -1,12 +1,6 @@
-:root {
-  --color-bg: #0e1116;
-  --color-surface: #171c24;
-  --color-text: #e6e9ef;
-  --color-muted: #8b95a5;
-  --color-accent: #3ddc84;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: dark;
-}
+@import './tokens.css';
+@import './layout.css';
+@import './components.css';
 
 * {
   box-sizing: border-box;
@@ -17,35 +11,10 @@ body {
   min-height: 100vh;
   background: var(--color-bg);
   color: var(--color-text);
+  font-size: var(--font-md);
 }
 
-.app {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 48px 24px;
-}
-
-.app__note {
-  color: var(--color-muted);
-}
-
-.app__field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 280px;
-}
-
-.app__field input {
-  padding: 8px 10px;
-  border: 1px solid #2a323f;
-  border-radius: 6px;
-  background: var(--color-surface);
-  color: inherit;
-  font: inherit;
-}
-
-.app__sample {
-  font-variant-numeric: tabular-nums;
-  color: var(--color-accent);
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

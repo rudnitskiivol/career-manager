@@ -1,0 +1,127 @@
+/** Хаб: следующий матч, последний результат, место в таблице, состояние сезона. */
+import type { Club } from '@core/index';
+import {
+  isSeasonFinished,
+  lastFixtureFor,
+  nextFixtureFor,
+  seasonRoundCount,
+  seasonTable,
+  tablePosition,
+  teamStrength,
+} from '@core/index';
+import { Badge, Button, ScreenHeader, Stat, Tile } from '../components/index.tsx';
+import { money, OUTCOME_LABELS, outcomeFor, score } from '../format.ts';
+import type { GameApi } from '../state/game.ts';
+
+export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
+  const { season, clubId } = game;
+  const clubs = season.league.clubs;
+  const club = clubs.find((item) => item.id === clubId) as Club;
+  const names = new Map(clubs.map((item) => [item.id, item.name]));
+  const table = seasonTable(season);
+  const row = table.find((item) => item.clubId === clubId);
+  const strength = teamStrength(club);
+  const next = nextFixtureFor(season, clubId);
+  const last = lastFixtureFor(season, clubId);
+  const finished = isSeasonFinished(season);
+  const rounds = seasonRoundCount(season);
+  const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
+
+  return (
+    <>
+      <ScreenHeader
+        title={club.name}
+        note={`${season.league.name} · сезон ${finished ? 'завершён' : `тур ${season.nextRound} из ${rounds}`}`}
+        actions={
+          <>
+            <Button variant="primary" onClick={game.nextRound} disabled={finished}>
+              Сыграть тур
+            </Button>
+            <Button onClick={game.wholeSeason} disabled={finished}>
+              Сыграть сезон
+            </Button>
+            <Button onClick={game.restart}>Сбросить</Button>
+          </>
+        }
+      />
+
+      <label className="field">
+        <span className="field__label">Клуб</span>
+        <select
+          className="field__control"
+          value={clubId}
+          onChange={(event) => game.selectClub(event.target.value)}
+        >
+          {clubs.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="grid">
+        <Tile title="Следующий матч">
+          {next === undefined ? (
+            <Stat label="Матчей больше нет" value="—" />
+          ) : (
+            <>
+              <Stat
+                label={`Тур ${next.round}`}
+                value={next.homeId === clubId ? 'дома' : 'в гостях'}
+              />
+              <Stat
+                big
+                label="Соперник"
+                value={names.get(next.homeId === clubId ? next.awayId : next.homeId) ?? '—'}
+              />
+            </>
+          )}
+        </Tile>
+
+        <Tile title="Последний матч">
+          {last === undefined ? (
+            <Stat label="Сезон ещё не начался" value="—" />
+          ) : (
+            <>
+              <Stat
+                label={`${names.get(last.homeId) ?? ''} — ${names.get(last.awayId) ?? ''}`}
+                value={score(last.result)}
+                big
+              />
+              <Stat
+                label="Исход"
+                value={
+                  <Badge tone={lastOutcome === 'none' ? 'neutral' : lastOutcome}>
+                    {OUTCOME_LABELS[lastOutcome]}
+                  </Badge>
+                }
+              />
+            </>
+          )}
+        </Tile>
+
+        <Tile title="Таблица">
+          <Stat big label="Место" value={`${tablePosition(table, clubId)} из ${clubs.length}`} />
+          <Stat label="Матчи" value={row?.played ?? 0} />
+          <Stat label="Очки" value={row?.points ?? 0} />
+          <Stat label="Мячи" value={`${row?.goalsFor ?? 0} : ${row?.goalsAgainst ?? 0}`} />
+        </Tile>
+
+        <Tile title="Сила состава">
+          <Stat label="Атака" value={strength.attack} />
+          <Stat label="Центр" value={strength.midfield} />
+          <Stat label="Оборона" value={strength.defence} />
+          <Stat label="Репутация" value={club.reputation} />
+        </Tile>
+
+        <Tile title="Клуб">
+          <Stat label="Трансферный бюджет" value={money(club.budget.transfer)} />
+          <Stat label="Свободная ведомость" value={`${money(club.budget.wage)} / нед.`} />
+          <Stat label="Стадион" value={club.stadiumCapacity.toLocaleString('ru-RU')} />
+          <Stat label="Игроков" value={club.squad.length} />
+        </Tile>
+      </div>
+    </>
+  );
+}

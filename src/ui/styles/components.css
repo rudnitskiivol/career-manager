@@ -1,0 +1,221 @@
+/** Библиотека компонентов: плитки, таблицы, кнопки, бейджи. */
+.screen-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.screen-header__title {
+  margin: 0;
+  font-size: var(--font-xl);
+  line-height: 1.1;
+}
+
+.screen-header__note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: var(--font-sm);
+}
+
+.screen-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-3);
+  background: var(--color-surface);
+}
+
+.tile__title {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tile__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-md);
+}
+
+.stat__label {
+  color: var(--color-muted);
+  font-size: var(--font-sm);
+}
+
+.stat__value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.stat--big .stat__value {
+  font-size: var(--font-lg);
+}
+
+.button {
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-1);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-md);
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--color-muted);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.button--primary {
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 320px;
+}
+
+.field__label {
+  color: var(--color-muted);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.field__control {
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  color: var(--color-muted);
+  font-size: var(--font-xs);
+  font-weight: 600;
+}
+
+.badge--win {
+  background: rgb(61 220 132 / 18%);
+  color: var(--color-win);
+}
+
+.badge--draw {
+  background: rgb(216 193 90 / 18%);
+  color: var(--color-draw);
+}
+
+.badge--loss {
+  background: rgb(226 104 95 / 18%);
+  color: var(--color-loss);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-3);
+  background: var(--color-surface);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-sm);
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table th:first-child,
+.data-table td:first-child,
+.data-table .cell--text {
+  text-align: left;
+}
+
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface-2);
+  color: var(--color-muted);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.data-table tbody tr + tr td {
+  border-top: 1px solid var(--color-line);
+}
+
+.data-table tbody tr[data-highlight='true'] td {
+  background: rgb(61 220 132 / 8%);
+}
+
+.data-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+/** Подпись таблицы нужна скринридеру, но не занимает места в вёрстке. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.empty {
+  padding: var(--space-5);
+  color: var(--color-muted);
+  font-size: var(--font-sm);
+  text-align: center;
+}

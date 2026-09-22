@@ -1,0 +1,43 @@
+/**
+ * Дизайн-токены. Единственное место, где заданы цвета, отступы и типографика:
+ * экраны и компоненты обращаются только к переменным.
+ */
+:root {
+  --color-bg: #0e1116;
+  --color-surface: #171c24;
+  --color-surface-2: #1e242e;
+  --color-line: #2a323f;
+  --color-text: #e6e9ef;
+  --color-muted: #8b95a5;
+  --color-accent: #3ddc84;
+  --color-accent-text: #06210f;
+  --color-win: #3ddc84;
+  --color-draw: #d8c15a;
+  --color-loss: #e2685f;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-1: 6px;
+  --radius-2: 10px;
+  --radius-3: 14px;
+
+  --font-xs: 12px;
+  --font-sm: 13px;
+  --font-md: 15px;
+  --font-lg: 20px;
+  --font-xl: 28px;
+
+  /** Минимальная область нажатия для пальца и геймпадного фокуса. */
+  --tap: 44px;
+
+  --nav-width: 208px;
+  --nav-height: 60px;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
+}

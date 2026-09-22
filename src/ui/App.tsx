@@ -1,23 +1,26 @@
-import { useMemo, useState } from 'react';
-import { createRng, seedFromString } from '@core/index';
+/** Оболочка приложения: навигация и активный экран. */
+import { Nav } from './components/Nav.tsx';
+import { CalendarScreen } from './screens/CalendarScreen.tsx';
+import { HubScreen } from './screens/HubScreen.tsx';
+import { SquadScreen } from './screens/SquadScreen.tsx';
+import { TableScreen } from './screens/TableScreen.tsx';
+import { useGame } from './state/game.ts';
 
 export function App(): React.JSX.Element {
-  const [seedText, setSeedText] = useState('career-2026');
-
-  const sample = useMemo(() => {
-    const rng = createRng(seedFromString(seedText));
-    return Array.from({ length: 6 }, () => rng.nextInt(0, 99));
-  }, [seedText]);
+  const game = useGame();
+  const club = game.season.league.clubs.find((item) => item.id === game.clubId);
 
   return (
-    <main className="app">
-      <h1>Career Manager</h1>
-      <p className="app__note">Итерация 0: каркас проекта и детерминированный PRNG.</p>
-      <label className="app__field">
-        Seed
-        <input value={seedText} onChange={(event) => setSeedText(event.target.value)} />
-      </label>
-      <p className="app__sample">{sample.join(' · ')}</p>
-    </main>
+    <div className="shell">
+      <div className="shell__nav">
+        <Nav current={game.screen} clubName={club?.name ?? ''} onOpen={game.openScreen} />
+      </div>
+      <main className="shell__main">
+        {game.screen === 'hub' && <HubScreen game={game} />}
+        {game.screen === 'table' && <TableScreen game={game} />}
+        {game.screen === 'calendar' && <CalendarScreen game={game} />}
+        {game.screen === 'squad' && <SquadScreen game={game} />}
+      </main>
+    </div>
   );
 }

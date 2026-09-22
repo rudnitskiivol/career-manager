@@ -52,6 +52,18 @@ export {
 } from './match/simulate.ts';
 
 export { fixturesOfRound, generateSchedule, roundCount } from './league/schedule.ts';
+export type { SeasonState } from './season/season.ts';
+export {
+  createSeason,
+  fixturesOfClub,
+  isSeasonFinished,
+  lastFixtureFor,
+  nextFixtureFor,
+  playRound,
+  playSeason,
+  seasonRoundCount,
+  seasonTable,
+} from './season/season.ts';
 export type { TableEntrant, TableRow } from './league/table.ts';
 export {
   computeTable,
