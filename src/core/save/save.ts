@@ -7,8 +7,9 @@ import type { ClubId } from '../model/types.ts';
 import { MANAGER_REPUTATION_START, TRUST_START } from '../career/types.ts';
 import { DEFAULT_MANAGER } from '../career/manager.ts';
 import type { SeasonState } from '../season/season.ts';
+import type { LiveSnapshot } from '../season/live.ts';
 import { canonicalJson, parseJson } from './json.ts';
-import { readInt, readObject, readSeasonState, readString } from './validate.ts';
+import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
 export const SAVE_VERSION = 6;
@@ -18,6 +19,8 @@ export interface SaveGame {
   readonly seed: number;
   readonly clubId: ClubId;
   readonly season: SeasonState;
+  /** Недоигранный матч тура, если карьера сохранена по ходу матча. */
+  readonly live?: LiveSnapshot;
 }
 
 export type SaveData = Record<string, unknown>;
@@ -161,10 +164,12 @@ export function parseSave(text: string): SaveGame {
   const root = readObject(parseJson(text), 'сейв');
   const version = readInt(root.version, 'сейв.version');
   const migrated = applyMigrations(readObject(root.game, 'сейв.game'), version);
+  const live = migrated.live;
   const game: SaveGame = {
     seed: readInt(migrated.seed, 'сейв.game.seed'),
     clubId: readString(migrated.clubId, 'сейв.game.clubId'),
     season: readSeasonState(migrated.season, 'сейв.game.season'),
+    ...(live === undefined ? {} : { live: readLiveSnapshot(live, 'сейв.game.live') }),
   };
   if (!game.season.league.clubs.some((club) => club.id === game.clubId)) {
     throw new Error(`Сохранение повреждено: клуб ${game.clubId} отсутствует в лиге`);

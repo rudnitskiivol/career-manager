@@ -28,8 +28,10 @@ import {
   isLiveFinished,
   liveBench,
   liveSlots,
+  liveSnapshot,
   liveSubsLeft,
   liveSubstitute,
+  restoreLive,
   startLiveRound,
 } from './live.ts';
 
@@ -191,6 +193,17 @@ describe('живой матч тура', () => {
 
   it('недоигранный матч в тур не считается', () => {
     expect(() => applyLiveRound(fresh, started)).toThrow();
+  });
+
+  it('снимок восстанавливает матч вместе с заменой', () => {
+    const live = liveSubstitute(advanceLive(started, 60), 10, 0);
+    const restored = restoreLive(fresh, liveSnapshot(live));
+    expect(restored).toEqual(live);
+    expect(finishLive(restored as LiveRound)).toEqual(finishLive(live));
+  });
+
+  it('снимок чужого матча не восстанавливается', () => {
+    expect(restoreLive(fresh, { ...liveSnapshot(started), fixtureId: 'нет-такого' })).toBeUndefined();
   });
 
   it('счёт живого матча попадает в тур, остальные матчи не меняются', () => {

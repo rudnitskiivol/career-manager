@@ -3,6 +3,14 @@ import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import { createSeason, playRound, playSeason, seasonTable } from '../season/season.ts';
+import type { LiveRound } from '../season/live.ts';
+import {
+  advanceLive,
+  liveSnapshot,
+  liveSubstitute,
+  restoreLive,
+  startLiveRound,
+} from '../season/live.ts';
 import { TRUST_START } from '../career/types.ts';
 import { DEFAULT_MANAGER } from '../career/manager.ts';
 import { canonicalJson } from './json.ts';
@@ -59,6 +67,18 @@ describe('serializeSave и parseSave', () => {
     expect(played.length).toBe(20);
     expect(played.every((fixture) => fixture.events !== undefined)).toBe(true);
     expect(loaded.season.playerStats.length).toBeGreaterThan(0);
+  });
+
+  it('недоигранный матч продолжается с той же минуты', () => {
+    const live = liveSubstitute(advanceLive(startLiveRound(midSeason.season) as LiveRound, 55), 9, 0);
+    const saved: SaveGame = { ...midSeason, live: liveSnapshot(live) };
+    const loaded = parseSave(serializeSave(saved));
+    expect(loaded.live).toEqual(liveSnapshot(live));
+    expect(restoreLive(loaded.season, loaded.live as NonNullable<SaveGame['live']>)).toEqual(live);
+  });
+
+  it('сейв без живого матча остаётся без поля live', () => {
+    expect(parseSave(serializeSave(fresh)).live).toBeUndefined();
   });
 });
 

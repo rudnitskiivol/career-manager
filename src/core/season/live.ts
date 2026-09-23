@@ -35,6 +35,28 @@ export interface LiveRound {
   readonly managedHome: boolean;
   readonly rngState: number;
   readonly match: RunningMatch;
+  /** Вмешательства тренера по минутам: по ним матч восстанавливается из сейва. */
+  readonly moves: readonly LiveMove[];
+}
+
+export const LIVE_MOVE_KINDS = ['sub', 'formation'] as const;
+
+export type LiveMoveKind = (typeof LIVE_MOVE_KINDS)[number];
+
+/** Замена или перестройка в управляемой команде на указанной минуте. */
+export type LiveMove =
+  | { readonly kind: 'sub'; readonly minute: number; readonly slot: number; readonly benchIndex: number }
+  | { readonly kind: 'formation'; readonly minute: number; readonly formationId: FormationId };
+
+/**
+ * Живой матч в сейве: сам матч не сериализуется. Состояние выводится из сезона,
+ * идентификатора матча, числа сыгранных минут и списка вмешательств — этого
+ * достаточно, потому что симуляция детерминирована.
+ */
+export interface LiveSnapshot {
+  readonly fixtureId: FixtureId;
+  readonly minute: number;
+  readonly moves: readonly LiveMove[];
 }
 
 /**
@@ -81,6 +103,7 @@ export function startLiveRound(state: SeasonState): LiveRound | undefined {
     managedHome: fixture.homeId === state.managedClubId,
     rngState: seedFromString(`${state.rngState}:${fixture.id}`),
     match: beginMatch(matchSideOf(home), matchSideOf(away)),
+    moves: [],
   };
 }
 
@@ -112,14 +135,16 @@ export function liveSubstitute(live: LiveRound, slot: number, benchIndex: number
   if (!substituteAt(match, live.managedHome, slot, benchIndex)) {
     return live;
   }
-  return { ...live, match };
+  const move: LiveMove = { kind: 'sub', minute: live.match.minute, slot, benchIndex };
+  return { ...live, match, moves: [...live.moves, move] };
 }
 
 /** Смена формации по ходу матча: игроки остаются в слотах, меняются роли. */
 export function liveFormation(live: LiveRound, formationId: FormationId): LiveRound {
   const match = cloneMatch(live.match);
   changeFormation(match, live.managedHome, formationById(formationId));
-  return { ...live, match };
+  const move: LiveMove = { kind: 'formation', minute: live.match.minute, formationId };
+  return { ...live, match, moves: [...live.moves, move] };
 }
 
 /** Что тренер видит на поле у своей команды. */
@@ -144,4 +169,39 @@ export function applyLiveRound(state: SeasonState, live: LiveRound): SeasonState
     throw new Error('Тур считается только после финального свистка');
   }
   return playRound(state, { fixtureId: live.fixtureId, report: endMatch(live.match) });
+}
+
+/** Что от живого матча попадает в сейв. */
+export function liveSnapshot(live: LiveRound): LiveSnapshot {
+  return { fixtureId: live.fixtureId, minute: live.match.minute, moves: live.moves };
+}
+
+/**
+ * Восстановление матча из сейва: тур переигрывается минута за минутой с теми же
+ * вмешательствами. Снимок из другого тура игнорируется — сезон ушёл вперёд.
+ */
+export function restoreLive(state: SeasonState, snapshot: LiveSnapshot): LiveRound | undefined {
+  const start = startLiveRound(state);
+  if (start === undefined || start.fixtureId !== snapshot.fixtureId) {
+    return undefined;
+  }
+  if (snapshot.minute < 0 || snapshot.minute > MINUTES_PER_MATCH) {
+    return undefined;
+  }
+  let live = start;
+  for (let minute = 0; minute <= snapshot.minute; minute += 1) {
+    for (const move of snapshot.moves) {
+      if (move.minute !== minute) {
+        continue;
+      }
+      live =
+        move.kind === 'sub'
+          ? liveSubstitute(live, move.slot, move.benchIndex)
+          : liveFormation(live, move.formationId);
+    }
+    if (minute < snapshot.minute) {
+      live = advanceLive(live);
+    }
+  }
+  return live;
 }

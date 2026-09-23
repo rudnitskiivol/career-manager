@@ -149,18 +149,21 @@ export {
   setManagerStyle,
   setTrainingFocus,
 } from './season/season.ts';
-export type { LiveRound } from './season/live.ts';
+export type { LiveMove, LiveMoveKind, LiveRound, LiveSnapshot } from './season/live.ts';
 export {
   advanceLive,
   applyLiveRound,
   finishLive,
   isLiveFinished,
+  LIVE_MOVE_KINDS,
   liveBench,
   liveFixtureOf,
   liveFormation,
   liveSlots,
+  liveSnapshot,
   liveSubsLeft,
   liveSubstitute,
+  restoreLive,
   startLiveRound,
 } from './season/live.ts';
 

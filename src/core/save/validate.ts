@@ -23,6 +23,8 @@ import {
   TRAINING_FOCUS_IDS,
 } from '../model/types.ts';
 import type { SeasonState } from '../season/season.ts';
+import type { LiveMove, LiveMoveKind, LiveSnapshot } from '../season/live.ts';
+import { LIVE_MOVE_KINDS } from '../season/live.ts';
 import type { PlayerSeasonStats } from '../season/stats.ts';
 import type {
   TransferDeal,
@@ -398,6 +400,37 @@ function readCareerState(value: unknown, path: string): CareerState {
       readJobOffer(item, `${path}.offers[${index}]`),
     ),
     nextJobNo: readInt(source.nextJobNo, `${path}.nextJobNo`),
+  };
+}
+
+function readLiveMove(value: unknown, path: string): LiveMove {
+  const source = readObject(value, path);
+  const kind = readEnum<LiveMoveKind>(source.kind, LIVE_MOVE_KINDS, `${path}.kind`);
+  const minute = readInt(source.minute, `${path}.minute`);
+  if (kind === 'formation') {
+    return {
+      kind,
+      minute,
+      formationId: readEnum(source.formationId, FORMATION_IDS, `${path}.formationId`),
+    };
+  }
+  return {
+    kind,
+    minute,
+    slot: readInt(source.slot, `${path}.slot`),
+    benchIndex: readInt(source.benchIndex, `${path}.benchIndex`),
+  };
+}
+
+/** Недоигранный матч из сейва: сам матч восстанавливается переигрыванием. */
+export function readLiveSnapshot(value: unknown, path: string): LiveSnapshot {
+  const source = readObject(value, path);
+  return {
+    fixtureId: readString(source.fixtureId, `${path}.fixtureId`),
+    minute: readInt(source.minute, `${path}.minute`),
+    moves: readArray(source.moves, `${path}.moves`).map((item, index) =>
+      readLiveMove(item, `${path}.moves[${index}]`),
+    ),
   };
 }
 
