@@ -159,6 +159,7 @@ export {
   liveBench,
   liveFixtureOf,
   liveFormation,
+  liveFormationId,
   liveSlots,
   liveSnapshot,
   liveSubsLeft,

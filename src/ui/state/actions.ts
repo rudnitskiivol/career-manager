@@ -73,9 +73,16 @@ function seasonActions(game: GameApi): readonly UiAction[] {
   const idle = !game.season.career.employed;
   return [
     {
-      id: 'season:round',
-      title: 'Сыграть тур',
+      id: 'season:live',
+      title: 'Выйти на матч',
       code: 'Space',
+      enabled: !finished && !idle,
+      run: game.beginLive,
+    },
+    {
+      id: 'season:round',
+      title: 'Быстрая симуляция',
+      code: 'KeyF',
       enabled: !finished && !idle,
       run: game.nextRound,
     },

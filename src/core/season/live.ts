@@ -156,6 +156,12 @@ export function liveBench(live: LiveRound): readonly Player[] {
   return benchOf(live.match, live.managedHome);
 }
 
+/** Текущая формация управляемой команды: по ходу матча она могла измениться. */
+export function liveFormationId(live: LiveRound): FormationId {
+  const side = live.managedHome ? live.match.home : live.match.away;
+  return side.formation.id;
+}
+
 export function liveSubsLeft(live: LiveRound): number {
   return subsLeft(live.match, live.managedHome);
 }

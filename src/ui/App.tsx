@@ -8,6 +8,7 @@ import { Settings } from './components/Settings.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen } from './screens/CareerScreen.tsx';
 import { HubScreen } from './screens/HubScreen.tsx';
+import { LiveScreen } from './screens/LiveScreen.tsx';
 import { MatchScreen } from './screens/MatchScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
 import { NewCareerScreen } from './screens/NewCareerScreen.tsx';
@@ -46,12 +47,12 @@ export function App(): React.JSX.Element {
     [],
   );
   const closePanel = useCallback(() => setPanel('none'), []);
-  const playing = game.phase === 'play';
+  const playing = game.phase === 'play' && game.live === undefined;
   const all = useMemo(
     () => uiActions(game, { toggleHelp, toggleSettings, closePanel }),
     [game, toggleHelp, toggleSettings, closePanel],
   );
-  // Вне игры остаются только панели: разделы и туры сезона там нечего открывать.
+  // Вне игры и по ходу матча остаются только панели: тур сезона считается один раз.
   const actions = useMemo(
     () => (playing ? all : all.filter((action) => action.id.startsWith('ui:'))),
     [all, playing],
@@ -74,7 +75,7 @@ export function App(): React.JSX.Element {
     [game, closePanel],
   );
 
-  if (!playing) {
+  if (game.phase !== 'play') {
     return (
       <div className="shell shell--plain">
         <main className="shell__main" key={game.phase}>
@@ -83,6 +84,19 @@ export function App(): React.JSX.Element {
           ) : (
             <NewCareerScreen game={game} />
           )}
+        </main>
+        {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
+        {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
+      </div>
+    );
+  }
+
+  // Начатый матч занимает экран целиком: разделы сезона открываются после свистка.
+  if (game.live !== undefined) {
+    return (
+      <div className="shell shell--plain">
+        <main className="shell__main">
+          <LiveScreen game={game} live={game.live} />
         </main>
         {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
         {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}

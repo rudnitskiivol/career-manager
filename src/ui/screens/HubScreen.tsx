@@ -37,8 +37,11 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
         note={`${season.league.name} · сезон ${finished ? 'завершён' : `тур ${season.nextRound} из ${rounds}`}`}
         actions={
           <>
-            <Button variant="primary" onClick={game.nextRound} disabled={finished || idle}>
-              Сыграть тур
+            <Button variant="primary" onClick={game.beginLive} disabled={finished || idle}>
+              Выйти на матч
+            </Button>
+            <Button onClick={game.nextRound} disabled={finished || idle}>
+              Быстрая симуляция
             </Button>
             <Button onClick={game.wholeSeason} disabled={finished || idle}>
               Сыграть сезон

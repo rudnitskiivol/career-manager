@@ -8,6 +8,7 @@ import type {
   Club,
   ClubId,
   FormationId,
+  LiveRound,
   Manager,
   ManagerStyle,
   SeasonState,
@@ -18,12 +19,19 @@ import type {
 import {
   acceptIncoming,
   acceptJob,
+  advanceLive,
+  applyLiveRound,
   assignToSlot,
   autoTactics,
   clubOf,
   createSeason,
+  finishLive,
   generateLeague,
+  isLiveFinished,
   jobOffer,
+  liveFormation,
+  liveSnapshot,
+  liveSubstitute,
   makeOffer,
   parseLeagueDataset,
   parseSave,
@@ -31,12 +39,14 @@ import {
   playSeason,
   rejectIncoming,
   rejectJob,
+  restoreLive,
   runOffseason,
   seedFromString,
   serializeSave,
   setClubTactics,
   setManagerStyle,
   setTrainingFocus as setClubTrainingFocus,
+  startLiveRound,
 } from '@core/index';
 import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
@@ -78,6 +88,11 @@ export interface Game {
   readonly screen: ScreenId;
   readonly seed: number;
   readonly phase: PhaseId;
+  /**
+   * Начатый матч управляемого клуба. Пока он не закрыт, сезон не тронут:
+   * тур считается одним действием после финального свистка.
+   */
+  readonly live: LiveRound | undefined;
 }
 
 export interface GameApi extends Game {
@@ -94,6 +109,18 @@ export interface GameApi extends Game {
   readonly changeStyle: (style: ManagerStyle) => void;
   readonly nextRound: () => void;
   readonly wholeSeason: () => void;
+  /** Начальный свисток матча управляемого клуба: открывается экран живого матча. */
+  readonly beginLive: () => void;
+  /** Играет указанное число минут живого матча. */
+  readonly liveMinutes: (minutes?: number) => void;
+  /** Досимулировать матч до финального свистка. */
+  readonly liveToEnd: () => void;
+  /** Закрыть доигранный матч: тур считается, экран живого матча закрывается. */
+  readonly liveApply: () => void;
+  /** Замена в управляемой команде по ходу матча. */
+  readonly liveSub: (slot: number, benchIndex: number) => void;
+  /** Перестройка управляемой команды по ходу матча. */
+  readonly liveShape: (formation: FormationId) => void;
   /** Межсезонье и календарь следующего сезона; доступно только после последнего тура. */
   readonly newSeason: () => void;
   readonly restart: () => void;
@@ -139,7 +166,14 @@ function buildGame(
     throw new Error('В датасете нет клубов');
   }
   const id = clubId ?? first.id;
-  return { season: createSeason(league, seed, id, 1, manager), clubId: id, screen: 'hub', seed, phase };
+  return {
+    season: createSeason(league, seed, id, 1, manager),
+    clubId: id,
+    screen: 'hub',
+    seed,
+    phase,
+    live: undefined,
+  };
 }
 
 function slotNote(action: string, id: string): string {
@@ -173,7 +207,12 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
 
   const writeSlot = useCallback(
     (id: string, value: Game, action: string) => {
-      const text = serializeSave({ seed: value.seed, clubId: value.clubId, season: value.season });
+      const text = serializeSave({
+        seed: value.seed,
+        clubId: value.clubId,
+        season: value.season,
+        ...(value.live === undefined ? {} : { live: liveSnapshot(value.live) }),
+      });
       platform()
         .storage.write(id, text)
         .then(() => {
@@ -229,6 +268,53 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     setGame((current) => ({ ...current, season: runOffseason(current.season, dataset) }));
   }, []);
 
+  const beginLive = useCallback(() => {
+    setGame((current) => {
+      const live = startLiveRound(current.season);
+      return live === undefined ? current : { ...current, live };
+    });
+  }, []);
+
+  const liveMinutes = useCallback((minutes = 1) => {
+    setGame((current) =>
+      current.live === undefined
+        ? current
+        : { ...current, live: advanceLive(current.live, minutes) },
+    );
+  }, []);
+
+  const liveToEnd = useCallback(() => {
+    setGame((current) =>
+      current.live === undefined ? current : { ...current, live: finishLive(current.live) },
+    );
+  }, []);
+
+  const liveApply = useCallback(() => {
+    autosaveArmed.current = true;
+    setGame((current) => {
+      if (current.live === undefined || !isLiveFinished(current.live)) {
+        return current;
+      }
+      return { ...current, season: applyLiveRound(current.season, current.live), live: undefined };
+    });
+  }, []);
+
+  const liveSub = useCallback((slot: number, benchIndex: number) => {
+    setGame((current) =>
+      current.live === undefined
+        ? current
+        : { ...current, live: liveSubstitute(current.live, slot, benchIndex) },
+    );
+  }, []);
+
+  const liveShape = useCallback((formation: FormationId) => {
+    setGame((current) =>
+      current.live === undefined
+        ? current
+        : { ...current, live: liveFormation(current.live, formation) },
+    );
+  }, []);
+
   const saveTo = useCallback(
     (id: string) => {
       writeSlot(id, latest.current, 'сохранено');
@@ -251,6 +337,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
           seed: loaded.seed,
           screen: current.screen,
           phase: 'play',
+          live: loaded.live === undefined ? undefined : restoreLive(loaded.season, loaded.live),
         }));
         setSaveNote(slotNote('загружено', id));
       })
@@ -369,6 +456,12 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       changeStyle,
       nextRound,
       wholeSeason,
+      beginLive,
+      liveMinutes,
+      liveToEnd,
+      liveApply,
+      liveSub,
+      liveShape,
       newSeason,
       restart,
       putInSlot,
@@ -398,6 +491,12 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       changeStyle,
       nextRound,
       wholeSeason,
+      beginLive,
+      liveMinutes,
+      liveToEnd,
+      liveApply,
+      liveSub,
+      liveShape,
       newSeason,
       restart,
       putInSlot,

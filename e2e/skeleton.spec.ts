@@ -92,7 +92,7 @@ test('главное меню открывает создание карьеры
 });
 
 test('«Продолжить» в меню возвращает карьеру из автосейва', async ({ page }) => {
-  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await expect(page.getByTestId('save-note')).toHaveText('автосохранение: autosave');
 
   await page.getByRole('button', { name: 'В меню' }).click();
@@ -132,7 +132,7 @@ test('навигация открывает все экраны', async ({ page 
 test('сезон симулируется одной кнопкой', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Сыграть сезон' }).click();
   await expect(page.getByText('сезон завершён')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Сыграть тур' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Быстрая симуляция' })).toBeDisabled();
   await shot(page, info, 'hub-finished');
 
   await open(page, 'Таблица');
@@ -142,7 +142,7 @@ test('сезон симулируется одной кнопкой', async ({ p
 });
 
 test('один тур двигает календарь и таблицу', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
 
   await open(page, 'Календарь');
@@ -153,12 +153,40 @@ test('один тур двигает календарь и таблицу', asyn
   await shot(page, info, 'calendar');
 });
 
+test('живой матч идёт по минутам и закрывается в тур', async ({ page }, info) => {
+  await page.getByRole('button', { name: 'Выйти на матч' }).click();
+  // Матч занимает экран целиком: разделы сезона открывать нельзя.
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(page.getByText('0 из 90 минут')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Закрыть матч' })).toBeDisabled();
+
+  const minute = page.getByRole('button', { name: 'Минута' });
+  await minute.click();
+  await minute.click();
+  await expect(page.getByText('2 из 90 минут')).toBeVisible();
+  await shot(page, info, 'live');
+
+  // Перестройка по ходу матча: слоты на поле меняются вместе с формацией.
+  await page.getByRole('combobox', { name: 'Формация' }).selectOption('4-2-3-1');
+  const slots = page.getByRole('table', { name: 'Состав на поле' });
+  await expect(slots.getByRole('row')).toHaveCount(12);
+
+  await page.getByRole('button', { name: 'Досимулировать' }).click();
+  await expect(page.getByText('матч окончен · 90 из 90 минут')).toBeVisible();
+  await expect(minute).toBeDisabled();
+  await shot(page, info, 'live-finished');
+
+  await page.getByRole('button', { name: 'Закрыть матч' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
+  await expect(page.getByText('тур 2 из 38')).toBeVisible();
+});
+
 test('лента матча появляется после тура', async ({ page }, info) => {
   await open(page, 'Матч');
   await expect(page.getByText('Сыграйте тур, чтобы увидеть ленту матча')).toBeVisible();
 
   await open(page, 'Хаб');
-  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await open(page, 'Матч');
 
   await expect(page.getByText(/^Тур 1 · /)).toBeVisible();
@@ -212,7 +240,7 @@ test('перестановка в слоте и автосостав меняю�
 });
 
 test('замены попадают в ленту матча', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await open(page, 'Матч');
 
   // Счётчик в итоге матча обязан совпадать с числом строк «замена» в ленте.
@@ -249,7 +277,7 @@ test('тренировки меняют акцент, карточки копя�
 });
 
 test('карточки и травмы попадают в ленту матча', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await open(page, 'Матч');
 
   // Счётчики в итоге матча обязаны совпадать с числом строк в ленте.
@@ -276,11 +304,11 @@ test('слот сохранения возвращает сезон на пре�
   await expect(slot.getByRole('cell').nth(1)).not.toHaveText('пусто');
   await shot(page, info, 'hub-saves');
 
-  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await expect(note).toHaveText('автосохранение: autosave');
   await expect(autosave.getByRole('cell').nth(1)).not.toHaveText('пусто');
 
-  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await expect(page.getByText('тур 3 из 38')).toBeVisible();
 
   await slot.getByRole('button', { name: 'Загрузить' }).click();
@@ -347,7 +375,7 @@ test('межсезонье открывает новый сезон и пише�
 
   await open(page, 'Хаб');
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Сыграть тур' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Быстрая симуляция' })).toBeEnabled();
 });
 
 test('совет ставит задачу и пишет решение по итогам сезона', async ({ page }, info) => {
@@ -382,7 +410,7 @@ test('клавиши открывают разделы и панель спра�
   await page.keyboard.press('Slash');
   const help = page.getByTestId('hotkeys');
   await expect(help).toBeVisible();
-  await expect(help.getByText('Сыграть тур')).toBeVisible();
+  await expect(help.getByText('Выйти на матч')).toBeVisible();
   // Кнопки геймпада перечислены рядом с клавишами: управление одно и то же.
   await expect(help.getByText('Start', { exact: true })).toBeVisible();
   await shot(page, info, 'hotkeys');
@@ -431,13 +459,13 @@ test('включённый звук не мешает сыграть тур', as
   await page.keyboard.press('Escape');
 
   // Тон матча считается в WebAudio: проверяется, что расчёт не валит страницу.
-  await page.keyboard.press('Space');
+  await page.keyboard.press('KeyF');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
   expect(failures).toEqual([]);
 });
 
 test('сезон проходится с клавиатуры', async ({ page }) => {
-  await page.keyboard.press('Space');
+  await page.keyboard.press('KeyF');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
 
   await page.keyboard.press('Shift+Space');
