@@ -133,7 +133,7 @@ export {
   YELLOW_SUSPENSION_MATCHES,
   YELLOW_SUSPENSION_THRESHOLD,
 } from './season/discipline.ts';
-export type { SeasonState } from './season/season.ts';
+export type { PlayedLive, SeasonState } from './season/season.ts';
 export {
   clubOf,
   createSeason,
@@ -149,6 +149,20 @@ export {
   setManagerStyle,
   setTrainingFocus,
 } from './season/season.ts';
+export type { LiveRound } from './season/live.ts';
+export {
+  advanceLive,
+  applyLiveRound,
+  finishLive,
+  isLiveFinished,
+  liveBench,
+  liveFixtureOf,
+  liveFormation,
+  liveSlots,
+  liveSubsLeft,
+  liveSubstitute,
+  startLiveRound,
+} from './season/live.ts';
 
 export type {
   CareerEvent,

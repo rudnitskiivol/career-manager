@@ -20,6 +20,18 @@ import {
   seasonRoundCount,
   seasonTable,
 } from './season.ts';
+import type { LiveRound } from './live.ts';
+import {
+  advanceLive,
+  applyLiveRound,
+  finishLive,
+  isLiveFinished,
+  liveBench,
+  liveSlots,
+  liveSubsLeft,
+  liveSubstitute,
+  startLiveRound,
+} from './live.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
@@ -136,6 +148,67 @@ describe('playSeason', () => {
     );
     const playerGoals = finished.playerStats.reduce((sum, row) => sum + row.goals, 0);
     expect(playerGoals).toBe(leagueGoals);
+  });
+});
+
+describe('живой матч тура', () => {
+  const started = startLiveRound(fresh) as LiveRound;
+
+  it('начинается с нулевого счёта на матче управляемого клуба', () => {
+    expect(started.fixtureId).toBe(nextFixtureFor(fresh, fresh.managedClubId)?.id);
+    expect(started.match.minute).toBe(0);
+    expect(started.match.homeGoals).toBe(0);
+    expect(isLiveFinished(started)).toBe(false);
+    expect(liveSlots(started)).toHaveLength(11);
+    expect(liveSubsLeft(started)).toBe(3);
+  });
+
+  it('детерминирован по состоянию сезона', () => {
+    expect(finishLive(startLiveRound(fresh) as LiveRound)).toEqual(
+      finishLive(startLiveRound(fresh) as LiveRound),
+    );
+  });
+
+  it('проведение по минуте совпадает с доигрыванием целиком', () => {
+    let live = started;
+    for (let minute = 1; minute <= 90; minute += 1) {
+      live = advanceLive(live);
+      expect(live.match.minute).toBe(minute);
+    }
+    expect(isLiveFinished(live)).toBe(true);
+    expect(live).toEqual(finishLive(started));
+  });
+
+  it('замена выводит выбранного запасного и расходует лимит', () => {
+    const live = advanceLive(started, 60);
+    const incoming = liveBench(live)[0];
+    const after = liveSubstitute(live, 10, 0);
+    expect(liveSubsLeft(after)).toBe(liveSubsLeft(live) - 1);
+    expect(liveSlots(after)[10]?.player.id).toBe(incoming?.id);
+    expect(liveBench(after)).toHaveLength(liveBench(live).length - 1);
+    expect(liveSlots(live)[10]?.player.id).not.toBe(incoming?.id);
+  });
+
+  it('недоигранный матч в тур не считается', () => {
+    expect(() => applyLiveRound(fresh, started)).toThrow();
+  });
+
+  it('счёт живого матча попадает в тур, остальные матчи не меняются', () => {
+    const live = finishLive(started);
+    const after = applyLiveRound(fresh, live);
+    const quick = playRound(fresh);
+    expect(after.nextRound).toBe(2);
+    for (const fixture of fixturesOfRound(after.fixtures, 1)) {
+      if (fixture.id === live.fixtureId) {
+        expect(fixture.result?.homeGoals).toBe(live.match.homeGoals);
+        expect(fixture.result?.awayGoals).toBe(live.match.awayGoals);
+        expect(fixture.events).toEqual(live.match.events);
+      } else {
+        expect(fixture).toEqual(
+          fixturesOfRound(quick.fixtures, 1).find((one) => one.id === fixture.id),
+        );
+      }
+    }
   });
 });
 

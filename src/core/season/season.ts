@@ -3,7 +3,15 @@
  * Функции чистые: каждый шаг возвращает новое состояние, вход не меняется.
  * Состояние PRNG хранится числом, поэтому сезон продолжается после загрузки сейва.
  */
-import type { Club, ClubId, Fixture, League, Tactics, TrainingFocusId } from '../model/types.ts';
+import type {
+  Club,
+  ClubId,
+  Fixture,
+  FixtureId,
+  League,
+  Tactics,
+  TrainingFocusId,
+} from '../model/types.ts';
 import { createRng } from '../random/rng.ts';
 import { withTactics } from '../tactics/lineup.ts';
 import { fixturesOfRound, generateSchedule, roundCount } from '../league/schedule.ts';
@@ -14,6 +22,7 @@ import type { Manager, ManagerStyle } from '../career/manager.ts';
 import { applyStyleToClub } from '../career/manager.ts';
 import { startCareer } from '../career/job.ts';
 import { matchOutcome, roundTrustDelta, withTrust } from '../career/trust.ts';
+import type { MatchReport } from '../match/minutes.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
@@ -125,8 +134,18 @@ function careerAfterRound(
   };
 }
 
-/** Играет следующий тур; законченный сезон возвращается без изменений. */
-export function playRound(state: SeasonState): SeasonState {
+/** Матч тура, проведённый вручную: его отчёт заменяет расчётный. */
+export interface PlayedLive {
+  readonly fixtureId: FixtureId;
+  readonly report: MatchReport;
+}
+
+/**
+ * Играет следующий тур; законченный сезон возвращается без изменений.
+ * Проведённый вручную матч подменяет отчёт уже после расчёта: расход PRNG
+ * остаётся тем же, поэтому остальные матчи тура не зависят от вмешательства.
+ */
+export function playRound(state: SeasonState, live?: PlayedLive): SeasonState {
   if (isSeasonFinished(state)) {
     return state;
   }
@@ -143,6 +162,17 @@ export function playRound(state: SeasonState): SeasonState {
     market.league.clubs,
     fixturesOfRound(state.fixtures, state.nextRound),
     rng,
+  ).map((one) =>
+    live !== undefined && one.fixture.id === live.fixtureId
+      ? {
+          fixture: {
+            ...one.fixture,
+            result: live.report.result,
+            events: live.report.events,
+          },
+          report: live.report,
+        }
+      : one,
   );
   const played = new Map(reports.map((one) => [one.fixture.id, one.fixture]));
   const matchReports = reports.map((one) => one.report);
