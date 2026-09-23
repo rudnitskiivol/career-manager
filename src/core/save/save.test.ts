@@ -4,6 +4,7 @@ import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import { createSeason, playRound, playSeason, seasonTable } from '../season/season.ts';
 import { TRUST_START } from '../career/types.ts';
+import { DEFAULT_MANAGER } from '../career/manager.ts';
 import { canonicalJson } from './json.ts';
 import type { SaveData, SaveGame } from './save.ts';
 import { applyMigrations, parseSave, SAVE_VERSION, serializeSave } from './save.ts';
@@ -155,6 +156,25 @@ describe('миграции', () => {
         expect(player.suspendedMatches).toBe(0);
       }
     }
+  });
+
+  it('сейв версии 5 получает тренера по умолчанию', () => {
+    const root = JSON.parse(serializeSave(fresh)) as {
+      version: number;
+      game: { season: { career: Record<string, unknown> } };
+    };
+    root.version = 5;
+    delete root.game.season.career.manager;
+    const loaded = parseSave(canonicalJson(root));
+    expect(loaded.season.career.manager).toEqual(DEFAULT_MANAGER);
+  });
+
+  it('неизвестный стиль тренера отвергается', () => {
+    const root = JSON.parse(serializeSave(fresh)) as {
+      game: { season: { career: { manager: Record<string, unknown> } } };
+    };
+    root.game.season.career.manager.style = 'нет-такого';
+    expect(() => parseSave(canonicalJson(root))).toThrow(/manager\.style/);
   });
 
   it('версия вне диапазона отвергается', () => {

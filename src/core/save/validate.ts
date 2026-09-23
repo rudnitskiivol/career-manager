@@ -41,6 +41,8 @@ import type {
   JobOffer,
 } from '../career/types.ts';
 import { CAREER_EVENT_KINDS } from '../career/types.ts';
+import type { Manager, ManagerAvatar, ManagerNationality, ManagerStyle } from '../career/manager.ts';
+import { MANAGER_AVATARS, MANAGER_NATIONALITIES, MANAGER_STYLES } from '../career/manager.ts';
 
 type Rec = Record<string, unknown>;
 
@@ -366,9 +368,25 @@ function readJobOffer(value: unknown, path: string): JobOffer {
   };
 }
 
+function readManager(value: unknown, path: string): Manager {
+  const source = readObject(value, path);
+  return {
+    name: readString(source.name, `${path}.name`),
+    nationality: readEnum<ManagerNationality>(
+      source.nationality,
+      MANAGER_NATIONALITIES,
+      `${path}.nationality`,
+    ),
+    avatar: readEnum<ManagerAvatar>(source.avatar, MANAGER_AVATARS, `${path}.avatar`),
+    age: readInt(source.age, `${path}.age`),
+    style: readEnum<ManagerStyle>(source.style, MANAGER_STYLES, `${path}.style`),
+  };
+}
+
 function readCareerState(value: unknown, path: string): CareerState {
   const source = readObject(value, path);
   return {
+    manager: readManager(source.manager, `${path}.manager`),
     employed: readBool(source.employed, `${path}.employed`),
     trust: readInt(source.trust, `${path}.trust`),
     reputation: readInt(source.reputation, `${path}.reputation`),

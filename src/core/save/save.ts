@@ -5,12 +5,13 @@
  */
 import type { ClubId } from '../model/types.ts';
 import { MANAGER_REPUTATION_START, TRUST_START } from '../career/types.ts';
+import { DEFAULT_MANAGER } from '../career/manager.ts';
 import type { SeasonState } from '../season/season.ts';
 import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -107,11 +108,26 @@ function addTrainingAndDiscipline(data: SaveData): SaveData {
   };
 }
 
+/**
+ * Версия 5 не знала о тренере: карьера начиналась сразу с клуба. Имя и облик
+ * восстановить нельзя, поэтому берётся тренер по умолчанию — стиль при этом не
+ * применяется к клубу, иначе загрузка переписала бы уже выбранную тактику.
+ */
+function addManager(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const career = readObject(season.career, 'сейв.game.season.career');
+  return {
+    ...data,
+    season: { ...season, career: { ...career, manager: { ...DEFAULT_MANAGER } } },
+  };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
   addBoard,
   addTrainingAndDiscipline,
+  addManager,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */
