@@ -28,14 +28,78 @@ async function open(page: Page, tab: string): Promise<void> {
   await page.getByTestId('more-menu').getByRole('button', { name: tab }).click();
 }
 
+/**
+ * Карьера начинается из главного меню. Тренер остаётся по умолчанию, клуб —
+ * верхний по репутации: остальные проверки ждут Ashford United.
+ */
+async function startCareer(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Новая карьера' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Новая карьера');
+  await page.getByRole('button', { name: 'Начать карьеру' }).click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  await startCareer(page);
   // Подсказка первого запуска перекрывает экран, поэтому закрывается до проверок.
   const onboarding = page.getByTestId('onboarding');
   await expect(onboarding).toBeVisible();
   await onboarding.getByRole('button', { name: 'Начать' }).click();
   await expect(onboarding).toBeHidden();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test('главное меню открывает создание карьеры с выбором клуба', async ({ page }, info) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Карьера тренера');
+  // Вне игры оболочка идёт без навигации: разделы открывать нечего.
+  await expect(page.getByRole('navigation')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Продолжить' })).toBeDisabled();
+  await shot(page, info, 'menu');
+
+  await page.getByRole('button', { name: 'Новая карьера' }).click();
+  const clubs = page.getByRole('table', { name: 'Клубы лиги' });
+  await expect(clubs.getByRole('row')).toHaveCount(21);
+  // Клубы идут по убыванию репутации: у верхнего задача совета тяжелее всех.
+  await expect(clubs.getByRole('row').nth(1)).toContainText('тяжёлая');
+  await expect(clubs.getByRole('row').nth(20)).toContainText('посильная');
+
+  await page.getByRole('textbox', { name: 'Имя' }).fill('Иван Тренер');
+  await page.getByRole('spinbutton', { name: 'Возраст' }).fill('51');
+  await page.getByRole('combobox', { name: 'Национальность' }).selectOption('by');
+  await page.getByRole('combobox', { name: 'Стиль', exact: true }).selectOption('attacking');
+  await clubs
+    .getByRole('row')
+    .filter({ hasText: 'Whitmore Park' })
+    .getByRole('button', { name: 'Выбрать' })
+    .click();
+  await shot(page, info, 'new-career');
+
+  await page.getByRole('button', { name: 'Начать карьеру' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Whitmore Park');
+
+  await open(page, 'Совет');
+  await expect(page.getByText('Иван Тренер')).toBeVisible();
+  await expect(page.getByText('Беларусь')).toBeVisible();
+  await expect(page.getByText('51', { exact: true })).toBeVisible();
+
+  // Стиль меняется по ходу карьеры: выбор сохраняется в состоянии тренера.
+  const style = page.getByRole('combobox', { name: 'Стиль тренера' });
+  await expect(style).toHaveValue('attacking');
+  await style.selectOption('defensive');
+  await expect(style).toHaveValue('defensive');
+  await shot(page, info, 'career-manager');
+});
+
+test('«Продолжить» в меню возвращает карьеру из автосейва', async ({ page }) => {
+  await page.getByRole('button', { name: 'Сыграть тур' }).click();
+  await expect(page.getByTestId('save-note')).toHaveText('автосохранение: autosave');
+
+  await page.getByRole('button', { name: 'В меню' }).click();
+  const proceed = page.getByRole('button', { name: 'Продолжить' });
+  await expect(proceed).toBeEnabled();
+  await proceed.click();
+  await expect(page.getByText('тур 2 из 38')).toBeVisible();
 });
 
 test('хаб показывает клуб, место и следующий матч', async ({ page }, info) => {
@@ -349,6 +413,7 @@ test('настройки меняют тему и переживают пере�
   // Настройки лежат отдельно от сохранений, поэтому переживают перезагрузку страницы.
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await startCareer(page);
   await open(page, 'Настройки');
   await expect(panel.getByTestId('sound-toggle')).toBeChecked();
   await expect(panel.getByTestId('motion-toggle')).not.toBeChecked();
@@ -420,6 +485,9 @@ test('подсказка первого запуска показывается 
     localStorage.clear();
   });
   await page.reload();
+  // Подсказка ждёт начала карьеры: в меню рассказывать про клуб ещё нечего.
+  await expect(onboarding).toBeHidden();
+  await startCareer(page);
   await expect(onboarding).toBeVisible();
   await expect(onboarding).toContainText('Ashford United');
   await shot(page, info, 'onboarding');
@@ -427,6 +495,7 @@ test('подсказка первого запуска показывается 
   await onboarding.getByRole('button', { name: 'Начать' }).click();
   await expect(onboarding).toBeHidden();
   await page.reload();
+  await startCareer(page);
   await expect(onboarding).toBeHidden();
 });
 

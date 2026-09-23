@@ -8,6 +8,8 @@ import type {
   Club,
   ClubId,
   FormationId,
+  Manager,
+  ManagerStyle,
   SeasonState,
   Tactics,
   TrainingFocusId,
@@ -33,7 +35,7 @@ import {
   seedFromString,
   serializeSave,
   setClubTactics,
-  setManagedClub,
+  setManagerStyle,
   setTrainingFocus as setClubTrainingFocus,
 } from '@core/index';
 import type { SaveSlotInfo } from '@platform/index';
@@ -54,6 +56,12 @@ export const SCREENS = [
 
 export type ScreenId = (typeof SCREENS)[number];
 
+/**
+ * Фаза приложения: меню, создание карьеры, игра. Разделы и горячие клавиши
+ * сезона живут только в игре, поэтому оболочка смотрит на фазу, а не на экран.
+ */
+export type PhaseId = 'menu' | 'create' | 'play';
+
 export const DEFAULT_SEED = seedFromString('career-2026');
 
 /** Слот автосейва: перезаписывается после каждого сыгранного тура. */
@@ -69,11 +77,21 @@ export interface Game {
   readonly clubId: ClubId;
   readonly screen: ScreenId;
   readonly seed: number;
+  readonly phase: PhaseId;
 }
 
 export interface GameApi extends Game {
   readonly openScreen: (screen: ScreenId) => void;
-  readonly selectClub: (clubId: ClubId) => void;
+  /** Выйти в главное меню: карьера остаётся в состоянии и в автосейве. */
+  readonly openMenu: () => void;
+  /** Открыть форму создания карьеры. */
+  readonly startCreate: () => void;
+  /** Начать карьеру выбранным тренером в выбранном клубе. */
+  readonly beginCareer: (manager: Partial<Manager>, clubId: ClubId) => void;
+  /** Продолжить карьеру из автосейва. */
+  readonly continueCareer: () => void;
+  /** Сменить стиль тренера: формация и акцент тренировок пересобираются. */
+  readonly changeStyle: (style: ManagerStyle) => void;
   readonly nextRound: () => void;
   readonly wholeSeason: () => void;
   /** Межсезонье и календарь следующего сезона; доступно только после последнего тура. */
@@ -105,13 +123,23 @@ export interface GameApi extends Game {
   readonly removeSlot: (id: string) => void;
 }
 
-function startGame(seed: number): Game {
-  const season = createSeason(generateLeague(dataset, seed), seed);
-  const first = season.league.clubs[0];
+/**
+ * Лига и календарь от seed. В меню игра нужна заготовкой: форма создания
+ * карьеры берёт из неё список клубов с репутацией и задачей совета.
+ */
+function buildGame(
+  seed: number,
+  phase: PhaseId,
+  clubId?: ClubId,
+  manager?: Partial<Manager>,
+): Game {
+  const league = generateLeague(dataset, seed);
+  const first = league.clubs[0];
   if (first === undefined) {
     throw new Error('В датасете нет клубов');
   }
-  return { season, clubId: first.id, screen: 'hub', seed };
+  const id = clubId ?? first.id;
+  return { season: createSeason(league, seed, id, 1, manager), clubId: id, screen: 'hub', seed, phase };
 }
 
 function slotNote(action: string, id: string): string {
@@ -123,7 +151,7 @@ function errorText(error: unknown): string {
 }
 
 export function useGame(seed: number = DEFAULT_SEED): GameApi {
-  const [game, setGame] = useState<Game>(() => startGame(seed));
+  const [game, setGame] = useState<Game>(() => buildGame(seed, 'menu'));
   const [slots, setSlots] = useState<readonly SaveSlotInfo[]>([]);
   const [saveNote, setSaveNote] = useState('');
   const [transferNote, setTransferNote] = useState('');
@@ -169,14 +197,21 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     setGame((current) => ({ ...current, screen }));
   }, []);
 
-  // Управляемый клуб и выбранный в интерфейсе — одно и то же: входящие
-  // предложения обязаны приходить по составу того клуба, который открыт.
-  const selectClub = useCallback((clubId: ClubId) => {
-    setGame((current) => ({
-      ...current,
-      clubId,
-      season: setManagedClub(current.season, clubId),
-    }));
+  const openMenu = useCallback(() => {
+    setGame((current) => ({ ...current, phase: 'menu' }));
+  }, []);
+
+  const startCreate = useCallback(() => {
+    setGame((current) => ({ ...current, phase: 'create' }));
+  }, []);
+
+  // Клуб фиксируется при старте: управляемый клуб и открытый в интерфейсе — один.
+  const beginCareer = useCallback((manager: Partial<Manager>, clubId: ClubId) => {
+    setGame((current) => buildGame(current.seed, 'play', clubId, manager));
+  }, []);
+
+  const changeStyle = useCallback((style: ManagerStyle) => {
+    setGame((current) => ({ ...current, season: setManagerStyle(current.season, style) }));
   }, []);
 
   const nextRound = useCallback(() => {
@@ -215,11 +250,16 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
           clubId: loaded.clubId,
           seed: loaded.seed,
           screen: current.screen,
+          phase: 'play',
         }));
         setSaveNote(slotNote('загружено', id));
       })
       .catch((error: unknown) => setSaveNote(errorText(error)));
   }, []);
+
+  const continueCareer = useCallback(() => {
+    loadFrom(AUTOSAVE_SLOT);
+  }, [loadFrom]);
 
   const removeSlot = useCallback(
     (id: string) => {
@@ -234,8 +274,11 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     [refreshSlots],
   );
 
+  // Сброс начинает ту же карьеру заново: тренер и клуб сохраняются.
   const restart = useCallback(() => {
-    setGame((current) => ({ ...startGame(current.seed), clubId: current.clubId }));
+    setGame((current) =>
+      buildGame(current.seed, 'play', current.clubId, current.season.career.manager),
+    );
   }, []);
 
   const changeTactics = useCallback((make: (tactics: Tactics, squad: Club['squad']) => Tactics) => {
@@ -319,7 +362,11 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     () => ({
       ...game,
       openScreen,
-      selectClub,
+      openMenu,
+      startCreate,
+      beginCareer,
+      continueCareer,
+      changeStyle,
       nextRound,
       wholeSeason,
       newSeason,
@@ -344,7 +391,11 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     [
       game,
       openScreen,
-      selectClub,
+      openMenu,
+      startCreate,
+      beginCareer,
+      continueCareer,
+      changeStyle,
       nextRound,
       wholeSeason,
       newSeason,

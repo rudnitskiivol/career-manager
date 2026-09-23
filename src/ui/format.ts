@@ -4,6 +4,9 @@ import type {
   Club,
   DepartureReason,
   Fixture,
+  ManagerAvatar,
+  ManagerNationality,
+  ManagerStyle,
   MatchEventKind,
   MatchResult,
   OfferReason,
@@ -13,7 +16,7 @@ import type {
   TransferKind,
   TransferWindow,
 } from '@core/index';
-import { TRUST_FIRE, TRUST_START, TRUST_WARNING } from '@core/index';
+import { MANAGER_AVATARS, TRUST_FIRE, TRUST_START, TRUST_WARNING } from '@core/index';
 
 const POSITION_LABELS: Record<string, string> = {
   GK: 'ВРТ',
@@ -194,6 +197,86 @@ export function trustText(trust: number): string {
 /** Задача совета: место не ниже требуемого. */
 export function objectiveText(targetPlace: number, total: number): string {
   return targetPlace >= total ? 'сохранить место в лиге' : `место не ниже ${targetPlace}`;
+}
+
+export type Difficulty = 'hard' | 'medium' | 'easy';
+
+/**
+ * Сложность задачи совета: чем выше требуемое место, тем тяжелее работа.
+ * Границы считаются в целых числах — четверть и три пятых таблицы.
+ */
+export function objectiveDifficulty(targetPlace: number, total: number): Difficulty {
+  if (targetPlace * 4 <= total) {
+    return 'hard';
+  }
+  return targetPlace * 5 <= total * 3 ? 'medium' : 'easy';
+}
+
+const DIFFICULTY_LABELS: Record<Difficulty, string> = {
+  hard: 'тяжёлая',
+  medium: 'средняя',
+  easy: 'посильная',
+};
+
+export function difficultyLabel(difficulty: Difficulty): string {
+  return DIFFICULTY_LABELS[difficulty];
+}
+
+export function difficultyTone(difficulty: Difficulty): 'win' | 'draw' | 'loss' {
+  if (difficulty === 'hard') {
+    return 'loss';
+  }
+  return difficulty === 'medium' ? 'draw' : 'win';
+}
+
+const NATIONALITY_LABELS: Record<ManagerNationality, string> = {
+  ru: 'Россия',
+  by: 'Беларусь',
+  ua: 'Украина',
+  kz: 'Казахстан',
+  en: 'Англия',
+  de: 'Германия',
+  es: 'Испания',
+  it: 'Италия',
+  fr: 'Франция',
+  pt: 'Португалия',
+  nl: 'Нидерланды',
+  br: 'Бразилия',
+  ar: 'Аргентина',
+};
+
+export function nationalityLabel(nationality: ManagerNationality): string {
+  return NATIONALITY_LABELS[nationality];
+}
+
+const MANAGER_STYLE_LABELS: Record<ManagerStyle, string> = {
+  defensive: 'защитный',
+  balanced: 'сбалансированный',
+  attacking: 'атакующий',
+};
+
+export function managerStyleLabel(style: ManagerStyle): string {
+  return MANAGER_STYLE_LABELS[style];
+}
+
+const AVATAR_GLYPHS: Record<ManagerAvatar, string> = {
+  a1: '🧑',
+  a2: '👩',
+  a3: '🧔',
+  a4: '👱',
+  a5: '🧓',
+  a6: '👨',
+  a7: '👵',
+  a8: '👴',
+};
+
+export function avatarGlyph(avatar: ManagerAvatar): string {
+  return AVATAR_GLYPHS[avatar];
+}
+
+/** Подпись аватара в списке выбора: знак и номер варианта. */
+export function avatarLabel(avatar: ManagerAvatar): string {
+  return `${AVATAR_GLYPHS[avatar]} вариант ${MANAGER_AVATARS.indexOf(avatar) + 1}`;
 }
 
 const TRAINING_FOCUS_LABELS: Record<TrainingFocusId, string> = {

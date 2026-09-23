@@ -1,9 +1,18 @@
 /** Совет: задача на сезон, доверие, лента решений и предложения работы. */
-import type { CareerEvent, Club, JobOffer } from '@core/index';
-import { seasonTable, tablePosition, TRUST_MAX } from '@core/index';
+import type { CareerEvent, Club, JobOffer, ManagerStyle } from '@core/index';
+import { MANAGER_STYLES, seasonTable, tablePosition, TRUST_MAX } from '@core/index';
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
-import { careerEventLabel, objectiveText, place, trustText, trustTone } from '../format.ts';
+import {
+  avatarGlyph,
+  careerEventLabel,
+  managerStyleLabel,
+  nationalityLabel,
+  objectiveText,
+  place,
+  trustText,
+  trustTone,
+} from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 
 interface EventRow extends CareerEvent {
@@ -16,6 +25,7 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
   const club = clubs.find((item) => item.id === clubId) as Club;
   const names = new Map(clubs.map((item) => [item.id, item.shortName]));
   const career = season.career;
+  const manager = career.manager;
   const table = seasonTable(season);
   const position = tablePosition(table, clubId);
 
@@ -100,6 +110,32 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
       </p>
 
       <div className="grid">
+        <Tile title="Тренер">
+          <Stat
+            big
+            label={`${avatarGlyph(manager.avatar)} ${nationalityLabel(manager.nationality)}`}
+            value={manager.name}
+          />
+          <Stat label="Возраст" value={manager.age} />
+          <Stat
+            label="Стиль"
+            value={
+              <select
+                className="field__control field__control--inline"
+                aria-label="Стиль тренера"
+                value={manager.style}
+                onChange={(event) => game.changeStyle(event.target.value as ManagerStyle)}
+              >
+                {MANAGER_STYLES.map((style) => (
+                  <option key={style} value={style}>
+                    {managerStyleLabel(style)}
+                  </option>
+                ))}
+              </select>
+            }
+          />
+        </Tile>
+
         <Tile title="Доверие совета">
           <Stat
             big

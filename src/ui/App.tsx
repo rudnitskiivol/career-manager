@@ -9,6 +9,8 @@ import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen } from './screens/CareerScreen.tsx';
 import { HubScreen } from './screens/HubScreen.tsx';
 import { MatchScreen } from './screens/MatchScreen.tsx';
+import { MenuScreen } from './screens/MenuScreen.tsx';
+import { NewCareerScreen } from './screens/NewCareerScreen.tsx';
 import { SeasonScreen } from './screens/SeasonScreen.tsx';
 import { SquadScreen } from './screens/SquadScreen.tsx';
 import { TableScreen } from './screens/TableScreen.tsx';
@@ -44,9 +46,15 @@ export function App(): React.JSX.Element {
     [],
   );
   const closePanel = useCallback(() => setPanel('none'), []);
-  const actions = useMemo(
+  const playing = game.phase === 'play';
+  const all = useMemo(
     () => uiActions(game, { toggleHelp, toggleSettings, closePanel }),
     [game, toggleHelp, toggleSettings, closePanel],
+  );
+  // Вне игры остаются только панели: разделы и туры сезона там нечего открывать.
+  const actions = useMemo(
+    () => (playing ? all : all.filter((action) => action.id.startsWith('ui:'))),
+    [all, playing],
   );
   const keyActions = useMemo(
     () => withClickSound(actions, settings.sound),
@@ -65,6 +73,22 @@ export function App(): React.JSX.Element {
     },
     [game, closePanel],
   );
+
+  if (!playing) {
+    return (
+      <div className="shell shell--plain">
+        <main className="shell__main" key={game.phase}>
+          {game.phase === 'menu' ? (
+            <MenuScreen game={game} onSettings={toggleSettings} />
+          ) : (
+            <NewCareerScreen game={game} />
+          )}
+        </main>
+        {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
+        {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
+      </div>
+    );
+  }
 
   return (
     <div className="shell">

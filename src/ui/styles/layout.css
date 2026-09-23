@@ -9,6 +9,16 @@
   grid-template-areas: 'nav main';
 }
 
+/**
+ * Меню и создание карьеры идут без навигации: одна колонка на всю ширину.
+ * Двойной класс — чтобы правило пережило раскладку узкого экрана ниже.
+ */
+.shell.shell--plain {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'main';
+}
+
 .shell__nav {
   grid-area: nav;
   border-right: 1px solid var(--color-line);
