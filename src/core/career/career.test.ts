@@ -4,13 +4,24 @@ import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import type { Club } from '../model/types.ts';
 import { createRng } from '../random/rng.ts';
-import { createSeason, playRound, playSeason } from '../season/season.ts';
+import { createSeason, playRound, playSeason, setManagerStyle } from '../season/season.ts';
 import { acceptJob, rejectJob, setManagedClub } from '../season/board.ts';
 import { runOffseason } from '../offseason/offseason.ts';
 import { clubsByReputation, OBJECTIVE_SLACK, objectiveMet, targetPlace } from './objective.ts';
 import { roundTrustDelta, seasonTrustDelta, TRUST_ROUND_MAX, TRUST_SEASON_MAX, withTrust } from './trust.ts';
 import type { CareerState } from './types.ts';
 import { TRUST_MAX, TRUST_MIN, TRUST_START } from './types.ts';
+import {
+  DEFAULT_MANAGER,
+  MANAGER_AGE_MAX,
+  MANAGER_AGE_MIN,
+  MANAGER_NAME_DEFAULT,
+  MANAGER_NAME_MAX,
+  MANAGER_STYLES,
+  normalizeManager,
+  STYLE_FORMATION,
+  STYLE_TRAINING_FOCUS,
+} from './manager.ts';
 import {
   boardFires,
   hireAt,
@@ -28,6 +39,60 @@ const clubs = league.clubs;
 const ranked = clubsByReputation(clubs);
 const top = ranked[0] as Club;
 const bottom = ranked[ranked.length - 1] as Club;
+
+describe('тренер', () => {
+  it('пустые и неизвестные значения заменяются значениями по умолчанию', () => {
+    expect(normalizeManager(undefined)).toEqual(DEFAULT_MANAGER);
+    expect(normalizeManager({ name: '   ' }).name).toBe(MANAGER_NAME_DEFAULT);
+    const broken = normalizeManager({
+      nationality: 'нет-такой',
+      avatar: 'нет-такого',
+      style: 'нет-такого',
+      age: 40.5,
+    } as never);
+    expect(broken.nationality).toBe(DEFAULT_MANAGER.nationality);
+    expect(broken.avatar).toBe(DEFAULT_MANAGER.avatar);
+    expect(broken.style).toBe(DEFAULT_MANAGER.style);
+    expect(broken.age).toBe(DEFAULT_MANAGER.age);
+  });
+
+  it('имя обрезается, возраст зажат в границах', () => {
+    expect(normalizeManager({ name: `  ${'я'.repeat(MANAGER_NAME_MAX + 10)}  ` }).name.length).toBe(
+      MANAGER_NAME_MAX,
+    );
+    expect(normalizeManager({ age: 1 }).age).toBe(MANAGER_AGE_MIN);
+    expect(normalizeManager({ age: 200 }).age).toBe(MANAGER_AGE_MAX);
+  });
+
+  it('стиль задаёт стартовую формацию и акцент тренировок управляемого клуба', () => {
+    for (const style of MANAGER_STYLES) {
+      const season = createSeason(league, 2026, top.id, 1, { name: 'Иванов', style });
+      const club = season.league.clubs.find((one) => one.id === top.id) as Club;
+      expect(season.career.manager.style).toBe(style);
+      expect(club.tactics.formation).toBe(STYLE_FORMATION[style]);
+      expect(club.trainingFocus).toBe(STYLE_TRAINING_FOCUS[style]);
+    }
+  });
+
+  it('смена стиля по ходу карьеры меняет формацию, тот же стиль ничего не меняет', () => {
+    const season = createSeason(league, 2026, top.id, 1, { style: 'balanced' });
+    const changed = setManagerStyle(season, 'attacking');
+    const club = changed.league.clubs.find((one) => one.id === top.id) as Club;
+    expect(changed.career.manager.style).toBe('attacking');
+    expect(club.tactics.formation).toBe(STYLE_FORMATION.attacking);
+    expect(club.trainingFocus).toBe(STYLE_TRAINING_FOCUS.attacking);
+    expect(setManagerStyle(changed, 'attacking')).toBe(changed);
+    expect(changed.rngState).toBe(season.rngState);
+  });
+
+  it('тренер сохраняется при новом назначении и после межсезонья', () => {
+    const season = createSeason(league, 2026, top.id, 1, { name: 'Петров', age: 52 });
+    const moved = setManagedClub(season, bottom.id);
+    expect(moved.career.manager).toEqual(season.career.manager);
+    const finished = playSeason(season);
+    expect(runOffseason(finished, dataset).career.manager).toEqual(season.career.manager);
+  });
+});
 
 describe('задача совета', () => {
   it('сильнейший клуб получает место по рангу с запасом', () => {

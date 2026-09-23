@@ -10,6 +10,8 @@ import { fixturesOfRound, generateSchedule, roundCount } from '../league/schedul
 import type { TableRow } from '../league/table.ts';
 import { computeTable, tablePosition } from '../league/table.ts';
 import type { CareerState } from '../career/types.ts';
+import type { Manager, ManagerStyle } from '../career/manager.ts';
+import { applyStyleToClub } from '../career/manager.ts';
 import { startCareer } from '../career/job.ts';
 import { matchOutcome, roundTrustDelta, withTrust } from '../career/trust.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
@@ -41,12 +43,17 @@ export interface SeasonState {
   readonly career: CareerState;
 }
 
-/** Календарь от seed; результатов ещё нет. */
+/**
+ * Календарь от seed; результатов ещё нет. Переданный тренер задаёт клубу
+ * стартовую формацию и акцент тренировок по своему стилю; без тренера клуб
+ * остаётся с тактикой генератора.
+ */
 export function createSeason(
   league: League,
   seed: number,
   managedClubId?: ClubId,
   seasonNo = 1,
+  manager?: Partial<Manager>,
 ): SeasonState {
   const rng = createRng(seed);
   const fixtures = generateSchedule(
@@ -58,8 +65,18 @@ export function createSeason(
     throw new Error('В лиге нет клубов');
   }
   const clubId = managedClubId ?? first.id;
+  const career = startCareer(league.clubs, clubId, seasonNo, manager);
+  const styled: League =
+    manager === undefined
+      ? league
+      : {
+          ...league,
+          clubs: league.clubs.map((club) =>
+            club.id === clubId ? applyStyleToClub(club, career.manager.style) : club,
+          ),
+        };
   return {
-    league,
+    league: styled,
     fixtures,
     nextRound: 1,
     rngState: rng.getState(),
@@ -68,7 +85,7 @@ export function createSeason(
     transfer: EMPTY_TRANSFER_STATE,
     seasonNo,
     history: [],
-    career: startCareer(league.clubs, clubId, seasonNo),
+    career,
   };
 }
 
@@ -170,6 +187,26 @@ export function setTrainingFocus(
         club.id === clubId ? { ...club, trainingFocus } : club,
       ),
     },
+  };
+}
+
+/**
+ * Сезон с новым стилем тренера. Стиль меняется по ходу карьеры, поэтому вместе
+ * с ним пересобираются формация и акцент тренировок управляемого клуба.
+ */
+export function setManagerStyle(state: SeasonState, style: ManagerStyle): SeasonState {
+  if (state.career.manager.style === style) {
+    return state;
+  }
+  return {
+    ...state,
+    league: {
+      ...state.league,
+      clubs: state.league.clubs.map((club) =>
+        club.id === state.managedClubId ? applyStyleToClub(club, style) : club,
+      ),
+    },
+    career: { ...state.career, manager: { ...state.career.manager, style } },
   };
 }
 

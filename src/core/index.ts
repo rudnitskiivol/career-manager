@@ -135,6 +135,7 @@ export {
   seasonRoundCount,
   seasonTable,
   setClubTactics,
+  setManagerStyle,
   setTrainingFocus,
 } from './season/season.ts';
 
@@ -155,6 +156,23 @@ export {
   TRUST_START,
   TRUST_WARNING,
 } from './career/types.ts';
+export type { Manager, ManagerAvatar, ManagerNationality, ManagerStyle } from './career/manager.ts';
+export {
+  applyStyleToClub,
+  DEFAULT_MANAGER,
+  MANAGER_AGE_DEFAULT,
+  MANAGER_AGE_MAX,
+  MANAGER_AGE_MIN,
+  MANAGER_AVATARS,
+  MANAGER_NAME_DEFAULT,
+  MANAGER_NAME_MAX,
+  MANAGER_NATIONALITIES,
+  MANAGER_STYLES,
+  managerName,
+  normalizeManager,
+  STYLE_FORMATION,
+  STYLE_TRAINING_FOCUS,
+} from './career/manager.ts';
 export {
   clubsByReputation,
   OBJECTIVE_SLACK,

@@ -7,6 +7,8 @@ import type { Club, ClubId } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
+import type { Manager } from './manager.ts';
+import { normalizeManager } from './manager.ts';
 import { objectiveMet, targetPlace } from './objective.ts';
 import { seasonTrustDelta, withTrust } from './trust.ts';
 import type { CareerEvent, CareerState, JobOffer } from './types.ts';
@@ -37,6 +39,7 @@ export function hireAt(
   const trust = TRUST_START;
   const event: CareerEvent = { seasonNo, kind: 'hired', clubId, trust };
   return {
+    manager: career.manager,
     employed: true,
     trust,
     reputation: career.reputation,
@@ -52,8 +55,10 @@ export function startCareer(
   clubs: readonly Club[],
   clubId: ClubId,
   seasonNo = 1,
+  manager?: Partial<Manager>,
 ): CareerState {
   const empty: CareerState = {
+    manager: normalizeManager(manager),
     employed: false,
     trust: TRUST_START,
     reputation: MANAGER_REPUTATION_START,

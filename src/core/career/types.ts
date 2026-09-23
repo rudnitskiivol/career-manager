@@ -4,6 +4,7 @@
  * Текст для игрока собирает интерфейс: здесь только коды событий.
  */
 import type { ClubId } from '../model/types.ts';
+import type { Manager } from './manager.ts';
 
 export const TRUST_MIN = 0;
 export const TRUST_MAX = 100;
@@ -56,6 +57,8 @@ export interface JobOffer {
 }
 
 export interface CareerState {
+  /** Тренер игрока: сохраняется при увольнении и переходе в другой клуб. */
+  readonly manager: Manager;
   /** false — тренер уволен и ждёт предложения работы. */
   readonly employed: boolean;
   readonly trust: number;
