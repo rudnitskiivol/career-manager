@@ -92,16 +92,27 @@ export type {
   FixtureReport,
   MatchReport,
   MatchSide,
+  PitchSlot,
   PlayerMatchStats,
+  RunningMatch,
 } from './match/minutes.ts';
 export {
+  beginMatch,
+  benchOf,
+  changeFormation,
+  cloneMatch,
+  endMatch,
   matchSideOf,
   MAX_SUBS,
   MINUTES_PER_MATCH,
+  pitchSlots,
+  playMinute,
   SHOTS_PER_GOAL,
   simulateClubMatch,
   simulateFixtureReports,
   simulateMatchMinutes,
+  subsLeft,
+  substituteAt,
 } from './match/minutes.ts';
 
 export { fixturesOfRound, generateSchedule, roundCount } from './league/schedule.ts';

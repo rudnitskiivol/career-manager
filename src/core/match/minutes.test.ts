@@ -9,8 +9,13 @@ import { createRng } from '../random/rng.ts';
 import { mergePlayerStats, topScorers } from '../season/stats.ts';
 import type { MatchReport } from './minutes.ts';
 import {
+  beginMatch,
+  cloneMatch,
+  endMatch,
   MAX_SUBS,
+  matchSideOf,
   MINUTES_PER_MATCH,
+  playMinute,
   simulateClubMatch,
   simulateFixtureReports,
 } from './minutes.ts';
@@ -72,6 +77,35 @@ describe('simulateMatchMinutes', () => {
     const [home, away] = league.clubs as readonly Club[];
     const play = (): MatchReport => simulateClubMatch(home as Club, away as Club, createRng(99));
     expect(play()).toEqual(play());
+  });
+
+  it('поминутный проход даёт тот же итог, что расчёт целиком', () => {
+    const league = generateLeague(dataset, 5);
+    const [home, away] = league.clubs as readonly Club[];
+    const sides = [matchSideOf(home as Club), matchSideOf(away as Club)] as const;
+    const whole = simulateClubMatch(home as Club, away as Club, createRng(99));
+
+    const rng = createRng(99);
+    const match = beginMatch(sides[0], sides[1]);
+    for (let minute = 1; minute <= MINUTES_PER_MATCH; minute += 1) {
+      playMinute(match, rng);
+      expect(match.minute).toBe(minute);
+    }
+    expect(endMatch(match)).toEqual(whole);
+  });
+
+  it('копия матча не связана с исходным состоянием', () => {
+    const league = generateLeague(dataset, 5);
+    const [home, away] = league.clubs as readonly Club[];
+    const match = beginMatch(matchSideOf(home as Club), matchSideOf(away as Club));
+    const copy = cloneMatch(match);
+    const rng = createRng(7);
+    for (let minute = 1; minute <= MINUTES_PER_MATCH; minute += 1) {
+      playMinute(copy, rng);
+    }
+    expect(match.minute).toBe(0);
+    expect(match.events).toHaveLength(0);
+    expect(endMatch(copy).events).toEqual(copy.events);
   });
 
   it('счёт неотрицательный и целый', () => {
