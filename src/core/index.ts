@@ -131,6 +131,15 @@ export {
 } from './match/minutes.ts';
 
 export { fixturesOfRound, generateSchedule, roundCount } from './league/schedule.ts';
+export type { PlayerRating } from './match/ratings.ts';
+export {
+  matchRatings,
+  playerOfMatch,
+  positionsOf,
+  RATING_BASE,
+  RATING_MAX,
+  RATING_MIN,
+} from './match/ratings.ts';
 export type { PlayerSeasonStats } from './season/stats.ts';
 export { mergePlayerStats, statsOfPlayer, topScorers } from './season/stats.ts';
 export {
