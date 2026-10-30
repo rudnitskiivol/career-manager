@@ -17,9 +17,14 @@ const league = generateLeague(dataset, 2026);
 const fresh = createSeason(league, 2026);
 
 /** Проход сезона одной кнопкой: «Продолжить», а в день тура — быстрая симуляция. */
-function playByContinue(state: SeasonState): { season: SeasonState; stops: StopReason[] } {
+function playByContinue(state: SeasonState): {
+  season: SeasonState;
+  stops: StopReason[];
+  deadlineDays: number[];
+} {
   let current = state;
   const stops: StopReason[] = [];
+  const deadlineDays: number[] = [];
   for (;;) {
     if (isMatchDay(current)) {
       current = playMatchDay(current);
@@ -28,7 +33,10 @@ function playByContinue(state: SeasonState): { season: SeasonState; stops: StopR
     const step = continueToStop(current);
     stops.push(step.stop);
     current = step.season;
-    if (step.stop === 'season-end') return { season: current, stops };
+    if ((step.stop === 'deadline' || step.stop === 'mail') && daysLeftInWindow(current.date) === 1) {
+      deadlineDays.push(current.date);
+    }
+    if (step.stop === 'season-end') return { season: current, stops, deadlineDays };
   }
 }
 
@@ -79,8 +87,10 @@ describe('advanceDay', () => {
   });
 
   it('останавливается в последний день каждого окна и на входящих предложениях', () => {
-    const { stops } = byContinue;
-    expect(stops.filter((stop) => stop === 'deadline')).toHaveLength(2);
+    // Дедлайн называется причиной, если в тот же день не пришло письмо: письмо важнее.
+    const { stops, deadlineDays } = byContinue;
+    expect(deadlineDays).toHaveLength(2);
+    expect(stops.filter((stop) => stop === 'deadline').length).toBeGreaterThanOrEqual(1);
     expect(stops).toContain('mail');
     let current = playMatchDay(fresh);
     while (current.date < seasonEndDay(1)) {

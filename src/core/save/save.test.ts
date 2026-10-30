@@ -270,8 +270,12 @@ describe('миграции', () => {
   });
 
   it('сейв версии 7 получает дни предложений и сделок по датам туров', () => {
+    // Нужны и сделка, и входящее предложение: играем, пока рынок не даст оба.
     let season = fresh.season;
-    while (season.transfer.incoming.length === 0 && season.nextRound <= 5) {
+    while (
+      (season.transfer.incoming.length === 0 || season.transfer.deals.length === 0) &&
+      season.nextRound <= 25
+    ) {
       season = playRound(season);
     }
     const game = onRoundDays({ ...fresh, season });

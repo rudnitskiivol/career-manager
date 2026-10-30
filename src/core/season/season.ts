@@ -30,6 +30,7 @@ import { mergePlayerStats } from './stats.ts';
 import { applyMatchFitness } from './fitness.ts';
 import { applyMatchHealth } from './discipline.ts';
 import { applyMatchForm } from './form.ts';
+import { applyMatchMorale } from './morale.ts';
 import type { TransferState } from '../transfer/types.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import type { SeasonSummary } from '../offseason/summary.ts';
@@ -215,9 +216,14 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
     }),
   );
   const matchReports = reports.map((one) => one.report);
-  const league = applyMatchForm(
-    applyMatchHealth(applyMatchFitness(state.league, matchReports), matchReports),
-    allRatings,
+  const roundFixtures = rated.map(({ fixture, report }) => ({ ...fixture, result: report.result }));
+  const league = applyMatchMorale(
+    applyMatchForm(
+      applyMatchHealth(applyMatchFitness(state.league, matchReports), matchReports),
+      allRatings,
+    ),
+    roundFixtures,
+    matchReports,
   );
   const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
   const after: SeasonState = {

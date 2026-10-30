@@ -14,6 +14,15 @@ export const OFF_POSITION_PENALTY = 6;
 export const FITNESS_PENALTY_MAX = 20;
 /** Единица формы (−5..+5) меняет рейтинг на столько пунктов. */
 export const FORM_WEIGHT = 1;
+/** Мораль даёт пункт рейтинга за каждые MORALE_STEP от нейтральной, не больше MORALE_BONUS_MAX. */
+export const MORALE_NEUTRAL = 60;
+export const MORALE_STEP = 10;
+export const MORALE_BONUS_MAX = 4;
+
+/** Прибавка к рейтингу от морали: −4..+4. */
+export function moraleBonus(morale: number): number {
+  return clampInt(Math.trunc((morale - MORALE_NEUTRAL) / MORALE_STEP), -MORALE_BONUS_MAX, MORALE_BONUS_MAX);
+}
 
 /** Сила игрока на позиции без учёта состояния. */
 export function positionRating(player: Player, position: Position): number {
@@ -30,7 +39,11 @@ export function positionRating(player: Player, position: Position): number {
 /** Рейтинг с произвольным фитнесом: нужен внутри матча, где фитнес падает по минутам. */
 export function ratingWithFitness(player: Player, position: Position, fitness: number): number {
   const tired = Math.trunc(((100 - clampInt(fitness, 0, 100)) * FITNESS_PENALTY_MAX) / 100);
-  return clampInt(positionRating(player, position) + player.form * FORM_WEIGHT - tired, 1, 99);
+  return clampInt(
+    positionRating(player, position) + player.form * FORM_WEIGHT + moraleBonus(player.morale) - tired,
+    1,
+    99,
+  );
 }
 
 /** Рейтинг игрока в слоте с учётом его текущего состояния. */
