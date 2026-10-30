@@ -11,6 +11,7 @@ import type {
   LiveRound,
   Manager,
   ManagerStyle,
+  PressAnswer,
   SeasonState,
   StopReason,
   Tactics,
@@ -20,6 +21,8 @@ import type {
 import {
   acceptIncoming,
   acceptJob,
+  answerConference,
+  answerRequest as answerPlayerRequest,
   advanceLive,
   applyLiveRound,
   assignToSlot,
@@ -155,6 +158,10 @@ export interface GameApi extends Game {
   /** Принять предложение работы: тренер уходит в клуб из предложения. */
   readonly takeJob: (id: string) => void;
   readonly declineJob: (id: string) => void;
+  /** Ответ игроку, просящему места в составе: обещать или отказать. */
+  readonly answerRequest: (id: string, promise: boolean) => void;
+  /** Ответ на пресс-конференции. */
+  readonly answerPress: (id: string, answer: PressAnswer) => void;
   /** Итог последнего разговора с советом для показа в интерфейсе. */
   readonly careerNote: string;
   /** Занятые слоты сохранений с временем записи и размером. */
@@ -500,6 +507,14 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     setCareerNote('предложение отклонено');
   }, []);
 
+  const answerRequest = useCallback((id: string, promise: boolean) => {
+    setGame((current) => ({ ...current, season: answerPlayerRequest(current.season, id, promise) }));
+  }, []);
+
+  const answerPress = useCallback((id: string, answer: PressAnswer) => {
+    setGame((current) => ({ ...current, season: answerConference(current.season, id, answer) }));
+  }, []);
+
   return useMemo(
     () => ({
       ...game,
@@ -535,6 +550,8 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       transferNote,
       takeJob,
       declineJob,
+      answerRequest,
+      answerPress,
       careerNote,
       slots,
       saveNote,
@@ -576,6 +593,8 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       transferNote,
       takeJob,
       declineJob,
+      answerRequest,
+      answerPress,
       careerNote,
       slots,
       saveNote,

@@ -620,7 +620,7 @@ test('сезон проходится главной кнопкой дня, ни
   expect([...stops]).toEqual(
     expect.arrayContaining([
       'День матча: выходите на поле или доверьте тур симуляции',
-      'Пришло предложение, которое ждёт ответа',
+      'Пришло письмо, которое ждёт ответа',
       'Последний день трансферного окна',
       'Сезон завершён: впереди межсезонье',
     ]),
@@ -639,6 +639,26 @@ test('сезон проходится главной кнопкой дня, ни
   await shot(page, info, 'mail-season');
 });
 
+test('на пресс-конференцию отвечают из письма', async ({ page }) => {
+  // Пресса собирается не позже пятого тура: играем туры, пока письмо не придёт.
+  const letters = page.getByRole('list', { name: 'Письма' });
+  const press = letters.getByRole('button', { name: /^.*Пресс-конференция/ }).first();
+  for (let round = 0; round < 6; round += 1) {
+    await toMatchDay(page);
+    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+    await page.getByRole('button', { name: 'Продолжить' }).click();
+    await open(page, 'Почта');
+    if (await press.isVisible()) break;
+    await open(page, 'Хаб');
+  }
+  await press.click();
+  const letter = page.getByRole('article', { name: 'Письмо' });
+  await expect(letter.getByRole('button', { name: 'Похвалить команду' })).toBeVisible();
+  await letter.getByRole('button', { name: 'Потребовать большего' }).click();
+  await expect(letter.getByText('принято', { exact: true })).toBeVisible();
+  await expect(letter.getByRole('button', { name: 'Похвалить команду' })).toHaveCount(0);
+});
+
 test('почта копит письма, предложение принимается из письма', async ({ page }, info) => {
   // Назначение и задача совета приходят письмами с первого дня.
   await expect(page.getByTestId('unread-count')).toHaveText('2');
@@ -652,9 +672,9 @@ test('почта копит письма, предложение принима�
       continue;
     }
     await page.getByRole('button', { name: 'Продолжить' }).click();
-    if ((await stop.textContent()) === 'Пришло предложение, которое ждёт ответа') break;
+    if ((await stop.textContent()) === 'Пришло письмо, которое ждёт ответа') break;
   }
-  await expect(stop).toHaveText('Пришло предложение, которое ждёт ответа');
+  await expect(stop).toHaveText('Пришло письмо, которое ждёт ответа');
 
   await open(page, 'Почта');
   await expect(page.getByText(/ждут ответа: 1$/)).toBeVisible();

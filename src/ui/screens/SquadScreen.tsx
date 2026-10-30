@@ -13,7 +13,7 @@ import {
 } from '@core/index';
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
-import { money, positionLabel, ratingText, signed } from '../format.ts';
+import { moraleTone, money, positionLabel, ratingText, signed } from '../format.ts';
 import { slotPoints } from '../pitch.ts';
 import type { GameApi } from '../state/game.ts';
 import { PlayerLink } from '../components/PlayerLink.tsx';
@@ -78,6 +78,11 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     { key: 'potential', title: 'Потенциал', render: (player) => player.potential },
     { key: 'form', title: 'Форма', render: (player) => signed(player.form) },
     { key: 'fitness', title: 'Готовность', render: (player) => `${player.fitness}%` },
+    {
+      key: 'morale',
+      title: 'Мораль',
+      render: (player) => <Badge tone={moraleTone(player.morale)}>{player.morale}</Badge>,
+    },
     { key: 'matches', title: 'Матчи', render: (player) => stats.get(player.id)?.matches ?? 0 },
     { key: 'goals', title: 'Голы', render: (player) => stats.get(player.id)?.goals ?? 0 },
     { key: 'assists', title: 'Пас', render: (player) => stats.get(player.id)?.assists ?? 0 },

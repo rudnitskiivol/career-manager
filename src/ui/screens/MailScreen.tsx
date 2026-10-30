@@ -127,7 +127,24 @@ function LetterView({
       <h2 className="section__title">{subject}</h2>
       <p className="mail__body">{body}</p>
       <LetterStatus letter={letter} />
-      {canReply && (
+      {canReply && letter.kind === 'player-request' && (
+        <div className="screen-header__actions">
+          <Button variant="primary" onClick={() => game.answerRequest(offerId, true)}>
+            Пообещать место
+          </Button>
+          <Button onClick={() => game.answerRequest(offerId, false)}>Отказать</Button>
+        </div>
+      )}
+      {canReply && letter.kind === 'press-conference' && (
+        <div className="screen-header__actions">
+          <Button variant="primary" onClick={() => game.answerPress(offerId, 'praise')}>
+            Похвалить команду
+          </Button>
+          <Button onClick={() => game.answerPress(offerId, 'demand')}>Потребовать большего</Button>
+          <Button onClick={() => game.answerPress(offerId, 'silent')}>Промолчать</Button>
+        </div>
+      )}
+      {canReply && (letter.kind === 'offer-received' || job) && (
         <div className="screen-header__actions">
           <Button
             variant="primary"

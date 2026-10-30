@@ -72,6 +72,12 @@ function Side({
         }
       />
       <Stat label="Схема" value={side.formation} />
+      {club !== undefined && (
+        <Stat
+          label="Мораль состава"
+          value={Math.round(club.squad.reduce((sum, player) => sum + player.morale, 0) / club.squad.length)}
+        />
+      )}
       <Stat
         label="Атака · центр · оборона"
         value={`${side.strength.attack} · ${side.strength.midfield} · ${side.strength.defence}`}

@@ -101,6 +101,14 @@ export const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
   goalkeeping: 'Вратарь',
 };
 
+/** Тон морали: довольный, спокойный, на грани просьбы о трансфере. */
+export function moraleTone(morale: number): 'win' | 'neutral' | 'loss' {
+  if (morale >= 75) {
+    return 'win';
+  }
+  return morale < 45 ? 'loss' : 'neutral';
+}
+
 /** Оценка за матч из десятых: 82 → «8,2». */
 export function ratingText(rating: number): string {
   return `${Math.trunc(rating / 10)},${rating % 10}`;
@@ -198,7 +206,7 @@ export function plural(count: number, one: string, few: string, many: string): s
 
 const STOP_TEXTS: Record<StopReason, string> = {
   'match-day': 'День матча: выходите на поле или доверьте тур симуляции',
-  mail: 'Пришло предложение, которое ждёт ответа',
+  mail: 'Пришло письмо, которое ждёт ответа',
   deadline: 'Последний день трансферного окна',
   'season-end': 'Сезон завершён: впереди межсезонье',
   fired: 'Совет уволил тренера',
