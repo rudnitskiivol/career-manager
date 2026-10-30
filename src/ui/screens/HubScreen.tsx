@@ -13,10 +13,9 @@ import {
   tablePosition,
   teamStrength,
 } from '@core/index';
-import { Badge, Button, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
+import { Badge, Button, ScreenHeader, Stat, Tile } from '../components/index.tsx';
 import { Briefing } from '../components/Briefing.tsx';
 import { NextMatch } from '../components/NextMatch.tsx';
-import { SaveSlots } from '../components/SaveSlots.tsx';
 import {
   cupRoundLabel,
   dayMonth,
@@ -85,13 +84,12 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
             <Button onClick={game.wholeSeason} disabled={finished || locked}>
               Сыграть сезон
             </Button>
-            {!(finished && seasonOver) && (
-              <Button onClick={game.newSeason} disabled={!finished || locked}>
+            {/* Туры сыграны, но дни сезона ещё идут: межсезонье можно начать сразу. */}
+            {finished && !seasonOver && (
+              <Button onClick={game.newSeason} disabled={locked}>
                 Новый сезон
               </Button>
             )}
-            <Button onClick={game.restart}>Сбросить</Button>
-            <Button onClick={game.openMenu}>В меню</Button>
           </>
         }
       />
@@ -190,10 +188,6 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
           <Stat label="Игроков" value={club.squad.length} />
         </Tile>
       </div>
-
-      <Section title="Сохранения">
-        <SaveSlots game={game} defaultNote="Автосейв пишется после каждого тура" />
-      </Section>
     </>
   );
 }

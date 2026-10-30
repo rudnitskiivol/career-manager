@@ -13,6 +13,7 @@ export interface MoreMenuProps {
   readonly onOpen: (screen: ScreenId) => void;
   readonly onHelp: () => void;
   readonly onSettings: () => void;
+  readonly onPause: () => void;
   readonly onClose: () => void;
 }
 
@@ -21,6 +22,7 @@ export function MoreMenu({
   onOpen,
   onHelp,
   onSettings,
+  onPause,
   onClose,
 }: MoreMenuProps): React.JSX.Element {
   return (
@@ -43,6 +45,14 @@ export function MoreMenu({
               </button>
             </li>
           ))}
+          <li>
+            <button type="button" className="nav__button" onClick={onPause}>
+              <span className="nav__icon" aria-hidden="true">
+                <Icon name="pause" />
+              </span>
+              Пауза и сохранения
+            </button>
+          </li>
           <li>
             <button type="button" className="nav__button" onClick={onHelp}>
               <span className="nav__icon" aria-hidden="true">

@@ -111,9 +111,10 @@ test('главное меню открывает создание карьеры
 
 test('«Продолжить» в меню возвращает карьеру из автосейва', async ({ page }) => {
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  // Выход в меню и сохранения — в паузе: в хабе только кнопки, двигающие время.
+  await page.keyboard.press('Escape');
   await expect(page.getByTestId('save-note')).toHaveText('автосохранение: autosave');
-
-  await page.getByRole('button', { name: 'В меню' }).click();
+  await page.getByTestId('pause-menu').getByRole('button', { name: 'Выйти в главное меню' }).click();
   const proceed = page.getByRole('button', { name: 'Продолжить' });
   await expect(proceed).toBeEnabled();
   await proceed.click();
@@ -391,6 +392,9 @@ test('карточки и травмы попадают в ленту матча
 });
 
 test('слот сохранения возвращает сезон на прежний тур', async ({ page }, info) => {
+  const pause = page.getByTestId('pause-menu');
+  await page.keyboard.press('Escape');
+  await expect(pause).toBeVisible();
   const autosave = page.getByRole('row').filter({ hasText: 'Автосейв' });
   const slot = page.getByRole('row').filter({ hasText: 'Слот 1' });
   const note = page.getByTestId('save-note');
@@ -399,20 +403,28 @@ test('слот сохранения возвращает сезон на пре�
   await slot.getByRole('button', { name: 'Сохранить' }).click();
   await expect(note).toHaveText('сохранено: slot1');
   await expect(slot.getByRole('cell').nth(1)).not.toHaveText('пусто');
-  await shot(page, info, 'hub-saves');
+  await shot(page, info, 'pause-saves');
+  await page.keyboard.press('Escape');
+  await expect(pause).toBeHidden();
 
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await page.keyboard.press('Escape');
   await expect(note).toHaveText('автосохранение: autosave');
   await expect(autosave.getByRole('cell').nth(1)).not.toHaveText('пусто');
+  await pause.getByRole('button', { name: 'Вернуться в игру' }).click();
 
   await toMatchDay(page);
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await expect(page.getByText('тур 3 из 38')).toBeVisible();
 
+  // Загрузка закрывает паузу: виден загруженный сезон.
+  await page.keyboard.press('Escape');
   await slot.getByRole('button', { name: 'Загрузить' }).click();
-  await expect(note).toHaveText('загружено: slot1');
+  await expect(pause).toBeHidden();
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
 
+  await page.keyboard.press('Escape');
+  await expect(note).toHaveText('загружено: slot1');
   await slot.getByRole('button', { name: 'Удалить' }).click();
   await expect(note).toHaveText('удалено: slot1');
   await expect(slot.getByRole('cell').nth(1)).toHaveText('пусто');
@@ -512,7 +524,7 @@ test('клавиши открывают разделы и панель спра�
   await expect(help).toBeVisible();
   await expect(help.getByText('Выйти на матч')).toBeVisible();
   // Кнопки геймпада перечислены рядом с клавишами: управление одно и то же.
-  await expect(help.getByText('Menu', { exact: true })).toBeVisible();
+  await expect(help.getByText('Menu', { exact: true }).first()).toBeVisible();
   await shot(page, info, 'hotkeys');
 
   await page.keyboard.press('Escape');
@@ -871,11 +883,37 @@ test('геймпад: тур, «Продолжить», разделы, фоку
   await padPress(page, 1);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
 
-  // Menu открывает настройки, B закрывает их, фокус не уходит под панель.
+  // Menu открывает паузу, B закрывает её, фокус не уходит под панель.
+  const pause = page.getByTestId('pause-menu');
   await padPress(page, 9);
-  await expect(page.getByTestId('settings')).toBeVisible();
+  await expect(pause).toBeVisible();
   await padPress(page, 13);
-  await expect(page.getByTestId('settings').locator(':focus')).toHaveCount(1);
+  await expect(pause.locator(':focus')).toHaveCount(1);
   await padPress(page, 1);
-  await expect(page.getByTestId('settings')).toBeHidden();
+  await expect(pause).toBeHidden();
+});
+
+test('пауза: перезапуск сезона с подтверждением, кнопка паузы и геймпадная Menu в справке', async ({ page }, info) => {
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await expect(page.getByText('тур 2 из 38')).toBeVisible();
+  // В хабе больше нет служебных кнопок: они в паузе.
+  await expect(page.getByRole('button', { name: 'Сбросить' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'В меню' })).toHaveCount(0);
+
+  if (info.project.name === 'wide') {
+    await page.getByTestId('pause-button').click();
+  } else {
+    await page.getByTestId('more-button').click();
+    await page.getByTestId('more-menu').getByRole('button', { name: 'Пауза и сохранения' }).click();
+  }
+  const pause = page.getByTestId('pause-menu');
+  await expect(pause).toBeVisible();
+  await shot(page, info, 'pause');
+
+  // Первое нажатие только спрашивает: прогресс не теряется случайно.
+  await pause.getByRole('button', { name: 'Начать сезон заново' }).click();
+  await expect(page.getByText('тур 2 из 38')).toBeAttached();
+  await pause.getByRole('button', { name: 'Да, начать заново' }).click();
+  await expect(pause).toBeHidden();
+  await expect(page.getByText('тур 1 из 38')).toBeVisible();
 });

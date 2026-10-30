@@ -17,6 +17,7 @@ export const ICON_NAMES = [
   'help',
   'settings',
   'more',
+  'pause',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -37,6 +38,7 @@ const PATHS: Record<IconName, string> = {
   settings:
     'M12 9 A3 3 0 1 1 11.99 9 Z M12 3.5 V6 M12 18 V20.5 M3.5 12 H6 M18 12 H20.5 M6 6 L7.8 7.8 M16.2 16.2 L18 18 M6 18 L7.8 16.2 M16.2 7.8 L18 6',
   more: 'M6 12 H6.01 M12 12 H12.01 M18 12 H18.01',
+  pause: 'M9 6 V18 M15 6 V18',
 };
 
 export function Icon({ name, size = 20 }: { readonly name: IconName; readonly size?: number }): React.JSX.Element {

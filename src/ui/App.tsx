@@ -35,10 +35,11 @@ import {
 import { PlayerPanel } from './components/PlayerPanel.tsx';
 import { SimStatus } from './components/SimStatus.tsx';
 import { PromptBar } from './components/PromptBar.tsx';
+import { PauseMenu } from './components/PauseMenu.tsx';
 import { useInputMode } from './state/input.ts';
 
 /** Поверх оболочки открыта не более одной панели. */
-type PanelId = 'none' | 'help' | 'settings' | 'more';
+type PanelId = 'none' | 'help' | 'settings' | 'more' | 'pause';
 
 export function App(): React.JSX.Element {
   const settings = useSettings();
@@ -54,6 +55,7 @@ export function App(): React.JSX.Element {
     () => setPanel((current) => (current === 'settings' ? 'none' : 'settings')),
     [],
   );
+  const openPause = useCallback(() => setPanel('pause'), []);
   const toggleMore = useCallback(
     () => setPanel((current) => (current === 'more' ? 'none' : 'more')),
     [],
@@ -67,8 +69,16 @@ export function App(): React.JSX.Element {
   const playing = game.phase === 'play' && game.live === undefined;
   const busy = game.busy !== undefined;
   const all = useMemo(
-    () => uiActions(game, { toggleHelp, toggleSettings, closePanel }),
-    [game, toggleHelp, toggleSettings, closePanel],
+    () =>
+      uiActions(game, {
+        toggleHelp,
+        toggleSettings,
+        closePanel,
+        openPause,
+        // Подсказка первого запуска тоже поверх экрана: пауза под ней не открывается.
+        panelOpen: panel !== 'none' || game.viewedPlayer !== undefined || !settings.onboarded,
+      }),
+    [game, toggleHelp, toggleSettings, closePanel, openPause, panel, settings.onboarded],
   );
   // Вне игры и по ходу матча остаются только панели: тур сезона считается один раз.
   // Пока идёт симуляция, слушается только «Пропустить».
@@ -144,6 +154,7 @@ export function App(): React.JSX.Element {
           onHelp={toggleHelp}
           onSettings={toggleSettings}
           onMore={toggleMore}
+          onPause={openPause}
         />
       </div>
       {/* Ключ по разделу: React пересоздаёт область, и переход проигрывается заново. */}
@@ -164,12 +175,16 @@ export function App(): React.JSX.Element {
       {game.viewedPlayer !== undefined && (
         <PlayerPanel season={game.season} playerId={game.viewedPlayer} onClose={game.closePlayer} />
       )}
+      {panel === 'pause' && (
+        <PauseMenu game={game} onSettings={toggleSettings} onHelp={toggleHelp} onClose={closePanel} />
+      )}
       {panel === 'more' && (
         <MoreMenu
           current={game.screen}
           onOpen={openFromMore}
           onHelp={toggleHelp}
           onSettings={toggleSettings}
+          onPause={openPause}
           onClose={closePanel}
         />
       )}

@@ -31,7 +31,8 @@ export const PAD_BINDINGS: readonly PadBinding[] = [
   { index: 4, label: 'LB', targets: ['screen:prev'] },
   { index: 5, label: 'RB', targets: ['screen:next'] },
   { index: 8, label: 'View', targets: ['ui:help'] },
-  { index: 9, label: 'Menu', targets: ['ui:settings'] },
+  // Menu — пауза; открытую панель та же кнопка закрывает.
+  { index: 9, label: 'Menu', targets: ['ui:pause', 'ui:close'] },
 ];
 
 /** Крестовина: индексы 12–15 стандартной раскладки. */

@@ -41,6 +41,7 @@ export interface NavProps {
   readonly onHelp: () => void;
   readonly onSettings: () => void;
   readonly onMore: () => void;
+  readonly onPause: () => void;
 }
 
 export function Nav({
@@ -51,6 +52,7 @@ export function Nav({
   onHelp,
   onSettings,
   onMore,
+  onPause,
 }: NavProps): React.JSX.Element {
   return (
     <nav className="nav" aria-label="Разделы">
@@ -79,6 +81,14 @@ export function Nav({
             </button>
           </li>
         ))}
+        <li className="nav__item--wide nav__item--tool">
+          <button type="button" className="nav__button" onClick={onPause} data-testid="pause-button">
+            <span className="nav__icon" aria-hidden="true">
+              <Icon name="pause" />
+            </span>
+            <span className="nav__label">Пауза</span>
+          </button>
+        </li>
         <li className="nav__item--wide nav__item--tool">
           <button type="button" className="nav__button" onClick={onHelp} data-testid="help-button">
             <span className="nav__icon" aria-hidden="true">

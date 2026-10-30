@@ -1,5 +1,5 @@
 /**
- * Слоты сохранений: один список для хаба и для главного меню. В меню карьеры
+ * Слоты сохранений: один список для паузы и для главного меню. В меню карьеры
  * ещё нет, поэтому запись недоступна — остаются загрузка и удаление.
  */
 import { dateTime, sizeKb } from '../format.ts';
@@ -30,7 +30,7 @@ function slotRows(game: GameApi): readonly SlotRow[] {
   });
 }
 
-function slotColumns(game: GameApi, canSave: boolean): readonly Column<SlotRow>[] {
+function slotColumns(game: GameApi, canSave: boolean, onLoaded?: () => void): readonly Column<SlotRow>[] {
   return [
     { key: 'title', title: 'Слот', text: true, render: (row) => row.title },
     {
@@ -53,7 +53,13 @@ function slotColumns(game: GameApi, canSave: boolean): readonly Column<SlotRow>[
           <Button onClick={() => game.saveTo(row.id)} disabled={!row.manual || !canSave}>
             Сохранить
           </Button>
-          <Button onClick={() => game.loadFrom(row.id)} disabled={row.updatedAtIso === undefined}>
+          <Button
+            onClick={() => {
+              game.loadFrom(row.id);
+              onLoaded?.();
+            }}
+            disabled={row.updatedAtIso === undefined}
+          >
             Загрузить
           </Button>
           <Button onClick={() => game.removeSlot(row.id)} disabled={row.updatedAtIso === undefined}>
@@ -70,12 +76,15 @@ export interface SaveSlotsProps {
   /** Запись доступна только из карьеры: в меню сохранять нечего. */
   readonly canSave?: boolean;
   readonly defaultNote: string;
+  /** Загрузка начата: пауза закрывается, чтобы был виден загруженный сезон. */
+  readonly onLoaded?: () => void;
 }
 
 export function SaveSlots({
   game,
   canSave = true,
   defaultNote,
+  onLoaded,
 }: SaveSlotsProps): React.JSX.Element {
   return (
     <>
@@ -84,7 +93,7 @@ export function SaveSlots({
       </p>
       <DataTable
         caption="Слоты сохранений"
-        columns={slotColumns(game, canSave)}
+        columns={slotColumns(game, canSave, onLoaded)}
         items={slotRows(game)}
         rowKey={(row) => row.id}
       />

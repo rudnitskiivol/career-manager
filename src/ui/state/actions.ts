@@ -59,6 +59,10 @@ export interface UiActionsOptions {
   /** Открыть или закрыть панель настроек. */
   readonly toggleSettings: () => void;
   readonly closePanel: () => void;
+  /** Открыть паузу: сохранения, настройки, выход в меню. */
+  readonly openPause: () => void;
+  /** Поверх раздела что-то открыто: Esc закрывает его, а не открывает паузу. */
+  readonly panelOpen: boolean;
 }
 
 /** Переход по разделам по кругу: шаг −1 назад, +1 вперёд. */
@@ -170,8 +174,15 @@ export function uiActions(game: GameApi, options: UiActionsOptions): readonly Ui
       id: 'ui:close',
       title: 'Закрыть панель',
       code: 'Escape',
-      enabled: true,
+      enabled: options.panelOpen,
       run: options.closePanel,
+    },
+    {
+      id: 'ui:pause',
+      title: 'Пауза',
+      code: 'Escape',
+      enabled: !options.panelOpen && game.phase === 'play' && game.live === undefined,
+      run: options.openPause,
     },
   ];
 }
