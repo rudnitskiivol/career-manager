@@ -511,7 +511,11 @@ test('настройки меняют тему и переживают пере�
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await shot(page, info, 'settings-light');
 
+  // Громкость каналов доступна только при включённом звуке.
+  await expect(panel.getByTestId('volume-match')).toBeDisabled();
   await panel.getByTestId('sound-toggle').check();
+  await panel.getByTestId('volume-match').fill('40');
+  await expect(panel.getByText('Матч: 40')).toBeVisible();
   await panel.getByTestId('motion-toggle').uncheck();
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
 
@@ -521,6 +525,8 @@ test('настройки меняют тему и переживают пере�
   await startCareer(page);
   await open(page, 'Настройки');
   await expect(panel.getByTestId('sound-toggle')).toBeChecked();
+  await expect(panel.getByTestId('volume-match')).toHaveValue('40');
+  await expect(panel.getByTestId('volume-ui')).toHaveValue('80');
   await expect(panel.getByTestId('motion-toggle')).not.toBeChecked();
 
   await page.keyboard.press('Escape');

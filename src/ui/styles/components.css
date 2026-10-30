@@ -982,3 +982,9 @@ button.calendar__cell:hover {
 .player-link:hover {
   color: var(--color-accent);
 }
+
+.field__range {
+  width: 100%;
+  min-height: var(--tap);
+  accent-color: var(--color-accent);
+}

@@ -18,6 +18,9 @@ export const THEME_TITLES: Record<ThemeId, string> = {
 export interface Settings {
   readonly theme: ThemeId;
   readonly sound: boolean;
+  /** Громкость каналов микшера 0..100: щелчки интерфейса и звуки матча. */
+  readonly uiVolume: number;
+  readonly matchVolume: number;
   readonly motion: boolean;
   /** Подсказка первого запуска уже прочитана. */
   readonly onboarded: boolean;
@@ -26,6 +29,7 @@ export interface Settings {
 export interface SettingsApi extends Settings {
   readonly setTheme: (theme: ThemeId) => void;
   readonly setSound: (sound: boolean) => void;
+  readonly setVolume: (channel: 'ui' | 'match', volume: number) => void;
   readonly setMotion: (motion: boolean) => void;
   readonly finishOnboarding: () => void;
 }
@@ -33,6 +37,15 @@ export interface SettingsApi extends Settings {
 const KEY_THEME = 'theme';
 const KEY_SOUND = 'sound';
 const KEY_MOTION = 'motion';
+const KEY_UI_VOLUME = 'volume-ui';
+const KEY_MATCH_VOLUME = 'volume-match';
+const DEFAULT_VOLUME = 80;
+
+/** Громкость из настроек; битое или пустое значение — громкость по умолчанию. */
+function volumeOf(value: string | null): number {
+  const parsed = value === null ? Number.NaN : Number.parseInt(value, 10);
+  return Number.isInteger(parsed) ? Math.min(Math.max(parsed, 0), 100) : DEFAULT_VOLUME;
+}
 const KEY_ONBOARDED = 'onboarded';
 
 function isTheme(value: string | null): value is ThemeId {
@@ -51,6 +64,8 @@ function stored(): Settings {
   return {
     theme: isTheme(theme) ? theme : 'dark',
     sound: prefs.get(KEY_SOUND) === 'on',
+    uiVolume: volumeOf(prefs.get(KEY_UI_VOLUME)),
+    matchVolume: volumeOf(prefs.get(KEY_MATCH_VOLUME)),
     motion: motion === null ? prefersMotion() : motion === 'on',
     onboarded: prefs.get(KEY_ONBOARDED) === 'on',
   };
@@ -64,6 +79,10 @@ export function useSettings(): SettingsApi {
     document.documentElement.dataset.motion = settings.motion ? 'on' : 'off';
   }, [settings.theme, settings.motion]);
 
+  useEffect(() => {
+    platform().sounds.setVolumes({ ui: settings.uiVolume, match: settings.matchVolume });
+  }, [settings.uiVolume, settings.matchVolume]);
+
   const setTheme = useCallback((theme: ThemeId) => {
     platform().preferences.set(KEY_THEME, theme);
     setSettings((current) => ({ ...current, theme }));
@@ -72,6 +91,14 @@ export function useSettings(): SettingsApi {
   const setSound = useCallback((sound: boolean) => {
     platform().preferences.set(KEY_SOUND, sound ? 'on' : 'off');
     setSettings((current) => ({ ...current, sound }));
+  }, []);
+
+  const setVolume = useCallback((channel: 'ui' | 'match', volume: number) => {
+    const value = Math.min(Math.max(Math.round(volume), 0), 100);
+    platform().preferences.set(channel === 'ui' ? KEY_UI_VOLUME : KEY_MATCH_VOLUME, String(value));
+    setSettings((current) =>
+      channel === 'ui' ? { ...current, uiVolume: value } : { ...current, matchVolume: value },
+    );
   }, []);
 
   const setMotion = useCallback((motion: boolean) => {
@@ -85,7 +112,7 @@ export function useSettings(): SettingsApi {
   }, []);
 
   return useMemo(
-    () => ({ ...settings, setTheme, setSound, setMotion, finishOnboarding }),
-    [settings, setTheme, setSound, setMotion, finishOnboarding],
+    () => ({ ...settings, setTheme, setSound, setVolume, setMotion, finishOnboarding }),
+    [settings, setTheme, setSound, setVolume, setMotion, finishOnboarding],
   );
 }

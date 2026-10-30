@@ -36,8 +36,27 @@ export function Settings({ settings, onClose }: SettingsProps): React.JSX.Elemen
             checked={settings.sound}
             onChange={(event) => settings.setSound(event.target.checked)}
           />
-          <span>Звук событий матча</span>
+          <span>Звук</span>
         </label>
+        {(['ui', 'match'] as const).map((channel) => (
+          <label key={channel} className="field">
+            <span className="field__label">
+              {channel === 'ui' ? 'Интерфейс' : 'Матч'}:{' '}
+              {channel === 'ui' ? settings.uiVolume : settings.matchVolume}
+            </span>
+            <input
+              type="range"
+              className="field__range"
+              min={0}
+              max={100}
+              step={5}
+              data-testid={`volume-${channel}`}
+              disabled={!settings.sound}
+              value={channel === 'ui' ? settings.uiVolume : settings.matchVolume}
+              onChange={(event) => settings.setVolume(channel, Number(event.target.value))}
+            />
+          </label>
+        ))}
         <label className="switch">
           <input
             type="checkbox"
