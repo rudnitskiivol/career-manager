@@ -4,6 +4,7 @@ import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateSchedule } from '../league/schedule.ts';
 import { generateLeague } from '../model/generate.ts';
 import { createRng } from '../random/rng.ts';
+import type { Position } from '../model/types.ts';
 import type { MatchReport } from './minutes.ts';
 import { simulateFixtureReports } from './minutes.ts';
 import type { PlayerRating } from './ratings.ts';
@@ -105,7 +106,7 @@ describe('оценки за матч', () => {
   });
 
   it('«сухой» матч поднимает вратаря, разгром — опускает', () => {
-    const positions = (id: string) => (id.startsWith('gk') ? 'GK' : 'ST') as const;
+    const positions = (id: string): Position => (id.startsWith('gk') ? 'GK' : 'ST');
     const clean = matchRatings(
       report({ result: { homeGoals: 1, awayGoals: 0 }, players: [row('gk-h', 'h'), row('gk-a', 'a')] }),
       'h',
