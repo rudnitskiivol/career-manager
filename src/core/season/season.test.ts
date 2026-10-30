@@ -61,6 +61,16 @@ describe('createSeason', () => {
 });
 
 describe('playRound', () => {
+  it('сдвигает текущий день на дату сыгранного тура', () => {
+    expect(fresh.date).toBe(0);
+    let state = fresh;
+    for (let round = 1; round <= 5; round += 1) {
+      state = playRound(state);
+      expect(state.date).toBe(fixturesOfRound(state.fixtures, round)[0]?.date);
+    }
+    expect(finished.date).toBe(Math.max(...finished.fixtures.map((fixture) => fixture.date)));
+  });
+
   it('проставляет результаты только текущего тура', () => {
     const after = playRound(fresh);
     expect(fixturesOfRound(after.fixtures, 1).every((f) => f.result !== undefined)).toBe(true);
@@ -76,6 +86,7 @@ describe('playRound', () => {
     const schedule = generateSchedule(
       league.clubs.map((club) => club.id),
       rng,
+      1,
     );
     const market = runMarketRound(
       league,

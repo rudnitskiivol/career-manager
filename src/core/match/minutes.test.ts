@@ -35,6 +35,7 @@ function playSeason(seed: number): Season {
   const schedule = generateSchedule(
     league.clubs.map((club) => club.id),
     rng,
+    1,
   );
   const played = simulateFixtureReports(league.clubs, schedule, rng);
   return {
@@ -52,6 +53,7 @@ function injuriesWithFocus(seed: number, trainingFocus: TrainingFocusId): number
   const schedule = generateSchedule(
     clubs.map((club) => club.id),
     rng,
+    1,
   );
   return simulateFixtureReports(clubs, schedule, rng).reduce(
     (sum, one) => sum + one.report.events.filter((event) => event.kind === 'injury').length,
@@ -193,7 +195,7 @@ describe('simulateMatchMinutes', () => {
 
   it('отвергает матч с клубом вне лиги', () => {
     const league = generateLeague(dataset, 3);
-    const alien: Fixture = { id: 'x', round: 1, homeId: 'нет', awayId: league.clubs[0]?.id ?? '' };
+    const alien: Fixture = { id: 'x', round: 1, date: 0, homeId: 'нет', awayId: league.clubs[0]?.id ?? '' };
     expect(() => simulateFixtureReports(league.clubs, [alien], createRng(1))).toThrow(/вне лиги/);
   });
 });

@@ -6,6 +6,7 @@
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
 import type { ClubId, Fixture } from '../model/types.ts';
+import { roundDates } from './dates.ts';
 
 type Pair = readonly [ClubId, ClubId];
 
@@ -28,12 +29,18 @@ function buildFirstLeg(order: readonly ClubId[]): Pair[][] {
   return rounds;
 }
 
-function toFixtures(rounds: readonly Pair[][], firstRound: number): Fixture[] {
+function toFixtures(
+  rounds: readonly Pair[][],
+  firstRound: number,
+  dates: readonly number[],
+): Fixture[] {
   return rounds.flatMap((pairs, index) => {
     const round = firstRound + index;
+    const date = dates[round - 1] as number;
     return pairs.map(([homeId, awayId]) => ({
       id: `${String(round).padStart(2, '0')}-${homeId}-${awayId}`,
       round,
+      date,
       homeId,
       awayId,
     }));
@@ -42,9 +49,13 @@ function toFixtures(rounds: readonly Pair[][], firstRound: number): Fixture[] {
 
 /**
  * Календарь сезона: каждая пара играет дважды, по разу на каждом поле.
- * Для 20 клубов получается 38 туров по 10 матчей.
+ * Для 20 клубов получается 38 туров по 10 матчей. Даты туров — по сезону `seasonNo`.
  */
-export function generateSchedule(clubIds: readonly ClubId[], rng: Rng): Fixture[] {
+export function generateSchedule(
+  clubIds: readonly ClubId[],
+  rng: Rng,
+  seasonNo: number,
+): Fixture[] {
   const size = clubIds.length;
   if (size < 2 || size % 2 !== 0) {
     throw new Error('Круговой календарь требует чётного числа клубов');
@@ -60,7 +71,8 @@ export function generateSchedule(clubIds: readonly ClubId[], rng: Rng): Fixture[
     pairs.map(([homeId, awayId]): Pair => [awayId, homeId]),
   );
 
-  return [...toFixtures(firstLeg, 1), ...toFixtures(secondLeg, size)];
+  const dates = roundDates(roundCount(size), seasonNo);
+  return [...toFixtures(firstLeg, 1, dates), ...toFixtures(secondLeg, size, dates)];
 }
 
 /** Число туров в сезоне для заданного количества клубов. */

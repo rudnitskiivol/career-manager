@@ -6,13 +6,16 @@
 import type { ClubId } from '../model/types.ts';
 import { MANAGER_REPUTATION_START, TRUST_START } from '../career/types.ts';
 import { DEFAULT_MANAGER } from '../career/manager.ts';
+import { roundDates } from '../league/dates.ts';
+import { roundCount } from '../league/schedule.ts';
+import { seasonStartDay } from '../time/date.ts';
 import type { SeasonState } from '../season/season.ts';
 import type { LiveSnapshot } from '../season/live.ts';
 import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -125,12 +128,40 @@ function addManager(data: SaveData): SaveData {
   };
 }
 
+/**
+ * Версия 6 считала время турами. Раскладка туров по датам детерминирована,
+ * поэтому дата матча восстанавливается по номеру тура, а текущий день — по
+ * последнему сыгранному туру.
+ */
+function addDates(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const league = readObject(season.league, 'сейв.game.season.league');
+  const clubCount = Array.isArray(league.clubs) ? league.clubs.length : 0;
+  const seasonNo = readInt(season.seasonNo, 'сейв.game.season.seasonNo');
+  const nextRound = readInt(season.nextRound, 'сейв.game.season.nextRound');
+  const dates = roundDates(roundCount(clubCount), seasonNo);
+  const dateOf = (round: number): number => dates[round - 1] ?? seasonStartDay(seasonNo);
+  const fixtures = Array.isArray(season.fixtures) ? season.fixtures : [];
+  return {
+    ...data,
+    season: {
+      ...season,
+      fixtures: fixtures.map((value) => {
+        const fixture = readObject(value, 'сейв.game.season.fixtures[]');
+        return { ...fixture, date: dateOf(readInt(fixture.round, 'сейв.game.season.fixtures[].round')) };
+      }),
+      date: nextRound > 1 ? dateOf(Math.min(nextRound - 1, dates.length)) : seasonStartDay(seasonNo),
+    },
+  };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
   addBoard,
   addTrainingAndDiscipline,
   addManager,
+  addDates,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */

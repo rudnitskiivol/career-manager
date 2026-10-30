@@ -228,6 +228,7 @@ function readFixture(value: unknown, path: string): Fixture {
   return {
     id: readString(source.id, `${path}.id`),
     round: readInt(source.round, `${path}.round`),
+    date: readInt(source.date, `${path}.date`),
     homeId: readString(source.homeId, `${path}.homeId`),
     awayId: readString(source.awayId, `${path}.awayId`),
     ...(result === undefined ? {} : { result: readResult(result, `${path}.result`) }),
@@ -443,6 +444,7 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
       readFixture(item, `${path}.fixtures[${index}]`),
     ),
     nextRound: readInt(source.nextRound, `${path}.nextRound`),
+    date: readInt(source.date, `${path}.date`),
     rngState: readInt(source.rngState, `${path}.rngState`),
     playerStats: readArray(source.playerStats, `${path}.playerStats`).map((item, index) =>
       readStats(item, `${path}.playerStats[${index}]`),

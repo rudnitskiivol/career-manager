@@ -7,7 +7,7 @@ const clubIds = (count: number): ClubId[] =>
   Array.from({ length: count }, (_, index) => `c${String(index + 1).padStart(2, '0')}`);
 
 const build = (count: number, seed: number): Fixture[] =>
-  generateSchedule(clubIds(count), createRng(seed));
+  generateSchedule(clubIds(count), createRng(seed), 1);
 
 describe('generateSchedule', () => {
   it('детерминирован по seed', () => {
@@ -86,7 +86,7 @@ describe('generateSchedule', () => {
   });
 
   it('отвергает нечётное число клубов и повторы', () => {
-    expect(() => generateSchedule(clubIds(19), createRng(1))).toThrow(/чётного/);
-    expect(() => generateSchedule(['a', 'a', 'b', 'b'], createRng(1))).toThrow(/уникальными/);
+    expect(() => generateSchedule(clubIds(19), createRng(1), 1)).toThrow(/чётного/);
+    expect(() => generateSchedule(['a', 'a', 'b', 'b'], createRng(1), 1)).toThrow(/уникальными/);
   });
 });

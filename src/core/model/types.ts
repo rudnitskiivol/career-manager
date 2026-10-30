@@ -148,6 +148,8 @@ export interface Fixture {
   readonly id: FixtureId;
   /** Номер тура, начиная с 1. */
   readonly round: number;
+  /** Игровой день матча, см. `time/date.ts`. */
+  readonly date: number;
   readonly homeId: ClubId;
   readonly awayId: ClubId;
   /** Отсутствует, пока матч не сыгран. */

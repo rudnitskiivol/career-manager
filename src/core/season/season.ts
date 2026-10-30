@@ -32,12 +32,15 @@ import type { TransferState } from '../transfer/types.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import { runMarketRound } from '../transfer/ai.ts';
 import type { SeasonSummary } from '../offseason/summary.ts';
+import { seasonStartDay } from '../time/date.ts';
 
 export interface SeasonState {
   readonly league: League;
   readonly fixtures: readonly Fixture[];
   /** Номер тура, который будет сыгран следующим; больше числа туров — сезон окончен. */
   readonly nextRound: number;
+  /** Текущий игровой день, см. `time/date.ts`. */
+  readonly date: number;
   readonly rngState: number;
   /** Статистика игроков по сыгранным матчам. */
   readonly playerStats: readonly PlayerSeasonStats[];
@@ -68,6 +71,7 @@ export function createSeason(
   const fixtures = generateSchedule(
     league.clubs.map((club) => club.id),
     rng,
+    seasonNo,
   );
   const first = league.clubs[0];
   if (first === undefined) {
@@ -88,6 +92,7 @@ export function createSeason(
     league: styled,
     fixtures,
     nextRound: 1,
+    date: seasonStartDay(seasonNo),
     rngState: rng.getState(),
     playerStats: [],
     managedClubId: clubId,
@@ -158,11 +163,8 @@ export function playRound(state: SeasonState, live?: PlayedLive): SeasonState {
     rng,
     state.managedClubId,
   );
-  const reports = simulateFixtureReports(
-    market.league.clubs,
-    fixturesOfRound(state.fixtures, state.nextRound),
-    rng,
-  ).map((one) =>
+  const roundFixtures = fixturesOfRound(state.fixtures, state.nextRound);
+  const reports = simulateFixtureReports(market.league.clubs, roundFixtures, rng).map((one) =>
     live !== undefined && one.fixture.id === live.fixtureId
       ? {
           fixture: {
@@ -183,6 +185,8 @@ export function playRound(state: SeasonState, live?: PlayedLive): SeasonState {
     league,
     fixtures,
     nextRound: state.nextRound + 1,
+    // До шага по дням время идёт турами: день тура становится текущим.
+    date: Math.max(state.date, roundFixtures[0]?.date ?? state.date),
     rngState: rng.getState(),
     playerStats: mergePlayerStats(state.playerStats, matchReports),
     transfer: market.transfer,

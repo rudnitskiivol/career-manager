@@ -10,6 +10,7 @@ import { parseSave, serializeSave } from '../save/save.ts';
 import { contractExpired, renewed, retireChancePct, retires, willRenew } from './contracts.ts';
 import { developPlayer, DECLINE_AGE, playtimePct, PRESEASON_MORALE } from './progress.ts';
 import { runOffseason } from './offseason.ts';
+import { seasonStartDay } from '../time/date.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
@@ -206,5 +207,16 @@ describe('пять сезонов подряд', () => {
   it('состояние пятого сезона переживает запись и чтение сейва', () => {
     const game = { seed: 2026, clubId: state.managedClubId, season: state };
     expect(parseSave(serializeSave(game))).toEqual(game);
+  });
+});
+
+describe('даты нового сезона', () => {
+  it('новый сезон начинается 1 августа со своим календарём', () => {
+    const dataset = parseLeagueDataset(datasetJson);
+    const first = playSeason(createSeason(generateLeague(dataset, 77), 77));
+    const second = runOffseason(first, dataset);
+    expect(second.date).toBe(seasonStartDay(2));
+    const dates = second.fixtures.map((fixture) => fixture.date);
+    expect(Math.min(...dates)).toBeGreaterThanOrEqual(seasonStartDay(2));
   });
 });

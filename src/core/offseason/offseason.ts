@@ -25,6 +25,7 @@ import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
 import { developPlayer } from './progress.ts';
 import type { Departure, DepartureReason, SeasonSummary } from './summary.ts';
 import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
+import { seasonStartDay } from '../time/date.ts';
 
 /** Игрок без пометки об аренде: он вернулся к владельцу. */
 function owned(player: Player): Player {
@@ -208,8 +209,10 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     fixtures: generateSchedule(
       clubs.map((club) => club.id),
       rng,
+      seasonNo,
     ),
     nextRound: 1,
+    date: seasonStartDay(seasonNo),
     rngState: rng.getState(),
     playerStats: [],
     managedClubId: state.managedClubId,

@@ -189,6 +189,17 @@ describe('миграции', () => {
     expect(loaded.season.career.manager).toEqual(DEFAULT_MANAGER);
   });
 
+  it('сейв версии 6 получает даты матчей и текущий день по номерам туров', () => {
+    const root = JSON.parse(serializeSave(midSeason)) as {
+      version: number;
+      game: { season: { date?: number; fixtures: Record<string, unknown>[] } };
+    };
+    root.version = 6;
+    delete root.game.season.date;
+    for (const fixture of root.game.season.fixtures) delete fixture.date;
+    expect(parseSave(canonicalJson(root))).toEqual(midSeason);
+  });
+
   it('неизвестный стиль тренера отвергается', () => {
     const root = JSON.parse(serializeSave(fresh)) as {
       game: { season: { career: { manager: Record<string, unknown> } } };
