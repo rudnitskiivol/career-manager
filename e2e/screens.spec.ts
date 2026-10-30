@@ -147,9 +147,22 @@ test('один тур двигает календарь и таблицу', asyn
 
   await open(page, 'Календарь');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Календарь');
-  await page.getByRole('button', { name: 'Назад' }).click();
-  await expect(page.getByText('Тур 1 из 38')).toBeVisible();
-  await expect(page.getByRole('row').nth(1).getByRole('cell').nth(1)).toHaveText(/^\d+:\d+$/);
+  await expect(page.getByText('Август 2026 · сегодня 1 августа')).toBeVisible();
+  // Сезон начинается в августе: раньше листать некуда.
+  await expect(page.getByRole('button', { name: 'Назад' })).toBeDisabled();
+  await expect(page.getByText('Тур 2 из 38 · 8 августа')).toBeVisible();
+
+  // Клетка сыгранного тура открывает его матчи.
+  await page.getByRole('button', { name: /^1 августа, сегодня, матч, тур 1/ }).click();
+  await expect(page.getByText('Тур 1 из 38 · 1 августа')).toBeVisible();
+  const round = page.getByRole('table', { name: 'Матчи тура 1' });
+  await expect(round.getByRole('row').nth(1).getByRole('cell').nth(1)).toHaveText(/^\d+:\d+$/);
+  await expect(page.getByText('дедлайн', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Вперёд' }).click();
+  await expect(page.getByText('Сентябрь 2026 · сегодня 1 августа')).toBeVisible();
+  await page.getByRole('button', { name: 'Сегодня' }).click();
+  await expect(page.getByText('Август 2026 · сегодня 1 августа')).toBeVisible();
   await shot(page, info, 'calendar');
 });
 

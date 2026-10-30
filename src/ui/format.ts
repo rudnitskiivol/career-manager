@@ -128,6 +128,29 @@ const MONTHS_GENITIVE = [
   'декабря',
 ];
 
+const MONTHS = [
+  'Январь',
+  'Февраль',
+  'Март',
+  'Апрель',
+  'Май',
+  'Июнь',
+  'Июль',
+  'Август',
+  'Сентябрь',
+  'Октябрь',
+  'Ноябрь',
+  'Декабрь',
+];
+
+/** Заголовок месяца: «Август 2026». */
+export function monthTitle(year: number, month: number): string {
+  return `${MONTHS[month - 1] ?? ''} ${year}`;
+}
+
+/** Дни недели от понедельника, как в `weekday` ядра. */
+export const WEEKDAY_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'] as const;
+
 /** Игровой день как «8 августа». */
 export function dayMonth(day: number): string {
   const date = calendarDate(day);

@@ -369,3 +369,194 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+
+/** Календарь: сетка месяца. Клетка не уже области нажатия и в узкой раскладке. */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.calendar__grid {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: var(--space-1);
+}
+
+.calendar__grid th {
+  padding: var(--space-1) 0;
+  color: var(--color-muted);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+.calendar__day {
+  height: 76px;
+  padding: 0;
+  vertical-align: top;
+}
+
+.calendar__cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: var(--tap);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-1);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+}
+
+button.calendar__cell {
+  cursor: pointer;
+}
+
+button.calendar__cell:hover {
+  border-color: var(--color-muted);
+}
+
+.calendar__day[data-window='true'] .calendar__cell {
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface));
+}
+
+.calendar__day[data-match='true'] .calendar__cell {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line));
+}
+
+.calendar__day[data-selected='true'] .calendar__cell {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.calendar__day[data-state='past'] .calendar__cell {
+  opacity: 0.6;
+}
+
+.calendar__day[data-state='today'] .calendar__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.calendar__number {
+  align-self: flex-start;
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.calendar__match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-xs);
+}
+
+.calendar__opponent {
+  overflow: hidden;
+  max-width: 100%;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar__venue {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.calendar__training {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-muted);
+}
+
+.calendar__deadline {
+  align-self: flex-start;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-1);
+  background: color-mix(in srgb, var(--color-loss) 18%, transparent);
+  color: var(--color-loss);
+  font-size: var(--font-xs);
+  font-weight: 600;
+}
+
+.calendar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  color: var(--color-muted);
+  font-size: var(--font-xs);
+  list-style: none;
+}
+
+.calendar__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.calendar__swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--color-line);
+  border-radius: 3px;
+}
+
+.calendar__swatch--match {
+  border-color: var(--color-accent);
+}
+
+.calendar__swatch--window {
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
+}
+
+/** Узкая раскладка: в клетке номер и метки, соперник — только трёхбуквенный счёт. */
+@media (max-width: 720px) {
+  .calendar__grid {
+    border-spacing: 2px;
+  }
+
+  .calendar__day {
+    height: 56px;
+  }
+
+  .calendar__cell {
+    padding: 2px;
+  }
+
+  .calendar__venue {
+    display: none;
+  }
+
+  .calendar__match .badge {
+    padding: 0 2px;
+  }
+
+  .calendar__day .calendar__deadline {
+    font-size: 0;
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border-radius: 999px;
+    background: var(--color-loss);
+  }
+}
