@@ -262,8 +262,10 @@ test('бомбардиры лиги заполняются за сезон', asy
 
 test('состав показывает расстановку, основу и стоимость', async ({ page }, info) => {
   await open(page, 'Состав');
-  // 11 слотов расстановки и 25 игроков состава, у каждой таблицы своя шапка.
-  await expect(page.getByRole('row')).toHaveCount(38);
+  // Расстановка — 11 слотов на поле, ниже таблица из 25 игроков с шапкой.
+  const pitch = page.getByRole('region', { name: /^Расстановка клуба / });
+  await expect(pitch.getByRole('combobox')).toHaveCount(11);
+  await expect(page.getByRole('row')).toHaveCount(26);
   await expect(page.getByText('да', { exact: true })).toHaveCount(11);
   await expect(page.getByText('зап.', { exact: true })).toHaveCount(7);
   await shot(page, info, 'squad');

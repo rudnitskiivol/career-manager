@@ -14,6 +14,7 @@ import {
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
 import { money, positionLabel, ratingText, signed } from '../format.ts';
+import { slotPoints } from '../pitch.ts';
 import type { GameApi } from '../state/game.ts';
 
 interface Slot {
@@ -40,37 +41,7 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     position: formation.slots[index] as Position,
     player,
   }));
-
-  const slotColumns: readonly Column<Slot>[] = [
-    { key: 'pos', title: 'Слот', render: (slot) => positionLabel(slot.position) },
-    {
-      key: 'player',
-      title: 'Игрок',
-      text: true,
-      render: (slot) => (
-        <select
-          className="field__control field__control--inline"
-          aria-label={`Слот ${slot.index + 1}: ${positionLabel(slot.position)}`}
-          value={slot.player.id}
-          onChange={(event) => game.putInSlot(slot.index, event.target.value)}
-        >
-          {available.map((player) => (
-            <option key={player.id} value={player.id}>
-              {`${player.name} · ${positionLabel(player.position)} · ${positionRating(player, slot.position)}`}
-            </option>
-          ))}
-        </select>
-      ),
-    },
-    {
-      key: 'rating',
-      title: 'В слоте',
-      render: (slot) => effectiveRating(slot.player, slot.position),
-    },
-    { key: 'own', title: 'OVR', render: (slot) => slot.player.overall },
-    { key: 'fitness', title: 'Готовность', render: (slot) => `${slot.player.fitness}%` },
-    { key: 'form', title: 'Форма', render: (slot) => signed(slot.player.form) },
-  ];
+  const points = slotPoints(formation.slots);
 
   const columns: readonly Column<Player>[] = [
     {
@@ -151,12 +122,38 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         </Tile>
       </div>
 
-      <DataTable
-        caption={`Расстановка клуба ${club.name}`}
-        columns={slotColumns}
-        items={slots}
-        rowKey={(slot) => String(slot.index)}
-      />
+      <section className="pitch" aria-label={`Расстановка клуба ${club.name}`}>
+        <div className="pitch__lines" aria-hidden="true" />
+        {slots.map((slot) => {
+          const point = points[slot.index] ?? { x: 50, y: 50 };
+          const inSlot = effectiveRating(slot.player, slot.position);
+          return (
+            <div
+              key={slot.index}
+              className="pitch__slot"
+              style={{ left: `${point.x}%`, top: `${point.y}%` }}
+              data-offposition={slot.player.position !== slot.position}
+            >
+              <span className="pitch__position">{positionLabel(slot.position)}</span>
+              <select
+                className="pitch__select"
+                aria-label={`Слот ${slot.index + 1}: ${positionLabel(slot.position)}`}
+                value={slot.player.id}
+                onChange={(event) => game.putInSlot(slot.index, event.target.value)}
+              >
+                {available.map((player) => (
+                  <option key={player.id} value={player.id}>
+                    {`${player.name} · ${positionLabel(player.position)} · ${positionRating(player, slot.position)}`}
+                  </option>
+                ))}
+              </select>
+              <span className="pitch__meta">
+                <b>{inSlot}</b> · {slot.player.fitness}% · {signed(slot.player.form)}
+              </span>
+            </div>
+          );
+        })}
+      </section>
 
       <DataTable
         caption={`Состав клуба ${club.name}`}

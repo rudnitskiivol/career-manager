@@ -771,3 +771,101 @@ button.calendar__cell:hover {
   font-size: var(--font-xl);
   font-variant-numeric: tabular-nums;
 }
+
+/** Поле состава: слоты расставлены по формации, координаты — из ui/pitch.ts. */
+.pitch {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 3 / 4;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--radius-3);
+  /* Полосы газона: цвет поля один во всех темах, карточки слотов — по токенам. */
+  background: repeating-linear-gradient(0deg, #2f8f46 0 10%, #2a8040 10% 20%);
+}
+
+.pitch__lines {
+  position: absolute;
+  inset: 3%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 13%, rgba(255, 255, 255, 0.45) 13.3%, transparent 13.8%),
+    linear-gradient(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.45)) 50% 50% / 100% 2px no-repeat;
+}
+
+.pitch__lines::before,
+.pitch__lines::after {
+  content: '';
+  position: absolute;
+  left: 28%;
+  width: 44%;
+  height: 13%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+}
+
+.pitch__lines::before {
+  top: -2px;
+}
+
+.pitch__lines::after {
+  bottom: -2px;
+}
+
+.pitch__slot {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 22%;
+  transform: translate(-50%, -50%);
+  padding: var(--space-1);
+  border-radius: var(--radius-2);
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  font-size: var(--font-xs);
+  text-align: center;
+}
+
+.pitch__slot[data-offposition='true'] {
+  outline: 2px solid var(--color-draw);
+}
+
+.pitch__position {
+  color: var(--color-muted);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.pitch__select {
+  width: 100%;
+  min-height: 32px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-1);
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.pitch__meta {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pitch__meta b {
+  color: var(--color-text);
+}
+
+@media (max-width: 720px) {
+  .pitch__slot {
+    padding: 2px;
+  }
+
+  .pitch__meta {
+    display: none;
+  }
+}
