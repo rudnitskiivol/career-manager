@@ -731,3 +731,18 @@ button.calendar__cell:hover {
   text-decoration: underline;
   cursor: pointer;
 }
+
+/** Эмблема встаёт в строку текста и не сжимается в узких ячейках. */
+.crest {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+/** Имя клуба с эмблемой: в таблицах, плитках и заголовках. */
+.club-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
