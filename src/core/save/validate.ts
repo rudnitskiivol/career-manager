@@ -279,6 +279,8 @@ function readStats(value: unknown, path: string): PlayerSeasonStats {
     shots: readInt(source.shots, `${path}.shots`),
     goals: readInt(source.goals, `${path}.goals`),
     assists: readInt(source.assists, `${path}.assists`),
+    ratingTotal: readInt(source.ratingTotal, `${path}.ratingTotal`),
+    ratedMatches: readInt(source.ratedMatches, `${path}.ratedMatches`),
   };
 }
 

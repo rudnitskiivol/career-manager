@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MatchReport } from '../match/minutes.ts';
-import { mergePlayerStats, statsOfPlayer, topScorers } from './stats.ts';
+import type { PlayerSeasonStats } from './stats.ts';
+import { averageRating, mergePlayerStats, statsOfPlayer, topScorers } from './stats.ts';
 
 function report(
   rows: readonly {
@@ -44,8 +45,25 @@ describe('mergePlayerStats', () => {
         shots: 7,
         goals: 3,
         assists: 1,
+        ratingTotal: 0,
+        ratedMatches: 0,
       },
     ]);
+  });
+
+  it('копит оценки и считает среднюю только по оценённым матчам', () => {
+    const one = report([{ id: 'p1', club: 'c1' }]);
+    const rating = (value: number) => [
+      { playerId: 'p1', clubId: 'c1', minutes: 90, goals: 0, assists: 0, rating: value },
+    ];
+    const merged = mergePlayerStats(
+      mergePlayerStats(mergePlayerStats([], [one]), [one], rating(70)),
+      [one],
+      rating(75),
+    );
+    expect(merged[0]).toMatchObject({ matches: 3, ratingTotal: 145, ratedMatches: 2 });
+    expect(averageRating(merged[0] as PlayerSeasonStats)).toBe(72);
+    expect(averageRating(mergePlayerStats([], [one])[0] as PlayerSeasonStats)).toBeUndefined();
   });
 
   it('не меняет переданную статистику', () => {

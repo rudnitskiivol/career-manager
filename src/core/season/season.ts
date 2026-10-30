@@ -29,6 +29,7 @@ import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
 import { applyMatchFitness } from './fitness.ts';
 import { applyMatchHealth } from './discipline.ts';
+import { applyMatchForm } from './form.ts';
 import type { TransferState } from '../transfer/types.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import type { SeasonSummary } from '../offseason/summary.ts';
@@ -195,21 +196,29 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
       : one,
   );
   const positions = positionsOf(state.league.clubs.map((club) => club.squad));
+  const rated = reports.map(({ fixture, report }) => ({
+    fixture,
+    report,
+    ratings: matchRatings(report, fixture.homeId, (id) => positions.get(id)),
+  }));
+  const allRatings = rated.flatMap((one) => one.ratings);
   const played = new Map(
-    reports.map(({ fixture, report }) => {
-      const ratings = matchRatings(report, fixture.homeId, (id) => positions.get(id));
+    rated.map(({ fixture, ratings }) => {
       const best = playerOfMatch(ratings);
       const own = fixture.homeId === state.managedClubId || fixture.awayId === state.managedClubId;
-      const rated: Fixture = {
+      const next: Fixture = {
         ...fixture,
         ...(best === undefined ? {} : { playerOfMatch: best.playerId }),
         ...(own ? { ratings } : {}),
       };
-      return [fixture.id, rated] as const;
+      return [fixture.id, next] as const;
     }),
   );
   const matchReports = reports.map((one) => one.report);
-  const league = applyMatchHealth(applyMatchFitness(state.league, matchReports), matchReports);
+  const league = applyMatchForm(
+    applyMatchHealth(applyMatchFitness(state.league, matchReports), matchReports),
+    allRatings,
+  );
   const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
   const after: SeasonState = {
     ...state,
@@ -217,7 +226,7 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
     fixtures,
     nextRound: state.nextRound + 1,
     rngState: rng.getState(),
-    playerStats: mergePlayerStats(state.playerStats, matchReports),
+    playerStats: mergePlayerStats(state.playerStats, matchReports, allRatings),
     career: careerAfterRound(state, league, fixtures),
   };
   return { ...after, mail: sendMail(state.mail, matchDayLetters(state, after)) };

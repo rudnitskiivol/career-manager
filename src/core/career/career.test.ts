@@ -252,7 +252,13 @@ describe('карьера в сезоне', () => {
 
   it('уволенный тренер принимает предложение и получает задачу нового клуба', () => {
     const finished = playSeason(createSeason(league, 2026, top.id));
-    const next = runOffseason({ ...finished, career: { ...finished.career, trust: 5 } }, dataset);
+    // Задача заведомо невыполнима: увольнение не зависит от того, как лёг сезон.
+    const doomed = {
+      ...finished.career,
+      trust: 5,
+      objective: { ...finished.career.objective, targetPlace: 0 },
+    };
+    const next = runOffseason({ ...finished, career: doomed }, dataset);
     expect(next.career.employed).toBe(false);
     const offer = next.career.offers[0] as { id: string; clubId: string };
     expect(offer).toBeDefined();

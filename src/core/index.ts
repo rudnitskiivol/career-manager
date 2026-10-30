@@ -141,7 +141,15 @@ export {
   RATING_MIN,
 } from './match/ratings.ts';
 export type { PlayerSeasonStats } from './season/stats.ts';
-export { mergePlayerStats, statsOfPlayer, topScorers } from './season/stats.ts';
+export { averageRating, mergePlayerStats, statsOfPlayer, topScorers } from './season/stats.ts';
+export {
+  applyMatchForm,
+  FORM_MAX,
+  FORM_MIN,
+  FORM_NEUTRAL_RATING,
+  FORM_STEP,
+  nextForm,
+} from './season/form.ts';
 export {
   applyMatchFitness,
   fitnessAfterMatch,

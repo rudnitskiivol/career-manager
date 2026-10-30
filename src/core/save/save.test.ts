@@ -129,15 +129,34 @@ interface OldSave {
  * могла записать: предложения и сделки сдвинуты на дату тура, к которому
  * относятся (первого тура с датой не раньше дня сделки).
  */
+/** До версии 10 оценок не было: строки статистики загружаются с нулями. */
+function unrated(game: SaveGame): SaveGame {
+  return {
+    ...game,
+    season: {
+      ...game.season,
+      playerStats: game.season.playerStats.map((row) => ({ ...row, ratingTotal: 0, ratedMatches: 0 })),
+    },
+  };
+}
+
+/** Откат сейва к версии 9: у статистики нет полей оценок. */
+function dropRatingStats(root: { game: { season: { playerStats?: Record<string, unknown>[] } } }): void {
+  for (const row of root.game.season.playerStats ?? []) {
+    delete row.ratingTotal;
+    delete row.ratedMatches;
+  }
+}
+
 function onRoundDays(game: SaveGame): SaveGame {
   // Почты до версии 9 не было: старый сейв загружается с пустым ящиком.
   const dates = [...new Set(game.season.fixtures.map((one) => one.date))].sort((a, b) => a - b);
   const roundDay = (day: number): number => dates.find((date) => date >= day) ?? day;
   const { transfer } = game.season;
   return {
-    ...game,
+    ...unrated(game),
     season: {
-      ...game.season,
+      ...unrated(game).season,
       mail: EMPTY_MAIL,
       transfer: {
         ...transfer,
@@ -151,6 +170,7 @@ function onRoundDays(game: SaveGame): SaveGame {
 /** Откат к версии 7: почты не было, предложения и сделки помечались туром, а не днём. */
 function transferDaysToRounds(root: OldSave): void {
   delete (root.game.season as { mail?: unknown }).mail;
+  dropRatingStats(root as unknown as Parameters<typeof dropRatingStats>[0]);
   const { fixtures, transfer } = root.game.season;
   const roundOf = new Map(fixtures.map((one) => [one.date, one.round]));
   for (const item of [...transfer.incoming, ...transfer.deals]) {
@@ -270,9 +290,24 @@ describe('миграции', () => {
     };
     root.version = 8;
     delete root.game.season.mail;
+    dropRatingStats(root as unknown as Parameters<typeof dropRatingStats>[0]);
     const loaded = parseSave(canonicalJson(root));
     expect(loaded.season.mail).toEqual(EMPTY_MAIL);
-    expect(loaded).toEqual({ ...midSeason, season: { ...midSeason.season, mail: EMPTY_MAIL } });
+    const expected = unrated(midSeason);
+    expect(loaded).toEqual({ ...expected, season: { ...expected.season, mail: EMPTY_MAIL } });
+  });
+
+  it('сейв версии 9 получает статистику без оценок, оценки копятся с новых матчей', () => {
+    const root = JSON.parse(serializeSave(midSeason)) as {
+      version: number;
+      game: { season: { playerStats?: Record<string, unknown>[] } };
+    };
+    root.version = 9;
+    dropRatingStats(root);
+    const loaded = parseSave(canonicalJson(root));
+    expect(loaded).toEqual(unrated(midSeason));
+    const next = playRound(loaded.season);
+    expect(next.playerStats.some((row) => row.ratedMatches === 1 && row.matches >= 2)).toBe(true);
   });
 
   it('почта сохраняется и загружается без потерь', () => {
