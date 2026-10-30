@@ -105,6 +105,32 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
         body: `Журналисты ждут комментария после матча ${line}. Похвала команде, требование большего или молчание по-разному отзовутся в раздевалке и у совета.${deadline('')}`,
       };
     }
+    case 'cup-result': {
+      const tie = season.cup.ties.find((one) => one.id === letter.fixtureId);
+      const line =
+        tie === undefined
+          ? club(letter.clubId)
+          : `${club(tie.homeId)} — ${club(tie.awayId)} ${score(tie.result)}${
+              tie.penalties === undefined ? '' : ` (пен. ${tie.penalties.home}:${tie.penalties.away})`
+            }`;
+      const won = value === 1;
+      const final = tie !== undefined && season.cup.winnerId !== undefined && tie.winnerId === season.cup.winnerId;
+      return {
+        subject: `Кубок: ${won ? (final ? 'трофей наш!' : 'проходим дальше') : 'вылет'} — ${line}`,
+        body: won
+          ? final
+            ? `Финал выигран: ${line}. Кубок едет в клуб.`
+            : `Матч кубка: ${line}. Ждём жребия следующего раунда.`
+          : `Матч кубка: ${line}. Борьба за трофей в этом сезоне окончена.`,
+      };
+    }
+    case 'cup-draw': {
+      const tie = season.cup.ties.find((one) => one.id === letter.fixtureId);
+      return {
+        subject: `Жребий кубка: ${club(letter.clubId)}`,
+        body: `Соперник в кубке — ${club(letter.clubId)}${tie === undefined ? '' : `, ${dayMonth(tie.date)}`}.`,
+      };
+    }
     case 'match-result': {
       const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
       const line =

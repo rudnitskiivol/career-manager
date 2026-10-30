@@ -16,6 +16,7 @@ import { TRUST_START } from '../career/types.ts';
 import { DEFAULT_MANAGER } from '../career/manager.ts';
 import { canonicalJson } from './json.ts';
 import { EMPTY_MAIL } from '../season/mail.ts';
+import { EMPTY_CUP } from '../season/cup.ts';
 import type { SaveData, SaveGame } from './save.ts';
 import { applyMigrations, parseSave, SAVE_VERSION, serializeSave } from './save.ts';
 
@@ -129,13 +130,17 @@ interface OldSave {
  * могла записать: предложения и сделки сдвинуты на дату тура, к которому
  * относятся (первого тура с датой не раньше дня сделки).
  */
-/** До версии 10 оценок не было: строки статистики загружаются с нулями. */
+/**
+ * До версии 10 оценок не было: строки статистики загружаются с нулями. Все такие
+ * сейвы старше кубка (версия 13): в их сезоне кубка нет.
+ */
 function unrated(game: SaveGame): SaveGame {
   return {
     ...game,
     season: {
       ...game.season,
       playerStats: game.season.playerStats.map((row) => ({ ...row, ratingTotal: 0, ratedMatches: 0 })),
+      cup: EMPTY_CUP,
     },
   };
 }

@@ -203,6 +203,15 @@ export {
   unreadCount,
 } from './season/mail.ts';
 export { applyMatchMorale, CORE_PLAYERS, corePlayers, MORALE_CALM } from './season/morale.ts';
+export type { CupDay, CupState, CupTie, PenaltyScore } from './season/cup.ts';
+export {
+  cupRoundDates,
+  cupRounds,
+  drawCup,
+  EMPTY_CUP,
+  nextCupTie,
+  playCupDay,
+} from './season/cup.ts';
 export type { PressAnswer, PressConference, PressEffect } from './season/press.ts';
 export { answerConference, PRESS_ANSWERS, PRESS_EFFECTS, pressWorthy } from './season/press.ts';
 export type { Pledge, PlayerRequest } from './season/pledges.ts';

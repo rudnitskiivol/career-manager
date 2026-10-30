@@ -26,6 +26,7 @@ import { developPlayer } from './progress.ts';
 import type { Departure, DepartureReason, SeasonSummary } from './summary.ts';
 import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
 import { seasonEndDay, seasonStartDay } from '../time/date.ts';
+import { drawCup } from '../season/cup.ts';
 import type { LetterDraft } from '../season/mail.ts';
 import {
   careerLetters,
@@ -210,15 +211,23 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     reputationUp: movers.up,
     reputationDown: movers.down,
     recruits,
+    ...(state.cup.winnerId === undefined ? {} : { cupWinnerId: state.cup.winnerId }),
   };
 
+  // Календарь и жребий кубка — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.
+  const fixtures = generateSchedule(
+    clubs.map((club) => club.id),
+    rng,
+    seasonNo,
+  );
+  const cup = drawCup(
+    clubs.map((club) => club.id),
+    rng,
+    seasonNo,
+  );
   const next: SeasonState = {
     league,
-    fixtures: generateSchedule(
-      clubs.map((club) => club.id),
-      rng,
-      seasonNo,
-    ),
+    fixtures,
     nextRound: 1,
     date: seasonStartDay(seasonNo),
     rngState: rng.getState(),
@@ -233,6 +242,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     requests: [],
     pledges: [],
     conferences: [],
+    cup,
   };
   return withOffseasonMail(state, next, summary);
 }

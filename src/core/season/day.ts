@@ -12,7 +12,8 @@ import { createRng } from '../random/rng.ts';
 import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
 import { seasonEndDay } from '../time/date.ts';
-import { recoveredFitness } from './fitness.ts';
+import { applyMatchFitness, recoveredFitness } from './fitness.ts';
+import { cupLetters, playCupDay } from './cup.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
 import { ignoredRequests, newRequest } from './pledges.ts';
 import { newConference } from './press.ts';
@@ -84,18 +85,26 @@ export function advanceDay(state: SeasonState): DayStep {
     rng,
     state.managedClubId,
   );
+  // Кубок играется после рынка: усталость от среды успевает частично уйти к субботе.
+  const cupDay = playCupDay(state.cup, market.league, date, rng, state.seasonNo);
   const moved: SeasonState = {
     ...state,
     date,
-    league: market.league,
+    league: applyMatchFitness(market.league, cupDay.reports),
     transfer: market.transfer,
+    cup: cupDay.cup,
     rngState: rng.getState(),
   };
   // Игроки приходят с просьбами на следующий день после тура, когда остыли.
   const afterRound = fixturesOfRound(state.fixtures, state.nextRound - 1)[0]?.date === state.date;
   const asked = afterRound ? newRequest(moved) : { season: moved, drafts: [] };
   const pressed = afterRound ? newConference(asked.season) : { season: asked.season, drafts: [] };
-  const drafts = [...dayLetters(state, pressed.season), ...asked.drafts, ...pressed.drafts];
+  const drafts = [
+    ...dayLetters(state, pressed.season),
+    ...cupLetters(state.cup, cupDay, state.managedClubId, date),
+    ...asked.drafts,
+    ...pressed.drafts,
+  ];
   const lettered = { ...pressed.season, mail: sendMail(state.mail, drafts) };
   const season = ignoredRequests(lettered, expireOffers(lettered, date));
   const stop: StopReason | undefined = drafts.some((draft) => draft.dueDay !== undefined)

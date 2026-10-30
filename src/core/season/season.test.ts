@@ -17,6 +17,7 @@ import {
   seasonTable,
 } from './season.ts';
 import { playRound, playSeason } from './day.ts';
+import { drawCup } from './cup.ts';
 import type { LiveRound } from './live.ts';
 import {
   advanceLive,
@@ -85,7 +86,12 @@ describe('playRound', () => {
       rng,
       1,
     );
-    // Первый тур — в день старта сезона: до него ни отдыха, ни рынка.
+    // Первый тур — в день старта сезона: до него ни отдыха, ни рынка, только жребий кубка.
+    drawCup(
+      league.clubs.map((club) => club.id),
+      rng,
+      1,
+    );
     const atOnce = simulateFixtureReports(
       league.clubs,
       fixturesOfRound(schedule, 1),

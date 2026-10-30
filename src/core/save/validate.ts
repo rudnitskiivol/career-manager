@@ -31,6 +31,7 @@ import type { Letter, MailKind, MailResolution, MailState } from '../season/mail
 import { MAIL_KINDS, MAIL_RESOLUTIONS } from '../season/mail.ts';
 import type { Pledge, PlayerRequest } from '../season/pledges.ts';
 import type { PressConference } from '../season/press.ts';
+import type { CupState, CupTie } from '../season/cup.ts';
 import type { TransferWindow } from '../transfer/window.ts';
 import { TRANSFER_WINDOWS } from '../transfer/window.ts';
 import type {
@@ -435,6 +436,45 @@ function readSummary(value: unknown, path: string): SeasonSummary {
     reputationUp: readIds(source.reputationUp, `${path}.reputationUp`),
     reputationDown: readIds(source.reputationDown, `${path}.reputationDown`),
     recruits: readInt(source.recruits, `${path}.recruits`),
+    ...(source.cupWinnerId === undefined
+      ? {}
+      : { cupWinnerId: readString(source.cupWinnerId, `${path}.cupWinnerId`) }),
+  };
+}
+
+function readCupTie(value: unknown, path: string): CupTie {
+  const source = readObject(value, path);
+  const result = source.result;
+  const penalties = source.penalties;
+  const winnerId = source.winnerId;
+  return {
+    id: readString(source.id, `${path}.id`),
+    round: readInt(source.round, `${path}.round`),
+    date: readInt(source.date, `${path}.date`),
+    homeId: readString(source.homeId, `${path}.homeId`),
+    awayId: readString(source.awayId, `${path}.awayId`),
+    ...(result === undefined ? {} : { result: readResult(result, `${path}.result`) }),
+    ...(penalties === undefined
+      ? {}
+      : {
+          penalties: {
+            home: readInt(readObject(penalties, `${path}.penalties`).home, `${path}.penalties.home`),
+            away: readInt(readObject(penalties, `${path}.penalties`).away, `${path}.penalties.away`),
+          },
+        }),
+    ...(winnerId === undefined ? {} : { winnerId: readString(winnerId, `${path}.winnerId`) }),
+  };
+}
+
+function readCup(value: unknown, path: string): CupState {
+  const source = readObject(value, path);
+  const winnerId = source.winnerId;
+  return {
+    ties: readArray(source.ties, `${path}.ties`).map((item, index) =>
+      readCupTie(item, `${path}.ties[${index}]`),
+    ),
+    byes: readIds(source.byes, `${path}.byes`),
+    ...(winnerId === undefined ? {} : { winnerId: readString(winnerId, `${path}.winnerId`) }),
   };
 }
 
@@ -562,5 +602,6 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     conferences: readArray(source.conferences, `${path}.conferences`).map((item, index) =>
       readConference(item, `${path}.conferences[${index}]`),
     ),
+    cup: readCup(source.cup, `${path}.cup`),
   };
 }

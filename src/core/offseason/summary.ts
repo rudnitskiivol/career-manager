@@ -47,6 +47,8 @@ export interface SeasonSummary {
   readonly reputationDown: readonly ClubId[];
   /** Сколько молодых игроков лига набрала взамен ушедших. */
   readonly recruits: number;
+  /** Обладатель кубка; отсутствует, если кубок не разыгран (сейв до кубка). */
+  readonly cupWinnerId?: ClubId;
 }
 
 function nameOf(league: League, playerId: PlayerId): string {

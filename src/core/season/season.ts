@@ -38,6 +38,8 @@ import { seasonStartDay } from '../time/date.ts';
 import type { MailState } from './mail.ts';
 import type { Pledge, PlayerRequest } from './pledges.ts';
 import type { PressConference } from './press.ts';
+import type { CupState } from './cup.ts';
+import { drawCup } from './cup.ts';
 import { settlePledges } from './pledges.ts';
 import { careerLetters, EMPTY_MAIL, matchDayLetters, objectiveLetter, sendMail } from './mail.ts';
 
@@ -68,6 +70,8 @@ export interface SeasonState {
   readonly pledges: readonly Pledge[];
   /** Пресс-конференции, ждущие ответа тренера. */
   readonly conferences: readonly PressConference[];
+  /** Кубок сезона: сетка, сыгранные пары, победитель. */
+  readonly cup: CupState;
 }
 
 /**
@@ -92,6 +96,11 @@ export function createSeason(
   if (first === undefined) {
     throw new Error('В лиге нет клубов');
   }
+  const cup = drawCup(
+    league.clubs.map((club) => club.id),
+    rng,
+    seasonNo,
+  );
   const clubId = managedClubId ?? first.id;
   const career = startCareer(league.clubs, clubId, seasonNo, manager);
   const styled: League =
@@ -119,6 +128,7 @@ export function createSeason(
     requests: [],
     pledges: [],
     conferences: [],
+    cup,
   };
   return {
     ...season,
