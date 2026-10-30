@@ -26,6 +26,10 @@ import type { SeasonState } from '../season/season.ts';
 import type { LiveMove, LiveMoveKind, LiveSnapshot } from '../season/live.ts';
 import { LIVE_MOVE_KINDS } from '../season/live.ts';
 import type { PlayerSeasonStats } from '../season/stats.ts';
+import type { Letter, MailKind, MailResolution, MailState } from '../season/mail.ts';
+import { MAIL_KINDS, MAIL_RESOLUTIONS } from '../season/mail.ts';
+import type { TransferWindow } from '../transfer/window.ts';
+import { TRANSFER_WINDOWS } from '../transfer/window.ts';
 import type {
   TransferDeal,
   TransferKind,
@@ -296,6 +300,45 @@ function readTransferState(value: unknown, path: string): TransferState {
   };
 }
 
+function readLetter(value: unknown, path: string): Letter {
+  const source = readObject(value, path);
+  const optional = <T>(key: string, read: (item: unknown, at: string) => T): Partial<Record<string, T>> =>
+    source[key] === undefined ? {} : { [key]: read(source[key], `${path}.${key}`) };
+  return {
+    id: readString(source.id, `${path}.id`),
+    day: readInt(source.day, `${path}.day`),
+    kind: readEnum<MailKind>(source.kind, MAIL_KINDS, `${path}.kind`),
+    read: readBool(source.read, `${path}.read`),
+    ...optional('clubId', readString),
+    ...optional('playerId', readString),
+    ...optional('playerName', readString),
+    ...optional('offerId', readString),
+    ...optional('fixtureId', readString),
+    ...optional('value', readInt),
+    ...optional('careerEvent', (item, at) =>
+      readEnum<CareerEventKind>(item, CAREER_EVENT_KINDS, at),
+    ),
+    ...optional('departure', (item, at) =>
+      readEnum<DepartureReason>(item, DEPARTURE_REASONS, at),
+    ),
+    ...optional('window', (item, at) => readEnum<TransferWindow>(item, TRANSFER_WINDOWS, at)),
+    ...optional('dueDay', readInt),
+    ...optional('resolution', (item, at) =>
+      readEnum<MailResolution>(item, MAIL_RESOLUTIONS, at),
+    ),
+  };
+}
+
+function readMail(value: unknown, path: string): MailState {
+  const source = readObject(value, path);
+  return {
+    letters: readArray(source.letters, `${path}.letters`).map((item, index) =>
+      readLetter(item, `${path}.letters[${index}]`),
+    ),
+    nextNo: readInt(source.nextNo, `${path}.nextNo`),
+  };
+}
+
 function readAward(value: unknown, path: string): AwardEntry {
   const source = readObject(value, path);
   return {
@@ -456,5 +499,6 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
       readSummary(item, `${path}.history[${index}]`),
     ),
     career: readCareerState(source.career, `${path}.career`),
+    mail: readMail(source.mail, `${path}.mail`),
   };
 }

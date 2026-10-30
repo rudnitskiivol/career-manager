@@ -8,6 +8,7 @@ import type { ClubId } from '../model/types.ts';
 import { hireAt } from '../career/job.ts';
 import type { JobOffer } from '../career/types.ts';
 import type { SeasonState } from './season.ts';
+import { careerLetters, expireOffers, objectiveLetter, resolveOffer, sendMail } from './mail.ts';
 
 /** Сезон с другим клубом под управлением: входящие предложения обнуляются. */
 export function setManagedClub(state: SeasonState, clubId: ClubId): SeasonState {
@@ -15,11 +16,20 @@ export function setManagedClub(state: SeasonState, clubId: ClubId): SeasonState 
   if (state.managedClubId === clubId && state.career.employed) {
     return state;
   }
-  return {
+  const hired: SeasonState = {
     ...state,
     managedClubId: clubId,
     transfer: { ...state.transfer, incoming: [] },
     career: hireAt(state.career, state.league.clubs, clubId, state.seasonNo),
+  };
+  // Входящие по игрокам прежнего клуба снимаются — их письма просрочены, не потеряны.
+  const expired = expireOffers(hired, hired.date);
+  return {
+    ...expired,
+    mail: sendMail(expired.mail, [
+      ...careerLetters(hired, state.career.events.length, hired.date),
+      objectiveLetter(hired),
+    ]),
   };
 }
 
@@ -31,7 +41,10 @@ export function jobOffer(state: SeasonState, id: string): JobOffer | undefined {
 /** Предложение работы принято: тренер приступает к работе в новом клубе. */
 export function acceptJob(state: SeasonState, id: string): SeasonState {
   const offer = jobOffer(state, id);
-  return offer === undefined ? state : setManagedClub(state, offer.clubId);
+  if (offer === undefined) {
+    return state;
+  }
+  return setManagedClub({ ...state, mail: resolveOffer(state.mail, id, 'accepted') }, offer.clubId);
 }
 
 /** Предложение работы отклонено: остальные остаются в силе. */
@@ -42,5 +55,6 @@ export function rejectJob(state: SeasonState, id: string): SeasonState {
       ...state.career,
       offers: state.career.offers.filter((offer) => offer.id !== id),
     },
+    mail: resolveOffer(state.mail, id, 'rejected'),
   };
 }

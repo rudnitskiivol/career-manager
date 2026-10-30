@@ -15,6 +15,7 @@ import {
 import { TRUST_START } from '../career/types.ts';
 import { DEFAULT_MANAGER } from '../career/manager.ts';
 import { canonicalJson } from './json.ts';
+import { EMPTY_MAIL } from '../season/mail.ts';
 import type { SaveData, SaveGame } from './save.ts';
 import { applyMigrations, parseSave, SAVE_VERSION, serializeSave } from './save.ts';
 
@@ -129,6 +130,7 @@ interface OldSave {
  * относятся (первого тура с датой не раньше дня сделки).
  */
 function onRoundDays(game: SaveGame): SaveGame {
+  // Почты до версии 9 не было: старый сейв загружается с пустым ящиком.
   const dates = [...new Set(game.season.fixtures.map((one) => one.date))].sort((a, b) => a - b);
   const roundDay = (day: number): number => dates.find((date) => date >= day) ?? day;
   const { transfer } = game.season;
@@ -136,6 +138,7 @@ function onRoundDays(game: SaveGame): SaveGame {
     ...game,
     season: {
       ...game.season,
+      mail: EMPTY_MAIL,
       transfer: {
         ...transfer,
         incoming: transfer.incoming.map((one) => ({ ...one, day: roundDay(one.day) })),
@@ -145,8 +148,9 @@ function onRoundDays(game: SaveGame): SaveGame {
   };
 }
 
-/** Откат к версии 7: предложения и сделки помечались туром, а не днём. */
+/** Откат к версии 7: почты не было, предложения и сделки помечались туром, а не днём. */
 function transferDaysToRounds(root: OldSave): void {
+  delete (root.game.season as { mail?: unknown }).mail;
   const { fixtures, transfer } = root.game.season;
   const roundOf = new Map(fixtures.map((one) => [one.date, one.round]));
   for (const item of [...transfer.incoming, ...transfer.deals]) {
@@ -257,6 +261,31 @@ describe('миграции', () => {
     root.version = 7;
     transferDaysToRounds(root);
     expect(parseSave(canonicalJson(root))).toEqual(game);
+  });
+
+  it('сейв версии 8 получает пустую почту', () => {
+    const root = JSON.parse(serializeSave(midSeason)) as {
+      version: number;
+      game: { season: Record<string, unknown> };
+    };
+    root.version = 8;
+    delete root.game.season.mail;
+    const loaded = parseSave(canonicalJson(root));
+    expect(loaded.season.mail).toEqual(EMPTY_MAIL);
+    expect(loaded).toEqual({ ...midSeason, season: { ...midSeason.season, mail: EMPTY_MAIL } });
+  });
+
+  it('почта сохраняется и загружается без потерь', () => {
+    expect(midSeason.season.mail.letters.length).toBeGreaterThan(0);
+    expect(parseSave(serializeSave(midSeason)).season.mail).toEqual(midSeason.season.mail);
+  });
+
+  it('неизвестный код письма отвергается', () => {
+    const root = JSON.parse(serializeSave(midSeason)) as {
+      game: { season: { mail: { letters: Record<string, unknown>[] } } };
+    };
+    (root.game.season.mail.letters[0] as Record<string, unknown>).kind = 'нет-такого';
+    expect(() => parseSave(canonicalJson(root))).toThrow(/mail\.letters\[0\]\.kind/);
   });
 
   it('неизвестный стиль тренера отвергается', () => {

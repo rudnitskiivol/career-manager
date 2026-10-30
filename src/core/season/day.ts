@@ -13,6 +13,7 @@ import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
 import { seasonEndDay } from '../time/date.ts';
 import { recoveredFitness } from './fitness.ts';
+import { dayLetters, expireOffers, sendMail } from './mail.ts';
 import type { PlayedLive, SeasonState } from './season.ts';
 import { isMatchDay, isSeasonFinished, playMatchDay } from './season.ts';
 
@@ -80,15 +81,16 @@ export function advanceDay(state: SeasonState): DayStep {
     rng,
     state.managedClubId,
   );
-  const season: SeasonState = {
+  const moved: SeasonState = {
     ...state,
     date,
     league: market.league,
     transfer: market.transfer,
     rngState: rng.getState(),
   };
-  const known = new Set(state.transfer.incoming.map((offer) => offer.id));
-  const stop: StopReason | undefined = market.transfer.incoming.some((offer) => !known.has(offer.id))
+  const drafts = dayLetters(state, moved);
+  const season = expireOffers({ ...moved, mail: sendMail(state.mail, drafts) }, date);
+  const stop: StopReason | undefined = drafts.some((draft) => draft.dueDay !== undefined)
     ? 'mail'
     : daysLeftInWindow(date) === 1
       ? 'deadline'

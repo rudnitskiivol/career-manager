@@ -16,6 +16,7 @@ import { offerId } from '../transfer/types.ts';
 import { isWindowOpen } from '../transfer/window.ts';
 import { priceOf, wageDemand } from '../transfer/value.ts';
 import type { SeasonState } from './season.ts';
+import { resolveOffer } from './mail.ts';
 
 export interface OfferOutcome {
   readonly season: SeasonState;
@@ -31,9 +32,13 @@ export function incomingOffer(state: SeasonState, id: string): TransferOffer | u
   return state.transfer.incoming.find((offer) => offer.id === id);
 }
 
-/** Игрок отклоняет входящее предложение: оно просто снимается. */
+/** Игрок отклоняет входящее предложение: оно снимается, письмо закрывается отказом. */
 export function rejectIncoming(state: SeasonState, id: string): SeasonState {
-  return { ...state, transfer: withoutOffer(state.transfer, id) };
+  return {
+    ...state,
+    transfer: withoutOffer(state.transfer, id),
+    mail: resolveOffer(state.mail, id, 'rejected'),
+  };
 }
 
 /**
@@ -47,13 +52,18 @@ export function acceptIncoming(state: SeasonState, id: string): SeasonState {
   }
   const deal = isWindowOpen(state.date) ? dealOfOffer(state.league, offer) : undefined;
   if (deal === undefined) {
-    return rejectIncoming(state, id);
+    return {
+      ...state,
+      transfer: withoutOffer(state.transfer, id),
+      mail: resolveOffer(state.mail, id, 'expired'),
+    };
   }
   const transfer = withoutOffer(state.transfer, id);
   return {
     ...state,
     league: applyDeal(state.league, deal),
     transfer: { ...transfer, deals: [...transfer.deals, deal] },
+    mail: resolveOffer(state.mail, id, 'accepted'),
   };
 }
 

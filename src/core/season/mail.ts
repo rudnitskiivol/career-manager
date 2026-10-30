@@ -1,0 +1,348 @@
+/**
+ * Почта — накопительная лента событий сезона вместо исчезающих уведомлений.
+ * Правило: ничего не исчезает молча. Письмо со сроком ответа по его истечении
+ * не удаляется, а помечается просроченным, и связанное предложение снимается.
+ * Как и в career/types.ts, в ядре только коды — текст письма собирает интерфейс.
+ *
+ * Письма выводятся сравнением состояния до и после шага: подсистемам не нужно
+ * знать о почте, а событие не теряется, даже если его породил новый код.
+ */
+import type { ClubId, FixtureId, PlayerId } from '../model/types.ts';
+import type { CareerEventKind, JobOffer } from '../career/types.ts';
+import type { DepartureReason } from '../offseason/summary.ts';
+import type { TransferOffer } from '../transfer/types.ts';
+import { OFFER_LIFETIME_DAYS } from '../transfer/ai.ts';
+import type { TransferWindow } from '../transfer/window.ts';
+import { daysLeftInWindow, windowAt } from '../transfer/window.ts';
+import type { SeasonState } from './season.ts';
+
+export const MAIL_CATEGORIES = ['board', 'transfers', 'squad', 'league'] as const;
+
+export type MailCategory = (typeof MAIL_CATEGORIES)[number];
+
+/**
+ * Коды писем. Трансферы: `offer-received` — предложение по игроку клуба,
+ * `window-opened`, `window-deadline` (последний день), `window-closed`.
+ * Состав: `player-injured`, `player-recovered`, `player-suspended`,
+ * `player-departed` (ушёл в межсезонье). Лига: `match-result` — матч клуба,
+ * `season-summary` — итоги сезона. Совет: `objective-set` — задача на сезон,
+ * `career-event` — назначение, предупреждение, увольнение, итог задачи,
+ * `job-offer` — предложение работы.
+ */
+export const MAIL_KINDS = [
+  'offer-received',
+  'window-opened',
+  'window-deadline',
+  'window-closed',
+  'player-injured',
+  'player-recovered',
+  'player-suspended',
+  'player-departed',
+  'match-result',
+  'season-summary',
+  'objective-set',
+  'career-event',
+  'job-offer',
+] as const;
+
+export type MailKind = (typeof MAIL_KINDS)[number];
+
+const CATEGORY_OF: Record<MailKind, MailCategory> = {
+  'offer-received': 'transfers',
+  'window-opened': 'transfers',
+  'window-deadline': 'transfers',
+  'window-closed': 'transfers',
+  'player-injured': 'squad',
+  'player-recovered': 'squad',
+  'player-suspended': 'squad',
+  'player-departed': 'squad',
+  'match-result': 'league',
+  'season-summary': 'league',
+  'objective-set': 'board',
+  'career-event': 'board',
+  'job-offer': 'board',
+};
+
+export function mailCategory(kind: MailKind): MailCategory {
+  return CATEGORY_OF[kind];
+}
+
+export const MAIL_RESOLUTIONS = ['accepted', 'rejected', 'expired'] as const;
+
+export type MailResolution = (typeof MAIL_RESOLUTIONS)[number];
+
+export interface Letter {
+  readonly id: string;
+  readonly day: number;
+  readonly kind: MailKind;
+  readonly read: boolean;
+  readonly clubId?: ClubId;
+  readonly playerId?: PlayerId;
+  /** Имя на момент письма: игрок мог уже уйти из лиги. */
+  readonly playerName?: string;
+  /** Трансферное предложение или предложение работы, на которое письмо ждёт ответа. */
+  readonly offerId?: string;
+  readonly fixtureId?: FixtureId;
+  /** Число по смыслу письма: дни травмы, матчи дисквалификации, место, дни окна. */
+  readonly value?: number;
+  readonly careerEvent?: CareerEventKind;
+  readonly departure?: DepartureReason;
+  readonly window?: TransferWindow;
+  /** Последний день, когда можно ответить; есть только у писем, ждущих решения. */
+  readonly dueDay?: number;
+  /** Чем закончилось письмо со сроком; отсутствует, пока ответа нет. */
+  readonly resolution?: MailResolution;
+}
+
+export type LetterDraft = Omit<Letter, 'id' | 'read'>;
+
+export interface MailState {
+  /** Письма в порядке прихода. */
+  readonly letters: readonly Letter[];
+  /** Номер следующего письма: идентификаторы обязаны быть воспроизводимы. */
+  readonly nextNo: number;
+}
+
+export const EMPTY_MAIL: MailState = { letters: [], nextNo: 1 };
+
+export function letterId(no: number): string {
+  return `mail-${String(no).padStart(5, '0')}`;
+}
+
+export function sendMail(mail: MailState, drafts: readonly LetterDraft[]): MailState {
+  if (drafts.length === 0) {
+    return mail;
+  }
+  const letters = drafts.map((draft, index) => ({
+    ...draft,
+    id: letterId(mail.nextNo + index),
+    read: false,
+  }));
+  return { letters: [...mail.letters, ...letters], nextNo: mail.nextNo + drafts.length };
+}
+
+/** Письмо ждёт ответа: срок есть, решения нет. */
+export function isAwaitingReply(letter: Letter): boolean {
+  return letter.dueDay !== undefined && letter.resolution === undefined;
+}
+
+export function unreadCount(mail: MailState): number {
+  return mail.letters.filter((letter) => !letter.read).length;
+}
+
+function mapLetters(mail: MailState, update: (letter: Letter) => Letter): MailState {
+  let changed = false;
+  const letters = mail.letters.map((letter) => {
+    const next = update(letter);
+    changed ||= next !== letter;
+    return next;
+  });
+  return changed ? { ...mail, letters } : mail;
+}
+
+export function markRead(mail: MailState, id: string): MailState {
+  return mapLetters(mail, (letter) =>
+    letter.id === id && !letter.read ? { ...letter, read: true } : letter,
+  );
+}
+
+export function markAllRead(mail: MailState): MailState {
+  return mapLetters(mail, (letter) => (letter.read ? letter : { ...letter, read: true }));
+}
+
+/** Ответ на письмо о предложении: принято или отклонено игроком. */
+export function resolveOffer(
+  mail: MailState,
+  offerId: string,
+  resolution: MailResolution,
+): MailState {
+  return mapLetters(mail, (letter) =>
+    letter.offerId === offerId && isAwaitingReply(letter)
+      ? { ...letter, resolution, read: true }
+      : letter,
+  );
+}
+
+/**
+ * Письма, чьё предложение исчезло без ответа, или со сроком раньше `day`,
+ * помечаются просроченными; просрочка снова делает письмо непрочитанным.
+ */
+export function expireMail(
+  mail: MailState,
+  day: number,
+  liveOfferIds: ReadonlySet<string>,
+): MailState {
+  return mapLetters(mail, (letter) => {
+    if (!isAwaitingReply(letter)) {
+      return letter;
+    }
+    const gone = letter.offerId !== undefined && !liveOfferIds.has(letter.offerId);
+    const late = (letter.dueDay as number) < day;
+    return gone || late ? { ...letter, resolution: 'expired', read: false } : letter;
+  });
+}
+
+/** Идентификаторы предложений, на которые ещё можно ответить. */
+export function liveOfferIds(state: SeasonState): Set<string> {
+  return new Set([
+    ...state.transfer.incoming.map((offer) => offer.id),
+    ...state.career.offers.map((offer) => offer.id),
+  ]);
+}
+
+/** Последний день, когда входящее предложение ещё можно принять. */
+export function offerDueDay(offer: TransferOffer, day: number): number {
+  const windowEnd = day + daysLeftInWindow(day) - 1;
+  return Math.min(offer.day + OFFER_LIFETIME_DAYS - 1, windowEnd);
+}
+
+function playersOf(state: SeasonState): Map<PlayerId, { name: string; injury: number; ban: number }> {
+  const club = state.league.clubs.find((one) => one.id === state.managedClubId);
+  return new Map(
+    (club?.squad ?? []).map((player) => [
+      player.id,
+      { name: player.name, injury: player.injuryDaysLeft, ban: player.suspendedMatches },
+    ]),
+  );
+}
+
+/** Письма о составе клуба игрока: новые травмы и дисквалификации, выздоровления. */
+function squadLetters(before: SeasonState, after: SeasonState, day: number): LetterDraft[] {
+  if (before.managedClubId !== after.managedClubId) {
+    return [];
+  }
+  const previous = playersOf(before);
+  const drafts: LetterDraft[] = [];
+  for (const [playerId, now] of playersOf(after)) {
+    const was = previous.get(playerId);
+    if (was === undefined) {
+      continue;
+    }
+    const base = { day, playerId, playerName: now.name, clubId: after.managedClubId };
+    if (now.injury > was.injury) {
+      drafts.push({ ...base, kind: 'player-injured', value: now.injury });
+    } else if (was.injury > 0 && now.injury === 0) {
+      drafts.push({ ...base, kind: 'player-recovered' });
+    }
+    if (now.ban > was.ban) {
+      drafts.push({ ...base, kind: 'player-suspended', value: now.ban });
+    }
+  }
+  return drafts;
+}
+
+/** Письма дня: окна, входящие предложения, выздоровления. */
+export function dayLetters(before: SeasonState, after: SeasonState): LetterDraft[] {
+  const day = after.date;
+  const drafts: LetterDraft[] = [];
+  const window = windowAt(day);
+  const previous = windowAt(day - 1);
+  if (window !== 'closed' && previous === 'closed') {
+    drafts.push({ day, kind: 'window-opened', window, value: daysLeftInWindow(day) });
+  }
+  if (window !== 'closed' && daysLeftInWindow(day) === 1) {
+    drafts.push({ day, kind: 'window-deadline', window });
+  }
+  if (window === 'closed' && previous !== 'closed') {
+    drafts.push({ day, kind: 'window-closed', window: previous });
+  }
+  const known = new Set(before.transfer.incoming.map((offer) => offer.id));
+  const names = playersOf(after);
+  for (const offer of after.transfer.incoming) {
+    if (known.has(offer.id)) {
+      continue;
+    }
+    drafts.push({
+      day,
+      kind: 'offer-received',
+      clubId: offer.toClubId,
+      playerId: offer.playerId,
+      playerName: names.get(offer.playerId)?.name ?? offer.playerId,
+      offerId: offer.id,
+      value: offer.fee,
+      dueDay: offerDueDay(offer, day),
+    });
+  }
+  return [...drafts, ...squadLetters(before, after, day)];
+}
+
+/** Письма дня тура: матч клуба игрока, травмы и дисквалификации в нём. */
+export function matchDayLetters(before: SeasonState, after: SeasonState): LetterDraft[] {
+  const day = after.date;
+  const own = after.fixtures.find(
+    (fixture) =>
+      fixture.round === before.nextRound &&
+      (fixture.homeId === after.managedClubId || fixture.awayId === after.managedClubId),
+  );
+  const drafts: LetterDraft[] =
+    own === undefined
+      ? []
+      : [
+          {
+            day,
+            kind: 'match-result',
+            fixtureId: own.id,
+            clubId: own.homeId === after.managedClubId ? own.awayId : own.homeId,
+          },
+        ];
+  return [...drafts, ...squadLetters(before, after, day)];
+}
+
+/** Письма о новых событиях карьеры: всё, что появилось после `knownEvents` первых. */
+export function careerLetters(state: SeasonState, knownEvents: number, day: number): LetterDraft[] {
+  return state.career.events.slice(knownEvents).map((event) => ({
+    day,
+    kind: 'career-event',
+    careerEvent: event.kind,
+    clubId: event.clubId,
+    value: event.trust,
+  }));
+}
+
+/** Письмо о предложении работы; ответить можно до `dueDay` включительно. */
+export function jobOfferLetter(offer: JobOffer, day: number, dueDay: number): LetterDraft {
+  return {
+    day,
+    kind: 'job-offer',
+    clubId: offer.clubId,
+    offerId: offer.id,
+    value: offer.targetPlace,
+    dueDay,
+  };
+}
+
+export function objectiveLetter(state: SeasonState): LetterDraft {
+  return {
+    day: state.date,
+    kind: 'objective-set',
+    clubId: state.career.objective.clubId,
+    value: state.career.objective.targetPlace,
+  };
+}
+
+/**
+ * Просрочка писем на день `day` и снятие предложений, чьё письмо просрочено:
+ * ответить на них уже нельзя, и в состоянии они не остаются.
+ */
+export function expireOffers(state: SeasonState, day: number): SeasonState {
+  const mail = expireMail(state.mail, day, liveOfferIds(state));
+  if (mail === state.mail) {
+    return state;
+  }
+  const expired = new Set(
+    mail.letters
+      .filter((letter) => letter.resolution === 'expired' && letter.offerId !== undefined)
+      .map((letter) => letter.offerId as string),
+  );
+  const incoming = state.transfer.incoming.filter((offer) => !expired.has(offer.id));
+  const offers = state.career.offers.filter((offer) => !expired.has(offer.id));
+  return {
+    ...state,
+    mail,
+    transfer:
+      incoming.length === state.transfer.incoming.length
+        ? state.transfer
+        : { ...state.transfer, incoming },
+    career: offers.length === state.career.offers.length ? state.career : { ...state.career, offers },
+  };
+}

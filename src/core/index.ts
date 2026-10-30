@@ -165,6 +165,26 @@ export {
   setManagerStyle,
   setTrainingFocus,
 } from './season/season.ts';
+export type {
+  Letter,
+  LetterDraft,
+  MailCategory,
+  MailKind,
+  MailResolution,
+  MailState,
+} from './season/mail.ts';
+export {
+  EMPTY_MAIL,
+  isAwaitingReply,
+  letterId,
+  MAIL_CATEGORIES,
+  MAIL_KINDS,
+  MAIL_RESOLUTIONS,
+  mailCategory,
+  markAllRead,
+  markRead,
+  unreadCount,
+} from './season/mail.ts';
 export type { DayStep, StopReason } from './season/day.ts';
 export {
   advanceDay,

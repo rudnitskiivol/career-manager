@@ -32,6 +32,8 @@ import type { TransferState } from '../transfer/types.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import type { SeasonSummary } from '../offseason/summary.ts';
 import { seasonStartDay } from '../time/date.ts';
+import type { MailState } from './mail.ts';
+import { careerLetters, EMPTY_MAIL, matchDayLetters, objectiveLetter, sendMail } from './mail.ts';
 
 export interface SeasonState {
   readonly league: League;
@@ -52,6 +54,8 @@ export interface SeasonState {
   readonly history: readonly SeasonSummary[];
   /** Совет и карьера тренера: задача, доверие, предложения работы. */
   readonly career: CareerState;
+  /** Почта тренера за всю карьеру. */
+  readonly mail: MailState;
 }
 
 /**
@@ -87,7 +91,7 @@ export function createSeason(
             club.id === clubId ? applyStyleToClub(club, career.manager.style) : club,
           ),
         };
-  return {
+  const season: SeasonState = {
     league: styled,
     fixtures,
     nextRound: 1,
@@ -99,6 +103,14 @@ export function createSeason(
     seasonNo,
     history: [],
     career,
+    mail: EMPTY_MAIL,
+  };
+  return {
+    ...season,
+    mail: sendMail(EMPTY_MAIL, [
+      ...careerLetters(season, 0, season.date),
+      objectiveLetter(season),
+    ]),
   };
 }
 
@@ -185,7 +197,7 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
   const matchReports = reports.map((one) => one.report);
   const league = applyMatchHealth(applyMatchFitness(state.league, matchReports), matchReports);
   const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
-  return {
+  const after: SeasonState = {
     ...state,
     league,
     fixtures,
@@ -194,6 +206,7 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
     playerStats: mergePlayerStats(state.playerStats, matchReports),
     career: careerAfterRound(state, league, fixtures),
   };
+  return { ...after, mail: sendMail(state.mail, matchDayLetters(state, after)) };
 }
 
 /** Сезон с новой тактикой клуба: состояние PRNG и календарь не затрагиваются. */

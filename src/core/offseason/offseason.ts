@@ -25,7 +25,15 @@ import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
 import { developPlayer } from './progress.ts';
 import type { Departure, DepartureReason, SeasonSummary } from './summary.ts';
 import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
-import { seasonStartDay } from '../time/date.ts';
+import { seasonEndDay, seasonStartDay } from '../time/date.ts';
+import type { LetterDraft } from '../season/mail.ts';
+import {
+  careerLetters,
+  expireOffers,
+  jobOfferLetter,
+  objectiveLetter,
+  sendMail,
+} from '../season/mail.ts';
 
 /** Игрок без пометки об аренде: он вернулся к владельцу. */
 function owned(player: Player): Player {
@@ -204,7 +212,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     recruits,
   };
 
-  return {
+  const next: SeasonState = {
     league,
     fixtures: generateSchedule(
       clubs.map((club) => club.id),
@@ -220,5 +228,42 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     seasonNo,
     history: [...state.history, summary],
     career,
+    mail: state.mail,
   };
+  return withOffseasonMail(state, next, summary);
+}
+
+/**
+ * Почта межсезонья приходит в первый день нового сезона: итоги, ушедшие
+ * игроки клуба, решения совета и предложения работы. Всё, на что не ответили
+ * в прошлом сезоне, к этому дню просрочено.
+ */
+function withOffseasonMail(
+  before: SeasonState,
+  next: SeasonState,
+  summary: SeasonSummary,
+): SeasonState {
+  const day = next.date;
+  const expired = expireOffers(next, day);
+  // Безработному на ответ отводится весь сезон, переманивают — на две недели.
+  const jobDue = next.career.employed ? day + 13 : seasonEndDay(next.seasonNo);
+  const drafts: LetterDraft[] = [
+    { day, kind: 'season-summary', clubId: summary.championClubId, value: summary.managedPlace },
+    ...summary.departures
+      .filter((one) => one.clubId === before.managedClubId)
+      .map(
+        (one): LetterDraft => ({
+          day,
+          kind: 'player-departed',
+          clubId: one.clubId,
+          playerId: one.playerId,
+          playerName: one.playerName,
+          departure: one.reason,
+        }),
+      ),
+    ...careerLetters(next, before.career.events.length, day),
+    ...(next.career.employed ? [objectiveLetter(next)] : []),
+    ...next.career.offers.map((offer) => jobOfferLetter(offer, day, jobDue)),
+  ];
+  return { ...expired, mail: sendMail(expired.mail, drafts) };
 }
