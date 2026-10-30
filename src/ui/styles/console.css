@@ -323,7 +323,9 @@ body {
     margin-left: auto;
   }
 
+  /* relative — чтобы скрытая подпись ниже обрезалась полосой, а не растягивала страницу. */
   .nav__item--tool .nav__button {
+    position: relative;
     justify-content: center;
     width: var(--tap);
     padding: 0;
@@ -366,6 +368,53 @@ body {
     max-width: 1360px;
     margin: 0 auto;
     padding: var(--space-5) var(--space-6);
+  }
+}
+
+/*
+ * Между узкой раскладкой и 1280px все вкладки и значки не помещаются в строку:
+ * вкладки ужимаются, заголовок игры уходит, название клуба обрезается.
+ * Остаток полоса прокручивает сама, страница вширь не растёт.
+ */
+@media (min-width: 721px) and (max-width: 1279px) {
+  .nav {
+    gap: var(--space-3);
+    padding: 0 var(--space-4);
+  }
+
+  .nav__brand {
+    display: none;
+  }
+
+  .nav__club {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 180px;
+    padding-right: var(--space-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav__items {
+    min-width: 0;
+  }
+
+  .nav__button {
+    justify-content: center;
+    min-width: var(--tap);
+    padding: 0 var(--space-2);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1023px) {
+  .nav__club {
+    display: none;
+  }
+
+  .nav__button {
+    padding: 0 6px;
   }
 }
 

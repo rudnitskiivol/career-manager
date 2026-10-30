@@ -796,6 +796,33 @@ test('узкая раскладка прячет второстепенные р
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Совет');
 });
 
+test('на 1024×768 полоса разделов помещается, страница не прокручивается вбок', async ({ page }, info) => {
+  test.skip(info.project.name !== 'wide', 'проверка про верхнюю полосу');
+  // Окно ноутбука уже 1280: широкая раскладка, но всем вкладкам и значкам тесно.
+  await page.setViewportSize({ width: 1024, height: 768 });
+
+  const nav = page.getByRole('navigation');
+  const strip = nav.getByRole('list');
+  for (const tab of ['Хаб', 'Почта', 'Матч', 'Таблица', 'Календарь', 'Состав', 'Тренировки', 'Трансферы', 'Сезон', 'Совет']) {
+    await open(page, tab);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, tab).toBeLessThanOrEqual(0);
+  }
+  // Значки справа видны без прокрутки полосы, вкладки не мельче 44px.
+  expect(await strip.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(page.getByTestId('settings-button')).toBeInViewport({ ratio: 1 });
+  const buttons = nav.getByRole('button');
+  for (let i = 0; i < (await buttons.count()); i += 1) {
+    const box = await buttons.nth(i).boundingBox();
+    if (box !== null) {
+      expect(box.width).toBeGreaterThanOrEqual(MIN_TAP);
+    }
+  }
+  await shot(page, info, 'nav-1024');
+});
+
 test('обычный темп: дни идут заметно, матч и сезон показывают ход симуляции', async ({ page }, info) => {
   // Настройки открываются клавишей в обеих раскладках: в узкой кнопка спрятана в «Ещё».
   await page.keyboard.press('KeyS');
