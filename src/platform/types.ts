@@ -46,20 +46,43 @@ export interface IPreferences {
   set(key: string, value: string): void;
 }
 
-/** Короткие звуки интерфейса: считаются на месте, файлов в сборке нет. */
-export type SoundId = 'goal' | 'whistle' | 'card' | 'click';
+/** Звуки интерфейса и матча: считаются на месте, файлов в сборке нет. */
+export type SoundId =
+  | 'click'
+  | 'notify'
+  | 'whistle'
+  | 'kickoff'
+  | 'half-time'
+  | 'full-time'
+  | 'goal'
+  | 'goal-against'
+  | 'card'
+  | 'injury';
+
+/** Канал микшера: у интерфейса и матча своя громкость. */
+export type SoundChannel = 'ui' | 'match';
+
+/** Громкость каналов 0..100. */
+export type SoundVolumes = Readonly<Record<SoundChannel, number>>;
 
 export interface ISounds {
   readonly available: boolean;
   play(id: SoundId): void;
+  setVolumes(volumes: SoundVolumes): void;
+  /** Фон трибун 0..100; 0 — фон гаснет и останавливается. */
+  ambience(level: number): void;
 }
 
-/** Часть AudioContext, которой хватает для коротких тонов. */
+/** Часть AudioContext, которой хватает для тонов, шума и фильтров. */
 export interface AudioHost {
   readonly currentTime: number;
+  readonly sampleRate: number;
   readonly destination: AudioNode;
   createOscillator(): OscillatorNode;
   createGain(): GainNode;
+  createBiquadFilter(): BiquadFilterNode;
+  createBufferSource(): AudioBufferSourceNode;
+  createBuffer(channels: number, length: number, sampleRate: number): AudioBuffer;
   resume?(): Promise<void>;
 }
 

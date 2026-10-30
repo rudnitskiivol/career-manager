@@ -125,10 +125,13 @@ export type {
   IStorage,
   PlatformServices,
   SaveSlotInfo,
+  SoundChannel,
   SoundId,
+  SoundVolumes,
 } from './types.ts';
 export type { StorageBridge } from './storage.ts';
 export { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
 export { navigatorGamepads, noGamepads } from './gamepad.ts';
 export { memoryPreferences, webPreferences } from './preferences.ts';
-export { noSounds, webAudioSounds } from './audio.ts';
+export type { NoiseStep, SoundRecipe, SoundStep, ToneStep } from './audio.ts';
+export { noiseSamples, noSounds, RECIPES, webAudioSounds } from './audio.ts';
