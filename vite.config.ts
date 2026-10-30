@@ -8,8 +8,11 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   // Свой порт и запрет подмены: иначе при занятом порте Vite возьмёт соседний,
-  // а Electron откроет чужой dev-сервер вместо этой игры.
+  // а Electron откроет чужой dev-сервер вместо этой игры. Адрес — явный IPv4:
+  // `localhost` в Node 17+ на Windows слушает только ::1, и Electron, который
+  // идёт на 127.0.0.1, получает отказ в соединении.
   server: {
+    host: '127.0.0.1',
     port: 5175,
     strictPort: true,
   },
