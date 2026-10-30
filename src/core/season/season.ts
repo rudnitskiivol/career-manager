@@ -37,6 +37,7 @@ import type { SeasonSummary } from '../offseason/summary.ts';
 import { seasonStartDay } from '../time/date.ts';
 import type { MailState } from './mail.ts';
 import type { Pledge, PlayerRequest } from './pledges.ts';
+import type { PressConference } from './press.ts';
 import { settlePledges } from './pledges.ts';
 import { careerLetters, EMPTY_MAIL, matchDayLetters, objectiveLetter, sendMail } from './mail.ts';
 
@@ -65,6 +66,8 @@ export interface SeasonState {
   readonly requests: readonly PlayerRequest[];
   /** Действующие обещания тренера. */
   readonly pledges: readonly Pledge[];
+  /** Пресс-конференции, ждущие ответа тренера. */
+  readonly conferences: readonly PressConference[];
 }
 
 /**
@@ -115,6 +118,7 @@ export function createSeason(
     mail: EMPTY_MAIL,
     requests: [],
     pledges: [],
+    conferences: [],
   };
   return {
     ...season,

@@ -100,7 +100,9 @@ describe('advanceDay', () => {
         expect([8, 1]).toContain(calendarDate(step.season.date).month);
       }
       if (step.stop === 'mail') {
-        expect(step.season.transfer.incoming.length).toBeGreaterThan(0);
+        // Остановка на письме — всегда письмо этого дня, которое ждёт ответа.
+        const fresh = step.season.mail.letters.filter((letter) => letter.day === step.season.date);
+        expect(fresh.some((letter) => letter.dueDay !== undefined)).toBe(true);
       }
       current = isMatchDay(step.season) ? playMatchDay(step.season) : step.season;
     }

@@ -56,7 +56,7 @@ describe('просьба игрока', () => {
     const step = advanceDay(state);
     expect(step.stop).toBe('mail');
     expect(step.season.requests).toEqual([expect.objectContaining({ playerId })]);
-    const letter = step.season.mail.letters.at(-1);
+    const letter = step.season.mail.letters.find((one) => one.kind === 'player-request');
     expect(letter).toMatchObject({ kind: 'player-request', playerId, offerId: step.season.requests[0]?.id });
     expect(letter?.dueDay).toBeGreaterThan(step.season.date);
   });

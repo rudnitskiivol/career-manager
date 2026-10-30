@@ -627,8 +627,9 @@ test('сезон проходится главной кнопкой дня, ни
   );
 
   // Все 38 матчей клуба лежат в почте, а неотвеченное не исчезло, а просрочено.
+  // Открытой может остаться только пресса после последнего тура: её срок ещё идёт.
   await open(page, 'Почта');
-  await expect(page.getByText(/ждут ответа: 0$/)).toBeVisible();
+  await expect(page.getByText(/ждут ответа: [01]$/)).toBeVisible();
   const letters = page.getByRole('list', { name: 'Письма' });
   await expect(letters.getByRole('button', { name: /хочет купить игрока/ }).first()).toContainText(
     'просрочено',

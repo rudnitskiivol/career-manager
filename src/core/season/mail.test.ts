@@ -93,7 +93,10 @@ describe('почта сезона', () => {
     expect(offers.every((letter) => letter.resolution === 'expired')).toBe(true);
     expect(offers.every((letter) => !letter.read)).toBe(true);
     expect(ignored.transfer.incoming).toHaveLength(0);
-    expect(letters.filter(isAwaitingReply)).toHaveLength(0);
+    // Открытым может остаться только то, чей срок ещё не вышел: пресса после последнего тура.
+    for (const letter of letters.filter(isAwaitingReply)) {
+      expect(letter.dueDay).toBeGreaterThanOrEqual(ignored.date);
+    }
   });
 
   it('письма идут по порядку дат с уникальными номерами', () => {

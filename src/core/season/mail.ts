@@ -28,7 +28,8 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
  * составе, `pledge-kept` и `pledge-broken` — обещание выполнено или нарушено. Лига: `match-result` — матч клуба,
  * `season-summary` — итоги сезона. Совет: `objective-set` — задача на сезон,
  * `career-event` — назначение, предупреждение, увольнение, итог задачи,
- * `job-offer` — предложение работы.
+ * `job-offer` — предложение работы, `press-conference` — пресса ждёт ответа
+ * после матча.
  */
 export const MAIL_KINDS = [
   'offer-received',
@@ -47,6 +48,7 @@ export const MAIL_KINDS = [
   'objective-set',
   'career-event',
   'job-offer',
+  'press-conference',
 ] as const;
 
 export type MailKind = (typeof MAIL_KINDS)[number];
@@ -68,6 +70,7 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'objective-set': 'board',
   'career-event': 'board',
   'job-offer': 'board',
+  'press-conference': 'board',
 };
 
 export function mailCategory(kind: MailKind): MailCategory {
@@ -195,6 +198,7 @@ export function liveOfferIds(state: SeasonState): Set<string> {
     ...state.transfer.incoming.map((offer) => offer.id),
     ...state.career.offers.map((offer) => offer.id),
     ...state.requests.map((request) => request.id),
+    ...state.conferences.map((conference) => conference.id),
   ]);
 }
 
@@ -345,10 +349,13 @@ export function expireOffers(state: SeasonState, day: number): SeasonState {
   const incoming = state.transfer.incoming.filter((offer) => !expired.has(offer.id));
   const offers = state.career.offers.filter((offer) => !expired.has(offer.id));
   const requests = state.requests.filter((request) => !expired.has(request.id));
+  const conferences = state.conferences.filter((conference) => !expired.has(conference.id));
   return {
     ...state,
     mail,
     requests: requests.length === state.requests.length ? state.requests : requests,
+    conferences:
+      conferences.length === state.conferences.length ? state.conferences : conferences,
     transfer:
       incoming.length === state.transfer.incoming.length
         ? state.transfer

@@ -203,6 +203,8 @@ export {
   unreadCount,
 } from './season/mail.ts';
 export { applyMatchMorale, CORE_PLAYERS, corePlayers, MORALE_CALM } from './season/morale.ts';
+export type { PressAnswer, PressConference, PressEffect } from './season/press.ts';
+export { answerConference, PRESS_ANSWERS, PRESS_EFFECTS, pressWorthy } from './season/press.ts';
 export type { Pledge, PlayerRequest } from './season/pledges.ts';
 export {
   answerRequest,

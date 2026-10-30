@@ -30,6 +30,7 @@ import type { PlayerSeasonStats } from '../season/stats.ts';
 import type { Letter, MailKind, MailResolution, MailState } from '../season/mail.ts';
 import { MAIL_KINDS, MAIL_RESOLUTIONS } from '../season/mail.ts';
 import type { Pledge, PlayerRequest } from '../season/pledges.ts';
+import type { PressConference } from '../season/press.ts';
 import type { TransferWindow } from '../transfer/window.ts';
 import { TRANSFER_WINDOWS } from '../transfer/window.ts';
 import type {
@@ -373,6 +374,14 @@ function readPledge(value: unknown, path: string): Pledge {
   };
 }
 
+function readConference(value: unknown, path: string): PressConference {
+  const source = readObject(value, path);
+  return {
+    id: readString(source.id, `${path}.id`),
+    fixtureId: readString(source.fixtureId, `${path}.fixtureId`),
+  };
+}
+
 function readMail(value: unknown, path: string): MailState {
   const source = readObject(value, path);
   return {
@@ -549,6 +558,9 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     ),
     pledges: readArray(source.pledges, `${path}.pledges`).map((item, index) =>
       readPledge(item, `${path}.pledges[${index}]`),
+    ),
+    conferences: readArray(source.conferences, `${path}.conferences`).map((item, index) =>
+      readConference(item, `${path}.conferences[${index}]`),
     ),
   };
 }

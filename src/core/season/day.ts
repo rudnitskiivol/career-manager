@@ -15,6 +15,7 @@ import { seasonEndDay } from '../time/date.ts';
 import { recoveredFitness } from './fitness.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
 import { ignoredRequests, newRequest } from './pledges.ts';
+import { newConference } from './press.ts';
 import { fixturesOfRound } from '../league/schedule.ts';
 import type { PlayedLive, SeasonState } from './season.ts';
 import { isMatchDay, isSeasonFinished, playMatchDay } from './season.ts';
@@ -93,8 +94,9 @@ export function advanceDay(state: SeasonState): DayStep {
   // Игроки приходят с просьбами на следующий день после тура, когда остыли.
   const afterRound = fixturesOfRound(state.fixtures, state.nextRound - 1)[0]?.date === state.date;
   const asked = afterRound ? newRequest(moved) : { season: moved, drafts: [] };
-  const drafts = [...dayLetters(state, asked.season), ...asked.drafts];
-  const lettered = { ...asked.season, mail: sendMail(state.mail, drafts) };
+  const pressed = afterRound ? newConference(asked.season) : { season: asked.season, drafts: [] };
+  const drafts = [...dayLetters(state, pressed.season), ...asked.drafts, ...pressed.drafts];
+  const lettered = { ...pressed.season, mail: sendMail(state.mail, drafts) };
   const season = ignoredRequests(lettered, expireOffers(lettered, date));
   const stop: StopReason | undefined = drafts.some((draft) => draft.dueDay !== undefined)
     ? 'mail'

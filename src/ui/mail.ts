@@ -94,6 +94,17 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
         subject: `${player}: обещание нарушено`,
         body: `${player} так и не получил обещанного места в составе. Мораль резко упала.`,
       };
+    case 'press-conference': {
+      const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
+      const line =
+        fixture === undefined
+          ? club(letter.clubId)
+          : `${club(fixture.homeId)} — ${club(fixture.awayId)} ${score(fixture.result)}`;
+      return {
+        subject: `Пресс-конференция: ${line}`,
+        body: `Журналисты ждут комментария после матча ${line}. Похвала команде, требование большего или молчание по-разному отзовутся в раздевалке и у совета.${deadline('')}`,
+      };
+    }
     case 'match-result': {
       const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
       const line =
