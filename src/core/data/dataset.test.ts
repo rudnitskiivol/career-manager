@@ -60,3 +60,74 @@ describe('parseLeagueDataset', () => {
     expect(() => parseLeagueDataset([])).toThrow(/корень/);
   });
 });
+
+describe('parseLeagueDataset: игроки пакета', () => {
+  const withPlayers = (players: unknown): Record<string, unknown> => {
+    const raw = validRaw();
+    (raw.clubs as Record<string, unknown>[])[0]!.players = players;
+    return raw;
+  };
+
+  const attributes = {
+    pace: 70,
+    shooting: 70,
+    passing: 70,
+    dribbling: 70,
+    defending: 70,
+    physical: 70,
+    goalkeeping: 10,
+  };
+
+  it('разбирает частично заданных игроков, не добавляя пустых полей', () => {
+    const dataset = parseLeagueDataset(
+      withPlayers([
+        { name: 'Ivan Petrov', position: 'ST', age: 24, overall: 80 },
+        { name: 'Oleg Sidorov', position: 'GK' },
+      ]),
+    );
+    expect(dataset.clubs[0]!.players).toEqual([
+      { name: 'Ivan Petrov', position: 'ST', age: 24, overall: 80 },
+      { name: 'Oleg Sidorov', position: 'GK' },
+    ]);
+    expect(dataset.clubs[1]!.players).toBeUndefined();
+  });
+
+  it('отвергает неизвестную позицию, лишние поля и overall вместе с attributes', () => {
+    expect(() => parseLeagueDataset(withPlayers([{ name: 'A B', position: 'SW' }]))).toThrow(
+      /players\[0\]\.position/,
+    );
+    expect(() =>
+      parseLeagueDataset(withPlayers([{ name: 'A B', position: 'ST', speed: 90 }])),
+    ).toThrow(/players\[0\]\.speed/);
+    expect(() =>
+      parseLeagueDataset(withPlayers([{ name: 'A B', position: 'ST', overall: 70, attributes }])),
+    ).toThrow(/либо overall, либо attributes/);
+    expect(() =>
+      parseLeagueDataset(
+        withPlayers([{ name: 'A B', position: 'ST', attributes: { ...attributes, pace: 120 } }]),
+      ),
+    ).toThrow(/attributes\.pace/);
+  });
+
+  it('отвергает потенциал ниже силы и повтор основной позиции в дополнительных', () => {
+    expect(() =>
+      parseLeagueDataset(withPlayers([{ name: 'A B', position: 'ST', overall: 80, potential: 70 }])),
+    ).toThrow(/potential/);
+    expect(() =>
+      parseLeagueDataset(withPlayers([{ name: 'A B', position: 'ST', altPositions: ['ST'] }])),
+    ).toThrow(/altPositions/);
+  });
+
+  it('отвергает одинаковые имена игроков в разных клубах', () => {
+    const raw = withPlayers([{ name: 'A B', position: 'ST' }]);
+    (raw.clubs as Record<string, unknown>[])[5]!.players = [{ name: 'A B', position: 'CB' }];
+    expect(() => parseLeagueDataset(raw)).toThrow(/clubs\[5\]\.players\[0\]\.name/);
+  });
+
+  it('отвергает состав, который после достройки квот больше MAX_SQUAD_SIZE', () => {
+    // Квота нападающих — 2, поэтому 8 нападающих дают 25 − 2 + 8 = 31.
+    const strikers = Array.from({ length: 8 }, (_, i) => ({ name: `Striker ${i}`, position: 'ST' }));
+    expect(() => parseLeagueDataset(withPlayers(strikers))).toThrow(/31 игроков/);
+    expect(() => parseLeagueDataset(withPlayers(strikers.slice(0, 7)))).not.toThrow();
+  });
+});

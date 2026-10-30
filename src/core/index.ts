@@ -16,8 +16,8 @@ export {
   weekday,
 } from './time/date.ts';
 
-export type { ClubSeed, LeagueDataset } from './data/dataset.ts';
-export { parseLeagueDataset } from './data/dataset.ts';
+export type { ClubSeed, LeagueDataset, PlayerSeed } from './data/dataset.ts';
+export { filledSquadSize, parseLeagueDataset } from './data/dataset.ts';
 
 export type {
   AttributeKey,

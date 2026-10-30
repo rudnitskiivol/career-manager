@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import datasetJson from '../../../data/leagues/default.json';
+import type { LeagueDataset, PlayerSeed } from '../data/dataset.ts';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague, SQUAD_QUOTAS, SQUAD_SIZE, squadStrength } from './generate.ts';
 import { computeOverall, POSITION_WEIGHTS } from './rating.ts';
@@ -114,6 +115,112 @@ describe('generateLeague', () => {
       expect(club.budget.transfer).toBeGreaterThan(0);
       expect(Number.isInteger(club.budget.wage)).toBe(true);
       expect(club.budget.wage).toBeGreaterThan(0);
+    }
+  });
+});
+
+/** FNV-1a над JSON: короткий отпечаток, чтобы заметить любое изменение генерации. */
+function fingerprint(value: unknown): string {
+  const text = JSON.stringify(value);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return hash.toString(16);
+}
+
+function withPlayers(players: readonly PlayerSeed[], clubIndex = 0): LeagueDataset {
+  return {
+    ...dataset,
+    clubs: dataset.clubs.map((club, index) => (index === clubIndex ? { ...club, players } : club)),
+  };
+}
+
+describe('generateLeague: игроки пакета', () => {
+  it('встроенная лига без составов генерируется как раньше', () => {
+    // Отпечатки сняты с генератора до появления игроков пакета.
+    expect(fingerprint(generateLeague(dataset, 1))).toBe('73cd3786');
+    expect(fingerprint(generateLeague(dataset, 12345))).toBe('1a4b0223');
+  });
+
+  it('берёт заданные поля как есть и достраивает квоты', () => {
+    const generated = generateLeague(
+      withPlayers([
+        { name: 'Ivan Petrov', position: 'ST', age: 24, overall: 81, potential: 88, wage: 90_000 },
+        { name: 'Oleg Sidorov', position: 'GK', contractSeasons: 1 },
+        { name: 'Pavel Orlov', position: 'ST', altPositions: ['LW'] },
+        { name: 'Extra Striker', position: 'ST' },
+      ]),
+      42,
+    );
+    const club = generated.clubs[0]!;
+    expect(club.squad).toHaveLength(SQUAD_SIZE + 1);
+    expect(club.squad.slice(0, 4).map((player) => player.id)).toEqual([
+      'ash-01',
+      'ash-02',
+      'ash-03',
+      'ash-04',
+    ]);
+    for (const [position, count] of SQUAD_QUOTAS) {
+      const actual = club.squad.filter((player) => player.position === position).length;
+      expect(actual, position).toBe(position === 'ST' ? 3 : count);
+    }
+
+    const ivan = club.squad[0]!;
+    expect(ivan).toMatchObject({ name: 'Ivan Petrov', age: 24, overall: 81, potential: 88 });
+    expect(ivan.contract.wage).toBe(90_000);
+    expect(computeOverall(ivan.attributes, 'ST')).toBe(81);
+    expect(club.squad[1]!.contract.untilSeason).toBe(1);
+    expect(club.squad[2]!.altPositions).toEqual(['LW']);
+
+    const names = allPlayers(generated).map((player) => player.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('при заданных атрибутах сила вычисляется из них', () => {
+    const attributes = {
+      pace: 60,
+      shooting: 50,
+      passing: 90,
+      dribbling: 80,
+      defending: 40,
+      physical: 70,
+      goalkeeping: 10,
+    };
+    const player = generateLeague(withPlayers([{ name: 'A B', position: 'CM', attributes }]), 5)
+      .clubs[0]!.squad[0]!;
+    expect(player.attributes).toEqual(attributes);
+    expect(player.overall).toBe(computeOverall(attributes, 'CM'));
+    expect(player.potential).toBeGreaterThanOrEqual(player.overall);
+  });
+
+  it('подгоняет атрибуты точно под заданную силу во всём диапазоне', () => {
+    for (const position of POSITIONS) {
+      for (const overall of [35, 50, 65, 80, 92]) {
+        const player = generateLeague(withPlayers([{ name: 'A B', position, overall }]), overall)
+          .clubs[0]!.squad[0]!;
+        expect(player.overall, `${position} ${overall}`).toBe(overall);
+      }
+    }
+  });
+
+  it('детерминирован по seed и не трогает клубы выше по списку', () => {
+    const custom = withPlayers([{ name: 'Ivan Petrov', position: 'ST' }], 19);
+    expect(generateLeague(custom, 9)).toEqual(generateLeague(custom, 9));
+    const plain = generateLeague(dataset, 9);
+    const seeded = generateLeague(custom, 9);
+    // RNG общий на лигу: клубы до клуба с пакетом совпадают, у него — свой состав.
+    expect(seeded.clubs.slice(0, 19)).toEqual(plain.clubs.slice(0, 19));
+    expect(seeded.clubs[19]!.squad[0]!.name).toBe('Ivan Petrov');
+  });
+
+  it('сила клуба с частичным составом остаётся в калибровочном коридоре', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const plain = squadStrength(generateLeague(dataset, seed).clubs[10]!);
+      const custom = squadStrength(
+        generateLeague(withPlayers([{ name: 'A B', position: 'ST', age: 27 }], 10), seed).clubs[10]!,
+      );
+      expect(Math.abs(custom - plain), `seed ${seed}`).toBeLessThanOrEqual(3);
     }
   });
 });

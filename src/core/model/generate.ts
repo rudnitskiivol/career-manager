@@ -2,7 +2,7 @@
  * Генератор стартовой лиги от seed. Все расчёты целочисленные, порядок обхода
  * фиксирован, поэтому одинаковый seed даёт одинаковую лигу на любой платформе.
  */
-import type { LeagueDataset } from '../data/dataset.ts';
+import type { LeagueDataset, PlayerSeed } from '../data/dataset.ts';
 import type { Rng } from '../random/rng.ts';
 import { createRng, pick } from '../random/rng.ts';
 import { DEFAULT_FORMATION } from '../tactics/formations.ts';
@@ -183,6 +183,86 @@ function makePlayer(
   };
 }
 
+/** Возраст середины карьеры: треугольное распределение, края встречаются реже. */
+function generateAge(rng: Rng): number {
+  return Math.trunc((rng.nextInt(17, 35) + rng.nextInt(17, 35)) / 2);
+}
+
+/**
+ * Сдвигает значимые для позиции атрибуты так, чтобы сила стала ровно `target`.
+ * Веса значимых атрибутов в сумме дают 100, поэтому сдвиг на d меняет силу
+ * ровно на d — пока атрибуты не упираются в границы 1..99.
+ */
+function fitAttributes(attributes: Attributes, position: Position, target: number): Attributes {
+  const weights = POSITION_WEIGHTS[position];
+  let current = attributes;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const delta = target - computeOverall(current, position);
+    if (delta === 0) {
+      break;
+    }
+    const next = { ...current } as Record<AttributeKey, number>;
+    for (const key of ATTRIBUTE_KEYS) {
+      if (weights[key] > 0) {
+        next[key] = clampInt(next[key] + delta, 1, 99);
+      }
+    }
+    current = next;
+  }
+  return current;
+}
+
+/** Игрок из пакета: заданные поля берутся как есть, остальные генерируются. */
+function seededPlayer(
+  rng: Rng,
+  seed: PlayerSeed,
+  id: string,
+  reputation: number,
+  currentSeason: number,
+): Player {
+  const age = seed.age ?? generateAge(rng);
+  let attributes: Attributes;
+  if (seed.attributes !== undefined) {
+    attributes = seed.attributes;
+  } else {
+    const target = seed.overall ?? targetOverall(rng, reputation);
+    attributes = fitAttributes(generateAttributes(rng, seed.position, target), seed.position, target);
+  }
+  const overall = computeOverall(attributes, seed.position);
+  const potential = Math.max(seed.potential ?? generatePotential(rng, age, overall), overall);
+  const value = marketValue(overall, potential, age);
+  let altPositions = seed.altPositions;
+  if (altPositions === undefined) {
+    const altCount = rng.nextInt(0, 2);
+    altPositions = bestPositions(attributes, 4)
+      .filter((candidate) => candidate !== seed.position)
+      .slice(0, altCount);
+  }
+  const untilSeason =
+    seed.contractSeasons === undefined
+      ? currentSeason + rng.nextInt(1, 4)
+      : currentSeason + seed.contractSeasons - 1;
+
+  return {
+    id,
+    name: seed.name,
+    age,
+    position: seed.position,
+    altPositions,
+    attributes,
+    overall,
+    potential,
+    form: 0,
+    fitness: 100,
+    morale: rng.nextInt(55, 85),
+    contract: { wage: seed.wage ?? weeklyWage(value, overall), untilSeason },
+    value,
+    injuryDaysLeft: 0,
+    yellowCards: 0,
+    suspendedMatches: 0,
+  };
+}
+
 function generatePlayer(
   rng: Rng,
   dataset: LeagueDataset,
@@ -192,8 +272,7 @@ function generatePlayer(
   reputation: number,
   currentSeason: number,
 ): Player {
-  // Треугольное распределение возраста: середина карьеры встречается чаще краёв.
-  const age = Math.trunc((rng.nextInt(17, 35) + rng.nextInt(17, 35)) / 2);
+  const age = generateAge(rng);
   return makePlayer(rng, dataset, used, id, position, reputation, currentSeason, age, 0);
 }
 
@@ -231,11 +310,16 @@ function generateClub(
   const seed = dataset.clubs[index] as LeagueDataset['clubs'][number];
   const id = seed.shortName.toLowerCase();
   const squad: Player[] = [];
+  const nextId = () => `${id}-${String(squad.length + 1).padStart(2, '0')}`;
+  for (const player of seed.players ?? []) {
+    squad.push(seededPlayer(rng, player, nextId(), seed.reputation, currentSeason));
+  }
+  // Квоты достраиваются только недостающими: лишние игроки пакета остаются в составе.
   for (const [position, count] of SQUAD_QUOTAS) {
-    for (let i = 0; i < count; i += 1) {
-      const playerId = `${id}-${String(squad.length + 1).padStart(2, '0')}`;
+    const seeded = squad.filter((player) => player.position === position).length;
+    for (let i = seeded; i < count; i += 1) {
       squad.push(
-        generatePlayer(rng, dataset, used, playerId, position, seed.reputation, currentSeason),
+        generatePlayer(rng, dataset, used, nextId(), position, seed.reputation, currentSeason),
       );
     }
   }
@@ -257,7 +341,10 @@ function generateClub(
 /** Собирает лигу: клубы из датасета, каждому — состав из SQUAD_SIZE игроков. */
 export function generateLeague(dataset: LeagueDataset, seed: number, currentSeason = 1): League {
   const rng = createRng(seed);
-  const used = new Set<string>();
+  // Имена из пакета занимаются заранее, иначе генератор мог бы выдать их клубу выше по списку.
+  const used = new Set<string>(
+    dataset.clubs.flatMap((club) => (club.players ?? []).map((player) => player.name)),
+  );
   const clubs: Club[] = [];
   for (let index = 0; index < dataset.clubs.length; index += 1) {
     clubs.push(generateClub(rng, dataset, used, index, currentSeason));
