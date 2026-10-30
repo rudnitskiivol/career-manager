@@ -1,5 +1,6 @@
 /** Оболочка приложения: навигация, активный экран, справка по клавишам и настройки. */
 import { useCallback, useMemo, useState } from 'react';
+import { unreadCount } from '@core/index';
 import { Hotkeys } from './components/Hotkeys.tsx';
 import { MoreMenu } from './components/MoreMenu.tsx';
 import { Nav } from './components/Nav.tsx';
@@ -9,6 +10,7 @@ import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen } from './screens/CareerScreen.tsx';
 import { HubScreen } from './screens/HubScreen.tsx';
 import { LiveScreen } from './screens/LiveScreen.tsx';
+import { MailScreen } from './screens/MailScreen.tsx';
 import { MatchScreen } from './screens/MatchScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
 import { NewCareerScreen } from './screens/NewCareerScreen.tsx';
@@ -110,6 +112,7 @@ export function App(): React.JSX.Element {
         <Nav
           current={game.screen}
           clubName={club?.name ?? ''}
+          unread={unreadCount(game.season.mail)}
           onOpen={game.openScreen}
           onHelp={toggleHelp}
           onSettings={toggleSettings}
@@ -119,6 +122,7 @@ export function App(): React.JSX.Element {
       {/* Ключ по разделу: React пересоздаёт область, и переход проигрывается заново. */}
       <main className="shell__main" key={game.screen}>
         {game.screen === 'hub' && <HubScreen game={game} />}
+        {game.screen === 'mail' && <MailScreen game={game} />}
         {game.screen === 'match' && <MatchScreen game={game} />}
         {game.screen === 'table' && <TableScreen game={game} />}
         {game.screen === 'calendar' && <CalendarScreen game={game} />}

@@ -111,6 +111,7 @@ test('хаб показывает клуб, место и следующий м�
 
 test('навигация открывает все экраны', async ({ page }, info) => {
   for (const [tab, heading] of [
+    ['Почта', 'Почта'],
     ['Матч', 'Матч'],
     ['Таблица', 'Таблица'],
     ['Календарь', 'Календарь'],
@@ -423,7 +424,7 @@ test('совет ставит задачу и пишет решение по и�
 });
 
 test('клавиши открывают разделы и панель справки', async ({ page }, info) => {
-  await page.keyboard.press('Digit3');
+  await page.keyboard.press('Digit4');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Таблица');
   await page.keyboard.press('KeyE');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Календарь');
@@ -500,8 +501,48 @@ test('сезон проходится с клавиатуры', async ({ page })
 
   await page.keyboard.press('KeyN');
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
-  await page.keyboard.press('Digit8');
+  await page.keyboard.press('Digit9');
   await expect(page.getByText('сезон 2 · тур 1 из 38')).toBeVisible();
+});
+
+test('почта копит письма, предложение принимается из письма', async ({ page }, info) => {
+  // Назначение и задача совета приходят письмами с первого дня.
+  await expect(page.getByTestId('unread-count')).toHaveText('2');
+
+  // «Продолжить» идёт до письма, которое ждёт ответа: туры играются по пути.
+  const stop = page.getByTestId('stop-note');
+  for (let step = 0; step < 20; step += 1) {
+    const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
+    if (await quick.isVisible()) {
+      await quick.click();
+      continue;
+    }
+    await page.getByRole('button', { name: 'Продолжить' }).click();
+    if ((await stop.textContent()) === 'Пришло предложение, которое ждёт ответа') break;
+  }
+  await expect(stop).toHaveText('Пришло предложение, которое ждёт ответа');
+
+  await open(page, 'Почта');
+  await expect(page.getByText(/ждут ответа: 1$/)).toBeVisible();
+  const letters = page.getByRole('list', { name: 'Письма' });
+  const offer = letters.getByRole('button', { name: /хочет купить игрока/ }).first();
+  await expect(offer).toContainText(/ответить до \d+ /);
+  await offer.click();
+
+  const letter = page.getByRole('article', { name: 'Письмо' });
+  await expect(letter.getByRole('heading')).toContainText('хочет купить игрока');
+  await shot(page, info, 'mail');
+  await letter.getByRole('button', { name: 'Принять' }).click();
+  await expect(letter.getByText('принято', { exact: true })).toBeVisible();
+  await expect(page.getByText(/ждут ответа: 0$/)).toBeVisible();
+
+  // Фильтр по категории оставляет только письма лиги — по матчам клуба.
+  await page.getByRole('group', { name: 'Категории' }).getByRole('button', { name: /^Лига/ }).click();
+  await expect(letters.getByRole('button').first()).toContainText('Лига');
+  await expect(letters.getByRole('button', { name: /хочет купить/ })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Прочитать все' }).click();
+  await expect(page.getByTestId('unread-count')).toHaveCount(0);
 });
 
 test('раскладка соответствует форм-фактору, область нажатия не меньше 44px', async ({

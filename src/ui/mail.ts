@@ -1,0 +1,124 @@
+/**
+ * Тексты писем. Ядро хранит в письме коды и ссылки, здесь из них собираются
+ * тема и текст: клуб и матч берутся из сезона, имя игрока — из самого письма.
+ */
+import type { Letter, MailCategory, SeasonState } from '@core/index';
+import { isAwaitingReply } from '@core/index';
+import {
+  careerEventLabel,
+  dayMonth,
+  departureLabel,
+  money,
+  plural,
+  score,
+} from './format.ts';
+
+export const CATEGORY_LABELS: Record<MailCategory, string> = {
+  board: 'Совет',
+  transfers: 'Трансферы',
+  squad: 'Состав',
+  league: 'Лига',
+};
+
+export interface LetterText {
+  readonly subject: string;
+  readonly body: string;
+}
+
+const WINDOW_NAMES = { summer: 'летнее', winter: 'зимнее', closed: 'трансферное' } as const;
+
+export function letterText(letter: Letter, season: SeasonState): LetterText {
+  const club = (id: string | undefined) =>
+    season.league.clubs.find((one) => one.id === id)?.name ?? id ?? '';
+  const player = letter.playerName ?? letter.playerId ?? '';
+  const value = letter.value ?? 0;
+  const window = WINDOW_NAMES[letter.window ?? 'closed'];
+  // Срок упоминается, только пока на письмо ещё можно ответить.
+  const deadline = (tail: string) =>
+    isAwaitingReply(letter) ? ` Ответить нужно до ${dayMonth(letter.dueDay ?? letter.day)}${tail}.` : '';
+
+  switch (letter.kind) {
+    case 'offer-received':
+      return {
+        subject: `${club(letter.clubId)} хочет купить игрока: ${player}`,
+        body: `${club(letter.clubId)} предлагает ${money(value)} за игрока ${player}.${deadline(' — после этого предложение снимается')}`,
+      };
+    case 'window-opened':
+      return {
+        subject: `Открылось ${window} трансферное окно`,
+        body: `Окно открыто ${value} ${plural(value, 'день', 'дня', 'дней')}: можно покупать, продавать и брать в аренду.`,
+      };
+    case 'window-deadline':
+      return {
+        subject: `Последний день: ${window} окно закрывается`,
+        body: 'Сегодня последний день трансферного окна. Неотвеченные предложения после него снимаются.',
+      };
+    case 'window-closed':
+      return {
+        subject: `Закрылось ${window} окно`,
+        body: 'Переходы до следующего окна невозможны.',
+      };
+    case 'player-injured':
+      return {
+        subject: `Травма: ${player}`,
+        body: `${player} выбывает на ${value} ${plural(value, 'день', 'дня', 'дней')}.`,
+      };
+    case 'player-recovered':
+      return {
+        subject: `${player} снова в строю`,
+        body: `${player} восстановился после травмы и готов играть.`,
+      };
+    case 'player-suspended':
+      return {
+        subject: `Дисквалификация: ${player}`,
+        body: `${player} пропустит ${value} ${plural(value, 'матч', 'матча', 'матчей')}.`,
+      };
+    case 'player-departed':
+      return {
+        subject: `${player} покинул клуб`,
+        body: `${player}: ${letter.departure === undefined ? 'ушёл' : departureLabel(letter.departure)}.`,
+      };
+    case 'match-result': {
+      const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
+      const line =
+        fixture === undefined
+          ? club(letter.clubId)
+          : `${club(fixture.homeId)} — ${club(fixture.awayId)} ${score(fixture.result)}`;
+      return { subject: line, body: `Тур ${fixture?.round ?? ''}: ${line}.` };
+    }
+    case 'season-summary':
+      return {
+        subject: 'Итоги сезона',
+        body: `Чемпион — ${club(letter.clubId)}. Ваш клуб занял ${value}-е место.`,
+      };
+    case 'objective-set':
+      return {
+        subject: `Задача совета: место не ниже ${value}-го`,
+        body: `Совет ${club(letter.clubId)} ждёт по итогам сезона место не ниже ${value}-го.`,
+      };
+    case 'career-event':
+      return {
+        subject: `Совет: ${letter.careerEvent === undefined ? 'решение' : careerEventLabel(letter.careerEvent)}`,
+        body: `${club(letter.clubId)}. Доверие совета: ${value}.`,
+      };
+    case 'job-offer':
+      return {
+        subject: `Предложение работы: ${club(letter.clubId)}`,
+        body: `${club(letter.clubId)} приглашает вас главным тренером. Задача — место не ниже ${value}-го.${deadline('')}`,
+      };
+  }
+}
+
+const RESOLUTION_LABELS = {
+  accepted: 'принято',
+  rejected: 'отклонено',
+  expired: 'просрочено',
+} as const;
+
+/** Статус письма со сроком: ждёт ответа, принято, отклонено, просрочено. */
+export function letterStatus(letter: Letter): string | undefined {
+  if (letter.resolution !== undefined) {
+    return RESOLUTION_LABELS[letter.resolution];
+  }
+  return letter.dueDay === undefined ? undefined : `ответить до ${dayMonth(letter.dueDay)}`;
+}

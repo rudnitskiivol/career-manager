@@ -20,6 +20,7 @@ export interface UiAction {
 /** Подписи разделов: используются и в навигации, и в списке действий. */
 export const SCREEN_TITLES: Record<ScreenId, string> = {
   hub: 'Хаб',
+  mail: 'Почта',
   match: 'Матч',
   table: 'Таблица',
   calendar: 'Календарь',
@@ -120,7 +121,8 @@ export function uiActions(game: GameApi, options: UiActionsOptions): readonly Ui
   const screens: UiAction[] = SCREENS.map((screen, index) => ({
     id: `screen:${screen}`,
     title: SCREEN_TITLES[screen],
-    code: `Digit${index + 1}`,
+    // Разделов десять: десятый — на 0, как на клавиатуре после 9.
+    code: `Digit${(index + 1) % 10}`,
     enabled: true,
     run: () => game.openScreen(screen),
   }));

@@ -560,3 +560,132 @@ button.calendar__cell:hover {
     background: var(--color-loss);
   }
 }
+
+/** Счётчик непрочитанного рядом с подписью раздела или категории. */
+.nav__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  margin-left: auto;
+  padding: 0 var(--space-1);
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  font-size: var(--font-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/** Почта: лента и открытое письмо рядом в широкой раскладке, друг под другом в узкой. */
+.mail {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.mail__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mail__filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mail__filter[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.mail__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-3);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.mail__list li + li {
+  border-top: 1px solid var(--color-line);
+}
+
+.mail__item {
+  display: grid;
+  gap: 2px var(--space-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--font-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mail__item:hover,
+.mail__item[aria-current='true'] {
+  background: var(--color-surface-2);
+}
+
+.mail__item[data-unread='true'] {
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.mail__meta {
+  grid-column: 1;
+  color: var(--color-muted);
+  font-size: var(--font-xs);
+  font-weight: 400;
+}
+
+.mail__subject {
+  grid-column: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail__item .badge {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.mail__letter {
+  position: sticky;
+  top: var(--space-4);
+}
+
+.mail__body {
+  margin: 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
+  .mail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mail__letter {
+    position: static;
+    grid-row: 1;
+  }
+}
+
+.mail__letter .badge {
+  align-self: flex-start;
+}

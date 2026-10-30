@@ -35,6 +35,8 @@ import {
   liveSnapshot,
   liveSubstitute,
   makeOffer,
+  markAllRead,
+  markRead,
   parseLeagueDataset,
   parseSave,
   playRound,
@@ -56,6 +58,7 @@ import { verdictText } from '../format.ts';
 
 export const SCREENS = [
   'hub',
+  'mail',
   'match',
   'table',
   'calendar',
@@ -111,6 +114,9 @@ export interface GameApi extends Game {
   readonly continueCareer: () => void;
   /** Сменить стиль тренера: формация и акцент тренировок пересобираются. */
   readonly changeStyle: (style: ManagerStyle) => void;
+  /** Отметить письмо прочитанным. */
+  readonly readLetter: (id: string) => void;
+  readonly readAllMail: () => void;
   /** «Продолжить»: дни идут до ближайшего события, которое требует решения. */
   readonly continueDay: () => void;
   readonly nextRound: () => void;
@@ -258,6 +264,20 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
 
   const changeStyle = useCallback((style: ManagerStyle) => {
     setGame((current) => ({ ...current, season: setManagerStyle(current.season, style) }));
+  }, []);
+
+  const readLetter = useCallback((id: string) => {
+    setGame((current) => ({
+      ...current,
+      season: { ...current.season, mail: markRead(current.season.mail, id) },
+    }));
+  }, []);
+
+  const readAllMail = useCallback(() => {
+    setGame((current) => ({
+      ...current,
+      season: { ...current.season, mail: markAllRead(current.season.mail) },
+    }));
   }, []);
 
   const continueDay = useCallback(() => {
@@ -479,6 +499,8 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       beginCareer,
       continueCareer,
       changeStyle,
+      readLetter,
+      readAllMail,
       continueDay,
       nextRound,
       wholeSeason,
@@ -515,6 +537,8 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       beginCareer,
       continueCareer,
       changeStyle,
+      readLetter,
+      readAllMail,
       continueDay,
       nextRound,
       wholeSeason,

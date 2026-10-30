@@ -5,6 +5,7 @@ import { SCREENS } from '../state/game.ts';
 
 export const NAV_ICONS: Record<ScreenId, string> = {
   hub: '⌂',
+  mail: '✉',
   match: '◉',
   table: '≡',
   calendar: '▦',
@@ -20,7 +21,7 @@ export const NAV_ICONS: Record<ScreenId, string> = {
  * помещаются в 390px без прокрутки. Остальные разделы открываются из «Ещё»,
  * в широкой раскладке рельса показывает все.
  */
-export const NAV_PRIMARY: readonly ScreenId[] = ['hub', 'match', 'table', 'squad'];
+export const NAV_PRIMARY: readonly ScreenId[] = ['hub', 'mail', 'match', 'squad'];
 
 export const NAV_SECONDARY: readonly ScreenId[] = SCREENS.filter(
   (screen) => !NAV_PRIMARY.includes(screen),
@@ -29,6 +30,8 @@ export const NAV_SECONDARY: readonly ScreenId[] = SCREENS.filter(
 export interface NavProps {
   readonly current: ScreenId;
   readonly clubName: string;
+  /** Непрочитанные письма: счётчик виден из любого раздела. */
+  readonly unread: number;
   readonly onOpen: (screen: ScreenId) => void;
   readonly onHelp: () => void;
   readonly onSettings: () => void;
@@ -38,6 +41,7 @@ export interface NavProps {
 export function Nav({
   current,
   clubName,
+  unread,
   onOpen,
   onHelp,
   onSettings,
@@ -60,6 +64,11 @@ export function Nav({
                 {NAV_ICONS[screen]}
               </span>
               {SCREEN_TITLES[screen]}
+              {screen === 'mail' && unread > 0 && (
+                <span className="nav__count" data-testid="unread-count" aria-label={`непрочитанных: ${unread}`}>
+                  {unread}
+                </span>
+              )}
             </button>
           </li>
         ))}
