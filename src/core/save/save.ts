@@ -3,6 +3,8 @@
  * платформах: путь к файлу решает src/platform, ядро работает только с текстом.
  * См. docs/plan.md, раздел 4, пункт 6.
  */
+import type { LeagueDataset } from '../data/dataset.ts';
+import { parseLeagueDataset } from '../data/dataset.ts';
 import type { ClubId } from '../model/types.ts';
 import { MANAGER_REPUTATION_START, TRUST_START } from '../career/types.ts';
 import { DEFAULT_MANAGER } from '../career/manager.ts';
@@ -15,7 +17,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -24,6 +26,11 @@ export interface SaveGame {
   readonly season: SeasonState;
   /** Недоигранный матч тура, если карьера сохранена по ходу матча. */
   readonly live?: LiveSnapshot;
+  /**
+   * Датасет лиги карьеры: межсезонье берёт из него пулы имён, а пакет лиги
+   * может быть уже удалён. Отсутствует — карьера во встроенной лиге.
+   */
+  readonly dataset?: LeagueDataset;
 }
 
 export type SaveData = Record<string, unknown>;
@@ -238,6 +245,15 @@ function addCup(data: SaveData): SaveData {
   return { ...data, season: { ...season, cup: { ties: [], byes: [] } } };
 }
 
+/**
+ * Версия 13 знала только встроенную лигу, а отсутствие датасета и означает её,
+ * поэтому данные не меняются. Версия поднята, чтобы старая сборка отвергла
+ * сейв пользовательской лиги, а не загрузила его со встроенными пулами имён.
+ */
+function addDataset(data: SaveData): SaveData {
+  return data;
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -251,6 +267,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addPledges,
   addConferences,
   addCup,
+  addDataset,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */
@@ -285,14 +302,21 @@ export function parseSave(text: string): SaveGame {
   const version = readInt(root.version, 'сейв.version');
   const migrated = applyMigrations(readObject(root.game, 'сейв.game'), version);
   const live = migrated.live;
+  const dataset = migrated.dataset;
   const game: SaveGame = {
     seed: readInt(migrated.seed, 'сейв.game.seed'),
     clubId: readString(migrated.clubId, 'сейв.game.clubId'),
     season: readSeasonState(migrated.season, 'сейв.game.season'),
     ...(live === undefined ? {} : { live: readLiveSnapshot(live, 'сейв.game.live') }),
+    ...(dataset === undefined ? {} : { dataset: parseLeagueDataset(dataset) }),
   };
   if (!game.season.league.clubs.some((club) => club.id === game.clubId)) {
     throw new Error(`Сохранение повреждено: клуб ${game.clubId} отсутствует в лиге`);
+  }
+  if (game.dataset !== undefined && game.dataset.id !== game.season.league.id) {
+    throw new Error(
+      `Сохранение повреждено: датасет ${game.dataset.id} не совпадает с лигой ${game.season.league.id}`,
+    );
   }
   return game;
 }

@@ -8,6 +8,7 @@ import type {
   Club,
   ClubId,
   FormationId,
+  LeagueDataset,
   LiveRound,
   Manager,
   ManagerStyle,
@@ -90,13 +91,16 @@ export const AUTOSAVE_SLOT = 'autosave';
 /** Слоты для ручного сохранения. */
 export const MANUAL_SLOTS = ['slot1', 'slot2', 'slot3'] as const;
 
-const dataset = parseLeagueDataset(datasetJson);
+/** Встроенная лига: ею начинается карьера и её подразумевают сейвы без датасета. */
+export const BUILTIN_DATASET: LeagueDataset = parseLeagueDataset(datasetJson);
 
 export interface Game {
   readonly season: SeasonState;
   readonly clubId: ClubId;
   readonly screen: ScreenId;
   readonly seed: number;
+  /** Лига карьеры: из неё межсезонье берёт пулы имён, сейв хранит её копию. */
+  readonly dataset: LeagueDataset;
   readonly phase: PhaseId;
   /**
    * Начатый матч управляемого клуба. Пока он не закрыт, сезон не тронут:
@@ -188,6 +192,7 @@ function buildGame(
   phase: PhaseId,
   clubId?: ClubId,
   manager?: Partial<Manager>,
+  dataset: LeagueDataset = BUILTIN_DATASET,
 ): Game {
   const league = generateLeague(dataset, seed);
   const first = league.clubs[0];
@@ -200,6 +205,7 @@ function buildGame(
     clubId: id,
     screen: 'hub',
     seed,
+    dataset,
     phase,
     live: undefined,
     stop: undefined,
@@ -243,6 +249,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
         seed: value.seed,
         clubId: value.clubId,
         season: value.season,
+        dataset: value.dataset,
         ...(value.live === undefined ? {} : { live: liveSnapshot(value.live) }),
       });
       platform()
@@ -285,7 +292,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
 
   // Клуб фиксируется при старте: управляемый клуб и открытый в интерфейсе — один.
   const beginCareer = useCallback((manager: Partial<Manager>, clubId: ClubId) => {
-    setGame((current) => buildGame(current.seed, 'play', clubId, manager));
+    setGame((current) => buildGame(current.seed, 'play', clubId, manager, current.dataset));
   }, []);
 
   const changeStyle = useCallback((style: ManagerStyle) => {
@@ -367,13 +374,13 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
 
   const newSeason = useCallback(() => {
     if (paced) {
-      begin((current) => ({ kind: 'offseason', target: runOffseason(current.season, dataset) }));
+      begin((current) => ({ kind: 'offseason', target: runOffseason(current.season, current.dataset) }));
       return;
     }
     autosaveArmed.current = true;
     setGame((current) => ({
       ...current,
-      season: runOffseason(current.season, dataset),
+      season: runOffseason(current.season, current.dataset),
       stop: undefined,
     }));
   }, [paced, begin]);
@@ -454,6 +461,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
           season: loaded.season,
           clubId: loaded.clubId,
           seed: loaded.seed,
+          dataset: loaded.dataset ?? BUILTIN_DATASET,
           screen: current.screen,
           phase: 'play',
           live: loaded.live === undefined ? undefined : restoreLive(loaded.season, loaded.live),
@@ -485,7 +493,13 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   // Сброс начинает ту же карьеру заново: тренер и клуб сохраняются.
   const restart = useCallback(() => {
     setGame((current) =>
-      buildGame(current.seed, 'play', current.clubId, current.season.career.manager),
+      buildGame(
+        current.seed,
+        'play',
+        current.clubId,
+        current.season.career.manager,
+        current.dataset,
+      ),
     );
   }, []);
 

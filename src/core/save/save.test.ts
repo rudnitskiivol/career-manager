@@ -346,6 +346,52 @@ describe('миграции', () => {
   });
 });
 
+describe('датасет лиги в сейве', () => {
+  const custom = parseLeagueDataset({
+    ...datasetJson,
+    id: 'custom',
+    clubs: datasetJson.clubs.map((club, index) =>
+      index === 0
+        ? { ...club, players: [{ name: 'Ivan Petrov', position: 'ST', overall: 82 }] }
+        : club,
+    ),
+  });
+  const customLeague = generateLeague(custom, 7);
+  const customGame: SaveGame = {
+    seed: 7,
+    clubId: customLeague.clubs[0]!.id,
+    season: createSeason(customLeague, 7),
+    dataset: custom,
+  };
+
+  it('пользовательский датасет переживает запись и загрузку', () => {
+    const text = serializeSave(customGame);
+    expect(parseSave(text)).toEqual(customGame);
+    expect(serializeSave(parseSave(text))).toBe(text);
+  });
+
+  it('сейв версии 13 грузится без датасета — это встроенная лига', () => {
+    const root = JSON.parse(serializeSave(midSeason)) as { version: number };
+    root.version = 13;
+    const loaded = parseSave(canonicalJson(root));
+    expect(loaded.dataset).toBeUndefined();
+    expect(loaded).toEqual(midSeason);
+  });
+
+  it('датасет другой лиги отвергается', () => {
+    const text = serializeSave({ ...customGame, dataset: { ...custom, id: 'other' } });
+    expect(() => parseSave(text)).toThrow(/не совпадает с лигой custom/);
+  });
+
+  it('повреждённый датасет отвергается с путём к полю', () => {
+    const root = JSON.parse(serializeSave(customGame)) as {
+      game: { dataset: { clubs: Record<string, unknown>[] } };
+    };
+    root.game.dataset.clubs[0]!.reputation = 500;
+    expect(() => parseSave(canonicalJson(root))).toThrow(/clubs\[0\]\.reputation/);
+  });
+});
+
 function parseJsonVersion(text: string): number {
   return (JSON.parse(text) as { version: number }).version;
 }
