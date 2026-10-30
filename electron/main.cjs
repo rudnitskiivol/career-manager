@@ -11,21 +11,22 @@ const APP_TITLE = 'Career Manager';
 
 const SLOT_ID = /^[a-z0-9_-]{1,32}$/i;
 
-function savesDir() {
-  return path.join(app.getPath('userData'), 'saves');
+// Каталог текстового хранилища: «saves» для сохранений, «leagues» для пакетов лиг.
+function storeDir(dirName) {
+  return path.join(app.getPath('userData'), dirName);
 }
 
 // Имя слота приходит из окна, поэтому проверяется здесь же: иначе «../» уведёт запись
-// за пределы каталога сохранений.
-function slotFile(id) {
+// за пределы каталога хранилища.
+function slotFile(dirName, id) {
   if (typeof id !== 'string' || !SLOT_ID.test(id)) {
     throw new Error(`Недопустимое имя слота: ${String(id)}`);
   }
-  return path.join(savesDir(), `${id}.json`);
+  return path.join(storeDir(dirName), `${id}.json`);
 }
 
-async function listSaves() {
-  const dir = savesDir();
+async function listSlots(dirName) {
+  const dir = storeDir(dirName);
   let names;
   try {
     names = await fs.readdir(dir);
@@ -48,33 +49,39 @@ async function listSaves() {
   return slots;
 }
 
-async function writeSave(id, contents) {
-  const file = slotFile(id);
-  await fs.mkdir(savesDir(), { recursive: true });
-  // Запись через временный файл: обрыв на середине не портит предыдущий сейв.
+async function writeSlot(dirName, id, contents) {
+  const file = slotFile(dirName, id);
+  await fs.mkdir(storeDir(dirName), { recursive: true });
+  // Запись через временный файл: обрыв на середине не портит предыдущую версию.
   const temp = `${file}.tmp`;
   await fs.writeFile(temp, contents, 'utf8');
   await fs.rename(temp, file);
 }
 
-function registerStorage() {
-  ipcMain.handle('saves:list', () => listSaves());
-  ipcMain.handle('saves:read', async (_event, id) => {
+/** Каналы `<channel>:list|read|write|remove` для текстов в каталоге dirName. */
+function registerTextStore(channel, dirName) {
+  ipcMain.handle(`${channel}:list`, () => listSlots(dirName));
+  ipcMain.handle(`${channel}:read`, async (_event, id) => {
     try {
-      return await fs.readFile(slotFile(id), 'utf8');
+      return await fs.readFile(slotFile(dirName, id), 'utf8');
     } catch {
       return null;
     }
   });
-  ipcMain.handle('saves:write', (_event, id, contents) => {
+  ipcMain.handle(`${channel}:write`, (_event, id, contents) => {
     if (typeof contents !== 'string') {
-      throw new Error('Содержимое сохранения должно быть строкой');
+      throw new Error('Содержимое должно быть строкой');
     }
-    return writeSave(id, contents);
+    return writeSlot(dirName, id, contents);
   });
-  ipcMain.handle('saves:remove', async (_event, id) => {
-    await fs.rm(slotFile(id), { force: true });
+  ipcMain.handle(`${channel}:remove`, async (_event, id) => {
+    await fs.rm(slotFile(dirName, id), { force: true });
   });
+}
+
+function registerStorage() {
+  registerTextStore('saves', 'saves');
+  registerTextStore('leagues', 'leagues');
 }
 
 async function loadRenderer(window) {

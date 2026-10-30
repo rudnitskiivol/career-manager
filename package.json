@@ -23,6 +23,7 @@
   "author": "",
   "license": "UNLICENSED",
   "dependencies": {
+    "fflate": "^0.8.2",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },
@@ -37,6 +38,7 @@
     "cross-env": "^10.1.0",
     "electron": "^44.4.3",
     "eslint": "^10.11.0",
+    "fake-indexeddb": "^6.2.7",
     "globals": "^17.12.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.70.0",

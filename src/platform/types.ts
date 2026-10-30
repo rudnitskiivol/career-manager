@@ -86,9 +86,14 @@ export interface AudioHost {
   resume?(): Promise<void>;
 }
 
+export type { ILeaguePacks } from './packs.ts';
+import type { ILeaguePacks } from './packs.ts';
+
 export interface PlatformServices {
   readonly name: 'electron' | 'browser' | 'mobile';
   readonly storage: IStorage;
+  /** Загруженные пакеты пользовательских лиг. */
+  readonly leagues: ILeaguePacks;
   readonly achievements: IAchievements;
   readonly cloudSaves: ICloudSaves;
   readonly gamepads: IGamepads;

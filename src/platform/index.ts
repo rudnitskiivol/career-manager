@@ -14,7 +14,9 @@ import type {
   PlatformServices,
 } from './types.ts';
 import type { StorageBridge } from './storage.ts';
-import { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
+import { bridgeStorage, indexedDbStorage, memoryStorage, webStorage } from './storage.ts';
+import type { ILeaguePacks } from './packs.ts';
+import { storedPacks } from './packs.ts';
 import { navigatorGamepads, noGamepads } from './gamepad.ts';
 import { memoryPreferences, webPreferences } from './preferences.ts';
 import { noSounds, webAudioSounds } from './audio.ts';
@@ -22,6 +24,7 @@ import { noSounds, webAudioSounds } from './audio.ts';
 interface PlatformBridge {
   readonly name?: string;
   readonly storage?: StorageBridge;
+  readonly leagues?: StorageBridge;
 }
 
 function bridge(): PlatformBridge | undefined {
@@ -61,6 +64,14 @@ export function noCloudSaves(): ICloudSaves {
   return { available: false, sync: () => Promise.resolve() };
 }
 
+/** Пакеты лиг весят мегабайты из-за эмблем: в браузере им место в IndexedDB, не в localStorage. */
+function webLeagues(): ILeaguePacks {
+  const factory = (globalThis as { indexedDB?: IDBFactory }).indexedDB;
+  return storedPacks(
+    factory === undefined ? memoryStorage() : indexedDbStorage(factory, 'career-leagues'),
+  );
+}
+
 function gamepads(): IGamepads {
   const host = (globalThis as { navigator?: { getGamepads?: () => (Gamepad | null)[] } }).navigator;
   return host?.getGamepads === undefined ? noGamepads() : navigatorGamepads(host);
@@ -82,6 +93,8 @@ function detect(): PlatformServices {
     return {
       name: 'electron',
       storage: bridgeStorage(found.storage),
+      leagues:
+        found.leagues === undefined ? webLeagues() : storedPacks(bridgeStorage(found.leagues)),
       achievements: memoryAchievements(),
       cloudSaves: noCloudSaves(),
       gamepads: gamepads(),
@@ -93,6 +106,7 @@ function detect(): PlatformServices {
   return {
     name: 'browser',
     storage,
+    leagues: webLeagues(),
     achievements: memoryAchievements(),
     cloudSaves: noCloudSaves(),
     gamepads: gamepads(),
@@ -122,6 +136,7 @@ export type {
   IGamepads,
   IPreferences,
   ISounds,
+  ILeaguePacks,
   IStorage,
   PlatformServices,
   SaveSlotInfo,
@@ -130,7 +145,16 @@ export type {
   SoundVolumes,
 } from './types.ts';
 export type { StorageBridge } from './storage.ts';
-export { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
+export { bridgeStorage, indexedDbStorage, memoryStorage, webStorage } from './storage.ts';
+export type { LeaguePackInfo, RawLeaguePack, StoredLeaguePack } from './packs.ts';
+export {
+  PACK_MAX_FILES,
+  PACK_MAX_LOGO_BYTES,
+  PACK_MAX_UNPACKED_BYTES,
+  PACK_MAX_ZIP_BYTES,
+  readLeaguePack,
+  storedPacks,
+} from './packs.ts';
 export { navigatorGamepads, noGamepads } from './gamepad.ts';
 export { memoryPreferences, webPreferences } from './preferences.ts';
 export type { NoiseStep, SoundRecipe, SoundStep, ToneStep } from './audio.ts';

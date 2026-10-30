@@ -91,6 +91,78 @@ export function webStorage(store: Storage, now: () => Date = () => new Date()): 
   };
 }
 
+interface DbEntry {
+  readonly id: string;
+  readonly updatedAtIso: string;
+  readonly contents: string;
+}
+
+function request<T>(make: () => IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const pending = make();
+    pending.onsuccess = () => resolve(pending.result);
+    pending.onerror = () => reject(pending.error ?? new Error('Ошибка IndexedDB'));
+  });
+}
+
+/**
+ * Хранилище в IndexedDB: для крупных текстов вроде пакетов лиг с эмблемами,
+ * которые не помещаются в квоту localStorage.
+ */
+export function indexedDbStorage(
+  factory: IDBFactory,
+  database: string,
+  now: () => Date = () => new Date(),
+): IStorage {
+  const STORE = 'entries';
+  let opened: Promise<IDBDatabase> | undefined;
+  const db = () => {
+    opened ??= new Promise<IDBDatabase>((resolve, reject) => {
+      const open = factory.open(database, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore(STORE, { keyPath: 'id' });
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error ?? new Error('IndexedDB недоступна'));
+    });
+    return opened;
+  };
+  // Запрос выдаётся в том же такте, что и транзакция: иначе она закроется пустой.
+  const run = async <T>(
+    mode: IDBTransactionMode,
+    make: (store: IDBObjectStore) => IDBRequest<T>,
+  ): Promise<T> => {
+    const opened = await db();
+    const store = opened.transaction(STORE, mode).objectStore(STORE);
+    return request(() => make(store));
+  };
+
+  return {
+    list: async () => {
+      const entries = (await run('readonly', (store) => store.getAll())) as DbEntry[];
+      return entries
+        .map((entry) => ({
+          id: entry.id,
+          updatedAtIso: entry.updatedAtIso,
+          sizeBytes: byteLength(entry.contents),
+        }))
+        .sort((left, right) => left.id.localeCompare(right.id));
+    },
+    read: (id) =>
+      withId(id, async (safe) => {
+        const found = (await run('readonly', (store) => store.get(safe))) as DbEntry | undefined;
+        return found?.contents ?? null;
+      }),
+    write: (id, contents) =>
+      withId(id, async (safe) => {
+        const entry: DbEntry = { id: safe, updatedAtIso: now().toISOString(), contents };
+        await run('readwrite', (store) => store.put(entry));
+      }),
+    remove: (id) =>
+      withId(id, async (safe) => {
+        await run('readwrite', (store) => store.delete(safe));
+      }),
+  };
+}
+
 /** Хранилище в памяти: запасной вариант и опора для тестов. */
 export function memoryStorage(now: () => Date = () => new Date()): IStorage {
   const slots = new Map<string, WebEntry>();

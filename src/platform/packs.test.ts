@@ -1,0 +1,133 @@
+import { strToU8, zipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import datasetJson from '../../data/leagues/default.json';
+import { parseLeagueDataset } from '@core/index';
+import { PACK_MAX_LOGO_BYTES, readLeaguePack, storedPacks } from './packs.ts';
+import { memoryStorage } from './storage.ts';
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const SVG = strToU8('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>');
+
+const league = { ...datasetJson, id: 'custom', name: 'Своя лига' };
+const json = (value: unknown) => strToU8(JSON.stringify(value));
+
+function zip(files: Record<string, Uint8Array>): Uint8Array {
+  return zipSync(files);
+}
+
+describe('readLeaguePack', () => {
+  it('подставляет составы в клубы и собирает эмблемы по shortName', () => {
+    const pack = readLeaguePack(
+      zip({
+        'league.json': json(league),
+        'squads/ASH.json': json([{ name: 'Ivan Petrov', position: 'ST' }]),
+        'logos/ash.png': PNG,
+        'logos/NOR.svg': SVG,
+      }),
+    );
+    const dataset = parseLeagueDataset(pack.league);
+    expect(dataset.id).toBe('custom');
+    expect(dataset.clubs[0]!.players).toEqual([{ name: 'Ivan Petrov', position: 'ST' }]);
+    expect(dataset.clubs[1]!.players).toBeUndefined();
+    expect(Object.keys(pack.logos).sort()).toEqual(['ash', 'nor']);
+    expect(pack.logos.ash).toMatch(/^data:image\/png;base64,/);
+    expect(pack.logos.nor).toMatch(/^data:image\/svg\+xml;base64,/);
+  });
+
+  it('понимает архив с одной папкой в корне и пропускает служебные файлы', () => {
+    const pack = readLeaguePack(
+      zip({
+        'my-league/league.json': json(league),
+        'my-league/logos/ASH.png': PNG,
+        '__MACOSX/my-league/._league.json': new Uint8Array([0]),
+        'my-league/.DS_Store': new Uint8Array([0]),
+      }),
+    );
+    expect(Object.keys(pack.logos)).toEqual(['ash']);
+  });
+
+  it('снимает BOM в начале JSON', () => {
+    const withBom = new Uint8Array([0xef, 0xbb, 0xbf, ...json(league)]);
+    expect(() => readLeaguePack(zip({ 'league.json': withBom }))).not.toThrow();
+  });
+
+  it('отвергает не-zip, архив без league.json и битый JSON', () => {
+    expect(() => readLeaguePack(strToU8('не архив'))).toThrow(/не является zip/);
+    expect(() => readLeaguePack(zip({ 'readme.txt': strToU8('x') }))).toThrow(/нет league\.json/);
+    expect(() => readLeaguePack(zip({ 'league.json': strToU8('{') }))).toThrow(
+      /league\.json не является корректным JSON/,
+    );
+  });
+
+  it('отвергает неизвестные файлы и клубы, которых нет в лиге', () => {
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(league), 'notes.txt': strToU8('x') })),
+    ).toThrow(/неизвестный файл notes\.txt/);
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(league), 'logos/XXX.png': PNG })),
+    ).toThrow(/logos\/XXX\.png: в league\.json нет клуба/);
+  });
+
+  it('отвергает двойные составы и двойные эмблемы клуба', () => {
+    const inline = {
+      ...league,
+      clubs: league.clubs.map((club, index) =>
+        index === 0 ? { ...club, players: [{ name: 'A B', position: 'ST' }] } : club,
+      ),
+    };
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(inline), 'squads/ASH.json': json([]) })),
+    ).toThrow(/уже заданы в league\.json/);
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(league), 'logos/ASH.png': PNG, 'logos/ASH.svg': SVG })),
+    ).toThrow(/уже есть эмблема/);
+  });
+
+  it('отвергает подделанные и слишком большие эмблемы', () => {
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(league), 'logos/ASH.png': SVG })),
+    ).toThrow(/не является PNG/);
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(league), 'logos/ASH.svg': PNG })),
+    ).toThrow(/не является SVG/);
+    const huge = new Uint8Array(PACK_MAX_LOGO_BYTES + 1);
+    huge.set(PNG);
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(league), 'logos/ASH.png': huge })),
+    ).toThrow(/больше 512 КБ/);
+  });
+
+  it('отвергает архив, распакованный объём которого слишком велик', () => {
+    // 60 МБ нулей сжимаются в десятки килобайт — так выглядит zip-бомба.
+    const bomb = zip({ 'league.json': json(league), 'squads/ASH.json': new Uint8Array(60 * 1024 * 1024) });
+    expect(bomb.length).toBeLessThan(1024 * 1024);
+    expect(() => readLeaguePack(bomb)).toThrow(/МБ данных/);
+  });
+});
+
+describe('storedPacks', () => {
+  it('пишет, перечисляет, читает и удаляет пакеты', async () => {
+    const packs = storedPacks(memoryStorage());
+    const raw = readLeaguePack(zip({ 'league.json': json(league), 'logos/ASH.png': PNG }));
+    await packs.write({ id: 'custom', league: raw.league, logos: raw.logos });
+
+    const list = await packs.list();
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: 'custom', name: 'Своя лига', clubCount: 20 });
+
+    const read = await packs.read('custom');
+    expect(read?.logos).toEqual(raw.logos);
+    expect(parseLeagueDataset(read?.league).name).toBe('Своя лига');
+
+    await packs.remove('custom');
+    expect(await packs.list()).toEqual([]);
+    expect(await packs.read('custom')).toBeNull();
+  });
+
+  it('не даёт записать пакет с id, опасным для пути файла', async () => {
+    const packs = storedPacks(memoryStorage());
+    await expect(packs.write({ id: '../evil', league: {}, logos: {} })).rejects.toThrow(
+      /Недопустимое имя/,
+    );
+  });
+});

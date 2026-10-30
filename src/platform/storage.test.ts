@@ -1,6 +1,7 @@
+import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import type { IStorage } from './types.ts';
-import { bridgeStorage, memoryStorage, webStorage } from './storage.ts';
+import { bridgeStorage, indexedDbStorage, memoryStorage, webStorage } from './storage.ts';
 
 /** Подобие localStorage: того же интерфейса достаточно для проверки слотов. */
 function fakeStore(): Storage {
@@ -28,6 +29,7 @@ const clock = () => new Date('2026-08-01T12:00:00.000Z');
 const variants: readonly [string, () => IStorage][] = [
   ['память', () => memoryStorage(clock)],
   ['localStorage', () => webStorage(fakeStore(), clock)],
+  ['IndexedDB', () => indexedDbStorage(new IDBFactory(), 'test', clock)],
 ];
 
 for (const [name, make] of variants) {
