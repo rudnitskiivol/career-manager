@@ -1,6 +1,7 @@
 /** Состав и тактика: формация, расстановка по слотам, автосостав, готовность. */
 import type { Club, FormationId, Player, Position } from '@core/index';
 import {
+  averageRating,
   formationById,
   FORMATION_IDS,
   positionRating,
@@ -12,7 +13,7 @@ import {
 } from '@core/index';
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
-import { money, positionLabel, signed } from '../format.ts';
+import { money, positionLabel, ratingText, signed } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 
 interface Slot {
@@ -103,6 +104,15 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     { key: 'matches', title: 'Матчи', render: (player) => stats.get(player.id)?.matches ?? 0 },
     { key: 'goals', title: 'Голы', render: (player) => stats.get(player.id)?.goals ?? 0 },
     { key: 'assists', title: 'Пас', render: (player) => stats.get(player.id)?.assists ?? 0 },
+    {
+      key: 'rating',
+      title: 'Ср. оценка',
+      render: (player) => {
+        const row = stats.get(player.id);
+        const average = row === undefined ? undefined : averageRating(row);
+        return average === undefined ? '—' : ratingText(average);
+      },
+    },
     { key: 'value', title: 'Стоимость', render: (player) => money(player.value) },
     { key: 'wage', title: 'Зарплата', render: (player) => `${money(player.contract.wage)} / нед.` },
   ];
