@@ -541,8 +541,12 @@ test('сезон проходится главной кнопкой дня, ни
   const next = page.getByRole('button', { name: 'Продолжить' });
   const stops = new Set<string>();
   // В день тура — быстрая симуляция, в остальные дни — «Продолжить»; на письма не отвечаем.
+  let rounds = 0;
   for (let step = 0; step < 200; step += 1) {
     if (await quick.isVisible()) {
+      // Каждый тур играется только со сводкой предматча на экране.
+      await expect(page.getByTestId('briefing')).toBeVisible();
+      rounds += 1;
       await quick.click();
     } else if (await next.isVisible()) {
       await next.click();
@@ -553,6 +557,7 @@ test('сезон проходится главной кнопкой дня, ни
   }
   await expect(page.getByText(/^31 мая 2027 · .* · сезон завершён$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Новый сезон' })).toBeEnabled();
+  expect(rounds).toBe(38);
   expect([...stops]).toEqual(
     expect.arrayContaining([
       'День матча: выходите на поле или доверьте тур симуляции',
