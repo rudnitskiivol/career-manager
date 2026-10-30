@@ -8,7 +8,8 @@ import { generateLeague } from '../core/model/generate.ts';
 import { fixturesOfRound, roundCount } from '../core/league/schedule.ts';
 import { computeTable } from '../core/league/table.ts';
 import { teamStrength } from '../core/match/strength.ts';
-import { createSeason, playSeason } from '../core/season/season.ts';
+import { createSeason } from '../core/season/season.ts';
+import { playSeason } from '../core/season/day.ts';
 import { topScorers } from '../core/season/stats.ts';
 import { seedFromString } from '../core/random/rng.ts';
 

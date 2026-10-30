@@ -134,16 +134,16 @@ export { fixturesOfRound, generateSchedule, roundCount } from './league/schedule
 export type { PlayerSeasonStats } from './season/stats.ts';
 export { mergePlayerStats, statsOfPlayer, topScorers } from './season/stats.ts';
 export {
-  applyRoundFitness,
+  applyMatchFitness,
+  fitnessAfterMatch,
   matchDrain,
   minutesByPlayer,
-  nextFitness,
-  RECOVERY_BASE,
-  RECOVERY_DEFICIT_SHARE,
+  RECOVERY_DAILY_BASE,
+  RECOVERY_DAILY_DEFICIT_SHARE,
+  recoveredFitness,
 } from './season/fitness.ts';
 export {
-  applyRoundHealth,
-  INJURY_HEAL_PER_ROUND,
+  applyMatchHealth,
   RED_CARD_SUSPENSION,
   YELLOW_SUSPENSION_MATCHES,
   YELLOW_SUSPENSION_THRESHOLD,
@@ -153,18 +153,29 @@ export {
   clubOf,
   createSeason,
   fixturesOfClub,
+  isMatchDay,
   isSeasonFinished,
   nextRoundDay,
   lastFixtureFor,
   nextFixtureFor,
-  playRound,
-  playSeason,
+  playMatchDay,
   seasonRoundCount,
   seasonTable,
   setClubTactics,
   setManagerStyle,
   setTrainingFocus,
 } from './season/season.ts';
+export type { DayStep, StopReason } from './season/day.ts';
+export {
+  advanceDay,
+  continueToStop,
+  MAX_DAYS_PER_CONTINUE,
+  playRound,
+  playSeason,
+  restDay,
+  STOP_REASONS,
+  toMatchDay,
+} from './season/day.ts';
 export type { LiveMove, LiveMoveKind, LiveRound, LiveSnapshot } from './season/live.ts';
 export {
   advanceLive,
@@ -289,7 +300,7 @@ export { checkOffer, dealOfOffer, HAGGLE_FLOOR_PCT, respondToOffer } from './tra
 export { applyDeal } from './transfer/apply.ts';
 export type { MarketEntry } from './transfer/market.ts';
 export { bestTarget, marketEntries, UPGRADE_MARGIN, upgradeGain } from './transfer/market.ts';
-export { AI_OFFERS_PER_ROUND, OFFER_LIFETIME_DAYS, runMarketRound } from './transfer/ai.ts';
+export { AI_BUYERS_PER_WEEK, OFFER_LIFETIME_DAYS, runMarketDay } from './transfer/ai.ts';
 export type { OfferOutcome } from './season/transfers.ts';
 export {
   acceptIncoming,

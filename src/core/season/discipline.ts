@@ -1,14 +1,11 @@
 /**
- * Травмы и дисквалификации между турами. Симметрично fitness.ts: та же лига,
- * те же отчёты о матчах, только источник — не минуты, а события ленты.
- * Заживление считается турами, а не календарными днями: настоящего дневного
- * тика в игре ещё нет (см. docs/plan.md, раздел 4, пункт 7).
+ * Травмы и дисквалификации. Симметрично fitness.ts: та же лига, те же отчёты
+ * о матчах, только источник — не минуты, а события ленты. Дисквалификация
+ * отбывается матчами, травма заживает календарными днями (см. season/day.ts).
  */
 import type { Club, League, Player, PlayerId } from '../model/types.ts';
 import type { MatchReport } from '../match/minutes.ts';
 
-/** Сколько дней травмы снимает один сыгранный тур. */
-export const INJURY_HEAL_PER_ROUND = 7;
 /** Сколько жёлтых карточек за сезон превращаются в дисквалификацию. */
 export const YELLOW_SUSPENSION_THRESHOLD = 5;
 /** Туров дисквалификации за удаление. */
@@ -50,9 +47,7 @@ function nextPlayerHealth(player: Player, cards: RoundCards): Player {
     (cards.reds.has(player.id) ? RED_CARD_SUSPENSION : 0);
   const suspendedMatches = servedSuspension + banFromCards;
 
-  const freshInjury = cards.injuries.get(player.id);
-  const injuryDaysLeft =
-    freshInjury !== undefined ? freshInjury : Math.max(player.injuryDaysLeft - INJURY_HEAL_PER_ROUND, 0);
+  const injuryDaysLeft = cards.injuries.get(player.id) ?? player.injuryDaysLeft;
 
   if (
     yellowCards === player.yellowCards &&
@@ -64,8 +59,8 @@ function nextPlayerHealth(player: Player, cards: RoundCards): Player {
   return { ...player, yellowCards, suspendedMatches, injuryDaysLeft };
 }
 
-/** Лига с обновлёнными травмами и дисквалификациями; вход не меняется. */
-export function applyRoundHealth(league: League, reports: readonly MatchReport[]): League {
+/** Лига с травмами и дисквалификациями после матчей тура; вход не меняется. */
+export function applyMatchHealth(league: League, reports: readonly MatchReport[]): League {
   const cards = collectCards(reports);
   const clubs: Club[] = league.clubs.map((club) => ({
     ...club,

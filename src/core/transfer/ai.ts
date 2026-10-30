@@ -1,6 +1,8 @@
 /**
- * Рынок ИИ-клубов. За такт рынка выходит несколько клубов: выбор клубов —
- * единственное место, где нужен PRNG, сама сделка считается детерминированно.
+ * Рынок ИИ-клубов. Такт рынка — день: в открытое окно в среднем
+ * AI_BUYERS_PER_WEEK клубов в неделю выходят на рынок, как раньше за тур.
+ * Выбор дня и клуба — единственное место, где нужен PRNG, сама сделка
+ * считается детерминированно.
  * Сделки между ИИ исполняются сразу, предложения по игрокам клуба игрока ждут
  * его ответа во входящих.
  */
@@ -14,13 +16,13 @@ import type { TransferDeal, TransferKind, TransferOffer, TransferState } from '.
 import { offerId } from './types.ts';
 import { isWindowOpen } from './window.ts';
 
-/** Сколько клубов выходит на рынок за такт. */
-export const AI_OFFERS_PER_ROUND = 3;
+/** Сколько клубов в среднем выходит на рынок за неделю открытого окна. */
+export const AI_BUYERS_PER_WEEK = 3;
 
 /** Через сколько дней непринятое предложение снимается. */
 export const OFFER_LIFETIME_DAYS = 14;
 
-export interface MarketRound {
+export interface MarketDay {
   readonly league: League;
   readonly transfer: TransferState;
 }
@@ -42,13 +44,13 @@ function aliveIncoming(
 }
 
 /** Такт рынка в указанный день: предложения ИИ и сделки между ИИ-клубами. */
-export function runMarketRound(
+export function runMarketDay(
   league: League,
   transfer: TransferState,
   day: number,
   rng: Rng,
   managedClubId: ClubId,
-): MarketRound {
+): MarketDay {
   const incoming = [...aliveIncoming(transfer.incoming, day)];
   if (!isWindowOpen(day)) {
     return { league, transfer: { ...transfer, incoming } };
@@ -57,12 +59,15 @@ export function runMarketRound(
   let current = league;
   const deals: TransferDeal[] = [...transfer.deals];
   let no = transfer.nextOfferNo;
+  if (rng.nextInt(1, 7) > AI_BUYERS_PER_WEEK) {
+    return { league, transfer: { ...transfer, incoming } };
+  }
   const buyers = shuffle(
     rng,
     league.clubs.map((club) => club.id),
   )
     .filter((id) => id !== managedClubId)
-    .slice(0, AI_OFFERS_PER_ROUND);
+    .slice(0, 1);
 
   for (const buyerId of buyers) {
     const buyer = current.clubs.find((club) => club.id === buyerId);

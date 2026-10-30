@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest';
+import datasetJson from '../../../data/leagues/default.json';
+import { parseLeagueDataset } from '../data/dataset.ts';
+import { generateLeague } from '../model/generate.ts';
+import { clampInt } from '../model/rating.ts';
+import type { League, Player } from '../model/types.ts';
+import { calendarDate, seasonEndDay } from '../time/date.ts';
+import { daysLeftInWindow } from '../transfer/window.ts';
+import type { SeasonState } from './season.ts';
+import { createSeason, isMatchDay, isSeasonFinished, playMatchDay, seasonTable } from './season.ts';
+import type { StopReason } from './day.ts';
+import { advanceDay, continueToStop, playRound, playSeason, restDay, toMatchDay } from './day.ts';
+import { recoveredFitness } from './fitness.ts';
+
+const dataset = parseLeagueDataset(datasetJson);
+const league = generateLeague(dataset, 2026);
+const fresh = createSeason(league, 2026);
+
+/** Проход сезона одной кнопкой: «Продолжить», а в день тура — быстрая симуляция. */
+function playByContinue(state: SeasonState): { season: SeasonState; stops: StopReason[] } {
+  let current = state;
+  const stops: StopReason[] = [];
+  for (;;) {
+    if (isMatchDay(current)) {
+      current = playMatchDay(current);
+      continue;
+    }
+    const step = continueToStop(current);
+    stops.push(step.stop);
+    current = step.season;
+    if (step.stop === 'season-end') return { season: current, stops };
+  }
+}
+
+const byContinue = playByContinue(fresh);
+
+function playersOf(current: League): Player[] {
+  return current.clubs.flatMap((club) => club.squad);
+}
+
+describe('advanceDay', () => {
+  it('детерминирован по seed', () => {
+    const again = playByContinue(createSeason(league, 2026));
+    expect(again).toEqual(byContinue);
+    const other = playByContinue(createSeason(league, 2027));
+    expect(seasonTable(other.season)).not.toEqual(seasonTable(byContinue.season));
+  });
+
+  it('не проходит мимо несыгранного тура', () => {
+    expect(isMatchDay(fresh)).toBe(true);
+    const step = advanceDay(fresh);
+    expect(step.stop).toBe('match-day');
+    expect(step.season).toBe(fresh);
+  });
+
+  it('в день тура время останавливается, вход не меняется', () => {
+    const afterFirst = playMatchDay(fresh);
+    const snapshot = JSON.stringify(afterFirst);
+    const step = continueToStop(afterFirst);
+    expect(JSON.stringify(afterFirst)).toBe(snapshot);
+    expect(step.season.date).toBeGreaterThan(afterFirst.date);
+    if (step.stop === 'match-day') {
+      expect(isMatchDay(step.season)).toBe(true);
+    }
+  });
+
+  it('сезон проходится одной кнопкой и останавливается 31 мая', () => {
+    const { season, stops } = byContinue;
+    expect(isSeasonFinished(season)).toBe(true);
+    expect(season.date).toBe(seasonEndDay(1));
+    expect(season.fixtures.every((fixture) => fixture.result !== undefined)).toBe(true);
+    // Первый тур — в день старта; к остальным 37 время подходит остановкой,
+    // но в день тура письмо или дедлайн называются причиной раньше матча.
+    expect(stops.filter((stop) => stop === 'match-day').length).toBeGreaterThan(30);
+    expect(stops.at(-1)).toBe('season-end');
+    const end = advanceDay(season);
+    expect(end.stop).toBe('season-end');
+    expect(end.season).toBe(season);
+  });
+
+  it('останавливается в последний день каждого окна и на входящих предложениях', () => {
+    const { stops } = byContinue;
+    expect(stops.filter((stop) => stop === 'deadline')).toHaveLength(2);
+    expect(stops).toContain('mail');
+    let current = playMatchDay(fresh);
+    while (current.date < seasonEndDay(1)) {
+      const step = advanceDay(current);
+      if (step.stop === 'deadline') {
+        expect(daysLeftInWindow(step.season.date), `день ${step.season.date}`).toBe(1);
+        expect([8, 1]).toContain(calendarDate(step.season.date).month);
+      }
+      if (step.stop === 'mail') {
+        expect(step.season.transfer.incoming.length).toBeGreaterThan(0);
+      }
+      current = isMatchDay(step.season) ? playMatchDay(step.season) : step.season;
+    }
+  });
+});
+
+describe('быстрая симуляция', () => {
+  it('тур совпадает с проходом по дням до дня тура', () => {
+    let state = fresh;
+    for (let round = 1; round <= 6; round += 1) {
+      let byDays = state;
+      while (!isMatchDay(byDays)) {
+        byDays = advanceDay(byDays).season;
+      }
+      byDays = playMatchDay(byDays);
+      const quick = playRound(state);
+      expect(quick, `тур ${round}`).toEqual(byDays);
+      state = quick;
+    }
+  });
+
+  it('сезон совпадает с прохождением через «Продолжить»', () => {
+    const quick = playSeason(fresh);
+    expect(toMatchDay(quick)).toBe(quick);
+    expect(quick.fixtures).toEqual(byContinue.season.fixtures);
+    expect(quick.transfer.deals).toEqual(
+      byContinue.season.transfer.deals.filter((deal) => deal.day <= quick.date),
+    );
+  });
+});
+
+describe('день отдыха', () => {
+  it('травма заживает на день, фитнес растёт', () => {
+    const tired = {
+      ...league,
+      clubs: league.clubs.map((club) => ({
+        ...club,
+        squad: club.squad.map((player) => ({ ...player, fitness: 60, injuryDaysLeft: 3 })),
+      })),
+    };
+    const rested = playersOf(restDay(tired));
+    for (const player of rested) {
+      expect(player.injuryDaysLeft).toBe(2);
+      expect(player.fitness).toBe(recoveredFitness(60));
+    }
+    expect(recoveredFitness(60)).toBeGreaterThan(60);
+  });
+
+  it('полностью здоровый состав не меняется', () => {
+    expect(playersOf(restDay(league))).toEqual(playersOf(league));
+  });
+
+  it('неделя отдыха даёт прежнее потуровое восстановление с точностью до 2', () => {
+    // Восстановление между турами до перехода на дни: +20 и четверть недобора.
+    const weekly = (after: number) => clampInt(after + 20 + Math.trunc((100 - after) / 4), 0, 100);
+    for (let after = 0; after <= 100; after += 1) {
+      let fitness = after;
+      for (let day = 0; day < 7; day += 1) fitness = recoveredFitness(fitness);
+      expect(Math.abs(fitness - weekly(after)), `после матча ${after}`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it('травма на 5 дней не пропускает тур через неделю, на 10 — пропускает', () => {
+    let state = playMatchDay(fresh);
+    const [first] = state.league.clubs;
+    const [short, long] = (first?.squad ?? []) as Player[];
+    state = {
+      ...state,
+      league: {
+        ...state.league,
+        clubs: state.league.clubs.map((club, index) =>
+          index !== 0
+            ? club
+            : {
+                ...club,
+                squad: club.squad.map((player) =>
+                  player.id === short?.id
+                    ? { ...player, injuryDaysLeft: 5 }
+                    : player.id === long?.id
+                      ? { ...player, injuryDaysLeft: 10 }
+                      : player,
+                ),
+              },
+        ),
+      },
+    };
+    const matchDay = toMatchDay(state);
+    expect(matchDay.date - state.date).toBe(7);
+    const squad = matchDay.league.clubs[0]?.squad ?? [];
+    expect(squad.find((player) => player.id === short?.id)?.injuryDaysLeft).toBe(0);
+    expect(squad.find((player) => player.id === long?.id)?.injuryDaysLeft).toBe(3);
+  });
+});
+
+describe('рынок по дням', () => {
+  it('за сезон лига совершает сопоставимое с прежним число сделок', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const played = playSeason(createSeason(generateLeague(dataset, seed), seed));
+      // Раньше рынок выходил 3 клуба за тур в 4 + 4 тура окон: до 24 попыток.
+      expect(played.transfer.deals.length, `seed ${seed}`).toBeGreaterThanOrEqual(3);
+      expect(played.transfer.deals.length, `seed ${seed}`).toBeLessThanOrEqual(30);
+    }
+  });
+});

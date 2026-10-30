@@ -26,11 +26,10 @@ import type { MatchReport } from '../match/minutes.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
-import { applyRoundFitness } from './fitness.ts';
-import { applyRoundHealth } from './discipline.ts';
+import { applyMatchFitness } from './fitness.ts';
+import { applyMatchHealth } from './discipline.ts';
 import type { TransferState } from '../transfer/types.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
-import { runMarketRound } from '../transfer/ai.ts';
 import type { SeasonSummary } from '../offseason/summary.ts';
 import { seasonStartDay } from '../time/date.ts';
 
@@ -150,27 +149,24 @@ export interface PlayedLive {
   readonly report: MatchReport;
 }
 
+/** Сегодня день тура, и он ещё не сыгран. */
+export function isMatchDay(state: SeasonState): boolean {
+  return !isSeasonFinished(state) && nextRoundDay(state) === state.date;
+}
+
 /**
- * Играет следующий тур; законченный сезон возвращается без изменений.
+ * Матчи тура в его день; не день тура — состояние возвращается без изменений.
  * Проведённый вручную матч подменяет отчёт уже после расчёта: расход PRNG
  * остаётся тем же, поэтому остальные матчи тура не зависят от вмешательства.
+ * Чтобы дойти до дня тура, см. `playRound` в day.ts.
  */
-export function playRound(state: SeasonState, live?: PlayedLive): SeasonState {
-  if (isSeasonFinished(state)) {
+export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState {
+  if (!isMatchDay(state)) {
     return state;
   }
   const rng = createRng(state.rngState);
-  const day = nextRoundDay(state);
-  // Рынок работает до матчей: купленный игрок играет в этом же туре.
-  const market = runMarketRound(
-    state.league,
-    state.transfer,
-    day,
-    rng,
-    state.managedClubId,
-  );
   const reports = simulateFixtureReports(
-    market.league.clubs,
+    state.league.clubs,
     fixturesOfRound(state.fixtures, state.nextRound),
     rng,
   ).map((one) =>
@@ -187,18 +183,15 @@ export function playRound(state: SeasonState, live?: PlayedLive): SeasonState {
   );
   const played = new Map(reports.map((one) => [one.fixture.id, one.fixture]));
   const matchReports = reports.map((one) => one.report);
-  const league = applyRoundHealth(applyRoundFitness(market.league, matchReports), matchReports);
+  const league = applyMatchHealth(applyMatchFitness(state.league, matchReports), matchReports);
   const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
   return {
     ...state,
     league,
     fixtures,
     nextRound: state.nextRound + 1,
-    // До шага по дням время идёт турами: день тура становится текущим.
-    date: Math.max(state.date, day),
     rngState: rng.getState(),
     playerStats: mergePlayerStats(state.playerStats, matchReports),
-    transfer: market.transfer,
     career: careerAfterRound(state, league, fixtures),
   };
 }
@@ -251,15 +244,6 @@ export function setManagerStyle(state: SeasonState, style: ManagerStyle): Season
     },
     career: { ...state.career, manager: { ...state.career.manager, style } },
   };
-}
-
-/** Играет все оставшиеся туры. */
-export function playSeason(state: SeasonState): SeasonState {
-  let current = state;
-  while (!isSeasonFinished(current)) {
-    current = playRound(current);
-  }
-  return current;
 }
 
 /** Таблица по сыгранным матчам. */

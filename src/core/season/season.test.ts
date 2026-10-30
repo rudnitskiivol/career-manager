@@ -6,8 +6,6 @@ import { fixturesOfRound, generateSchedule } from '../league/schedule.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
 import { createRng } from '../random/rng.ts';
 import type { Club } from '../model/types.ts';
-import { runMarketRound } from '../transfer/ai.ts';
-import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import {
   clubOf,
   createSeason,
@@ -15,11 +13,10 @@ import {
   isSeasonFinished,
   lastFixtureFor,
   nextFixtureFor,
-  playRound,
-  playSeason,
   seasonRoundCount,
   seasonTable,
 } from './season.ts';
+import { playRound, playSeason } from './day.ts';
 import type { LiveRound } from './live.ts';
 import {
   advanceLive,
@@ -88,15 +85,9 @@ describe('playRound', () => {
       rng,
       1,
     );
-    const market = runMarketRound(
-      league,
-      EMPTY_TRANSFER_STATE,
-      1,
-      rng,
-      fresh.managedClubId,
-    );
+    // Первый тур — в день старта сезона: до него ни отдыха, ни рынка.
     const atOnce = simulateFixtureReports(
-      market.league.clubs,
+      league.clubs,
       fixturesOfRound(schedule, 1),
       rng,
     ).map((one) => one.fixture);

@@ -1,0 +1,146 @@
+/**
+ * Шаг дня — единственный тик игрового времени (docs/plan.md, раздел 4, пункт 7).
+ * День приносит отдых составам, заживление травм и такт трансферного рынка.
+ * Матчи тура в шаг не входят: в день тура время останавливается, а играет тур
+ * отдельное действие — вручную или быстрой симуляцией.
+ *
+ * Быстрая симуляция `playRound` — это те же шаги дня до дня тура и его матчи,
+ * поэтому один и тот же сезон получается при любом способе прохождения.
+ */
+import type { Club, League } from '../model/types.ts';
+import { createRng } from '../random/rng.ts';
+import { runMarketDay } from '../transfer/ai.ts';
+import { daysLeftInWindow } from '../transfer/window.ts';
+import { seasonEndDay } from '../time/date.ts';
+import { recoveredFitness } from './fitness.ts';
+import type { PlayedLive, SeasonState } from './season.ts';
+import { isMatchDay, isSeasonFinished, playMatchDay } from './season.ts';
+
+/**
+ * Почему время остановилось. `match-day` — сегодня тур; `mail` — пришло то,
+ * на что нужно ответить; `deadline` — последний день трансферного окна;
+ * `season-end` — сезон сыгран и дошёл до 31 мая; `fired` — тренер уволен.
+ */
+export const STOP_REASONS = ['match-day', 'mail', 'deadline', 'season-end', 'fired'] as const;
+
+export type StopReason = (typeof STOP_REASONS)[number];
+
+export interface DayStep {
+  readonly season: SeasonState;
+  /** Отсутствует, если день прошёл без событий и можно идти дальше. */
+  readonly stop?: StopReason;
+}
+
+/** Сколько дней «Продолжить» проходит за раз без остановки — защита от вечного цикла. */
+export const MAX_DAYS_PER_CONTINUE = 400;
+
+function restedClub(club: Club): Club {
+  let changed = false;
+  const squad = club.squad.map((player) => {
+    const fitness = recoveredFitness(player.fitness);
+    const injuryDaysLeft = Math.max(player.injuryDaysLeft - 1, 0);
+    if (fitness === player.fitness && injuryDaysLeft === player.injuryDaysLeft) {
+      return player;
+    }
+    changed = true;
+    return { ...player, fitness, injuryDaysLeft };
+  });
+  return changed ? { ...club, squad } : club;
+}
+
+/** Лига после дня отдыха: фитнес восстанавливается, травмы заживают на день. */
+export function restDay(league: League): League {
+  return { ...league, clubs: league.clubs.map(restedClub) };
+}
+
+/** Сезон сыгран и дошёл до последнего дня: дальше — межсезонье. */
+function atSeasonEnd(state: SeasonState): boolean {
+  return isSeasonFinished(state) && state.date >= seasonEndDay(state.seasonNo);
+}
+
+/**
+ * Следующий день. Время не идёт мимо несыгранного тура и дальше конца сезона:
+ * в этих случаях состояние возвращается без изменений с причиной остановки.
+ * Шаг детерминирован: случайность — только PRNG сезона.
+ */
+export function advanceDay(state: SeasonState): DayStep {
+  if (isMatchDay(state)) {
+    return { season: state, stop: 'match-day' };
+  }
+  if (atSeasonEnd(state)) {
+    return { season: state, stop: 'season-end' };
+  }
+  const date = state.date + 1;
+  const rng = createRng(state.rngState);
+  // Отдых до рынка: купленный игрок приходит уже отдохнувшим наравне с остальными.
+  const market = runMarketDay(
+    restDay(state.league),
+    state.transfer,
+    date,
+    rng,
+    state.managedClubId,
+  );
+  const season: SeasonState = {
+    ...state,
+    date,
+    league: market.league,
+    transfer: market.transfer,
+    rngState: rng.getState(),
+  };
+  const known = new Set(state.transfer.incoming.map((offer) => offer.id));
+  const stop: StopReason | undefined = market.transfer.incoming.some((offer) => !known.has(offer.id))
+    ? 'mail'
+    : daysLeftInWindow(date) === 1
+      ? 'deadline'
+      : isMatchDay(season)
+        ? 'match-day'
+        : atSeasonEnd(season)
+          ? 'season-end'
+          : undefined;
+  return stop === undefined ? { season } : { season, stop };
+}
+
+/**
+ * «Продолжить»: дни идут, пока что-то не потребует решения. Возвращает
+ * состояние в день остановки и её причину.
+ */
+export function continueToStop(state: SeasonState): Required<DayStep> {
+  let current = state;
+  for (let day = 0; day < MAX_DAYS_PER_CONTINUE; day += 1) {
+    const step = advanceDay(current);
+    if (step.stop !== undefined) {
+      return { season: step.season, stop: step.stop };
+    }
+    current = step.season;
+  }
+  throw new Error(`За ${MAX_DAYS_PER_CONTINUE} дней не нашлось ни одной остановки`);
+}
+
+/** Сезон в день следующего тура: дни идут без остановок на почту и дедлайны. */
+export function toMatchDay(state: SeasonState): SeasonState {
+  let current = state;
+  while (!isMatchDay(current) && !isSeasonFinished(current)) {
+    current = advanceDay(current).season;
+  }
+  return current;
+}
+
+/**
+ * Быстрая симуляция тура: дни до дня тура и его матчи. Законченный сезон
+ * возвращается без изменений.
+ */
+export function playRound(state: SeasonState, live?: PlayedLive): SeasonState {
+  if (isSeasonFinished(state)) {
+    return state;
+  }
+  return playMatchDay(toMatchDay(state), live);
+}
+
+/** Играет все оставшиеся туры. */
+export function playSeason(state: SeasonState): SeasonState {
+  let current = state;
+  while (!isSeasonFinished(current)) {
+    current = playRound(current);
+  }
+  return current;
+}

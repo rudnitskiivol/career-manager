@@ -1,17 +1,20 @@
 /**
- * Фитнес между турами. Расход за матч считается по той же ставке, что и внутри
- * матча, восстановление — базовое плюс доля недобора: тогда фитнес сходится к
- * равновесию и игрок основы не уходит в ноль за сезон, а ротация остаётся выгодной.
+ * Фитнес. Расход за матч считается по той же ставке, что и внутри матча,
+ * восстановление идёт по дням: базовое плюс доля недобора. Тогда фитнес
+ * сходится к равновесию и игрок основы не уходит в ноль за сезон, а ротация
+ * остаётся выгодной. Дневные ставки подобраны так, чтобы неделя между турами
+ * давала прежнее потуровое восстановление (+20 и четверть недобора) с
+ * точностью до 2 пунктов — на нём стоит калибровка ротации.
  */
 import type { Club, League, Player, PlayerId } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
 import type { MatchReport } from '../match/minutes.ts';
 import { BASE_DRAIN_100 } from '../match/minutes.ts';
 
-/** Сколько пунктов фитнеса возвращает тур отдыха при полном фитнесе. */
-export const RECOVERY_BASE = 20;
-/** Доля недобора фитнеса, которая восстанавливается сверх базовой. */
-export const RECOVERY_DEFICIT_SHARE = 4;
+/** Сколько пунктов фитнеса возвращает день отдыха при полном фитнесе. */
+export const RECOVERY_DAILY_BASE = 4;
+/** Доля недобора фитнеса, которая восстанавливается за день сверх базовой. */
+export const RECOVERY_DAILY_DEFICIT_SHARE = 29;
 
 /** Потеря фитнеса за проведённые минуты. */
 export function matchDrain(player: Player, minutes: number): number {
@@ -19,11 +22,15 @@ export function matchDrain(player: Player, minutes: number): number {
   return Math.trunc((minutes * perMinute) / 100);
 }
 
-/** Фитнес игрока к следующему туру. */
-export function nextFitness(player: Player, minutes: number): number {
-  const after = Math.max(player.fitness - matchDrain(player, minutes), 0);
-  const recovery = RECOVERY_BASE + Math.trunc((100 - after) / RECOVERY_DEFICIT_SHARE);
-  return clampInt(after + recovery, 0, 100);
+/** Фитнес сразу после матча. */
+export function fitnessAfterMatch(player: Player, minutes: number): number {
+  return Math.max(player.fitness - matchDrain(player, minutes), 0);
+}
+
+/** Фитнес после дня отдыха. */
+export function recoveredFitness(fitness: number): number {
+  const recovery = RECOVERY_DAILY_BASE + Math.trunc((100 - fitness) / RECOVERY_DAILY_DEFICIT_SHARE);
+  return clampInt(fitness + recovery, 0, 100);
 }
 
 /** Минуты каждого игрока по отчётам тура. */
@@ -37,13 +44,13 @@ export function minutesByPlayer(reports: readonly MatchReport[]): Map<PlayerId, 
   return minutes;
 }
 
-/** Лига с пересчитанным фитнесом составов; вход не меняется. */
-export function applyRoundFitness(league: League, reports: readonly MatchReport[]): League {
+/** Лига с фитнесом составов после матчей тура; вход не меняется. */
+export function applyMatchFitness(league: League, reports: readonly MatchReport[]): League {
   const minutes = minutesByPlayer(reports);
   const clubs: Club[] = league.clubs.map((club) => ({
     ...club,
     squad: club.squad.map((player) => {
-      const fitness = nextFitness(player, minutes.get(player.id) ?? 0);
+      const fitness = fitnessAfterMatch(player, minutes.get(player.id) ?? 0);
       return fitness === player.fitness ? player : { ...player, fitness };
     }),
   }));

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Club, League, MatchEvent, Player } from '../model/types.ts';
 import type { MatchReport } from '../match/minutes.ts';
 import {
-  applyRoundHealth,
-  INJURY_HEAL_PER_ROUND,
+  applyMatchHealth,
   RED_CARD_SUSPENSION,
   YELLOW_SUSPENSION_MATCHES,
   YELLOW_SUSPENSION_THRESHOLD,
@@ -72,12 +71,12 @@ function injuryEvent(playerId: string, daysOut: number): MatchEvent {
   return { minute: 10, kind: 'injury', clubId: 'c1', playerId, daysOut, homeGoals: 0, awayGoals: 0 };
 }
 
-describe('applyRoundHealth', () => {
+describe('applyMatchHealth', () => {
   it('копит жёлтые карточки, не трогая остальных игроков', () => {
     const p1 = player('p1', { yellowCards: 1 });
     const p2 = player('p2');
     const league: League = { id: 'l', name: 'l', clubs: [club('c1', [p1, p2])] };
-    const next = applyRoundHealth(league, [report([cardEvent('yellow-card', 'p1')])]);
+    const next = applyMatchHealth(league, [report([cardEvent('yellow-card', 'p1')])]);
     const squad = next.clubs[0]?.squad as Player[];
     expect(squad.find((p) => p.id === 'p1')?.yellowCards).toBe(2);
     expect(squad.find((p) => p.id === 'p2')).toBe(p2);
@@ -86,7 +85,7 @@ describe('applyRoundHealth', () => {
   it('порог жёлтых даёт дисквалификацию и сбрасывает счётчик за вычетом порога', () => {
     const p1 = player('p1', { yellowCards: YELLOW_SUSPENSION_THRESHOLD - 1 });
     const league: League = { id: 'l', name: 'l', clubs: [club('c1', [p1])] };
-    const next = applyRoundHealth(league, [report([cardEvent('yellow-card', 'p1')])]);
+    const next = applyMatchHealth(league, [report([cardEvent('yellow-card', 'p1')])]);
     const after = next.clubs[0]?.squad[0] as Player;
     expect(after.yellowCards).toBe(0);
     expect(after.suspendedMatches).toBe(YELLOW_SUSPENSION_MATCHES);
@@ -95,7 +94,7 @@ describe('applyRoundHealth', () => {
   it('красная карточка дисквалифицирует напрямую, без учёта жёлтых', () => {
     const p1 = player('p1');
     const league: League = { id: 'l', name: 'l', clubs: [club('c1', [p1])] };
-    const next = applyRoundHealth(league, [report([cardEvent('red-card', 'p1')])]);
+    const next = applyMatchHealth(league, [report([cardEvent('red-card', 'p1')])]);
     const after = next.clubs[0]?.squad[0] as Player;
     expect(after.suspendedMatches).toBe(RED_CARD_SUSPENSION);
     expect(after.yellowCards).toBe(0);
@@ -104,35 +103,28 @@ describe('applyRoundHealth', () => {
   it('дисквалификация уменьшается на тур, за который клуб сыграл', () => {
     const p1 = player('p1', { suspendedMatches: 2 });
     const league: League = { id: 'l', name: 'l', clubs: [club('c1', [p1])] };
-    const next = applyRoundHealth(league, [report([])]);
+    const next = applyMatchHealth(league, [report([])]);
     expect((next.clubs[0]?.squad[0] as Player).suspendedMatches).toBe(1);
   });
 
-  it('травма заживает на INJURY_HEAL_PER_ROUND дней за тур', () => {
+  it('матч не лечит: травма заживает днями, см. day.test.ts', () => {
     const p1 = player('p1', { injuryDaysLeft: 10 });
     const league: League = { id: 'l', name: 'l', clubs: [club('c1', [p1])] };
-    const next = applyRoundHealth(league, [report([])]);
-    expect((next.clubs[0]?.squad[0] as Player).injuryDaysLeft).toBe(10 - INJURY_HEAL_PER_ROUND);
-  });
-
-  it('заживление не уходит в минус', () => {
-    const p1 = player('p1', { injuryDaysLeft: 2 });
-    const league: League = { id: 'l', name: 'l', clubs: [club('c1', [p1])] };
-    const next = applyRoundHealth(league, [report([])]);
-    expect((next.clubs[0]?.squad[0] as Player).injuryDaysLeft).toBe(0);
+    const next = applyMatchHealth(league, [report([])]);
+    expect((next.clubs[0]?.squad[0] as Player).injuryDaysLeft).toBe(10);
   });
 
   it('новая травма в этом туре перекрывает остаток предыдущей', () => {
     const p1 = player('p1', { injuryDaysLeft: 3 });
     const league: League = { id: 'l', name: 'l', clubs: [club('c1', [p1])] };
-    const next = applyRoundHealth(league, [report([injuryEvent('p1', 21)])]);
+    const next = applyMatchHealth(league, [report([injuryEvent('p1', 21)])]);
     expect((next.clubs[0]?.squad[0] as Player).injuryDaysLeft).toBe(21);
   });
 
   it('игрок без изменений — тот же объект', () => {
     const p1 = player('p1');
     const league: League = { id: 'l', name: 'l', clubs: [club('c1', [p1])] };
-    const next = applyRoundHealth(league, [report([])]);
+    const next = applyMatchHealth(league, [report([])]);
     expect(next.clubs[0]?.squad[0]).toBe(p1);
   });
 });

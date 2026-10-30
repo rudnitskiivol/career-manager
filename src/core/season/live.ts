@@ -23,9 +23,9 @@ import {
   substituteAt,
 } from '../match/minutes.ts';
 import { fixturesOfRound } from '../league/schedule.ts';
-import { runMarketRound } from '../transfer/ai.ts';
 import type { SeasonState } from './season.ts';
-import { isSeasonFinished, nextRoundDay, playRound } from './season.ts';
+import { isSeasonFinished } from './season.ts';
+import { playRound, toMatchDay } from './day.ts';
 
 export interface LiveRound {
   readonly fixtureId: FixtureId;
@@ -59,20 +59,6 @@ export interface LiveSnapshot {
   readonly moves: readonly LiveMove[];
 }
 
-/**
- * Клубы на момент начала тура. Рынок работает до матчей, поэтому состав
- * пересчитывается тем же способом, что и в `playRound`: результат совпадает.
- */
-function clubsAtRound(state: SeasonState): readonly Club[] {
-  return runMarketRound(
-    state.league,
-    state.transfer,
-    nextRoundDay(state),
-    createRng(state.rngState),
-    state.managedClubId,
-  ).league.clubs;
-}
-
 /** Матч управляемого клуба в следующем туре; сезон окончен — ничего. */
 export function liveFixtureOf(state: SeasonState): Fixture | undefined {
   if (isSeasonFinished(state)) {
@@ -90,7 +76,9 @@ export function startLiveRound(state: SeasonState): LiveRound | undefined {
   if (fixture === undefined) {
     return undefined;
   }
-  const clubs = clubsAtRound(state);
+  // Матч начинается в день тура: составы и PRNG — те, до которых дойдёт `playRound`.
+  const matchDay = toMatchDay(state);
+  const clubs: readonly Club[] = matchDay.league.clubs;
   const home = clubs.find((club) => club.id === fixture.homeId);
   const away = clubs.find((club) => club.id === fixture.awayId);
   if (home === undefined || away === undefined) {
@@ -101,7 +89,7 @@ export function startLiveRound(state: SeasonState): LiveRound | undefined {
     homeId: fixture.homeId,
     awayId: fixture.awayId,
     managedHome: fixture.homeId === state.managedClubId,
-    rngState: seedFromString(`${state.rngState}:${fixture.id}`),
+    rngState: seedFromString(`${matchDay.rngState}:${fixture.id}`),
     match: beginMatch(matchSideOf(home), matchSideOf(away)),
     moves: [],
   };

@@ -4,10 +4,11 @@ import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import type { Club, League, Player } from '../model/types.ts';
 import { createRng } from '../random/rng.ts';
-import { createSeason, playRound, playSeason } from '../season/season.ts';
+import { createSeason } from '../season/season.ts';
+import { playRound, playSeason } from '../season/day.ts';
 import { acceptIncoming, makeOffer, rejectIncoming } from '../season/transfers.ts';
 import { applyDeal } from './apply.ts';
-import { runMarketRound } from './ai.ts';
+import { runMarketDay } from './ai.ts';
 import { marketEntries } from './market.ts';
 import { checkOffer, dealOfOffer, respondToOffer } from './offer.ts';
 import type { TransferOffer } from './types.ts';
@@ -172,13 +173,13 @@ describe('рынок ИИ', () => {
   const fresh = createSeason(league, 2026, managedId);
 
   it('детерминирован по seed', () => {
-    const once = runMarketRound(league, EMPTY_TRANSFER_STATE, 1, createRng(7), managedId);
-    const twice = runMarketRound(league, EMPTY_TRANSFER_STATE, 1, createRng(7), managedId);
+    const once = runMarketDay(league, EMPTY_TRANSFER_STATE, 1, createRng(7), managedId);
+    const twice = runMarketDay(league, EMPTY_TRANSFER_STATE, 1, createRng(7), managedId);
     expect(once).toEqual(twice);
   });
 
   it('вне окна сделок нет, входящие снимаются', () => {
-    const closed = runMarketRound(league, EMPTY_TRANSFER_STATE, OCTOBER, createRng(7), managedId);
+    const closed = runMarketDay(league, EMPTY_TRANSFER_STATE, OCTOBER, createRng(7), managedId);
     expect(closed.league).toBe(league);
     expect(closed.transfer.deals).toHaveLength(0);
     expect(closed.transfer.incoming).toHaveLength(0);
@@ -265,7 +266,7 @@ describe('действия игрока', () => {
     const offer = { ...firstAffordable(league, clubById(league, managedId)), day: on(2026, 8, 1) };
     const transfer = { ...EMPTY_TRANSFER_STATE, incoming: [offer] };
     const alive = (day: number) =>
-      runMarketRound(league, transfer, day, createRng(1), managedId).transfer.incoming.some(
+      runMarketDay(league, transfer, day, createRng(1), managedId).transfer.incoming.some(
         (one) => one.id === offer.id,
       );
     expect(alive(offer.day + OFFER_LIFETIME_DAYS - 1)).toBe(true);
@@ -273,12 +274,12 @@ describe('действия игрока', () => {
     expect(alive(on(2026, 9, 1))).toBe(false);
   });
 
-  it('предложения и сделки помечены днём тура', () => {
+  it('сделки идут в открытое окно по порядку дат', () => {
     const played = playSeason(fresh);
-    const roundDays = new Set(played.fixtures.map((fixture) => fixture.date));
+    const days = played.transfer.deals.map((deal) => deal.day);
+    expect(days).toEqual([...days].sort((a, b) => a - b));
     for (const deal of played.transfer.deals) {
-      expect(roundDays.has(deal.day), `сделка ${deal.playerId}`).toBe(true);
-      expect(isWindowOpen(deal.day)).toBe(true);
+      expect(isWindowOpen(deal.day), `сделка ${deal.playerId}`).toBe(true);
     }
   });
 });

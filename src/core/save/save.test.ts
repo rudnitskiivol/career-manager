@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
-import { createSeason, playRound, playSeason, seasonTable } from '../season/season.ts';
+import { createSeason, seasonTable } from '../season/season.ts';
+import { playRound, playSeason } from '../season/day.ts';
 import type { LiveRound } from '../season/live.ts';
 import {
   advanceLive,
@@ -122,6 +123,28 @@ interface OldSave {
   };
 }
 
+/**
+ * До версии 8 рынок работал только в дни туров. Сейв, который такая версия
+ * могла записать: предложения и сделки сдвинуты на дату тура, к которому
+ * относятся (первого тура с датой не раньше дня сделки).
+ */
+function onRoundDays(game: SaveGame): SaveGame {
+  const dates = [...new Set(game.season.fixtures.map((one) => one.date))].sort((a, b) => a - b);
+  const roundDay = (day: number): number => dates.find((date) => date >= day) ?? day;
+  const { transfer } = game.season;
+  return {
+    ...game,
+    season: {
+      ...game.season,
+      transfer: {
+        ...transfer,
+        incoming: transfer.incoming.map((one) => ({ ...one, day: roundDay(one.day) })),
+        deals: transfer.deals.map((one) => ({ ...one, day: roundDay(one.day) })),
+      },
+    },
+  };
+}
+
 /** Откат к версии 7: предложения и сделки помечались туром, а не днём. */
 function transferDaysToRounds(root: OldSave): void {
   const { fixtures, transfer } = root.game.season;
@@ -210,7 +233,8 @@ describe('миграции', () => {
   });
 
   it('сейв версии 6 получает даты матчей и текущий день по номерам туров', () => {
-    const root = JSON.parse(serializeSave(midSeason)) as {
+    const game = onRoundDays(midSeason);
+    const root = JSON.parse(serializeSave(game)) as {
       version: number;
       game: { season: { date?: number; fixtures: Record<string, unknown>[] } };
     };
@@ -218,7 +242,7 @@ describe('миграции', () => {
     transferDaysToRounds(root as OldSave);
     delete root.game.season.date;
     for (const fixture of root.game.season.fixtures) delete fixture.date;
-    expect(parseSave(canonicalJson(root))).toEqual(midSeason);
+    expect(parseSave(canonicalJson(root))).toEqual(game);
   });
 
   it('сейв версии 7 получает дни предложений и сделок по датам туров', () => {
@@ -226,7 +250,7 @@ describe('миграции', () => {
     while (season.transfer.incoming.length === 0 && season.nextRound <= 5) {
       season = playRound(season);
     }
-    const game: SaveGame = { ...fresh, season };
+    const game = onRoundDays({ ...fresh, season });
     expect(season.transfer.deals.length).toBeGreaterThan(0);
     expect(season.transfer.incoming.length).toBeGreaterThan(0);
     const root = JSON.parse(serializeSave(game)) as OldSave;
