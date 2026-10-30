@@ -40,7 +40,7 @@ export function checkOffer(league: League, offer: TransferOffer): OfferReason {
   if (parties === undefined) {
     return 'missing';
   }
-  if (!isWindowOpen(offer.round)) {
+  if (!isWindowOpen(offer.day)) {
     return 'window';
   }
   if (offer.fee > parties.buyer.budget.transfer) {
@@ -82,7 +82,7 @@ export function dealOfOffer(league: League, offer: TransferOffer): TransferDeal 
     return undefined;
   }
   return {
-    round: offer.round,
+    day: offer.day,
     kind: offer.kind,
     playerId: offer.playerId,
     playerName: parties.player.name,

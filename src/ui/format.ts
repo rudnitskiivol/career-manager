@@ -16,7 +16,13 @@ import type {
   TransferKind,
   TransferWindow,
 } from '@core/index';
-import { MANAGER_AVATARS, TRUST_FIRE, TRUST_START, TRUST_WARNING } from '@core/index';
+import {
+  calendarDate,
+  MANAGER_AVATARS,
+  TRUST_FIRE,
+  TRUST_START,
+  TRUST_WARNING,
+} from '@core/index';
 
 const POSITION_LABELS: Record<string, string> = {
   GK: 'ВРТ',
@@ -105,6 +111,41 @@ export function dateTime(iso: string): string {
 /** Размер файла сохранения в килобайтах. */
 export function sizeKb(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('ru-RU')} КБ`;
+}
+
+const MONTHS_GENITIVE = [
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
+];
+
+/** Игровой день как «8 августа». */
+export function dayMonth(day: number): string {
+  const date = calendarDate(day);
+  return `${date.day} ${MONTHS_GENITIVE[date.month - 1] ?? ''}`;
+}
+
+/** Игровой день с годом: «8 августа 2026». */
+export function fullDate(day: number): string {
+  return `${dayMonth(day)} ${calendarDate(day).year}`;
+}
+
+/** Склонение по числу: plural(5, 'день', 'дня', 'дней') → «дней». */
+export function plural(count: number, one: string, few: string, many: string): string {
+  const tens = count % 100;
+  const units = count % 10;
+  if (tens >= 11 && tens <= 14) return many;
+  if (units === 1) return one;
+  return units >= 2 && units <= 4 ? few : many;
 }
 
 const WINDOW_LABELS: Record<TransferWindow, string> = {

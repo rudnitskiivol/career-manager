@@ -265,14 +265,14 @@ function readOffer(value: unknown, path: string): TransferOffer {
     toClubId: readString(source.toClubId, `${path}.toClubId`),
     fee: readInt(source.fee, `${path}.fee`),
     wage: readInt(source.wage, `${path}.wage`),
-    round: readInt(source.round, `${path}.round`),
+    day: readInt(source.day, `${path}.day`),
   };
 }
 
 function readDeal(value: unknown, path: string): TransferDeal {
   const source = readObject(value, path);
   return {
-    round: readInt(source.round, `${path}.round`),
+    day: readInt(source.day, `${path}.day`),
     kind: readEnum<TransferKind>(source.kind, TRANSFER_KINDS, `${path}.kind`),
     playerId: readString(source.playerId, `${path}.playerId`),
     playerName: readString(source.playerName, `${path}.playerName`),

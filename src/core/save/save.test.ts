@@ -112,6 +112,26 @@ describe('отказы при загрузке', () => {
   });
 });
 
+interface OldSave {
+  version: number;
+  game: {
+    season: {
+      fixtures: { round: number; date: number }[];
+      transfer: { incoming: Record<string, unknown>[]; deals: Record<string, unknown>[] };
+    };
+  };
+}
+
+/** Откат к версии 7: предложения и сделки помечались туром, а не днём. */
+function transferDaysToRounds(root: OldSave): void {
+  const { fixtures, transfer } = root.game.season;
+  const roundOf = new Map(fixtures.map((one) => [one.date, one.round]));
+  for (const item of [...transfer.incoming, ...transfer.deals]) {
+    item.round = roundOf.get(item.day as number);
+    delete item.day;
+  }
+}
+
 describe('миграции', () => {
   const migrations = [
     (data: SaveData): SaveData => ({ ...data, step: 'вторая' }),
@@ -195,9 +215,24 @@ describe('миграции', () => {
       game: { season: { date?: number; fixtures: Record<string, unknown>[] } };
     };
     root.version = 6;
+    transferDaysToRounds(root as OldSave);
     delete root.game.season.date;
     for (const fixture of root.game.season.fixtures) delete fixture.date;
     expect(parseSave(canonicalJson(root))).toEqual(midSeason);
+  });
+
+  it('сейв версии 7 получает дни предложений и сделок по датам туров', () => {
+    let season = fresh.season;
+    while (season.transfer.incoming.length === 0 && season.nextRound <= 5) {
+      season = playRound(season);
+    }
+    const game: SaveGame = { ...fresh, season };
+    expect(season.transfer.deals.length).toBeGreaterThan(0);
+    expect(season.transfer.incoming.length).toBeGreaterThan(0);
+    const root = JSON.parse(serializeSave(game)) as OldSave;
+    root.version = 7;
+    transferDaysToRounds(root);
+    expect(parseSave(canonicalJson(root))).toEqual(game);
   });
 
   it('неизвестный стиль тренера отвергается', () => {

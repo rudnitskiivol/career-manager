@@ -154,6 +154,7 @@ export {
   createSeason,
   fixturesOfClub,
   isSeasonFinished,
+  nextRoundDay,
   lastFixtureFor,
   nextFixtureFor,
   playRound,
@@ -264,13 +265,13 @@ export type {
 export { EMPTY_TRANSFER_STATE, offerId, OFFER_REASONS, TRANSFER_KINDS } from './transfer/types.ts';
 export type { TransferWindow } from './transfer/window.ts';
 export {
+  daysLeftInWindow,
   isWindowOpen,
-  roundsLeftInWindow,
-  SUMMER_WINDOW_LAST_ROUND,
+  SUMMER_WINDOW_FIRST_MONTH,
+  SUMMER_WINDOW_LAST_MONTH,
   TRANSFER_WINDOWS,
   windowAt,
-  WINTER_WINDOW_FIRST_ROUND,
-  WINTER_WINDOW_LAST_ROUND,
+  WINTER_WINDOW_MONTH,
 } from './transfer/window.ts';
 export {
   askingPrice,
@@ -288,7 +289,7 @@ export { checkOffer, dealOfOffer, HAGGLE_FLOOR_PCT, respondToOffer } from './tra
 export { applyDeal } from './transfer/apply.ts';
 export type { MarketEntry } from './transfer/market.ts';
 export { bestTarget, marketEntries, UPGRADE_MARGIN, upgradeGain } from './transfer/market.ts';
-export { AI_OFFERS_PER_ROUND, OFFER_LIFETIME_ROUNDS, runMarketRound } from './transfer/ai.ts';
+export { AI_OFFERS_PER_ROUND, OFFER_LIFETIME_DAYS, runMarketRound } from './transfer/ai.ts';
 export type { OfferOutcome } from './season/transfers.ts';
 export {
   acceptIncoming,

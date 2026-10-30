@@ -13,7 +13,12 @@ import { checkOffer, dealOfOffer, respondToOffer } from './offer.ts';
 import type { TransferOffer } from './types.ts';
 import { EMPTY_TRANSFER_STATE } from './types.ts';
 import { askingPrice, canRelease, loanFee, MAX_SQUAD_SIZE, wageDemand } from './value.ts';
-import { isWindowOpen, windowAt } from './window.ts';
+import { dayOf } from '../time/date.ts';
+import { OFFER_LIFETIME_DAYS } from './ai.ts';
+import { daysLeftInWindow, isWindowOpen, windowAt } from './window.ts';
+
+const on = (year: number, month: number, day: number): number => dayOf({ year, month, day });
+const OCTOBER = on(2026, 10, 10);
 
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
@@ -50,16 +55,30 @@ function firstAffordable(current: League, buyer: Club): TransferOffer {
     toClubId: buyer.id,
     fee: entry.price,
     wage: entry.wage,
-    round: 1,
+    day: 0,
   };
 }
 
 describe('окна', () => {
-  it('лето в начале, зима в середине, между ними закрыто', () => {
-    expect(windowAt(1)).toBe('summer');
-    expect(windowAt(10)).toBe('closed');
-    expect(windowAt(21)).toBe('winter');
-    expect(isWindowOpen(38)).toBe(false);
+  it('летнее — по 31 августа, зимнее — январь, между ними закрыто', () => {
+    expect(windowAt(on(2026, 8, 1))).toBe('summer');
+    expect(windowAt(on(2026, 8, 31))).toBe('summer');
+    expect(windowAt(on(2026, 9, 1))).toBe('closed');
+    expect(windowAt(on(2026, 12, 31))).toBe('closed');
+    expect(windowAt(on(2027, 1, 1))).toBe('winter');
+    expect(windowAt(on(2027, 1, 31))).toBe('winter');
+    expect(windowAt(on(2027, 2, 1))).toBe('closed');
+    expect(isWindowOpen(on(2027, 5, 29))).toBe(false);
+    // Межсезонье: рынок открыт с июня.
+    expect(windowAt(on(2027, 6, 1))).toBe('summer');
+  });
+
+  it('дни до дедлайна считают сегодняшний', () => {
+    expect(daysLeftInWindow(on(2026, 8, 31))).toBe(1);
+    expect(daysLeftInWindow(on(2026, 8, 1))).toBe(31);
+    expect(daysLeftInWindow(on(2027, 6, 1))).toBe(92);
+    expect(daysLeftInWindow(on(2027, 1, 20))).toBe(12);
+    expect(daysLeftInWindow(on(2026, 9, 1))).toBe(0);
   });
 });
 
@@ -100,7 +119,7 @@ describe('переговоры', () => {
   it('вне окна, без денег и без зарплаты — отказ с причиной', () => {
     const buyer = clubById(league, managedId);
     const offer = firstAffordable(league, buyer);
-    expect(checkOffer(league, { ...offer, round: 10 })).toBe('window');
+    expect(checkOffer(league, { ...offer, day: OCTOBER })).toBe('window');
     expect(checkOffer(league, { ...offer, fee: buyer.budget.transfer + 1 })).toBe('budget');
     expect(checkOffer(league, { ...offer, wage: 1 })).toBe('salary');
     expect(checkOffer(league, { ...offer, playerId: 'нет-такого' })).toBe('missing');
@@ -159,7 +178,7 @@ describe('рынок ИИ', () => {
   });
 
   it('вне окна сделок нет, входящие снимаются', () => {
-    const closed = runMarketRound(league, EMPTY_TRANSFER_STATE, 10, createRng(7), managedId);
+    const closed = runMarketRound(league, EMPTY_TRANSFER_STATE, OCTOBER, createRng(7), managedId);
     expect(closed.league).toBe(league);
     expect(closed.transfer.deals).toHaveLength(0);
     expect(closed.transfer.incoming).toHaveLength(0);
@@ -228,5 +247,38 @@ describe('действия игрока', () => {
       clubById(accepted.league, managedId).squad.some((one) => one.id === offer.playerId),
     ).toBe(false);
     expect(rejectIncoming(state, offer.id).transfer.deals).toEqual(state.transfer.deals);
+  });
+
+  it('после дедлайна входящее не принимается, а снимается', () => {
+    let state = fresh;
+    while (state.transfer.incoming.length === 0 && state.nextRound <= 4) {
+      state = playRound(state);
+    }
+    const offer = state.transfer.incoming[0] as TransferOffer;
+    const late = acceptIncoming({ ...state, date: OCTOBER }, offer.id);
+    expect(late.transfer.incoming.some((one) => one.id === offer.id)).toBe(false);
+    expect(late.transfer.deals).toEqual(state.transfer.deals);
+    expect(late.league).toBe(state.league);
+  });
+
+  it('предложение живёт две недели и пропадает с закрытием окна', () => {
+    const offer = { ...firstAffordable(league, clubById(league, managedId)), day: on(2026, 8, 1) };
+    const transfer = { ...EMPTY_TRANSFER_STATE, incoming: [offer] };
+    const alive = (day: number) =>
+      runMarketRound(league, transfer, day, createRng(1), managedId).transfer.incoming.some(
+        (one) => one.id === offer.id,
+      );
+    expect(alive(offer.day + OFFER_LIFETIME_DAYS - 1)).toBe(true);
+    expect(alive(offer.day + OFFER_LIFETIME_DAYS)).toBe(false);
+    expect(alive(on(2026, 9, 1))).toBe(false);
+  });
+
+  it('предложения и сделки помечены днём тура', () => {
+    const played = playSeason(fresh);
+    const roundDays = new Set(played.fixtures.map((fixture) => fixture.date));
+    for (const deal of played.transfer.deals) {
+      expect(roundDays.has(deal.day), `сделка ${deal.playerId}`).toBe(true);
+      expect(isWindowOpen(deal.day)).toBe(true);
+    }
   });
 });

@@ -2,10 +2,10 @@
 import { useState } from 'react';
 import type { Club, MarketEntry, Position, TransferDeal, TransferOffer } from '@core/index';
 import {
+  daysLeftInWindow,
   marketEntries,
   MAX_SQUAD_SIZE,
   POSITIONS,
-  roundsLeftInWindow,
   upgradeGain,
   windowAt,
 } from '@core/index';
@@ -19,7 +19,15 @@ import {
   Stat,
   Tile,
 } from '../components/index.tsx';
-import { money, positionLabel, signed, transferKindLabel, windowLabel } from '../format.ts';
+import {
+  dayMonth,
+  money,
+  plural,
+  positionLabel,
+  signed,
+  transferKindLabel,
+  windowLabel,
+} from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 
 /** Сколько целей показывать: список рынка длинный, глазу нужен обзор. */
@@ -31,7 +39,8 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   const clubs = season.league.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
   const names = new Map(clubs.map((item) => [item.id, item.shortName]));
-  const window = windowAt(season.nextRound);
+  const window = windowAt(season.date);
+  const daysLeft = daysLeftInWindow(season.date);
   const open = window !== 'closed';
   const squadNames = new Map(
     clubs.flatMap((item) => item.squad.map((one) => [one.id, one.name] as const)),
@@ -52,7 +61,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
     { key: 'kind', title: 'Вид', text: true, render: (offer) => transferKindLabel(offer.kind) },
     { key: 'fee', title: 'Сумма', render: (offer) => money(offer.fee) },
     { key: 'wage', title: 'Зарплата', render: (offer) => `${money(offer.wage)} / нед.` },
-    { key: 'round', title: 'Тур', render: (offer) => offer.round },
+    { key: 'day', title: 'Дата', text: true, render: (offer) => dayMonth(offer.day) },
     {
       key: 'actions',
       title: 'Действия',
@@ -101,7 +110,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   ];
 
   const dealColumns: readonly Column<TransferDeal>[] = [
-    { key: 'round', title: 'Тур', render: (deal) => deal.round },
+    { key: 'day', title: 'Дата', text: true, render: (deal) => dayMonth(deal.day) },
     { key: 'player', title: 'Игрок', text: true, render: (deal) => deal.playerName },
     {
       key: 'move',
@@ -117,7 +126,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
     <>
       <ScreenHeader
         title="Трансферы"
-        note={`${club.name} · ${windowLabel(window)}${open ? ` · туров до закрытия ${roundsLeftInWindow(season.nextRound)}` : ''}`}
+        note={`${club.name} · ${windowLabel(window)}${open ? ` · до закрытия ${daysLeft} ${plural(daysLeft, 'день', 'дня', 'дней')}` : ''}`}
       />
 
       <div className="grid">
@@ -186,7 +195,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
           caption="Состоявшиеся переходы"
           columns={dealColumns}
           items={[...season.transfer.deals].reverse()}
-          rowKey={(deal) => `${deal.playerId}-${deal.round}`}
+          rowKey={(deal) => `${deal.playerId}-${deal.day}`}
           emptyNote="Переходов ещё не было"
         />
       </Section>

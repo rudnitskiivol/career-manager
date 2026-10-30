@@ -112,6 +112,11 @@ export function isSeasonFinished(state: SeasonState): boolean {
   return state.nextRound > seasonRoundCount(state);
 }
 
+/** День следующего тура; сезон окончен — текущий день. */
+export function nextRoundDay(state: SeasonState): number {
+  return fixturesOfRound(state.fixtures, state.nextRound)[0]?.date ?? state.date;
+}
+
 /**
  * Доверие совета после тура. Считается по матчу управляемого клуба и его месту
  * в обновлённой таблице; уволенный тренер доверие не копит.
@@ -155,16 +160,20 @@ export function playRound(state: SeasonState, live?: PlayedLive): SeasonState {
     return state;
   }
   const rng = createRng(state.rngState);
+  const day = nextRoundDay(state);
   // Рынок работает до матчей: купленный игрок играет в этом же туре.
   const market = runMarketRound(
     state.league,
     state.transfer,
-    state.nextRound,
+    day,
     rng,
     state.managedClubId,
   );
-  const roundFixtures = fixturesOfRound(state.fixtures, state.nextRound);
-  const reports = simulateFixtureReports(market.league.clubs, roundFixtures, rng).map((one) =>
+  const reports = simulateFixtureReports(
+    market.league.clubs,
+    fixturesOfRound(state.fixtures, state.nextRound),
+    rng,
+  ).map((one) =>
     live !== undefined && one.fixture.id === live.fixtureId
       ? {
           fixture: {
@@ -186,7 +195,7 @@ export function playRound(state: SeasonState, live?: PlayedLive): SeasonState {
     fixtures,
     nextRound: state.nextRound + 1,
     // До шага по дням время идёт турами: день тура становится текущим.
-    date: Math.max(state.date, roundFixtures[0]?.date ?? state.date),
+    date: Math.max(state.date, day),
     rngState: rng.getState(),
     playerStats: mergePlayerStats(state.playerStats, matchReports),
     transfer: market.transfer,

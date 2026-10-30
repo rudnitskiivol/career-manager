@@ -25,7 +25,7 @@ import {
 import { fixturesOfRound } from '../league/schedule.ts';
 import { runMarketRound } from '../transfer/ai.ts';
 import type { SeasonState } from './season.ts';
-import { isSeasonFinished, playRound } from './season.ts';
+import { isSeasonFinished, nextRoundDay, playRound } from './season.ts';
 
 export interface LiveRound {
   readonly fixtureId: FixtureId;
@@ -67,7 +67,7 @@ function clubsAtRound(state: SeasonState): readonly Club[] {
   return runMarketRound(
     state.league,
     state.transfer,
-    state.nextRound,
+    nextRoundDay(state),
     createRng(state.rngState),
     state.managedClubId,
   ).league.clubs;

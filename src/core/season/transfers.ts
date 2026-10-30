@@ -13,6 +13,7 @@ import type {
   TransferState,
 } from '../transfer/types.ts';
 import { offerId } from '../transfer/types.ts';
+import { isWindowOpen } from '../transfer/window.ts';
 import { priceOf, wageDemand } from '../transfer/value.ts';
 import type { SeasonState } from './season.ts';
 
@@ -35,13 +36,16 @@ export function rejectIncoming(state: SeasonState, id: string): SeasonState {
   return { ...state, transfer: withoutOffer(state.transfer, id) };
 }
 
-/** Игрок принимает входящее предложение: сделка исполняется сразу. */
+/**
+ * Игрок принимает входящее предложение: сделка исполняется сразу. После
+ * дедлайна окна принять уже нельзя — предложение снимается.
+ */
 export function acceptIncoming(state: SeasonState, id: string): SeasonState {
   const offer = incomingOffer(state, id);
   if (offer === undefined) {
     return state;
   }
-  const deal = dealOfOffer(state.league, offer);
+  const deal = isWindowOpen(state.date) ? dealOfOffer(state.league, offer) : undefined;
   if (deal === undefined) {
     return rejectIncoming(state, id);
   }
@@ -82,7 +86,7 @@ export function makeOffer(
     toClubId: state.managedClubId,
     fee: priceOf(kind, player, seller),
     wage: wageDemand(player),
-    round: state.nextRound,
+    day: state.date,
   };
   const verdict = respondToOffer(state.league, offer);
   const nextOfferNo = state.transfer.nextOfferNo + 1;

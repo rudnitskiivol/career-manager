@@ -1,5 +1,5 @@
 /**
- * Рынок ИИ-клубов. За тур на рынок выходит несколько клубов: выбор клубов —
+ * Рынок ИИ-клубов. За такт рынка выходит несколько клубов: выбор клубов —
  * единственное место, где нужен PRNG, сама сделка считается детерминированно.
  * Сделки между ИИ исполняются сразу, предложения по игрокам клуба игрока ждут
  * его ответа во входящих.
@@ -14,11 +14,11 @@ import type { TransferDeal, TransferKind, TransferOffer, TransferState } from '.
 import { offerId } from './types.ts';
 import { isWindowOpen } from './window.ts';
 
-/** Сколько клубов выходит на рынок за тур. */
+/** Сколько клубов выходит на рынок за такт. */
 export const AI_OFFERS_PER_ROUND = 3;
 
-/** Через сколько туров непринятое предложение снимается. */
-export const OFFER_LIFETIME_ROUNDS = 2;
+/** Через сколько дней непринятое предложение снимается. */
+export const OFFER_LIFETIME_DAYS = 14;
 
 export interface MarketRound {
   readonly league: League;
@@ -33,24 +33,24 @@ function kindFor(price: number, budget: number): TransferKind {
 /** Живые входящие: просроченные и попавшие в закрытое окно снимаются. */
 function aliveIncoming(
   incoming: readonly TransferOffer[],
-  round: number,
+  day: number,
 ): readonly TransferOffer[] {
-  if (!isWindowOpen(round)) {
+  if (!isWindowOpen(day)) {
     return [];
   }
-  return incoming.filter((offer) => round - offer.round < OFFER_LIFETIME_ROUNDS);
+  return incoming.filter((offer) => day - offer.day < OFFER_LIFETIME_DAYS);
 }
 
-/** Шаг рынка перед туром: предложения ИИ и сделки между ИИ-клубами. */
+/** Такт рынка в указанный день: предложения ИИ и сделки между ИИ-клубами. */
 export function runMarketRound(
   league: League,
   transfer: TransferState,
-  round: number,
+  day: number,
   rng: Rng,
   managedClubId: ClubId,
 ): MarketRound {
-  const incoming = [...aliveIncoming(transfer.incoming, round)];
-  if (!isWindowOpen(round)) {
+  const incoming = [...aliveIncoming(transfer.incoming, day)];
+  if (!isWindowOpen(day)) {
     return { league, transfer: { ...transfer, incoming } };
   }
 
@@ -82,7 +82,7 @@ export function runMarketRound(
       toClubId: buyer.id,
       fee: kind === 'buy' ? target.price : target.loanPrice,
       wage: target.wage,
-      round,
+      day,
     };
     no += 1;
 

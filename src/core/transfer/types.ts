@@ -44,8 +44,8 @@ export interface TransferOffer {
   readonly fee: number;
   /** Предлагаемая игроку зарплата в евро в неделю. */
   readonly wage: number;
-  /** Тур, в котором предложение сделано. */
-  readonly round: number;
+  /** Игровой день, в который предложение сделано. */
+  readonly day: number;
 }
 
 export interface OfferVerdict {
@@ -56,7 +56,8 @@ export interface OfferVerdict {
 }
 
 export interface TransferDeal {
-  readonly round: number;
+  /** Игровой день сделки. */
+  readonly day: number;
   readonly kind: TransferKind;
   readonly playerId: PlayerId;
   /** Имя на момент сделки: лента переходов читается без обхода составов. */
@@ -70,7 +71,7 @@ export interface TransferDeal {
 export interface TransferState {
   /** Предложения по игрокам клуба игрока, ждут ответа. */
   readonly incoming: readonly TransferOffer[];
-  /** Состоявшиеся переходы в порядке туров. */
+  /** Состоявшиеся переходы в порядке дат. */
   readonly deals: readonly TransferDeal[];
   /** Номер следующего предложения: идентификаторы обязаны быть воспроизводимы. */
   readonly nextOfferNo: number;

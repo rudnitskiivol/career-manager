@@ -15,7 +15,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -155,6 +155,41 @@ function addDates(data: SaveData): SaveData {
   };
 }
 
+/**
+ * Версия 7 помечала предложения и сделки туром. Рынок работал перед туром,
+ * поэтому день предложения — дата этого тура из календаря.
+ */
+function addTransferDays(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const transfer = readObject(season.transfer, 'сейв.game.season.transfer');
+  const fixtures = Array.isArray(season.fixtures) ? season.fixtures : [];
+  const roundDays = new Map<number, number>();
+  for (const value of fixtures) {
+    const fixture = readObject(value, 'сейв.game.season.fixtures[]');
+    roundDays.set(
+      readInt(fixture.round, 'сейв.game.season.fixtures[].round'),
+      readInt(fixture.date, 'сейв.game.season.fixtures[].date'),
+    );
+  }
+  const fallback = readInt(season.date, 'сейв.game.season.date');
+  const withDay = (path: string) => (value: unknown) => {
+    const { round, ...rest } = readObject(value, path);
+    return { ...rest, day: roundDays.get(readInt(round, `${path}.round`)) ?? fallback };
+  };
+  const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+  return {
+    ...data,
+    season: {
+      ...season,
+      transfer: {
+        ...transfer,
+        incoming: list(transfer.incoming).map(withDay('сейв.game.season.transfer.incoming[]')),
+        deals: list(transfer.deals).map(withDay('сейв.game.season.transfer.deals[]')),
+      },
+    },
+  };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -162,6 +197,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTrainingAndDiscipline,
   addManager,
   addDates,
+  addTransferDays,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */
