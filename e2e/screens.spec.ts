@@ -544,6 +544,19 @@ test('включённый звук не мешает сыграть тур', as
   // Тон матча считается в WebAudio: проверяется, что расчёт не валит страницу.
   await page.keyboard.press('KeyF');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
+
+  // Живой матч со звуком: свисток, события минут, фон трибун и финальный свисток.
+  await page.getByRole('button', { name: 'Продолжить' }).click();
+  await page.getByRole('button', { name: 'Выйти на матч' }).click();
+  const minute = page.getByRole('button', { name: 'Минута' });
+  for (let step = 0; step < 45; step += 1) await minute.click();
+  await expect(page.getByText(/^перерыв · 45 из 90 минут/)).toBeVisible();
+  await page.getByRole('button', { name: 'Второй тайм' }).click();
+  for (let step = 0; step < 5; step += 1) await minute.click();
+  await expect(page.getByText(/ · 50 из 90 минут/)).toBeVisible();
+  await page.getByRole('button', { name: 'Досимулировать' }).click();
+  await page.getByRole('button', { name: 'Закрыть матч' }).click();
+  await expect(page.getByText('тур 3 из 38')).toBeVisible();
   expect(failures).toEqual([]);
 });
 

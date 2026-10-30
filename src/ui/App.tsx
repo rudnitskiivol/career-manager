@@ -25,7 +25,13 @@ import { useGame } from './state/game.ts';
 import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
 import { useSettings } from './state/settings.ts';
-import { useClickSound, useMatchSound, withClickSound } from './state/sound.ts';
+import {
+  useClickSound,
+  useLiveSound,
+  useMailSound,
+  useMatchSound,
+  withClickSound,
+} from './state/sound.ts';
 import { PlayerPanel } from './components/PlayerPanel.tsx';
 
 /** Поверх оболочки открыта не более одной панели. */
@@ -73,6 +79,8 @@ export function App(): React.JSX.Element {
   useGamepad(keyActions);
   useClickSound(settings.sound);
   useMatchSound(game, settings.sound);
+  useLiveSound(game.live, game.clubId, settings.sound);
+  useMailSound(game.stop, game.season.date, settings.sound);
 
   // Раздел из панели «Ещё» открывается вместе с её закрытием: иначе экран под ней не виден.
   const openFromMore = useCallback(
