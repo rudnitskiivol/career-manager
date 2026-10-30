@@ -24,7 +24,7 @@ export function Hotkeys({ actions, onClose }: HotkeysProps): React.JSX.Element {
             </li>
           ))}
         </ul>
-        <p className="screen-header__note">Фокус: ↑ и ↓ на геймпаде, Tab на клавиатуре</p>
+        <p className="screen-header__note">Фокус: крестовина или стик на геймпаде, стрелки и Tab на клавиатуре. A — выбрать, B — назад; влево-вправо меняют значение списка и ползунка</p>
         <div className="screen-header__actions">
           <Button onClick={onClose}>Закрыть</Button>
         </div>

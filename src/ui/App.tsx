@@ -34,6 +34,8 @@ import {
 } from './state/sound.ts';
 import { PlayerPanel } from './components/PlayerPanel.tsx';
 import { SimStatus } from './components/SimStatus.tsx';
+import { PromptBar } from './components/PromptBar.tsx';
+import { useInputMode } from './state/input.ts';
 
 /** Поверх оболочки открыта не более одной панели. */
 type PanelId = 'none' | 'help' | 'settings' | 'more';
@@ -83,8 +85,9 @@ export function App(): React.JSX.Element {
     () => withClickSound(actions, settings.sound),
     [actions, settings.sound],
   );
+  const input = useInputMode();
   useKeyboard(keyActions);
-  useGamepad(keyActions);
+  useGamepad(keyActions, input.onPad);
   useClickSound(settings.sound);
   useMatchSound(game, settings.sound);
   useLiveSound(game.live, game.clubId, settings.sound);
@@ -111,6 +114,7 @@ export function App(): React.JSX.Element {
         </main>
         {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
         {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
+        <PromptBar mode={input.mode} actions={actions} />
       </div>
     );
   }
@@ -124,6 +128,7 @@ export function App(): React.JSX.Element {
         </main>
         {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
         {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
+        <PromptBar mode={input.mode} actions={actions} />
       </div>
     );
   }
@@ -171,6 +176,7 @@ export function App(): React.JSX.Element {
       {game.busy !== undefined && (
         <SimStatus busy={game.busy} season={game.season} onSkip={game.skipSim} />
       )}
+      <PromptBar mode={input.mode} actions={actions} />
       {!settings.onboarded && (
         <Onboarding clubName={club?.name ?? ''} onDone={settings.finishOnboarding} />
       )}

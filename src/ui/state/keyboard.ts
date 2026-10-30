@@ -4,6 +4,16 @@
  */
 import { useEffect } from 'react';
 import type { UiAction } from './actions.ts';
+import { moveFocus } from './gamepad.ts';
+import type { Direction } from './spatial.ts';
+
+/** Стрелки ведут фокус по экрану, как крестовина геймпада. */
+const ARROWS: Readonly<Record<string, Direction>> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
 
 /** Поля ввода забирают клавиши себе: иначе не набрать текст и не выбрать пункт. */
 function isTextField(element: Element): boolean {
@@ -39,7 +49,7 @@ function findAction(actions: readonly UiAction[], event: KeyboardEvent): UiActio
 export function useKeyboard(actions: readonly UiAction[]): void {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) {
+      if (event.altKey || event.ctrlKey || event.metaKey) {
         return;
       }
       const target = event.target;
@@ -51,6 +61,16 @@ export function useKeyboard(actions: readonly UiAction[]): void {
         if (event.code === 'Space' && isActivatable(target)) {
           return;
         }
+      }
+      const direction = ARROWS[event.code];
+      if (direction !== undefined) {
+        event.preventDefault();
+        moveFocus(direction);
+        return;
+      }
+      // Автоповтор нужен только стрелкам: удержанный пробел не играет тур за туром.
+      if (event.repeat) {
+        return;
       }
       const action = findAction(actions, event);
       if (action === undefined || !action.enabled) {

@@ -512,7 +512,7 @@ test('клавиши открывают разделы и панель спра�
   await expect(help).toBeVisible();
   await expect(help.getByText('Выйти на матч')).toBeVisible();
   // Кнопки геймпада перечислены рядом с клавишами: управление одно и то же.
-  await expect(help.getByText('Start', { exact: true })).toBeVisible();
+  await expect(help.getByText('Menu', { exact: true })).toBeVisible();
   await shot(page, info, 'hotkeys');
 
   await page.keyboard.press('Escape');
@@ -807,4 +807,68 @@ test('обычный темп: дни идут заметно, матч и се�
   await season.getByRole('button', { name: 'Остановить' }).click();
   await expect(season).toBeHidden();
   await expect(page.getByRole('button', { name: 'Сыграть сезон' })).toBeEnabled();
+});
+
+/**
+ * Геймпад подменяется в браузере: Gamepad API отдаёт один подключённый пад,
+ * а тест нажимает и отпускает кнопки по индексам стандартной раскладки.
+ */
+async function padPress(page: Page, index: number): Promise<void> {
+  await page.evaluate((button) => {
+    (window as unknown as { padButtons: Set<number> }).padButtons.add(button);
+  }, index);
+  await page.waitForTimeout(80);
+  await page.evaluate((button) => {
+    (window as unknown as { padButtons: Set<number> }).padButtons.delete(button);
+  }, index);
+  await page.waitForTimeout(80);
+}
+
+test('геймпад: тур, «Продолжить», разделы, фокус и «назад» без мыши', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    const buttons = new Set<number>();
+    (window as unknown as { padButtons: Set<number> }).padButtons = buttons;
+    Object.defineProperty(navigator, 'getGamepads', {
+      value: () => [
+        {
+          connected: true,
+          axes: [0, 0, 0, 0],
+          buttons: Array.from({ length: 17 }, (_, index) => ({ pressed: buttons.has(index) })),
+        },
+      ],
+    });
+  });
+  await page.reload();
+  await startCareer(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
+
+  // Y — быстрая симуляция тура, после неё интерфейс в режиме геймпада.
+  await padPress(page, 3);
+  await expect(page.getByText(/тур 2 из 38/)).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-input', 'pad');
+
+  // X — «Продолжить»: время идёт до следующей остановки.
+  const before = await page.getByText(/тур 2 из 38/).textContent();
+  await padPress(page, 2);
+  await expect(page.getByText(/тур 2 из 38/)).not.toHaveText(before ?? '');
+
+  // Крестовина ставит фокус на кнопку экрана, A нажимает её.
+  await padPress(page, 13);
+  const focused = page.locator(':focus');
+  await expect(focused).toHaveCount(1);
+  await shot(page, info, 'pad-focus');
+
+  // RB — следующий раздел, B — назад в хаб.
+  await padPress(page, 5);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Почта');
+  await padPress(page, 1);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
+
+  // Menu открывает настройки, B закрывает их, фокус не уходит под панель.
+  await padPress(page, 9);
+  await expect(page.getByTestId('settings')).toBeVisible();
+  await padPress(page, 13);
+  await expect(page.getByTestId('settings').locator(':focus')).toHaveCount(1);
+  await padPress(page, 1);
+  await expect(page.getByTestId('settings')).toBeHidden();
 });
