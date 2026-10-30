@@ -1,10 +1,19 @@
 /** Матч: лента событий сыгранного матча клуба с переходом по сыгранным турам. */
 import { useEffect, useState } from 'react';
-import type { MatchEvent, MatchEventKind } from '@core/index';
+import type { MatchEvent, MatchEventKind, PlayerRating } from '@core/index';
 import { fixturesOfClub } from '@core/index';
 import type { BadgeTone, Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
-import { matchEventLabel, OUTCOME_LABELS, outcomeFor, playerNameMap, score } from '../format.ts';
+import {
+  matchEventLabel,
+  OUTCOME_LABELS,
+  outcomeFor,
+  playerNameMap,
+  positionLabel,
+  ratingText,
+  ratingTone,
+  score,
+} from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 
 const EVENT_TONE: Record<MatchEventKind, BadgeTone> = {
@@ -80,6 +89,43 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     },
   ];
 
+  const positions = new Map(
+    season.league.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.position] as const)),
+  );
+  const ratings = fixture.ratings ?? [];
+  const best = ratings.find((one) => one.playerId === fixture.playerOfMatch);
+  const ratingColumns: readonly Column<PlayerRating>[] = [
+    {
+      key: 'player',
+      title: 'Игрок',
+      text: true,
+      render: (one) => (
+        <>
+          {players.get(one.playerId) ?? one.playerId}
+          {one.playerId === fixture.playerOfMatch && <> ★</>}
+        </>
+      ),
+    },
+    {
+      key: 'position',
+      title: 'Поз.',
+      text: true,
+      render: (one) => positionLabel(positions.get(one.playerId) ?? ''),
+    },
+    { key: 'minutes', title: 'Мин.', render: (one) => one.minutes },
+    { key: 'goals', title: 'Г', render: (one) => one.goals },
+    { key: 'assists', title: 'П', render: (one) => one.assists },
+    {
+      key: 'rating',
+      title: 'Оценка',
+      render: (one) => <Badge tone={ratingTone(one.rating)}>{ratingText(one.rating)}</Badge>,
+    },
+  ];
+  const sideRatings = (side: string) =>
+    ratings
+      .filter((one) => one.clubId === side)
+      .sort((a, b) => b.rating - a.rating || b.minutes - a.minutes);
+
   return (
     <>
       <ScreenHeader
@@ -116,7 +162,42 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
           <Stat label="Карточек" value={cards.length} />
           <Stat label="Травм" value={injuries.length} />
         </Tile>
+        {fixture.playerOfMatch !== undefined && (
+          <Tile title="Игрок матча">
+            <Stat
+              big
+              label={names.get(best?.clubId ?? '') ?? ''}
+              value={players.get(fixture.playerOfMatch) ?? fixture.playerOfMatch}
+            />
+            {best !== undefined && (
+              <>
+                <Stat
+                  label="Оценка"
+                  value={<Badge tone={ratingTone(best.rating)}>{ratingText(best.rating)}</Badge>}
+                />
+                <Stat label="Голы · передачи" value={`${best.goals} · ${best.assists}`} />
+              </>
+            )}
+          </Tile>
+        )}
       </div>
+
+      {ratings.length > 0 && (
+        <div className="grid grid--wide">
+          {[fixture.homeId, fixture.awayId].map((side) => (
+            <section key={side} className="section" aria-label={`Оценки: ${names.get(side) ?? side}`}>
+              <h2 className="section__title">Оценки · {names.get(side) ?? side}</h2>
+              <DataTable
+                caption={`Оценки игроков ${names.get(side) ?? side}`}
+                columns={ratingColumns}
+                items={sideRatings(side)}
+                rowKey={(one) => one.playerId}
+                highlight={(one) => one.playerId === fixture.playerOfMatch}
+              />
+            </section>
+          ))}
+        </div>
+      )}
 
       <DataTable
         caption={`Лента матча тура ${fixture.round}`}

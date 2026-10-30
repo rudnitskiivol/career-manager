@@ -234,7 +234,17 @@ test('лента матча появляется после тура', async ({ 
   await expect(page.getByText(/^\d+:\d+$/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Предыдущий' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Следующий' })).toBeDisabled();
+
+  // Послематч: игрок матча и оценки обеих команд по 11+ игроков.
+  await expect(page.getByText('Игрок матча', { exact: true })).toBeVisible();
+  const home = page.getByRole('table', { name: /^Оценки игроков / }).first();
+  expect(await home.getByRole('row').count()).toBeGreaterThanOrEqual(12);
+  await expect(home.getByRole('row').nth(1).getByRole('cell').last()).toHaveText(/^\d+,\d$/);
+  await expect(page.locator('td', { hasText: '★' })).toHaveCount(1);
   await shot(page, info, 'match');
+
+  await open(page, 'Хаб');
+  await expect(page.getByText('Игрок матча', { exact: true })).toBeVisible();
 });
 
 test('бомбардиры лиги заполняются за сезон', async ({ page }, info) => {

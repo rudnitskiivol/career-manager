@@ -90,6 +90,19 @@ export function playerNameMap(clubs: readonly Club[]): Map<PlayerId, string> {
   );
 }
 
+/** Оценка за матч из десятых: 82 → «8,2». */
+export function ratingText(rating: number): string {
+  return `${Math.trunc(rating / 10)},${rating % 10}`;
+}
+
+/** Тон оценки: яркий матч, обычный, провальный. */
+export function ratingTone(rating: number): 'win' | 'neutral' | 'loss' {
+  if (rating >= 75) {
+    return 'win';
+  }
+  return rating < 58 ? 'loss' : 'neutral';
+}
+
 /** Разница мячей со знаком. */
 export function signed(value: number): string {
   return value > 0 ? `+${value}` : String(value);

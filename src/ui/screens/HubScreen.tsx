@@ -15,7 +15,17 @@ import {
 import { Badge, Button, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
 import { Briefing } from '../components/Briefing.tsx';
 import { SaveSlots } from '../components/SaveSlots.tsx';
-import { dayMonth, fullDate, money, OUTCOME_LABELS, outcomeFor, score, stopText } from '../format.ts';
+import {
+  dayMonth,
+  fullDate,
+  money,
+  OUTCOME_LABELS,
+  outcomeFor,
+  playerNameMap,
+  ratingText,
+  score,
+  stopText,
+} from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 
 export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
@@ -31,6 +41,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const finished = isSeasonFinished(season);
   const rounds = seasonRoundCount(season);
   const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
+  const lastBest = last?.ratings?.find((one) => one.playerId === last.playerOfMatch);
   // Уволенный тренер не ведёт матчи: сезон продолжается только после назначения.
   const idle = !season.career.employed;
   const matchDay = isMatchDay(season);
@@ -131,6 +142,14 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
                   </Badge>
                 }
               />
+              {last.playerOfMatch !== undefined && (
+                <Stat
+                  label="Игрок матча"
+                  value={`${playerNameMap(clubs).get(last.playerOfMatch) ?? last.playerOfMatch}${
+                    lastBest === undefined ? '' : `, ${ratingText(lastBest.rating)}`
+                  }`}
+                />
+              )}
             </>
           )}
         </Tile>

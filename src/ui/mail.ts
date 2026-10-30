@@ -10,6 +10,7 @@ import {
   departureLabel,
   money,
   plural,
+  ratingText,
   score,
 } from './format.ts';
 
@@ -84,7 +85,16 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
         fixture === undefined
           ? club(letter.clubId)
           : `${club(fixture.homeId)} — ${club(fixture.awayId)} ${score(fixture.result)}`;
-      return { subject: line, body: `Тур ${fixture?.round ?? ''}: ${line}.` };
+      const bestId = fixture?.playerOfMatch;
+      const best = fixture?.ratings?.find((one) => one.playerId === bestId);
+      const names = new Map(
+        season.league.clubs.flatMap((one) => one.squad.map((p) => [p.id, p.name] as const)),
+      );
+      const star =
+        bestId === undefined
+          ? ''
+          : ` Игрок матча — ${names.get(bestId) ?? bestId}${best === undefined ? '' : ` (${ratingText(best.rating)})`}.`;
+      return { subject: line, body: `Тур ${fixture?.round ?? ''}: ${line}.${star}` };
     }
     case 'season-summary':
       return {
