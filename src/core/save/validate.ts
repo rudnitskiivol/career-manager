@@ -11,6 +11,7 @@ import type {
   MatchEvent,
   MatchResult,
   Player,
+  PlayerRating,
   Position,
   Tactics,
   TrainingFocusId,
@@ -225,10 +226,24 @@ function readEvent(value: unknown, path: string): MatchEvent {
   };
 }
 
+function readRating(value: unknown, path: string): PlayerRating {
+  const source = readObject(value, path);
+  return {
+    playerId: readString(source.playerId, `${path}.playerId`),
+    clubId: readString(source.clubId, `${path}.clubId`),
+    minutes: readInt(source.minutes, `${path}.minutes`),
+    goals: readInt(source.goals, `${path}.goals`),
+    assists: readInt(source.assists, `${path}.assists`),
+    rating: readInt(source.rating, `${path}.rating`),
+  };
+}
+
 function readFixture(value: unknown, path: string): Fixture {
   const source = readObject(value, path);
   const result = source.result;
   const events = source.events;
+  const best = source.playerOfMatch;
+  const ratings = source.ratings;
   return {
     id: readString(source.id, `${path}.id`),
     round: readInt(source.round, `${path}.round`),
@@ -241,6 +256,14 @@ function readFixture(value: unknown, path: string): Fixture {
       : {
           events: readArray(events, `${path}.events`).map((item, index) =>
             readEvent(item, `${path}.events[${index}]`),
+          ),
+        }),
+    ...(best === undefined ? {} : { playerOfMatch: readString(best, `${path}.playerOfMatch`) }),
+    ...(ratings === undefined
+      ? {}
+      : {
+          ratings: readArray(ratings, `${path}.ratings`).map((item, index) =>
+            readRating(item, `${path}.ratings[${index}]`),
           ),
         }),
   };

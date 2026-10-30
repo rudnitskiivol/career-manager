@@ -24,6 +24,7 @@ import { startCareer } from '../career/job.ts';
 import { matchOutcome, roundTrustDelta, withTrust } from '../career/trust.ts';
 import type { MatchReport } from '../match/minutes.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
+import { matchRatings, playerOfMatch, positionsOf } from '../match/ratings.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
 import { applyMatchFitness } from './fitness.ts';
@@ -193,7 +194,20 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
         }
       : one,
   );
-  const played = new Map(reports.map((one) => [one.fixture.id, one.fixture]));
+  const positions = positionsOf(state.league.clubs.map((club) => club.squad));
+  const played = new Map(
+    reports.map(({ fixture, report }) => {
+      const ratings = matchRatings(report, fixture.homeId, (id) => positions.get(id));
+      const best = playerOfMatch(ratings);
+      const own = fixture.homeId === state.managedClubId || fixture.awayId === state.managedClubId;
+      const rated: Fixture = {
+        ...fixture,
+        ...(best === undefined ? {} : { playerOfMatch: best.playerId }),
+        ...(own ? { ratings } : {}),
+      };
+      return [fixture.id, rated] as const;
+    }),
+  );
   const matchReports = reports.map((one) => one.report);
   const league = applyMatchHealth(applyMatchFitness(state.league, matchReports), matchReports);
   const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);

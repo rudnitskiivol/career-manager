@@ -4,7 +4,7 @@
  * матч оцениваются одинаково. Оценка — целое в десятых долях: 64 — это «6,4»,
  * обычный матч без заметных действий.
  */
-import type { ClubId, MatchEvent, Player, PlayerId, Position } from '../model/types.ts';
+import type { ClubId, MatchEvent, Player, PlayerId, PlayerRating, Position } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
 import type { MatchReport } from './minutes.ts';
 
@@ -33,16 +33,6 @@ const DEFENSIVE: Partial<Record<Position, { readonly clean: number; readonly con
   RB: { clean: 5, conceded: 2 },
   DM: { clean: 3, conceded: 1 },
 };
-
-export interface PlayerRating {
-  readonly playerId: PlayerId;
-  readonly clubId: ClubId;
-  readonly minutes: number;
-  readonly goals: number;
-  readonly assists: number;
-  /** Оценка в десятых долях, RATING_MIN..RATING_MAX. */
-  readonly rating: number;
-}
 
 function cards(events: readonly MatchEvent[]): { yellows: Map<PlayerId, number>; reds: Set<PlayerId> } {
   const yellows = new Map<PlayerId, number>();

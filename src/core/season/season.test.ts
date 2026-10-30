@@ -91,7 +91,10 @@ describe('playRound', () => {
       fixturesOfRound(schedule, 1),
       rng,
     ).map((one) => one.fixture);
-    expect(fixturesOfRound(playRound(fresh).fixtures, 1)).toEqual(atOnce);
+    // Сверх счёта и ленты у сыгранного матча есть игрок матча и оценки.
+    const played = fixturesOfRound(playRound(fresh).fixtures, 1);
+    expect(played).toEqual(atOnce.map((fixture) => expect.objectContaining(fixture)));
+    expect(played.every((fixture) => fixture.playerOfMatch !== undefined)).toBe(true);
   });
 
   it('фитнес падает у игравших и держится у не выходивших', () => {
@@ -111,6 +114,33 @@ describe('playRound', () => {
   it('законченный сезон возвращается без изменений', () => {
     expect(isSeasonFinished(finished)).toBe(true);
     expect(playRound(finished)).toBe(finished);
+  });
+});
+
+describe('игрок матча и оценки', () => {
+  const managed = fresh.managedClubId;
+  const own = (fixture: { homeId: string; awayId: string }) =>
+    fixture.homeId === managed || fixture.awayId === managed;
+
+  it('у каждого сыгранного матча есть игрок матча — игрок лиги', () => {
+    // За сезон игроки не покидают лигу: переходы и аренды идут внутри неё.
+    const players = new Set(finished.league.clubs.flatMap((club) => club.squad.map((p) => p.id)));
+    for (const fixture of finished.fixtures) {
+      expect(players.has(fixture.playerOfMatch ?? ''), fixture.id).toBe(true);
+    }
+  });
+
+  it('оценки обеих команд хранятся только у матчей клуба игрока', () => {
+    for (const fixture of finished.fixtures) {
+      if (!own(fixture)) {
+        expect(fixture.ratings, fixture.id).toBeUndefined();
+        continue;
+      }
+      const clubs = new Set(fixture.ratings?.map((one) => one.clubId));
+      expect(clubs).toEqual(new Set([fixture.homeId, fixture.awayId]));
+      const best = Math.max(...(fixture.ratings ?? []).map((one) => one.rating));
+      expect(fixture.ratings?.find((one) => one.playerId === fixture.playerOfMatch)?.rating).toBe(best);
+    }
   });
 });
 

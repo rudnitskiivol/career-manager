@@ -144,6 +144,17 @@ export interface MatchEvent {
   readonly awayGoals: number;
 }
 
+/** Оценка игрока за матч, см. match/ratings.ts. */
+export interface PlayerRating {
+  readonly playerId: PlayerId;
+  readonly clubId: ClubId;
+  readonly minutes: number;
+  readonly goals: number;
+  readonly assists: number;
+  /** Оценка в десятых долях: 64 — это «6,4». */
+  readonly rating: number;
+}
+
 export interface Fixture {
   readonly id: FixtureId;
   /** Номер тура, начиная с 1. */
@@ -156,4 +167,11 @@ export interface Fixture {
   readonly result?: MatchResult;
   /** Лента матча в порядке минут; отсутствует, пока матч не сыгран. */
   readonly events?: readonly MatchEvent[];
+  /** Игрок матча; отсутствует, пока матч не сыгран. */
+  readonly playerOfMatch?: PlayerId;
+  /**
+   * Оценки обеих команд. Хранятся только у матчей клуба игрока: остальные
+   * никто не открывает, а сейв вырос бы на сотни килобайт.
+   */
+  readonly ratings?: readonly PlayerRating[];
 }

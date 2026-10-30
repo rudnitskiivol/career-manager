@@ -37,6 +37,7 @@ export type {
   MatchResult,
   Player,
   PlayerId,
+  PlayerRating,
   Position,
   Tactics,
   TrainingFocusId,
@@ -131,7 +132,6 @@ export {
 } from './match/minutes.ts';
 
 export { fixturesOfRound, generateSchedule, roundCount } from './league/schedule.ts';
-export type { PlayerRating } from './match/ratings.ts';
 export {
   matchRatings,
   playerOfMatch,

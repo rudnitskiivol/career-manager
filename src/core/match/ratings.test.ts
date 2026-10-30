@@ -4,10 +4,9 @@ import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateSchedule } from '../league/schedule.ts';
 import { generateLeague } from '../model/generate.ts';
 import { createRng } from '../random/rng.ts';
-import type { Position } from '../model/types.ts';
+import type { PlayerRating, Position } from '../model/types.ts';
 import type { MatchReport } from './minutes.ts';
 import { simulateFixtureReports } from './minutes.ts';
-import type { PlayerRating } from './ratings.ts';
 import { matchRatings, playerOfMatch, positionsOf, RATING_BASE, RATING_MAX, RATING_MIN } from './ratings.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
