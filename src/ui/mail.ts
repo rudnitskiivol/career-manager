@@ -3,7 +3,7 @@
  * тема и текст: клуб и матч берутся из сезона, имя игрока — из самого письма.
  */
 import type { Letter, MailCategory, SeasonState } from '@core/index';
-import { isAwaitingReply } from '@core/index';
+import { isAwaitingReply, PLEDGE_ROUNDS, PLEDGE_STARTS } from '@core/index';
 import {
   careerEventLabel,
   dayMonth,
@@ -78,6 +78,21 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
       return {
         subject: `${player} покинул клуб`,
         body: `${player}: ${letter.departure === undefined ? 'ушёл' : departureLabel(letter.departure)}.`,
+      };
+    case 'player-request':
+      return {
+        subject: `${player} просит места в составе`,
+        body: `${player} недоволен игровым временем (мораль ${value}). Пообещайте место — он воспрянет, но слово придётся сдержать: ${PLEDGE_STARTS} матча в старте за ${PLEDGE_ROUNDS} туров. Отказ или молчание ударят по морали.${deadline('')}`,
+      };
+    case 'pledge-kept':
+      return {
+        subject: `${player}: обещание выполнено`,
+        body: `${player} получил обещанное игровое время и доволен.`,
+      };
+    case 'pledge-broken':
+      return {
+        subject: `${player}: обещание нарушено`,
+        body: `${player} так и не получил обещанного места в составе. Мораль резко упала.`,
       };
     case 'match-result': {
       const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);

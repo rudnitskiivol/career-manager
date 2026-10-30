@@ -38,6 +38,18 @@ async function startCareer(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
 }
 
+/**
+ * «Продолжить» до дня матча: по пути могут прийти письма — рынок и игроки
+ * живут своей жизнью, и тест не должен зависеть от того, остановится ли время.
+ */
+async function toMatchDay(page: Page): Promise<void> {
+  const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
+  for (let step = 0; step < 15 && !(await quick.isVisible()); step += 1) {
+    await page.getByRole('button', { name: 'Продолжить' }).click();
+  }
+  await expect(quick).toBeVisible();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await startCareer(page);
@@ -156,8 +168,13 @@ test('сезон симулируется одной кнопкой', async ({ p
   // Туры сыграны, но до 31 мая ещё есть дни: главная кнопка — «Продолжить».
   await expect(page.getByRole('button', { name: 'Быстрая симуляция' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Сыграть сезон' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Продолжить' }).click();
-  await expect(page.getByTestId('stop-note')).toHaveText('Сезон завершён: впереди межсезонье');
+  // До 31 мая: по пути может прийти письмо от игрока — тогда жмём дальше.
+  const stop = page.getByTestId('stop-note');
+  for (let step = 0; step < 5; step += 1) {
+    await page.getByRole('button', { name: 'Продолжить' }).click();
+    if ((await stop.textContent()) === 'Сезон завершён: впереди межсезонье') break;
+  }
+  await expect(stop).toHaveText('Сезон завершён: впереди межсезонье');
   await expect(page.getByText(/^31 мая 2027 · /)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Продолжить' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Новый сезон' })).toBeEnabled();
@@ -382,7 +399,7 @@ test('слот сохранения возвращает сезон на пре�
   await expect(note).toHaveText('автосохранение: autosave');
   await expect(autosave.getByRole('cell').nth(1)).not.toHaveText('пусто');
 
-  await page.getByRole('button', { name: 'Продолжить' }).click();
+  await toMatchDay(page);
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await expect(page.getByText('тур 3 из 38')).toBeVisible();
 
@@ -546,7 +563,7 @@ test('включённый звук не мешает сыграть тур', as
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
 
   // Живой матч со звуком: свисток, события минут, фон трибун и финальный свисток.
-  await page.getByRole('button', { name: 'Продолжить' }).click();
+  await toMatchDay(page);
   await page.getByRole('button', { name: 'Выйти на матч' }).click();
   const minute = page.getByRole('button', { name: 'Минута' });
   for (let step = 0; step < 45; step += 1) await minute.click();

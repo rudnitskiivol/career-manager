@@ -29,6 +29,7 @@ import { LIVE_MOVE_KINDS } from '../season/live.ts';
 import type { PlayerSeasonStats } from '../season/stats.ts';
 import type { Letter, MailKind, MailResolution, MailState } from '../season/mail.ts';
 import { MAIL_KINDS, MAIL_RESOLUTIONS } from '../season/mail.ts';
+import type { Pledge, PlayerRequest } from '../season/pledges.ts';
 import type { TransferWindow } from '../transfer/window.ts';
 import { TRANSFER_WINDOWS } from '../transfer/window.ts';
 import type {
@@ -354,6 +355,24 @@ function readLetter(value: unknown, path: string): Letter {
   };
 }
 
+function readRequest(value: unknown, path: string): PlayerRequest {
+  const source = readObject(value, path);
+  return {
+    id: readString(source.id, `${path}.id`),
+    playerId: readString(source.playerId, `${path}.playerId`),
+    day: readInt(source.day, `${path}.day`),
+  };
+}
+
+function readPledge(value: unknown, path: string): Pledge {
+  const source = readObject(value, path);
+  return {
+    playerId: readString(source.playerId, `${path}.playerId`),
+    deadlineRound: readInt(source.deadlineRound, `${path}.deadlineRound`),
+    starts: readInt(source.starts, `${path}.starts`),
+  };
+}
+
 function readMail(value: unknown, path: string): MailState {
   const source = readObject(value, path);
   return {
@@ -525,5 +544,11 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     ),
     career: readCareerState(source.career, `${path}.career`),
     mail: readMail(source.mail, `${path}.mail`),
+    requests: readArray(source.requests, `${path}.requests`).map((item, index) =>
+      readRequest(item, `${path}.requests[${index}]`),
+    ),
+    pledges: readArray(source.pledges, `${path}.pledges`).map((item, index) =>
+      readPledge(item, `${path}.pledges[${index}]`),
+    ),
   };
 }

@@ -229,6 +229,9 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     history: [...state.history, summary],
     career,
     mail: state.mail,
+    // Просьбы и обещания живут сезон: их письма в новом сезоне просрочены.
+    requests: [],
+    pledges: [],
   };
   return withOffseasonMail(state, next, summary);
 }

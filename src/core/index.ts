@@ -203,6 +203,13 @@ export {
   unreadCount,
 } from './season/mail.ts';
 export { applyMatchMorale, CORE_PLAYERS, corePlayers, MORALE_CALM } from './season/morale.ts';
+export type { Pledge, PlayerRequest } from './season/pledges.ts';
+export {
+  answerRequest,
+  PLEDGE_ROUNDS,
+  PLEDGE_STARTS,
+  REQUEST_MORALE,
+} from './season/pledges.ts';
 export type { Absence, MatchBriefing, PlayerNote, SideBriefing } from './season/briefing.ts';
 export { FORM_NOTABLE, matchBriefing, RECENT_MATCHES, TIRED_FITNESS } from './season/briefing.ts';
 export type { DayStep, StopReason } from './season/day.ts';

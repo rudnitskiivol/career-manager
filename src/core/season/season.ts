@@ -36,6 +36,8 @@ import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import type { SeasonSummary } from '../offseason/summary.ts';
 import { seasonStartDay } from '../time/date.ts';
 import type { MailState } from './mail.ts';
+import type { Pledge, PlayerRequest } from './pledges.ts';
+import { settlePledges } from './pledges.ts';
 import { careerLetters, EMPTY_MAIL, matchDayLetters, objectiveLetter, sendMail } from './mail.ts';
 
 export interface SeasonState {
@@ -59,6 +61,10 @@ export interface SeasonState {
   readonly career: CareerState;
   /** Почта тренера за всю карьеру. */
   readonly mail: MailState;
+  /** Просьбы игроков о месте в составе, ждущие ответа. */
+  readonly requests: readonly PlayerRequest[];
+  /** Действующие обещания тренера. */
+  readonly pledges: readonly Pledge[];
 }
 
 /**
@@ -107,6 +113,8 @@ export function createSeason(
     history: [],
     career,
     mail: EMPTY_MAIL,
+    requests: [],
+    pledges: [],
   };
   return {
     ...season,
@@ -235,7 +243,8 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
     playerStats: mergePlayerStats(state.playerStats, matchReports, allRatings),
     career: careerAfterRound(state, league, fixtures),
   };
-  return { ...after, mail: sendMail(state.mail, matchDayLetters(state, after)) };
+  const lettered = { ...after, mail: sendMail(state.mail, matchDayLetters(state, after)) };
+  return settlePledges(lettered, state.nextRound);
 }
 
 /** Сезон с новой тактикой клуба: состояние PRNG и календарь не затрагиваются. */

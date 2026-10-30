@@ -24,7 +24,8 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
  * Коды писем. Трансферы: `offer-received` — предложение по игроку клуба,
  * `window-opened`, `window-deadline` (последний день), `window-closed`.
  * Состав: `player-injured`, `player-recovered`, `player-suspended`,
- * `player-departed` (ушёл в межсезонье). Лига: `match-result` — матч клуба,
+ * `player-departed` (ушёл в межсезонье), `player-request` — просьба о месте в
+ * составе, `pledge-kept` и `pledge-broken` — обещание выполнено или нарушено. Лига: `match-result` — матч клуба,
  * `season-summary` — итоги сезона. Совет: `objective-set` — задача на сезон,
  * `career-event` — назначение, предупреждение, увольнение, итог задачи,
  * `job-offer` — предложение работы.
@@ -38,6 +39,9 @@ export const MAIL_KINDS = [
   'player-recovered',
   'player-suspended',
   'player-departed',
+  'player-request',
+  'pledge-kept',
+  'pledge-broken',
   'match-result',
   'season-summary',
   'objective-set',
@@ -56,6 +60,9 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'player-recovered': 'squad',
   'player-suspended': 'squad',
   'player-departed': 'squad',
+  'player-request': 'squad',
+  'pledge-kept': 'squad',
+  'pledge-broken': 'squad',
   'match-result': 'league',
   'season-summary': 'league',
   'objective-set': 'board',
@@ -187,6 +194,7 @@ export function liveOfferIds(state: SeasonState): Set<string> {
   return new Set([
     ...state.transfer.incoming.map((offer) => offer.id),
     ...state.career.offers.map((offer) => offer.id),
+    ...state.requests.map((request) => request.id),
   ]);
 }
 
@@ -336,9 +344,11 @@ export function expireOffers(state: SeasonState, day: number): SeasonState {
   );
   const incoming = state.transfer.incoming.filter((offer) => !expired.has(offer.id));
   const offers = state.career.offers.filter((offer) => !expired.has(offer.id));
+  const requests = state.requests.filter((request) => !expired.has(request.id));
   return {
     ...state,
     mail,
+    requests: requests.length === state.requests.length ? state.requests : requests,
     transfer:
       incoming.length === state.transfer.incoming.length
         ? state.transfer
