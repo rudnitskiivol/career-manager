@@ -1,0 +1,29 @@
+[
+  {
+    "name": "Mikael Strand",
+    "position": "ST",
+    "age": 27,
+    "altPositions": ["LW"],
+    "overall": 84,
+    "potential": 86,
+    "wage": 95000,
+    "contractSeasons": 3
+  },
+  {
+    "name": "Jonas Lindqvist",
+    "position": "CM",
+    "age": 24,
+    "attributes": {
+      "pace": 72,
+      "shooting": 70,
+      "passing": 85,
+      "dribbling": 80,
+      "defending": 64,
+      "physical": 71,
+      "goalkeeping": 12
+    }
+  },
+  { "name": "Aron Vestby", "position": "GK", "age": 31, "overall": 79 },
+  { "name": "Tobias Rehn", "position": "CB" },
+  { "name": "Lucas Ferreira", "position": "RW", "age": 19, "overall": 68, "potential": 84 }
+]
