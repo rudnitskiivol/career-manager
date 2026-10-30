@@ -22,6 +22,7 @@ import { TransfersScreen } from './screens/TransfersScreen.tsx';
 import { uiActions } from './state/actions.ts';
 import type { ScreenId } from './state/game.ts';
 import { useGame } from './state/game.ts';
+import { useLeagues } from './state/leagues.ts';
 import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
 import { useSettings } from './state/settings.ts';
@@ -44,6 +45,7 @@ type PanelId = 'none' | 'help' | 'settings' | 'more' | 'pause';
 export function App(): React.JSX.Element {
   const settings = useSettings();
   const game = useGame(settings.tempo);
+  const leagues = useLeagues();
   const [panel, setPanel] = useState<PanelId>('none');
   const club = game.season.league.clubs.find((item) => item.id === game.clubId);
 
@@ -119,7 +121,7 @@ export function App(): React.JSX.Element {
           {game.phase === 'menu' ? (
             <MenuScreen game={game} onSettings={toggleSettings} />
           ) : (
-            <NewCareerScreen game={game} />
+            <NewCareerScreen game={game} leagues={leagues} />
           )}
         </main>
         {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}

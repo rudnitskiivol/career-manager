@@ -1,8 +1,8 @@
 /**
- * Создание карьеры: тренер и клуб. Клубы идут по убыванию репутации, у каждого
- * видно задачу совета и её сложность — выбор клуба и есть выбор сложности.
+ * Создание карьеры: лига, тренер и клуб. Клубы идут по убыванию репутации, у
+ * каждого видно задачу совета и её сложность — выбор клуба и есть выбор сложности.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Club, ManagerAvatar, ManagerNationality, ManagerStyle } from '@core/index';
 import {
   clubsByReputation,
@@ -28,16 +28,110 @@ import {
   objectiveText,
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { BUILTIN_DATASET } from '../state/game.ts';
+import type { LeaguesApi } from '../state/leagues.ts';
 import { ClubName } from '../components/Crest.tsx';
 
-export function NewCareerScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
+interface LeagueRow {
+  readonly id: string;
+  readonly name: string;
+  readonly clubCount: number;
+  readonly builtin: boolean;
+}
+
+export interface NewCareerScreenProps {
+  readonly game: GameApi;
+  readonly leagues: LeaguesApi;
+}
+
+export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.JSX.Element {
   const clubs = game.season.league.clubs;
+  const leagueId = game.dataset.id;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [confirmRemove, setConfirmRemove] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
   const [nationality, setNationality] = useState<ManagerNationality>(DEFAULT_MANAGER.nationality);
   const [avatar, setAvatar] = useState<ManagerAvatar>(DEFAULT_MANAGER.avatar);
   const [age, setAge] = useState(DEFAULT_MANAGER.age);
   const [style, setStyle] = useState<ManagerStyle>(DEFAULT_MANAGER.style);
-  const [clubId, setClubId] = useState(clubsByReputation(clubs)[0]?.id ?? '');
+  const [chosenClub, setClubId] = useState(clubsByReputation(clubs)[0]?.id ?? '');
+  // После смены лиги прежний выбор указывает в пустоту: берётся сильнейший клуб новой.
+  const clubId = clubs.some((club) => club.id === chosenClub)
+    ? chosenClub
+    : (clubsByReputation(clubs)[0]?.id ?? '');
+
+  const chooseBuiltin = () => game.chooseLeague(BUILTIN_DATASET);
+  const choosePack = (id: string) => {
+    void leagues.open(id).then((dataset) => {
+      if (dataset !== undefined) {
+        game.chooseLeague(dataset);
+      }
+    });
+  };
+  const upload = (file: File | undefined) => {
+    if (file === undefined) {
+      return;
+    }
+    void leagues.importFile(file).then((dataset) => {
+      if (dataset !== undefined) {
+        game.chooseLeague(dataset);
+      }
+    });
+  };
+  const remove = (id: string) => {
+    setConfirmRemove(undefined);
+    if (id === leagueId) {
+      chooseBuiltin();
+    }
+    leagues.remove(id);
+  };
+
+  const leagueRows: readonly LeagueRow[] = [
+    {
+      id: BUILTIN_DATASET.id,
+      name: BUILTIN_DATASET.name,
+      clubCount: BUILTIN_DATASET.clubs.length,
+      builtin: true,
+    },
+    ...leagues.packs.map((pack) => ({ ...pack, builtin: false })),
+  ];
+
+  const leagueColumns: readonly Column<LeagueRow>[] = [
+    { key: 'name', title: 'Лига', text: true, render: (row) => row.name },
+    { key: 'clubs', title: 'Клубов', render: (row) => row.clubCount },
+    {
+      key: 'source',
+      title: 'Источник',
+      text: true,
+      render: (row) => <Badge>{row.builtin ? 'Встроенная' : 'Пакет'}</Badge>,
+    },
+    {
+      key: 'actions',
+      title: 'Действия',
+      text: true,
+      render: (row) => (
+        <span className="screen-header__actions">
+          <Button
+            onClick={() => (row.builtin ? chooseBuiltin() : choosePack(row.id))}
+            disabled={row.id === leagueId}
+          >
+            {row.id === leagueId ? 'Выбрана' : 'Выбрать'}
+          </Button>
+          {!row.builtin &&
+            (confirmRemove === row.id ? (
+              <>
+                <Button variant="primary" onClick={() => remove(row.id)}>
+                  Точно удалить
+                </Button>
+                <Button onClick={() => setConfirmRemove(undefined)}>Отмена</Button>
+              </>
+            ) : (
+              <Button onClick={() => setConfirmRemove(row.id)}>Удалить</Button>
+            ))}
+        </span>
+      ),
+    },
+  ];
 
   const columns: readonly Column<Club>[] = [
     { key: 'name', title: 'Клуб', text: true, render: (club) => <ClubName club={club} /> },
@@ -156,6 +250,36 @@ export function NewCareerScreen({ game }: { readonly game: GameApi }): React.JSX
           </label>
         </Tile>
       </div>
+
+      <Section title="Лига">
+        <p className="screen-header__note" data-testid="league-note">
+          {leagues.note === ''
+            ? 'Своя лига загружается zip-пакетом: league.json, необязательные папки squads/ и logos/'
+            : leagues.note}
+        </p>
+        <span className="screen-header__actions">
+          <Button onClick={() => fileInput.current?.click()}>Загрузить лигу (.zip)</Button>
+        </span>
+        <input
+          ref={fileInput}
+          type="file"
+          accept=".zip,application/zip"
+          hidden
+          data-testid="league-file"
+          onChange={(event) => {
+            upload(event.target.files?.[0]);
+            // Сброс значения: тот же файл можно загрузить ещё раз после правки.
+            event.target.value = '';
+          }}
+        />
+        <DataTable
+          caption="Лиги"
+          columns={leagueColumns}
+          items={leagueRows}
+          rowKey={(row) => row.id}
+          highlight={(row) => row.id === leagueId}
+        />
+      </Section>
 
       <Section title="Клуб">
         <DataTable

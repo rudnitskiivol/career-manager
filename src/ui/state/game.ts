@@ -123,6 +123,8 @@ export interface GameApi extends Game {
   readonly openMenu: () => void;
   /** Открыть форму создания карьеры. */
   readonly startCreate: () => void;
+  /** Сменить лигу будущей карьеры: лига и календарь собираются заново из датасета. */
+  readonly chooseLeague: (dataset: LeagueDataset) => void;
   /** Начать карьеру выбранным тренером в выбранном клубе. */
   readonly beginCareer: (manager: Partial<Manager>, clubId: ClubId) => void;
   /** Продолжить карьеру из автосейва. */
@@ -286,8 +288,16 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     setGame((current) => ({ ...current, phase: 'menu' }));
   }, []);
 
+  // Форма начинается со встроенной лиги: в состоянии может быть брошенная карьера
+  // уже другого сезона или лига удалённого пакета.
   const startCreate = useCallback(() => {
-    setGame((current) => ({ ...current, phase: 'create' }));
+    setGame((current) => buildGame(current.seed, 'create'));
+  }, []);
+
+  const chooseLeague = useCallback((dataset: LeagueDataset) => {
+    setGame((current) =>
+      current.phase === 'create' ? buildGame(current.seed, 'create', undefined, undefined, dataset) : current,
+    );
   }, []);
 
   // Клуб фиксируется при старте: управляемый клуб и открытый в интерфейсе — один.
@@ -597,6 +607,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       closePlayer,
       openMenu,
       startCreate,
+      chooseLeague,
       beginCareer,
       continueCareer,
       changeStyle,
@@ -641,6 +652,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       closePlayer,
       openMenu,
       startCreate,
+      chooseLeague,
       beginCareer,
       continueCareer,
       changeStyle,
