@@ -8,7 +8,6 @@ import {
   matchBriefing,
   isSeasonFinished,
   lastFixtureFor,
-  nextFixtureFor,
   seasonRoundCount,
   seasonTable,
   tablePosition,
@@ -16,6 +15,7 @@ import {
 } from '@core/index';
 import { Badge, Button, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
 import { Briefing } from '../components/Briefing.tsx';
+import { NextMatch } from '../components/NextMatch.tsx';
 import { SaveSlots } from '../components/SaveSlots.tsx';
 import {
   cupRoundLabel,
@@ -40,7 +40,6 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const table = seasonTable(season);
   const row = table.find((item) => item.clubId === clubId);
   const strength = teamStrength(club);
-  const next = nextFixtureFor(season, clubId);
   const last = lastFixtureFor(season, clubId);
   const finished = isSeasonFinished(season);
   const rounds = seasonRoundCount(season);
@@ -103,6 +102,8 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
         </p>
       )}
 
+      <NextMatch season={season} clubId={clubId} />
+
       {briefing !== undefined && (
         <Briefing
           briefing={briefing}
@@ -119,29 +120,6 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
       )}
 
       <div className="grid">
-        <Tile title="Следующий матч">
-          {next === undefined ? (
-            <Stat label="Матчей больше нет" value="—" />
-          ) : (
-            <>
-              <Stat
-                label={`Тур ${next.round} · ${dayMonth(next.date)}`}
-                value={next.homeId === clubId ? 'дома' : 'в гостях'}
-              />
-              <Stat
-                big
-                label="Соперник"
-                value={
-                  <ClubName
-                    club={clubs.find((item) => item.id === (next.homeId === clubId ? next.awayId : next.homeId))}
-                    size={28}
-                  />
-                }
-              />
-            </>
-          )}
-        </Tile>
-
         <Tile title="Последний матч">
           {last === undefined ? (
             <Stat label="Сезон ещё не начался" value="—" />

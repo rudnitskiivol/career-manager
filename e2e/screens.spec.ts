@@ -719,8 +719,12 @@ test('раскладка соответствует форм-фактору, о�
   }
 
   if (info.project.name === 'wide') {
-    expect(nav.x).toBe(0);
-    expect(main.x).toBeGreaterThanOrEqual(nav.width);
+    // Широкая раскладка — полоса разделов сверху во всю ширину, экран под ней.
+    expect(nav.y).toBe(0);
+    expect(nav.width).toBeGreaterThan(main.width - 1);
+    // Полоса липкая: страница могла прокрутиться, поэтому сравнивается позиция в документе.
+    const mainTop = await page.getByRole('main').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    expect(mainTop).toBeGreaterThanOrEqual(nav.height);
   } else {
     expect(nav.y).toBeGreaterThan(main.y);
     expect(nav.width).toBeGreaterThan(main.width - 1);

@@ -70,7 +70,7 @@ export function Nav({
               <span className="nav__icon" aria-hidden="true">
                 <Icon name={NAV_ICONS[screen]} />
               </span>
-              {SCREEN_TITLES[screen]}
+              <span className="nav__label">{SCREEN_TITLES[screen]}</span>
               {screen === 'mail' && unread > 0 && (
                 <span className="nav__count" data-testid="unread-count" aria-label={`непрочитанных: ${unread}`}>
                   {unread}
@@ -79,15 +79,15 @@ export function Nav({
             </button>
           </li>
         ))}
-        <li className="nav__item--wide">
+        <li className="nav__item--wide nav__item--tool">
           <button type="button" className="nav__button" onClick={onHelp} data-testid="help-button">
             <span className="nav__icon" aria-hidden="true">
               <Icon name="help" />
             </span>
-            Клавиши
+            <span className="nav__label">Клавиши</span>
           </button>
         </li>
-        <li className="nav__item--wide">
+        <li className="nav__item--wide nav__item--tool">
           <button
             type="button"
             className="nav__button"
@@ -97,7 +97,7 @@ export function Nav({
             <span className="nav__icon" aria-hidden="true">
               <Icon name="settings" />
             </span>
-            Настройки
+            <span className="nav__label">Настройки</span>
           </button>
         </li>
         <li className="nav__item--narrow">

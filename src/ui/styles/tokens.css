@@ -3,14 +3,16 @@
  * экраны и компоненты обращаются только к переменным.
  */
 :root {
-  --color-bg: #0e1116;
-  --color-surface: #171c24;
-  --color-surface-2: #1e242e;
-  --color-line: #2a323f;
-  --color-text: #e6e9ef;
-  --color-muted: #8b95a5;
-  --color-accent: #3ddc84;
-  --color-accent-text: #06210f;
+  --color-bg: #070b14;
+  --color-surface: #0f1726;
+  --color-surface-2: #172238;
+  --color-line: #24314a;
+  --color-text: #eef2f8;
+  --color-muted: #93a0b5;
+  --color-accent: #2ee88a;
+  --color-accent-text: #03210f;
+  /** Второй акцент — холодный: подсветка фона и вторичные метки, не кнопки. */
+  --color-accent-2: #38c6ff;
   --color-win: #3ddc84;
   --color-draw: #d8c15a;
   --color-loss: #e2685f;
@@ -38,6 +40,14 @@
   --nav-width: 208px;
   --nav-height: 60px;
 
+  /**
+   * Заголовки, кнопки и разделы — сжатым шрифтом, как в спортивных играх.
+   * Файлов шрифтов в сборке нет: берётся системный (Bahnschrift есть в Windows),
+   * иначе обычный — вёрстка от этого не ломается.
+   */
+  --font-display: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'DIN Condensed', 'Roboto Condensed',
+    'Arial Narrow', system-ui, sans-serif;
+
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
 }
@@ -52,6 +62,7 @@
   --color-muted: #5a6473;
   --color-accent: #0a7d40;
   --color-accent-text: #ffffff;
+  --color-accent-2: #0b6fa8;
   --color-win: #0a7d40;
   --color-draw: #8a6d10;
   --color-loss: #b3261e;
@@ -69,6 +80,7 @@
   --color-muted: #d0d0d0;
   --color-accent: #ffe100;
   --color-accent-text: #000000;
+  --color-accent-2: #00e5ff;
   --color-win: #59ff8f;
   --color-draw: #ffe100;
   --color-loss: #ff7a70;
