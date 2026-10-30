@@ -76,6 +76,8 @@ function seasonActions(game: GameApi): readonly UiAction[] {
   const finished = isSeasonFinished(game.season);
   const idle = !game.season.career.employed;
   const matchDay = isMatchDay(game.season);
+  // На матч выходят только из хаба: там рядом с кнопками видна сводка предматча.
+  const atHub = game.screen === 'hub';
   return [
     {
       id: 'season:continue',
@@ -88,14 +90,14 @@ function seasonActions(game: GameApi): readonly UiAction[] {
       id: 'season:live',
       title: 'Выйти на матч',
       code: 'Space',
-      enabled: matchDay && !idle,
+      enabled: matchDay && atHub && !idle,
       run: game.beginLive,
     },
     {
       id: 'season:round',
       title: 'Быстрая симуляция',
       code: 'KeyF',
-      enabled: matchDay && !idle,
+      enabled: matchDay && atHub && !idle,
       run: game.nextRound,
     },
     {

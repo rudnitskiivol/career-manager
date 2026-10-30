@@ -105,8 +105,28 @@ test('«Продолжить» в меню возвращает карьеру �
 test('хаб показывает клуб, место и следующий матч', async ({ page }, info) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
   await expect(page.getByText('Следующий матч')).toBeVisible();
-  await expect(page.getByText('Место')).toBeVisible();
+  await expect(page.getByText('Место', { exact: true }).first()).toBeVisible();
   await shot(page, info, 'hub');
+});
+
+test('в день тура хаб показывает предматч, вне его — нет', async ({ page }, info) => {
+  // Карьера начинается в день первого тура.
+  const briefing = page.getByTestId('briefing');
+  await expect(briefing).toBeVisible();
+  await expect(briefing.getByText(/^Предматч · тур 1, 1 августа · (дома|в гостях) против /)).toBeVisible();
+  await expect(briefing.getByText('Не сыграют').first()).toBeVisible();
+  await expect(briefing.getByText('Атака · центр · оборона').first()).toBeVisible();
+  await shot(page, info, 'briefing');
+
+  // Клавиша быстрой симуляции работает только в хабе, где видна сводка.
+  await open(page, 'Таблица');
+  await page.keyboard.press('KeyF');
+  await open(page, 'Хаб');
+  await expect(page.getByText('тур 1 из 38')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await expect(page.getByText('тур 2 из 38')).toBeVisible();
+  await expect(briefing).toHaveCount(0);
 });
 
 test('навигация открывает все экраны', async ({ page }, info) => {

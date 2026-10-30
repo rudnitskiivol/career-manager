@@ -689,3 +689,45 @@ button.calendar__cell:hover {
 .mail__letter .badge {
   align-self: flex-start;
 }
+
+/** Предматч: списки внутри плиток и предупреждение о выпавших из состава. */
+.briefing__recent {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.briefing__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-sm);
+}
+
+.briefing__list ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.briefing__empty {
+  color: var(--color-muted);
+}
+
+.briefing__warning {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-draw) 50%, var(--color-line));
+  border-radius: var(--radius-2);
+  background: color-mix(in srgb, var(--color-draw) 10%, var(--color-surface));
+  font-size: var(--font-sm);
+}
+
+.briefing__link {
+  min-height: var(--tap);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

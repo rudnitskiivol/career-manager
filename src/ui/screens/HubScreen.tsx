@@ -3,6 +3,7 @@ import type { Club } from '@core/index';
 import {
   atSeasonEnd,
   isMatchDay,
+  matchBriefing,
   isSeasonFinished,
   lastFixtureFor,
   nextFixtureFor,
@@ -12,6 +13,7 @@ import {
   teamStrength,
 } from '@core/index';
 import { Badge, Button, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
+import { Briefing } from '../components/Briefing.tsx';
 import { SaveSlots } from '../components/SaveSlots.tsx';
 import { dayMonth, fullDate, money, OUTCOME_LABELS, outcomeFor, score, stopText } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
@@ -33,6 +35,8 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const idle = !season.career.employed;
   const matchDay = isMatchDay(season);
   const seasonOver = atSeasonEnd(season);
+  // Сводка нужна только в день тура: кнопки матча показываются вместе с ней.
+  const briefing = matchDay && !idle ? matchBriefing(season) : undefined;
 
   return (
     <>
@@ -78,6 +82,10 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
         <p className="screen-header__note" role="status" data-testid="stop-note">
           {stopText(game.stop)}
         </p>
+      )}
+
+      {briefing !== undefined && (
+        <Briefing briefing={briefing} clubs={clubs} onSquad={() => game.openScreen('squad')} />
       )}
 
       {idle && (
