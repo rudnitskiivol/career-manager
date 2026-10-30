@@ -505,6 +505,45 @@ test('сезон проходится с клавиатуры', async ({ page })
   await expect(page.getByText('сезон 2 · тур 1 из 38')).toBeVisible();
 });
 
+test('сезон проходится главной кнопкой дня, ни одно событие не теряется', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
+  const next = page.getByRole('button', { name: 'Продолжить' });
+  const stops = new Set<string>();
+  // В день тура — быстрая симуляция, в остальные дни — «Продолжить»; на письма не отвечаем.
+  for (let step = 0; step < 200; step += 1) {
+    if (await quick.isVisible()) {
+      await quick.click();
+    } else if (await next.isVisible()) {
+      await next.click();
+      stops.add((await page.getByTestId('stop-note').textContent()) ?? '');
+    } else {
+      break;
+    }
+  }
+  await expect(page.getByText(/^31 мая 2027 · .* · сезон завершён$/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Новый сезон' })).toBeEnabled();
+  expect([...stops]).toEqual(
+    expect.arrayContaining([
+      'День матча: выходите на поле или доверьте тур симуляции',
+      'Пришло предложение, которое ждёт ответа',
+      'Последний день трансферного окна',
+      'Сезон завершён: впереди межсезонье',
+    ]),
+  );
+
+  // Все 38 матчей клуба лежат в почте, а неотвеченное не исчезло, а просрочено.
+  await open(page, 'Почта');
+  await expect(page.getByText(/ждут ответа: 0$/)).toBeVisible();
+  const letters = page.getByRole('list', { name: 'Письма' });
+  await expect(letters.getByRole('button', { name: /хочет купить игрока/ }).first()).toContainText(
+    'просрочено',
+  );
+  await page.getByRole('group', { name: 'Категории' }).getByRole('button', { name: /^Лига/ }).click();
+  await expect(letters.getByRole('button')).toHaveCount(38);
+  await shot(page, info, 'mail-season');
+});
+
 test('почта копит письма, предложение принимается из письма', async ({ page }, info) => {
   // Назначение и задача совета приходят письмами с первого дня.
   await expect(page.getByTestId('unread-count')).toHaveText('2');
