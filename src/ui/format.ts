@@ -109,6 +109,16 @@ export function moraleTone(morale: number): 'win' | 'neutral' | 'loss' {
   return morale < 45 ? 'loss' : 'neutral';
 }
 
+/** Название раунда кубка по числу оставшихся раундов: последний — финал. */
+export function cupRoundLabel(round: number, rounds: number): string {
+  const left = rounds - round;
+  if (left === 0) return 'финал';
+  if (left === 1) return 'полуфинал';
+  if (left === 2) return '1/4 финала';
+  if (left === 3) return '1/8 финала';
+  return round === 1 ? 'предварительный раунд' : `раунд ${round}`;
+}
+
 /** Оценка за матч из десятых: 82 → «8,2». */
 export function ratingText(rating: number): string {
   return `${Math.trunc(rating / 10)},${rating % 10}`;

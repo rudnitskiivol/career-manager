@@ -2,6 +2,8 @@
 import type { Club } from '@core/index';
 import {
   atSeasonEnd,
+  cupRounds,
+  nextCupTie,
   isMatchDay,
   matchBriefing,
   isSeasonFinished,
@@ -16,6 +18,7 @@ import { Badge, Button, ScreenHeader, Section, Stat, Tile } from '../components/
 import { Briefing } from '../components/Briefing.tsx';
 import { SaveSlots } from '../components/SaveSlots.tsx';
 import {
+  cupRoundLabel,
   dayMonth,
   fullDate,
   money,
@@ -42,6 +45,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const finished = isSeasonFinished(season);
   const rounds = seasonRoundCount(season);
   const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
+  const cupNext = nextCupTie(season.cup, clubId);
   const lastBest = last?.ratings?.find((one) => one.playerId === last.playerOfMatch);
   // Уволенный тренер не ведёт матчи: сезон продолжается только после назначения.
   const idle = !season.career.employed;
@@ -163,6 +167,25 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
                 />
               )}
             </>
+          )}
+        </Tile>
+
+        <Tile title="Кубок">
+          {season.cup.ties.length === 0 ? (
+            <Stat label="В этом сезоне кубка нет" value="—" />
+          ) : season.cup.winnerId !== undefined ? (
+            <Stat big label="Обладатель" value={<ClubName club={clubs.find((one) => one.id === season.cup.winnerId)} />} />
+          ) : cupNext !== undefined ? (
+            <>
+              <Stat label={`${cupRoundLabel(cupNext.round, cupRounds(clubs.length))} · ${dayMonth(cupNext.date)}`} value={cupNext.homeId === clubId ? 'дома' : 'в гостях'} />
+              <Stat
+                big
+                label="Соперник"
+                value={<ClubName club={clubs.find((one) => one.id === (cupNext.homeId === clubId ? cupNext.awayId : cupNext.homeId))} />}
+              />
+            </>
+          ) : (
+            <Stat label={season.cup.byes.includes(clubId) ? 'Ждём жребия' : 'Клуб выбыл'} value="—" />
           )}
         </Tile>
 

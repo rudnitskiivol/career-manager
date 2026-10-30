@@ -988,3 +988,15 @@ button.calendar__cell:hover {
   min-height: var(--tap);
   accent-color: var(--color-accent);
 }
+
+/** Кубковый матч в клетке календаря: отличается от матча чемпионата цветом. */
+.calendar__cup {
+  align-self: flex-start;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-1);
+  background: color-mix(in srgb, var(--color-draw) 18%, transparent);
+  color: var(--color-draw);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}

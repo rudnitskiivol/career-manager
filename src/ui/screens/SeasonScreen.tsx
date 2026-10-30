@@ -1,6 +1,12 @@
 /** Сезон: итоги текущего, переход в межсезонье и история карьеры. */
-import type { Club, Departure, SeasonSummary } from '@core/index';
-import { isSeasonFinished, seasonRoundCount, seasonTable, tablePosition } from '@core/index';
+import type { Club, CupTie, Departure, SeasonSummary } from '@core/index';
+import {
+  cupRounds,
+  isSeasonFinished,
+  seasonRoundCount,
+  seasonTable,
+  tablePosition,
+} from '@core/index';
 import type { Column } from '../components/index.tsx';
 import {
   Badge,
@@ -11,7 +17,7 @@ import {
   Stat,
   Tile,
 } from '../components/index.tsx';
-import { departureLabel, place } from '../format.ts';
+import { cupRoundLabel, dayMonth, departureLabel, place, score } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
 
@@ -27,6 +33,24 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
   // Ушедшие показываются по последнему межсезонью: в текущем сезоне их ещё нет.
   const departures = last?.departures ?? [];
 
+  const cupColumns: readonly Column<CupTie>[] = [
+    {
+      key: 'round',
+      title: 'Раунд',
+      text: true,
+      render: (tie) => cupRoundLabel(tie.round, cupRounds(clubs.length)),
+    },
+    { key: 'date', title: 'Дата', text: true, render: (tie) => dayMonth(tie.date) },
+    { key: 'home', title: 'Хозяева', text: true, render: (tie) => <ClubName club={byId.get(tie.homeId)} short /> },
+    {
+      key: 'score',
+      title: 'Счёт',
+      render: (tie) =>
+        `${score(tie.result)}${tie.penalties === undefined ? '' : ` (пен. ${tie.penalties.home}:${tie.penalties.away})`}`,
+    },
+    { key: 'away', title: 'Гости', text: true, render: (tie) => <ClubName club={byId.get(tie.awayId)} short /> },
+  ];
+
   const historyColumns: readonly Column<SeasonSummary>[] = [
     { key: 'season', title: 'Сезон', render: (row) => row.seasonNo },
     {
@@ -36,6 +60,13 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
       render: (row) => <ClubName club={byId.get(row.championClubId)} short />,
     },
     { key: 'points', title: 'Очки', render: (row) => row.championPoints },
+    {
+      key: 'cup',
+      title: 'Кубок',
+      text: true,
+      render: (row) =>
+        row.cupWinnerId === undefined ? '—' : <ClubName club={byId.get(row.cupWinnerId)} short />,
+    },
     {
       key: 'place',
       title: 'Наше место',
@@ -119,6 +150,18 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
           <Stat label="Пришли из академий" value={last?.recruits ?? 0} />
         </Tile>
       </div>
+
+      {season.cup.ties.length > 0 && (
+        <Section title="Кубок">
+          <DataTable
+            caption="Матчи кубка"
+            columns={cupColumns}
+            items={[...season.cup.ties].reverse()}
+            rowKey={(tie) => tie.id}
+            highlight={(tie) => tie.homeId === clubId || tie.awayId === clubId}
+          />
+        </Section>
+      )}
 
       <Section title="История карьеры">
         <DataTable

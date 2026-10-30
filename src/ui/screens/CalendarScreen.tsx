@@ -101,16 +101,24 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
     },
   ];
 
+  const cupTies = new Map(
+    season.cup.ties
+      .filter((tie) => tie.homeId === clubId || tie.awayId === clubId)
+      .map((tie) => [tie.date, tie]),
+  );
+
   function dayCell(day: number): React.JSX.Element {
     const match = own.get(day);
+    const cupTie = cupTies.get(day);
     const window = windowAt(day);
     const deadline = window !== 'closed' && daysLeftInWindow(day) === 1;
-    const training = match === undefined && inSeason(day) && weekday(day) !== 6;
+    const training = match === undefined && cupTie === undefined && inSeason(day) && weekday(day) !== 6;
     const state = day < today ? 'past' : day === today ? 'today' : 'future';
     const label = [
       dayMonth(day),
       day === today ? 'сегодня' : '',
       match !== undefined ? `матч, тур ${match.round}` : '',
+      cupTie !== undefined ? 'матч кубка' : '',
       training ? 'тренировка' : '',
       window !== 'closed' ? 'окно открыто' : '',
       deadline ? 'дедлайн окна' : '',
@@ -121,6 +129,12 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
       <>
         <span className="calendar__number">{calendarDate(day).day}</span>
         {match !== undefined && <MatchMark fixture={match} clubId={clubId} names={names} />}
+        {cupTie !== undefined && (
+          <span className="calendar__cup">
+            кубок · {names.get(cupTie.homeId === clubId ? cupTie.awayId : cupTie.homeId)?.shortName ?? ''}
+            {cupTie.result !== undefined && ` ${score(cupTie.result)}`}
+          </span>
+        )}
         {training && <span className="calendar__training" aria-hidden="true" />}
         {deadline && <span className="calendar__deadline">дедлайн</span>}
       </>
@@ -131,7 +145,7 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
         className="calendar__day"
         data-state={state}
         data-window={window !== 'closed'}
-        data-match={match !== undefined}
+        data-match={match !== undefined || cupTie !== undefined}
         data-selected={match !== undefined && match.round === round}
       >
         {match !== undefined ? (
