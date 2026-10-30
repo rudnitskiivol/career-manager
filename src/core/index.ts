@@ -1,6 +1,21 @@
 export type { Rng } from './random/rng.ts';
 export { createRng, pick, seedFromString, shuffle } from './random/rng.ts';
 
+export type { CalendarDate, Weekday } from './time/date.ts';
+export {
+  CAREER_START_YEAR,
+  calendarDate,
+  dayOf,
+  daysInMonth,
+  isLeapYear,
+  SATURDAY,
+  seasonEndDay,
+  seasonStartDay,
+  seasonStartYear,
+  WEDNESDAY,
+  weekday,
+} from './time/date.ts';
+
 export type { ClubSeed, LeagueDataset } from './data/dataset.ts';
 export { parseLeagueDataset } from './data/dataset.ts';
 
