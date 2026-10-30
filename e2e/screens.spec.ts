@@ -752,6 +752,9 @@ test('подсказка первого запуска показывается 
   await startCareer(page);
   await expect(onboarding).toBeVisible();
   await expect(onboarding).toContainText('Ashford United');
+  // Подсказка говорит о кнопках, которые есть: «Продолжить» и пауза.
+  await expect(onboarding).toContainText('«Продолжить»');
+  await expect(onboarding).toContainText('паузу');
   await shot(page, info, 'onboarding');
 
   await onboarding.getByRole('button', { name: 'Начать' }).click();
