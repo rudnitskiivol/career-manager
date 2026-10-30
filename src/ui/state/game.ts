@@ -12,6 +12,7 @@ import type {
   Manager,
   ManagerStyle,
   SeasonState,
+  StopReason,
   Tactics,
   TrainingFocusId,
   TransferKind,
@@ -24,6 +25,7 @@ import {
   assignToSlot,
   autoTactics,
   clubOf,
+  continueToStop,
   createSeason,
   finishLive,
   generateLeague,
@@ -93,6 +95,8 @@ export interface Game {
    * тур считается одним действием после финального свистка.
    */
   readonly live: LiveRound | undefined;
+  /** Почему «Продолжить» остановило время; сбрасывается любым другим ходом. */
+  readonly stop: StopReason | undefined;
 }
 
 export interface GameApi extends Game {
@@ -107,6 +111,8 @@ export interface GameApi extends Game {
   readonly continueCareer: () => void;
   /** Сменить стиль тренера: формация и акцент тренировок пересобираются. */
   readonly changeStyle: (style: ManagerStyle) => void;
+  /** «Продолжить»: дни идут до ближайшего события, которое требует решения. */
+  readonly continueDay: () => void;
   readonly nextRound: () => void;
   readonly wholeSeason: () => void;
   /** Начальный свисток матча управляемого клуба: открывается экран живого матча. */
@@ -173,6 +179,7 @@ function buildGame(
     seed,
     phase,
     live: undefined,
+    stop: undefined,
   };
 }
 
@@ -253,19 +260,31 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     setGame((current) => ({ ...current, season: setManagerStyle(current.season, style) }));
   }, []);
 
+  const continueDay = useCallback(() => {
+    autosaveArmed.current = true;
+    setGame((current) => {
+      const step = continueToStop(current.season);
+      return { ...current, season: step.season, stop: step.stop };
+    });
+  }, []);
+
   const nextRound = useCallback(() => {
     autosaveArmed.current = true;
-    setGame((current) => ({ ...current, season: playRound(current.season) }));
+    setGame((current) => ({ ...current, season: playRound(current.season), stop: undefined }));
   }, []);
 
   const wholeSeason = useCallback(() => {
     autosaveArmed.current = true;
-    setGame((current) => ({ ...current, season: playSeason(current.season) }));
+    setGame((current) => ({ ...current, season: playSeason(current.season), stop: undefined }));
   }, []);
 
   const newSeason = useCallback(() => {
     autosaveArmed.current = true;
-    setGame((current) => ({ ...current, season: runOffseason(current.season, dataset) }));
+    setGame((current) => ({
+      ...current,
+      season: runOffseason(current.season, dataset),
+      stop: undefined,
+    }));
   }, []);
 
   const beginLive = useCallback(() => {
@@ -295,7 +314,12 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       if (current.live === undefined || !isLiveFinished(current.live)) {
         return current;
       }
-      return { ...current, season: applyLiveRound(current.season, current.live), live: undefined };
+      return {
+        ...current,
+        season: applyLiveRound(current.season, current.live),
+        live: undefined,
+        stop: undefined,
+      };
     });
   }, []);
 
@@ -338,6 +362,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
           screen: current.screen,
           phase: 'play',
           live: loaded.live === undefined ? undefined : restoreLive(loaded.season, loaded.live),
+          stop: undefined,
         }));
         setSaveNote(slotNote('загружено', id));
       })
@@ -454,6 +479,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       beginCareer,
       continueCareer,
       changeStyle,
+      continueDay,
       nextRound,
       wholeSeason,
       beginLive,
@@ -489,6 +515,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       beginCareer,
       continueCareer,
       changeStyle,
+      continueDay,
       nextRound,
       wholeSeason,
       beginLive,

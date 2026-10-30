@@ -132,7 +132,14 @@ test('навигация открывает все экраны', async ({ page 
 test('сезон симулируется одной кнопкой', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Сыграть сезон' }).click();
   await expect(page.getByText('сезон завершён')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Быстрая симуляция' })).toBeDisabled();
+  // Туры сыграны, но до 31 мая ещё есть дни: главная кнопка — «Продолжить».
+  await expect(page.getByRole('button', { name: 'Быстрая симуляция' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Сыграть сезон' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Продолжить' }).click();
+  await expect(page.getByTestId('stop-note')).toHaveText('Сезон завершён: впереди межсезонье');
+  await expect(page.getByText(/^31 мая 2027 · /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Продолжить' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Новый сезон' })).toBeEnabled();
   await shot(page, info, 'hub-finished');
 
   await open(page, 'Таблица');
@@ -321,6 +328,7 @@ test('слот сохранения возвращает сезон на пре�
   await expect(note).toHaveText('автосохранение: autosave');
   await expect(autosave.getByRole('cell').nth(1)).not.toHaveText('пусто');
 
+  await page.getByRole('button', { name: 'Продолжить' }).click();
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
   await expect(page.getByText('тур 3 из 38')).toBeVisible();
 
@@ -388,7 +396,9 @@ test('межсезонье открывает новый сезон и пише�
 
   await open(page, 'Хаб');
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Быстрая симуляция' })).toBeEnabled();
+  // 1 августа 2027 — воскресенье: первый тур нового сезона через день.
+  await expect(page.getByText(/^1 августа 2027 · /)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Продолжить' })).toBeEnabled();
 });
 
 test('совет ставит задачу и пишет решение по итогам сезона', async ({ page }, info) => {
@@ -480,6 +490,10 @@ test('включённый звук не мешает сыграть тур', as
 test('сезон проходится с клавиатуры', async ({ page }) => {
   await page.keyboard.press('KeyF');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
+  // Пробел вне дня тура — «Продолжить»: время идёт до ближайшей остановки.
+  await page.keyboard.press('Space');
+  await expect(page.getByTestId('stop-note')).toBeVisible();
+  await expect(page.getByText(/^1 августа 2026 · /)).toHaveCount(0);
 
   await page.keyboard.press('Shift+Space');
   await expect(page.getByText('сезон завершён')).toBeVisible();

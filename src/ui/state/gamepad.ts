@@ -24,6 +24,8 @@ export const PAD_ACTIVATE = 'pad:activate';
 export const PAD_BINDINGS: readonly PadBinding[] = [
   { index: 0, label: 'A', target: PAD_ACTIVATE },
   { index: 1, label: 'B', target: 'screen:hub' },
+  // X — главная кнопка дня: действия взаимоисключающие, срабатывает доступное.
+  { index: 2, label: 'X', target: 'season:continue' },
   { index: 2, label: 'X', target: 'season:round' },
   { index: 3, label: 'Y', target: 'season:whole' },
   { index: 4, label: 'LB', target: 'screen:prev' },

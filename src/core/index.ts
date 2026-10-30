@@ -188,6 +188,7 @@ export {
 export type { DayStep, StopReason } from './season/day.ts';
 export {
   advanceDay,
+  atSeasonEnd,
   continueToStop,
   MAX_DAYS_PER_CONTINUE,
   playRound,

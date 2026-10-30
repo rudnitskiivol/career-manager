@@ -26,7 +26,10 @@ function isActivatable(element: Element): boolean {
  * так Shift+Slash («?» на латинице) находит действие с кодом Slash.
  */
 function findAction(actions: readonly UiAction[], event: KeyboardEvent): UiAction | undefined {
-  const byCode = actions.filter((action) => action.code === event.code);
+  // Одна клавиша может вести к разным действиям по контексту: доступное — первым.
+  const byCode = actions
+    .filter((action) => action.code === event.code)
+    .sort((a, b) => Number(b.enabled) - Number(a.enabled));
   return (
     byCode.find((action) => (action.shift === true) === event.shiftKey) ??
     byCode.find((action) => action.shift !== true)

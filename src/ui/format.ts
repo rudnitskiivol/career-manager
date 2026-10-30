@@ -12,6 +12,7 @@ import type {
   OfferReason,
   OfferVerdict,
   PlayerId,
+  StopReason,
   TrainingFocusId,
   TransferKind,
   TransferWindow,
@@ -169,6 +170,19 @@ export function plural(count: number, one: string, few: string, many: string): s
   if (tens >= 11 && tens <= 14) return many;
   if (units === 1) return one;
   return units >= 2 && units <= 4 ? few : many;
+}
+
+const STOP_TEXTS: Record<StopReason, string> = {
+  'match-day': 'День матча: выходите на поле или доверьте тур симуляции',
+  mail: 'Пришло предложение, которое ждёт ответа',
+  deadline: 'Последний день трансферного окна',
+  'season-end': 'Сезон завершён: впереди межсезонье',
+  fired: 'Совет уволил тренера',
+};
+
+/** Почему «Продолжить» остановило время. */
+export function stopText(stop: StopReason): string {
+  return STOP_TEXTS[stop];
 }
 
 const WINDOW_LABELS: Record<TransferWindow, string> = {

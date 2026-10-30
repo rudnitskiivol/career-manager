@@ -3,7 +3,7 @@
  * вызывают одно и то же. Клавиша задаётся кодом (`event.code`), поэтому
  * привязка не зависит от раскладки и работает на русской клавиатуре.
  */
-import { isSeasonFinished } from '@core/index';
+import { atSeasonEnd, isMatchDay, isSeasonFinished } from '@core/index';
 import type { GameApi, ScreenId } from './game.ts';
 import { SCREENS } from './game.ts';
 
@@ -67,23 +67,34 @@ function shiftScreen(game: GameApi, step: number): void {
   game.openScreen(SCREENS[next] as ScreenId);
 }
 
-/** Действия сезона: те же вызовы, что у кнопок хаба. */
+/**
+ * Действия сезона: те же вызовы, что у кнопок хаба. Пробел — главная кнопка
+ * дня: в день тура это выход на матч, в остальные дни — «Продолжить».
+ */
 function seasonActions(game: GameApi): readonly UiAction[] {
   const finished = isSeasonFinished(game.season);
   const idle = !game.season.career.employed;
+  const matchDay = isMatchDay(game.season);
   return [
+    {
+      id: 'season:continue',
+      title: 'Продолжить',
+      code: 'Space',
+      enabled: !matchDay && !atSeasonEnd(game.season) && !idle,
+      run: game.continueDay,
+    },
     {
       id: 'season:live',
       title: 'Выйти на матч',
       code: 'Space',
-      enabled: !finished && !idle,
+      enabled: matchDay && !idle,
       run: game.beginLive,
     },
     {
       id: 'season:round',
       title: 'Быстрая симуляция',
       code: 'KeyF',
-      enabled: !finished && !idle,
+      enabled: matchDay && !idle,
       run: game.nextRound,
     },
     {

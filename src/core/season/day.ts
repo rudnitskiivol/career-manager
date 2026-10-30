@@ -55,7 +55,7 @@ export function restDay(league: League): League {
 }
 
 /** Сезон сыгран и дошёл до последнего дня: дальше — межсезонье. */
-function atSeasonEnd(state: SeasonState): boolean {
+export function atSeasonEnd(state: SeasonState): boolean {
   return isSeasonFinished(state) && state.date >= seasonEndDay(state.seasonNo);
 }
 

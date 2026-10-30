@@ -1,6 +1,8 @@
 /** Хаб: следующий матч, последний результат, место в таблице, состояние сезона. */
 import type { Club } from '@core/index';
 import {
+  atSeasonEnd,
+  isMatchDay,
   isSeasonFinished,
   lastFixtureFor,
   nextFixtureFor,
@@ -11,7 +13,7 @@ import {
 } from '@core/index';
 import { Badge, Button, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
 import { SaveSlots } from '../components/SaveSlots.tsx';
-import { money, OUTCOME_LABELS, outcomeFor, score } from '../format.ts';
+import { dayMonth, fullDate, money, OUTCOME_LABELS, outcomeFor, score, stopText } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 
 export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
@@ -29,31 +31,54 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
   // Уволенный тренер не ведёт матчи: сезон продолжается только после назначения.
   const idle = !season.career.employed;
+  const matchDay = isMatchDay(season);
+  const seasonOver = atSeasonEnd(season);
 
   return (
     <>
       <ScreenHeader
         title={club.name}
-        note={`${season.league.name} · сезон ${finished ? 'завершён' : `тур ${season.nextRound} из ${rounds}`}`}
+        note={`${fullDate(season.date)} · ${season.league.name} · сезон ${finished ? 'завершён' : `тур ${season.nextRound} из ${rounds}`}`}
         actions={
           <>
-            <Button variant="primary" onClick={game.beginLive} disabled={finished || idle}>
-              Выйти на матч
-            </Button>
-            <Button onClick={game.nextRound} disabled={finished || idle}>
-              Быстрая симуляция
-            </Button>
+            {/* В день тура главная кнопка разворачивается в два способа сыграть матч. */}
+            {matchDay ? (
+              <>
+                <Button variant="primary" onClick={game.beginLive} disabled={idle}>
+                  Выйти на матч
+                </Button>
+                <Button onClick={game.nextRound} disabled={idle}>
+                  Быстрая симуляция
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={finished && seasonOver ? game.newSeason : game.continueDay}
+                disabled={idle}
+              >
+                {finished && seasonOver ? 'Новый сезон' : 'Продолжить'}
+              </Button>
+            )}
             <Button onClick={game.wholeSeason} disabled={finished || idle}>
               Сыграть сезон
             </Button>
-            <Button onClick={game.newSeason} disabled={!finished || idle}>
-              Новый сезон
-            </Button>
+            {!(finished && seasonOver) && (
+              <Button onClick={game.newSeason} disabled={!finished || idle}>
+                Новый сезон
+              </Button>
+            )}
             <Button onClick={game.restart}>Сбросить</Button>
             <Button onClick={game.openMenu}>В меню</Button>
           </>
         }
       />
+
+      {game.stop !== undefined && !idle && (
+        <p className="screen-header__note" role="status" data-testid="stop-note">
+          {stopText(game.stop)}
+        </p>
+      )}
 
       {idle && (
         <p className="screen-header__note" data-testid="idle-note">
@@ -68,7 +93,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
           ) : (
             <>
               <Stat
-                label={`Тур ${next.round}`}
+                label={`Тур ${next.round} · ${dayMonth(next.date)}`}
                 value={next.homeId === clubId ? 'дома' : 'в гостях'}
               />
               <Stat
