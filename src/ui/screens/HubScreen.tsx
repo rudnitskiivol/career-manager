@@ -98,7 +98,12 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
       )}
 
       {briefing !== undefined && (
-        <Briefing briefing={briefing} clubs={clubs} onSquad={() => game.openScreen('squad')} />
+        <Briefing
+          briefing={briefing}
+          clubs={clubs}
+          onSquad={() => game.openScreen('squad')}
+          onPlayer={game.openPlayer}
+        />
       )}
 
       {idle && (

@@ -16,6 +16,7 @@ import {
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
+import { PlayerLink } from '../components/PlayerLink.tsx';
 
 const EVENT_TONE: Record<MatchEventKind, BadgeTone> = {
   goal: 'win',
@@ -102,7 +103,10 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
       text: true,
       render: (one) => (
         <>
-          {players.get(one.playerId) ?? one.playerId}
+          <PlayerLink
+            name={players.get(one.playerId) ?? one.playerId}
+            onOpen={() => game.openPlayer(one.playerId)}
+          />
           {one.playerId === fixture.playerOfMatch && <> ★</>}
         </>
       ),

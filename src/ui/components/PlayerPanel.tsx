@@ -1,0 +1,139 @@
+/**
+ * Экран игрока поверх раздела: карточка, атрибуты, сезон, контракт и оценки
+ * последних матчей. Открывается по имени игрока из состава, матча и предматча.
+ */
+import type { Club, Player, SeasonState } from '@core/index';
+import { ATTRIBUTE_KEYS, averageRating } from '@core/index';
+import { Badge, Button, Stat, Tile } from './index.tsx';
+import { ClubName } from './Crest.tsx';
+import {
+  ATTRIBUTE_LABELS,
+  dayMonth,
+  money,
+  plural,
+  positionLabel,
+  ratingText,
+  ratingTone,
+  signed,
+} from '../format.ts';
+
+/** Сколько последних оценок показывает экран. */
+const RECENT_RATINGS = 5;
+
+export interface PlayerPanelProps {
+  readonly season: SeasonState;
+  readonly playerId: string;
+  readonly onClose: () => void;
+}
+
+function find(clubs: readonly Club[], playerId: string): { club: Club; player: Player } | undefined {
+  for (const club of clubs) {
+    const player = club.squad.find((one) => one.id === playerId);
+    if (player !== undefined) return { club, player };
+  }
+  return undefined;
+}
+
+/** Карточка игрока: позиция, сила, имя и состояние — как в карьерном режиме. */
+export function PlayerCard({ player, club }: { readonly player: Player; readonly club: Club }): React.JSX.Element {
+  return (
+    <div className="player-card">
+      <div className="player-card__rating">
+        <span className="player-card__overall">{player.overall}</span>
+        <span className="player-card__position">{positionLabel(player.position)}</span>
+      </div>
+      <div className="player-card__body">
+        <h2 className="player-card__name">{player.name}</h2>
+        <ClubName club={club} />
+        <span className="player-card__meta">
+          {player.age} {plural(player.age, 'год', 'года', 'лет')} · потенциал {player.potential} ·
+          форма {signed(player.form)} · готовность {player.fitness}%
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function PlayerPanel({ season, playerId, onClose }: PlayerPanelProps): React.JSX.Element | null {
+  const found = find(season.league.clubs, playerId);
+  if (found === undefined) {
+    return null;
+  }
+  const { club, player } = found;
+  const stats = season.playerStats.find((row) => row.playerId === playerId);
+  const average = stats === undefined ? undefined : averageRating(stats);
+  const clubs = new Map(season.league.clubs.map((one) => [one.id, one]));
+  const recent = season.fixtures
+    .flatMap((fixture) => {
+      const rating = fixture.ratings?.find((one) => one.playerId === playerId);
+      return rating === undefined ? [] : [{ fixture, rating }];
+    })
+    .slice(-RECENT_RATINGS)
+    .reverse();
+  const status =
+    player.injuryDaysLeft > 0
+      ? `травма, ${player.injuryDaysLeft} ${plural(player.injuryDaysLeft, 'день', 'дня', 'дней')}`
+      : player.suspendedMatches > 0
+        ? `дисквалификация, ${player.suspendedMatches} ${plural(player.suspendedMatches, 'матч', 'матча', 'матчей')}`
+        : 'в строю';
+
+  return (
+    <div className="overlay" data-testid="player-panel" onClick={onClose}>
+      <div
+        className="overlay__panel player-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Игрок: ${player.name}`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <PlayerCard player={player} club={club} />
+        <div className="grid">
+          <Tile title="Атрибуты">
+            {ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping' || player.position === 'GK').map((key) => (
+              <div key={key} className="attribute">
+                <span className="stat__label">{ATTRIBUTE_LABELS[key]}</span>
+                <span className="attribute__bar" aria-hidden="true">
+                  <span style={{ width: `${player.attributes[key]}%` }} />
+                </span>
+                <span className="stat__value">{player.attributes[key]}</span>
+              </div>
+            ))}
+          </Tile>
+          <Tile title="Сезон">
+            <Stat label="Матчи" value={stats?.matches ?? 0} />
+            <Stat label="Голы · передачи" value={`${stats?.goals ?? 0} · ${stats?.assists ?? 0}`} />
+            <Stat label="Средняя оценка" value={average === undefined ? '—' : ratingText(average)} />
+            <Stat label="Состояние" value={status} />
+          </Tile>
+          <Tile title="Контракт">
+            <Stat label="Стоимость" value={money(player.value)} />
+            <Stat label="Зарплата" value={`${money(player.contract.wage)} / нед.`} />
+            <Stat label="До сезона" value={player.contract.untilSeason} />
+            <Stat label="Мораль" value={player.morale} />
+          </Tile>
+        </div>
+        {recent.length > 0 && (
+          <section className="section" aria-label="Последние оценки">
+            <h3 className="tile__title">Последние оценки</h3>
+            <ul className="player-panel__recent">
+              {recent.map(({ fixture, rating }) => {
+                const rivalId = fixture.homeId === rating.clubId ? fixture.awayId : fixture.homeId;
+                return (
+                  <li key={fixture.id}>
+                    <span>{dayMonth(fixture.date)}</span>
+                    <ClubName club={clubs.get(rivalId)} short />
+                    <Badge tone={ratingTone(rating.rating)}>{ratingText(rating.rating)}</Badge>
+                    {fixture.playerOfMatch === playerId && <span aria-label="игрок матча">★</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+        <div className="screen-header__actions">
+          <Button onClick={onClose}>Закрыть</Button>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -26,6 +26,7 @@ import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
 import { useSettings } from './state/settings.ts';
 import { useClickSound, useMatchSound, withClickSound } from './state/sound.ts';
+import { PlayerPanel } from './components/PlayerPanel.tsx';
 
 /** Поверх оболочки открыта не более одной панели. */
 type PanelId = 'none' | 'help' | 'settings' | 'more';
@@ -48,7 +49,12 @@ export function App(): React.JSX.Element {
     () => setPanel((current) => (current === 'more' ? 'none' : 'more')),
     [],
   );
-  const closePanel = useCallback(() => setPanel('none'), []);
+  const closePlayer = game.closePlayer;
+  // Esc закрывает и панели, и экран игрока: он тоже открыт поверх раздела.
+  const closePanel = useCallback(() => {
+    setPanel('none');
+    closePlayer();
+  }, [closePlayer]);
   const playing = game.phase === 'play' && game.live === undefined;
   const all = useMemo(
     () => uiActions(game, { toggleHelp, toggleSettings, closePanel }),
@@ -134,6 +140,9 @@ export function App(): React.JSX.Element {
       </main>
       {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
       {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
+      {game.viewedPlayer !== undefined && (
+        <PlayerPanel season={game.season} playerId={game.viewedPlayer} onClose={game.closePlayer} />
+      )}
       {panel === 'more' && (
         <MoreMenu
           current={game.screen}

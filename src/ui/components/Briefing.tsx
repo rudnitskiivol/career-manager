@@ -6,11 +6,19 @@ import type { Club, MatchBriefing, PlayerId, SideBriefing } from '@core/index';
 import { Badge, Stat, Tile } from './index.tsx';
 import { dayMonth, OUTCOME_LABELS, plural } from '../format.ts';
 import { ClubName } from './Crest.tsx';
+import { PlayerLink } from './PlayerLink.tsx';
 
 export interface BriefingProps {
   readonly briefing: MatchBriefing;
   readonly clubs: readonly Club[];
   readonly onSquad: () => void;
+  readonly onPlayer: (playerId: PlayerId) => void;
+}
+
+/** Строка списка: игрок и пояснение после имени. */
+interface Entry {
+  readonly playerId: PlayerId;
+  readonly note: string;
 }
 
 function names(clubs: readonly Club[]): (id: PlayerId) => string {
@@ -25,16 +33,23 @@ function Side({
   club,
   side,
   nameOf,
+  onPlayer,
 }: {
   readonly title: string;
   readonly club: Club | undefined;
   readonly side: SideBriefing;
   readonly nameOf: (id: PlayerId) => string;
+  readonly onPlayer: (playerId: PlayerId) => void;
 }): React.JSX.Element {
-  const absences = side.absences.map((one) =>
-    one.reason === 'injury'
-      ? `${nameOf(one.playerId)} — травма, ${one.value} ${plural(one.value, 'день', 'дня', 'дней')}`
-      : `${nameOf(one.playerId)} — дисквалификация, ${one.value} ${plural(one.value, 'матч', 'матча', 'матчей')}`,
+  const absences: Entry[] = side.absences.map((one) => ({
+    playerId: one.playerId,
+    note:
+      one.reason === 'injury'
+        ? `травма, ${one.value} ${plural(one.value, 'день', 'дня', 'дней')}`
+        : `дисквалификация, ${one.value} ${plural(one.value, 'матч', 'матча', 'матчей')}`,
+  }));
+  const list = (title: string, items: readonly Entry[], empty?: string) => (
+    <BriefingList title={title} items={items} empty={empty} nameOf={nameOf} onPlayer={onPlayer} />
   );
   return (
     <Tile title={title}>
@@ -62,25 +77,22 @@ function Side({
         value={`${side.strength.attack} · ${side.strength.midfield} · ${side.strength.defence}`}
       />
       {side.topScorer !== undefined && (
-        <Stat
-          label="Бомбардир"
-          value={`${nameOf(side.topScorer.playerId)}, ${side.topScorer.value}`}
-        />
+        <Stat label="Бомбардир" value={`${nameOf(side.topScorer.playerId)}, ${side.topScorer.value}`} />
       )}
-      <BriefingList title="Не сыграют" items={absences} empty="все в строю" />
-      <BriefingList
-        title="Устали"
-        items={side.tired.map((one) => `${nameOf(one.playerId)} — ${one.value}%`)}
-        empty="состав свеж"
-      />
-      <BriefingList
-        title="В форме"
-        items={side.inForm.map((one) => `${nameOf(one.playerId)} ${signedForm(one.value)}`)}
-      />
-      <BriefingList
-        title="Без формы"
-        items={side.outOfForm.map((one) => `${nameOf(one.playerId)} ${signedForm(one.value)}`)}
-      />
+      {list('Не сыграют', absences, 'все в строю')}
+      {list(
+        'Устали',
+        side.tired.map((one) => ({ playerId: one.playerId, note: `${one.value}%` })),
+        'состав свеж',
+      )}
+      {list(
+        'В форме',
+        side.inForm.map((one) => ({ playerId: one.playerId, note: signedForm(one.value) })),
+      )}
+      {list(
+        'Без формы',
+        side.outOfForm.map((one) => ({ playerId: one.playerId, note: signedForm(one.value) })),
+      )}
     </Tile>
   );
 }
@@ -89,10 +101,14 @@ function BriefingList({
   title,
   items,
   empty,
+  nameOf,
+  onPlayer,
 }: {
   readonly title: string;
-  readonly items: readonly string[];
-  readonly empty?: string;
+  readonly items: readonly Entry[];
+  readonly empty: string | undefined;
+  readonly nameOf: (id: PlayerId) => string;
+  readonly onPlayer: (playerId: PlayerId) => void;
 }): React.JSX.Element | null {
   if (items.length === 0 && empty === undefined) {
     return null;
@@ -105,7 +121,10 @@ function BriefingList({
       ) : (
         <ul>
           {items.map((item) => (
-            <li key={item}>{item}</li>
+            <li key={item.playerId}>
+              <PlayerLink name={nameOf(item.playerId)} onOpen={() => onPlayer(item.playerId)} /> —{' '}
+              {item.note}
+            </li>
           ))}
         </ul>
       )}
@@ -113,7 +132,7 @@ function BriefingList({
   );
 }
 
-export function Briefing({ briefing, clubs, onSquad }: BriefingProps): React.JSX.Element {
+export function Briefing({ briefing, clubs, onSquad, onPlayer }: BriefingProps): React.JSX.Element {
   const nameOf = names(clubs);
   const clubName = (id: string) => clubs.find((club) => club.id === id)?.name ?? id;
   const opponent = clubName(briefing.opponent.clubId);
@@ -138,12 +157,14 @@ export function Briefing({ briefing, clubs, onSquad }: BriefingProps): React.JSX
           club={clubs.find((club) => club.id === briefing.own.clubId)}
           side={briefing.own}
           nameOf={nameOf}
+          onPlayer={onPlayer}
         />
         <Side
           title="Соперник"
           club={clubs.find((club) => club.id === briefing.opponent.clubId)}
           side={briefing.opponent}
           nameOf={nameOf}
+          onPlayer={onPlayer}
         />
       </div>
     </section>

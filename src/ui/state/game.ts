@@ -104,6 +104,10 @@ export interface Game {
 
 export interface GameApi extends Game {
   readonly openScreen: (screen: ScreenId) => void;
+  /** Игрок, чей экран открыт поверх раздела; undefined — экран закрыт. */
+  readonly viewedPlayer: string | undefined;
+  readonly openPlayer: (playerId: string) => void;
+  readonly closePlayer: () => void;
   /** Выйти в главное меню: карьера остаётся в состоянии и в автосейве. */
   readonly openMenu: () => void;
   /** Открыть форму создания карьеры. */
@@ -245,7 +249,13 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     writeSlot(AUTOSAVE_SLOT, game, 'автосохранение');
   }, [game, writeSlot]);
 
+  const [viewedPlayer, setViewedPlayer] = useState<string | undefined>(undefined);
+  const openPlayer = useCallback((playerId: string) => setViewedPlayer(playerId), []);
+  const closePlayer = useCallback(() => setViewedPlayer(undefined), []);
+
+  // Переход в другой раздел закрывает экран игрока: он открыт поверх прежнего.
   const openScreen = useCallback((screen: ScreenId) => {
+    setViewedPlayer(undefined);
     setGame((current) => ({ ...current, screen }));
   }, []);
 
@@ -494,6 +504,9 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     () => ({
       ...game,
       openScreen,
+      viewedPlayer,
+      openPlayer,
+      closePlayer,
       openMenu,
       startCreate,
       beginCareer,
@@ -532,6 +545,9 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     [
       game,
       openScreen,
+      viewedPlayer,
+      openPlayer,
+      closePlayer,
       openMenu,
       startCreate,
       beginCareer,

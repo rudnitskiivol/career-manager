@@ -1,5 +1,6 @@
 /** Форматирование чисел и подписей для экранов. */
 import type {
+  AttributeKey,
   CareerEventKind,
   Club,
   DepartureReason,
@@ -89,6 +90,16 @@ export function playerNameMap(clubs: readonly Club[]): Map<PlayerId, string> {
     clubs.flatMap((club) => club.squad.map((player) => [player.id, player.name] as const)),
   );
 }
+
+export const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
+  pace: 'Скорость',
+  shooting: 'Удар',
+  passing: 'Пас',
+  dribbling: 'Дриблинг',
+  defending: 'Отбор',
+  physical: 'Физика',
+  goalkeeping: 'Вратарь',
+};
 
 /** Оценка за матч из десятых: 82 → «8,2». */
 export function ratingText(rating: number): string {

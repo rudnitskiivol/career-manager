@@ -16,6 +16,7 @@ import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../component
 import { money, positionLabel, ratingText, signed } from '../format.ts';
 import { slotPoints } from '../pitch.ts';
 import type { GameApi } from '../state/game.ts';
+import { PlayerLink } from '../components/PlayerLink.tsx';
 
 interface Slot {
   readonly index: number;
@@ -55,7 +56,12 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
       },
     },
     { key: 'pos', title: 'Поз.', render: (player) => positionLabel(player.position) },
-    { key: 'name', title: 'Игрок', text: true, render: (player) => player.name },
+    {
+      key: 'name',
+      title: 'Игрок',
+      text: true,
+      render: (player) => <PlayerLink name={player.name} onOpen={() => game.openPlayer(player.id)} />,
+    },
     {
       key: 'status',
       title: 'Статус',

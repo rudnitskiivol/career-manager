@@ -271,6 +271,27 @@ test('состав показывает расстановку, основу и 
   await shot(page, info, 'squad');
 });
 
+test('экран игрока открывается из состава и матча, Esc закрывает', async ({ page }, info) => {
+  const panel = page.getByTestId('player-panel');
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await open(page, 'Состав');
+  const first = page.getByRole('table', { name: /^Состав клуба / }).locator('.player-link').first();
+  const name = await first.innerText();
+  await first.click();
+  await expect(panel.getByRole('heading', { name })).toBeVisible();
+  await expect(panel.getByText('Атрибуты')).toBeVisible();
+  await expect(panel.getByText('Средняя оценка')).toBeVisible();
+  await shot(page, info, 'player');
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(panel).toBeHidden();
+
+  await open(page, 'Матч');
+  await page.getByRole('table', { name: /^Оценки игроков / }).first().locator('.player-link').first().click();
+  await expect(panel.getByText('Последние оценки')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+});
+
 test('перестановка в слоте и автосостав меняют силу линий', async ({ page }, info) => {
   await open(page, 'Состав');
   const attack = page.getByText('Атака').locator('..').getByText(/^\d+$/);
