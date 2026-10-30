@@ -4,6 +4,8 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { platform } from '@platform/index';
+import type { TempoId } from './tempo.ts';
+import { TEMPOS } from './tempo.ts';
 
 export const THEMES = ['dark', 'light', 'contrast'] as const;
 
@@ -22,6 +24,8 @@ export interface Settings {
   readonly uiVolume: number;
   readonly matchVolume: number;
   readonly motion: boolean;
+  /** Темп симуляции: как быстро идут дни, матч и сезон. */
+  readonly tempo: TempoId;
   /** Подсказка первого запуска уже прочитана. */
   readonly onboarded: boolean;
 }
@@ -31,12 +35,14 @@ export interface SettingsApi extends Settings {
   readonly setSound: (sound: boolean) => void;
   readonly setVolume: (channel: 'ui' | 'match', volume: number) => void;
   readonly setMotion: (motion: boolean) => void;
+  readonly setTempo: (tempo: TempoId) => void;
   readonly finishOnboarding: () => void;
 }
 
 const KEY_THEME = 'theme';
 const KEY_SOUND = 'sound';
 const KEY_MOTION = 'motion';
+const KEY_TEMPO = 'tempo';
 const KEY_UI_VOLUME = 'volume-ui';
 const KEY_MATCH_VOLUME = 'volume-match';
 const DEFAULT_VOLUME = 80;
@@ -47,6 +53,10 @@ function volumeOf(value: string | null): number {
   return Number.isInteger(parsed) ? Math.min(Math.max(parsed, 0), 100) : DEFAULT_VOLUME;
 }
 const KEY_ONBOARDED = 'onboarded';
+
+function isTempo(value: string | null): value is TempoId {
+  return value !== null && (TEMPOS as readonly string[]).includes(value);
+}
 
 function isTheme(value: string | null): value is ThemeId {
   return value !== null && (THEMES as readonly string[]).includes(value);
@@ -67,6 +77,7 @@ function stored(): Settings {
     uiVolume: volumeOf(prefs.get(KEY_UI_VOLUME)),
     matchVolume: volumeOf(prefs.get(KEY_MATCH_VOLUME)),
     motion: motion === null ? prefersMotion() : motion === 'on',
+    tempo: isTempo(prefs.get(KEY_TEMPO)) ? (prefs.get(KEY_TEMPO) as TempoId) : 'normal',
     onboarded: prefs.get(KEY_ONBOARDED) === 'on',
   };
 }
@@ -106,13 +117,18 @@ export function useSettings(): SettingsApi {
     setSettings((current) => ({ ...current, motion }));
   }, []);
 
+  const setTempo = useCallback((tempo: TempoId) => {
+    platform().preferences.set(KEY_TEMPO, tempo);
+    setSettings((current) => ({ ...current, tempo }));
+  }, []);
+
   const finishOnboarding = useCallback(() => {
     platform().preferences.set(KEY_ONBOARDED, 'on');
     setSettings((current) => ({ ...current, onboarded: true }));
   }, []);
 
   return useMemo(
-    () => ({ ...settings, setTheme, setSound, setVolume, setMotion, finishOnboarding }),
-    [settings, setTheme, setSound, setVolume, setMotion, finishOnboarding],
+    () => ({ ...settings, setTheme, setSound, setVolume, setMotion, setTempo, finishOnboarding }),
+    [settings, setTheme, setSound, setVolume, setMotion, setTempo, finishOnboarding],
   );
 }

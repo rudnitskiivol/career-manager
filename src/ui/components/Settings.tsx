@@ -1,6 +1,8 @@
 /** Панель настроек: тема, звук, анимации. Значения живут в src/ui/state/settings.ts. */
 import type { SettingsApi, ThemeId } from '../state/settings.ts';
 import { THEME_TITLES, THEMES } from '../state/settings.ts';
+import type { TempoId } from '../state/tempo.ts';
+import { TEMPO_TITLES, TEMPOS } from '../state/tempo.ts';
 import { Button } from './index.tsx';
 
 export interface SettingsProps {
@@ -24,6 +26,21 @@ export function Settings({ settings, onClose }: SettingsProps): React.JSX.Elemen
             {THEMES.map((theme) => (
               <option key={theme} value={theme}>
                 {THEME_TITLES[theme]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">Темп симуляции</span>
+          <select
+            className="field__control"
+            data-testid="tempo-select"
+            value={settings.tempo}
+            onChange={(event) => settings.setTempo(event.target.value as TempoId)}
+          >
+            {TEMPOS.map((tempo) => (
+              <option key={tempo} value={tempo}>
+                {TEMPO_TITLES[tempo]}
               </option>
             ))}
           </select>

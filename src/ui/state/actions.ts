@@ -146,6 +146,13 @@ export function uiActions(game: GameApi, options: UiActionsOptions): readonly Ui
     },
     ...seasonActions(game),
     {
+      id: 'sim:skip',
+      title: 'Пропустить симуляцию',
+      code: 'Escape',
+      enabled: game.busy !== undefined,
+      run: game.skipSim,
+    },
+    {
       id: 'ui:help',
       title: 'Клавиши',
       code: 'Slash',

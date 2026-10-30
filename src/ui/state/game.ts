@@ -58,6 +58,8 @@ import {
 import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
 import { verdictText } from '../format.ts';
+import type { Busy, TempoId } from './tempo.ts';
+import { busyDelay, simulatedFixture, skipBusy, stepBusy } from './tempo.ts';
 
 export const SCREENS = [
   'hub',
@@ -103,6 +105,8 @@ export interface Game {
   readonly live: LiveRound | undefined;
   /** Почему «Продолжить» остановило время; сбрасывается любым другим ходом. */
   readonly stop: StopReason | undefined;
+  /** Идущая симуляция; пока она есть, сезон двигает таймер темпа. */
+  readonly busy: Busy | undefined;
 }
 
 export interface GameApi extends Game {
@@ -128,6 +132,8 @@ export interface GameApi extends Game {
   readonly continueDay: () => void;
   readonly nextRound: () => void;
   readonly wholeSeason: () => void;
+  /** Прервать идущую симуляцию: дни и матч досчитываются, сезон встаёт после тура. */
+  readonly skipSim: () => void;
   /** Начальный свисток матча управляемого клуба: открывается экран живого матча. */
   readonly beginLive: () => void;
   /** Играет указанное число минут живого матча. */
@@ -197,6 +203,7 @@ function buildGame(
     phase,
     live: undefined,
     stop: undefined,
+    busy: undefined,
   };
 }
 
@@ -208,8 +215,9 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Неизвестная ошибка';
 }
 
-export function useGame(seed: number = DEFAULT_SEED): GameApi {
+export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED): GameApi {
   const [game, setGame] = useState<Game>(() => buildGame(seed, 'menu'));
+  const paced = tempo !== 'instant';
   const [slots, setSlots] = useState<readonly SaveSlotInfo[]>([]);
   const [saveNote, setSaveNote] = useState('');
   const [transferNote, setTransferNote] = useState('');
@@ -249,7 +257,8 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
   );
 
   useEffect(() => {
-    if (!autosaveArmed.current) {
+    // Посреди симуляции сезон ещё не дошёл до итога: пишется только конечный.
+    if (!autosaveArmed.current || game.busy !== undefined) {
       return;
     }
     autosaveArmed.current = false;
@@ -297,31 +306,80 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
     }));
   }, []);
 
+  // Шаг симуляции — по таймеру темпа; каждый шаг меняет сезон или часы, и
+  // эффект заводит следующий, пока симуляция не кончится.
+  useEffect(() => {
+    const busy = game.busy;
+    if (busy === undefined) {
+      return;
+    }
+    const id = setTimeout(() => {
+      setGame((current) => (current.busy === undefined ? current : { ...current, ...stepBusy(current) }));
+    }, busyDelay(busy, tempo));
+    return () => clearTimeout(id);
+  }, [game.busy, game.season, tempo]);
+
+  /** Запуск симуляции; новая не начинается поверх идущей. */
+  const begin = useCallback((make: (current: Game) => Busy) => {
+    autosaveArmed.current = true;
+    setGame((current) =>
+      current.busy === undefined ? { ...current, stop: undefined, busy: make(current) } : current,
+    );
+  }, []);
+
   const continueDay = useCallback(() => {
+    if (paced) {
+      begin((current) => ({ kind: 'days', fromDay: current.season.date }));
+      return;
+    }
     autosaveArmed.current = true;
     setGame((current) => {
       const step = continueToStop(current.season);
       return { ...current, season: step.season, stop: step.stop };
     });
-  }, []);
+  }, [paced, begin]);
 
   const nextRound = useCallback(() => {
+    if (paced) {
+      begin((current) => {
+        const target = playRound(current.season);
+        return {
+          kind: 'match',
+          minute: 0,
+          target,
+          fixture: simulatedFixture(current.season, target, current.clubId),
+        };
+      });
+      return;
+    }
     autosaveArmed.current = true;
     setGame((current) => ({ ...current, season: playRound(current.season), stop: undefined }));
-  }, []);
+  }, [paced, begin]);
 
   const wholeSeason = useCallback(() => {
+    if (paced) {
+      begin((current) => ({ kind: 'season', fromRound: current.season.nextRound }));
+      return;
+    }
     autosaveArmed.current = true;
     setGame((current) => ({ ...current, season: playSeason(current.season), stop: undefined }));
-  }, []);
+  }, [paced, begin]);
 
   const newSeason = useCallback(() => {
+    if (paced) {
+      begin((current) => ({ kind: 'offseason', target: runOffseason(current.season, dataset) }));
+      return;
+    }
     autosaveArmed.current = true;
     setGame((current) => ({
       ...current,
       season: runOffseason(current.season, dataset),
       stop: undefined,
     }));
+  }, [paced, begin]);
+
+  const skipSim = useCallback(() => {
+    setGame((current) => (current.busy === undefined ? current : { ...current, ...skipBusy(current) }));
   }, []);
 
   const beginLive = useCallback(() => {
@@ -400,6 +458,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
           phase: 'play',
           live: loaded.live === undefined ? undefined : restoreLive(loaded.season, loaded.live),
           stop: undefined,
+          busy: undefined,
         }));
         setSaveNote(slotNote('загружено', id));
       })
@@ -532,6 +591,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       continueDay,
       nextRound,
       wholeSeason,
+      skipSim,
       beginLive,
       liveMinutes,
       liveToEnd,
@@ -575,6 +635,7 @@ export function useGame(seed: number = DEFAULT_SEED): GameApi {
       continueDay,
       nextRound,
       wholeSeason,
+      skipSim,
       beginLive,
       liveMinutes,
       liveToEnd,

@@ -51,6 +51,12 @@ async function toMatchDay(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
+  // Проверки идут на мгновенном темпе: шаги симуляции по таймеру проверяет отдельный тест.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('career.pref.tempo') === null) {
+      localStorage.setItem('career.pref.tempo', 'instant');
+    }
+  });
   await page.goto('/');
   await startCareer(page);
   // Подсказка первого запуска перекрывает экран, поэтому закрывается до проверок.
@@ -769,4 +775,36 @@ test('узкая раскладка прячет второстепенные р
   await sheet.getByRole('button', { name: 'Совет' }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Совет');
+});
+
+test('обычный темп: дни идут заметно, матч и сезон показывают ход симуляции', async ({ page }, info) => {
+  // Настройки открываются клавишей в обеих раскладках: в узкой кнопка спрятана в «Ещё».
+  await page.keyboard.press('KeyS');
+  await page.getByTestId('tempo-select').selectOption('normal');
+  await page.keyboard.press('Escape');
+
+  // Первый тур — быстрая симуляция: экран с бегущими минутами, потом хаб с результатом.
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  const match = page.getByTestId('sim-match');
+  await expect(match).toBeVisible();
+  await shot(page, info, 'sim-match');
+  await expect(match).toContainText('Финальный свисток', { timeout: 5000 });
+  await expect(match).toBeHidden({ timeout: 5000 });
+  await expect(page.getByText('Тур 2 из 38', { exact: false })).toBeVisible();
+
+  // «Продолжить» идёт по дням: плашка видна, пока время не остановится.
+  await page.getByRole('button', { name: 'Продолжить' }).click();
+  await expect(page.getByTestId('sim-days')).toBeVisible();
+  await shot(page, info, 'sim-days');
+  await expect(page.getByTestId('sim-days')).toBeHidden({ timeout: 10000 });
+
+  // Сезон — тур за туром; «Остановить» прерывает его после текущего тура.
+  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  const season = page.getByTestId('sim-season');
+  await expect(season).toBeVisible();
+  await expect(season).toContainText('Тур');
+  await shot(page, info, 'sim-season');
+  await season.getByRole('button', { name: 'Остановить' }).click();
+  await expect(season).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Сыграть сезон' })).toBeEnabled();
 });

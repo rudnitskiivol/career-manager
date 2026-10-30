@@ -33,13 +33,14 @@ import {
   withClickSound,
 } from './state/sound.ts';
 import { PlayerPanel } from './components/PlayerPanel.tsx';
+import { SimStatus } from './components/SimStatus.tsx';
 
 /** Поверх оболочки открыта не более одной панели. */
 type PanelId = 'none' | 'help' | 'settings' | 'more';
 
 export function App(): React.JSX.Element {
-  const game = useGame();
   const settings = useSettings();
+  const game = useGame(settings.tempo);
   const [panel, setPanel] = useState<PanelId>('none');
   const club = game.season.league.clubs.find((item) => item.id === game.clubId);
 
@@ -62,14 +63,21 @@ export function App(): React.JSX.Element {
     closePlayer();
   }, [closePlayer]);
   const playing = game.phase === 'play' && game.live === undefined;
+  const busy = game.busy !== undefined;
   const all = useMemo(
     () => uiActions(game, { toggleHelp, toggleSettings, closePanel }),
     [game, toggleHelp, toggleSettings, closePanel],
   );
   // Вне игры и по ходу матча остаются только панели: тур сезона считается один раз.
+  // Пока идёт симуляция, слушается только «Пропустить».
   const actions = useMemo(
-    () => (playing ? all : all.filter((action) => action.id.startsWith('ui:'))),
-    [all, playing],
+    () =>
+      busy
+        ? all.filter((action) => action.id === 'sim:skip')
+        : playing
+          ? all
+          : all.filter((action) => action.id.startsWith('ui:')),
+    [all, playing, busy],
   );
   const keyActions = useMemo(
     () => withClickSound(actions, settings.sound),
@@ -159,6 +167,9 @@ export function App(): React.JSX.Element {
           onSettings={toggleSettings}
           onClose={closePanel}
         />
+      )}
+      {game.busy !== undefined && (
+        <SimStatus busy={game.busy} season={game.season} onSkip={game.skipSim} />
       )}
       {!settings.onboarded && (
         <Onboarding clubName={club?.name ?? ''} onDone={settings.finishOnboarding} />

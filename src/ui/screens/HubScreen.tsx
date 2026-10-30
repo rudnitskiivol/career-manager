@@ -49,6 +49,8 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const lastBest = last?.ratings?.find((one) => one.playerId === last.playerOfMatch);
   // Уволенный тренер не ведёт матчи: сезон продолжается только после назначения.
   const idle = !season.career.employed;
+  // Пока идёт симуляция, новые ходы не начинаются: время уже движется.
+  const locked = idle || game.busy !== undefined;
   const matchDay = isMatchDay(season);
   const seasonOver = atSeasonEnd(season);
   // Сводка нужна только в день тура: кнопки матча показываются вместе с ней.
@@ -65,10 +67,10 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
             {/* В день тура главная кнопка разворачивается в два способа сыграть матч. */}
             {matchDay ? (
               <>
-                <Button variant="primary" onClick={game.beginLive} disabled={idle}>
+                <Button variant="primary" onClick={game.beginLive} disabled={locked}>
                   Выйти на матч
                 </Button>
-                <Button onClick={game.nextRound} disabled={idle}>
+                <Button onClick={game.nextRound} disabled={locked}>
                   Быстрая симуляция
                 </Button>
               </>
@@ -76,16 +78,16 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
               <Button
                 variant="primary"
                 onClick={finished && seasonOver ? game.newSeason : game.continueDay}
-                disabled={idle}
+                disabled={locked}
               >
                 {finished && seasonOver ? 'Новый сезон' : 'Продолжить'}
               </Button>
             )}
-            <Button onClick={game.wholeSeason} disabled={finished || idle}>
+            <Button onClick={game.wholeSeason} disabled={finished || locked}>
               Сыграть сезон
             </Button>
             {!(finished && seasonOver) && (
-              <Button onClick={game.newSeason} disabled={!finished || idle}>
+              <Button onClick={game.newSeason} disabled={!finished || locked}>
                 Новый сезон
               </Button>
             )}
