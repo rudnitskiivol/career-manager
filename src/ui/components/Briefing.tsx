@@ -5,6 +5,7 @@
 import type { Club, MatchBriefing, PlayerId, SideBriefing } from '@core/index';
 import { Badge, Stat, Tile } from './index.tsx';
 import { dayMonth, OUTCOME_LABELS, plural } from '../format.ts';
+import { ClubName } from './Crest.tsx';
 
 export interface BriefingProps {
   readonly briefing: MatchBriefing;
@@ -21,10 +22,12 @@ const signedForm = (value: number) => (value > 0 ? `+${value}` : String(value));
 
 function Side({
   title,
+  club,
   side,
   nameOf,
 }: {
   readonly title: string;
+  readonly club: Club | undefined;
   readonly side: SideBriefing;
   readonly nameOf: (id: PlayerId) => string;
 }): React.JSX.Element {
@@ -35,6 +38,7 @@ function Side({
   );
   return (
     <Tile title={title}>
+      {club !== undefined && <ClubName club={club} size={32} />}
       <Stat big label="Место" value={`${side.place} · ${side.points} ${plural(side.points, 'очко', 'очка', 'очков')}`} />
       <Stat
         label="Последние матчи"
@@ -129,8 +133,18 @@ export function Briefing({ briefing, clubs, onSquad }: BriefingProps): React.JSX
         </p>
       )}
       <div className="grid grid--wide">
-        <Side title={clubName(briefing.own.clubId)} side={briefing.own} nameOf={nameOf} />
-        <Side title={opponent} side={briefing.opponent} nameOf={nameOf} />
+        <Side
+          title="Ваш клуб"
+          club={clubs.find((club) => club.id === briefing.own.clubId)}
+          side={briefing.own}
+          nameOf={nameOf}
+        />
+        <Side
+          title="Соперник"
+          club={clubs.find((club) => club.id === briefing.opponent.clubId)}
+          side={briefing.opponent}
+          nameOf={nameOf}
+        />
       </div>
     </section>
   );

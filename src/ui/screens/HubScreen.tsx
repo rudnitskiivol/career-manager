@@ -27,6 +27,7 @@ import {
   stopText,
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { ClubName, Crest } from '../components/Crest.tsx';
 
 export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
@@ -53,6 +54,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
     <>
       <ScreenHeader
         title={club.name}
+        icon={<Crest club={club} size={48} />}
         note={`${fullDate(season.date)} · ${season.league.name} · сезон ${finished ? 'завершён' : `тур ${season.nextRound} из ${rounds}`}`}
         actions={
           <>
@@ -118,7 +120,12 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
               <Stat
                 big
                 label="Соперник"
-                value={names.get(next.homeId === clubId ? next.awayId : next.homeId) ?? '—'}
+                value={
+                  <ClubName
+                    club={clubs.find((item) => item.id === (next.homeId === clubId ? next.awayId : next.homeId))}
+                    size={28}
+                  />
+                }
               />
             </>
           )}

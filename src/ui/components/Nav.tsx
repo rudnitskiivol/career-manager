@@ -2,6 +2,8 @@
 import { SCREEN_TITLES } from '../state/actions.ts';
 import type { ScreenId } from '../state/game.ts';
 import { SCREENS } from '../state/game.ts';
+import type { ClubLike } from './Crest.tsx';
+import { ClubName } from './Crest.tsx';
 
 export const NAV_ICONS: Record<ScreenId, string> = {
   hub: '⌂',
@@ -29,7 +31,7 @@ export const NAV_SECONDARY: readonly ScreenId[] = SCREENS.filter(
 
 export interface NavProps {
   readonly current: ScreenId;
-  readonly clubName: string;
+  readonly club: ClubLike | undefined;
   /** Непрочитанные письма: счётчик виден из любого раздела. */
   readonly unread: number;
   readonly onOpen: (screen: ScreenId) => void;
@@ -40,7 +42,7 @@ export interface NavProps {
 
 export function Nav({
   current,
-  clubName,
+  club,
   unread,
   onOpen,
   onHelp,
@@ -50,7 +52,9 @@ export function Nav({
   return (
     <nav className="nav" aria-label="Разделы">
       <p className="nav__brand">Career Manager</p>
-      <p className="nav__club">{clubName}</p>
+      <p className="nav__club">
+        <ClubName club={club} />
+      </p>
       <ul className="nav__items">
         {SCREENS.map((screen) => (
           <li key={screen} className={NAV_PRIMARY.includes(screen) ? '' : 'nav__item--wide'}>

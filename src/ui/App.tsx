@@ -111,7 +111,7 @@ export function App(): React.JSX.Element {
       <div className="shell__nav">
         <Nav
           current={game.screen}
-          clubName={club?.name ?? ''}
+          club={club}
           unread={unreadCount(game.season.mail)}
           onOpen={game.openScreen}
           onHelp={toggleHelp}

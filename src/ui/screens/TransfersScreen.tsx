@@ -29,6 +29,7 @@ import {
   windowLabel,
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { ClubName } from '../components/Crest.tsx';
 
 /** Сколько целей показывать: список рынка длинный, глазу нужен обзор. */
 const MARKET_ROWS = 20;
@@ -38,7 +39,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   const { season, clubId } = game;
   const clubs = season.league.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
-  const names = new Map(clubs.map((item) => [item.id, item.shortName]));
+  const byId = new Map(clubs.map((item) => [item.id, item]));
   const window = windowAt(season.date);
   const daysLeft = daysLeftInWindow(season.date);
   const open = window !== 'closed';
@@ -57,7 +58,12 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
       text: true,
       render: (offer) => squadNames.get(offer.playerId) ?? offer.playerId,
     },
-    { key: 'from', title: 'Покупатель', text: true, render: (offer) => names.get(offer.toClubId) },
+    {
+      key: 'from',
+      title: 'Покупатель',
+      text: true,
+      render: (offer) => <ClubName club={byId.get(offer.toClubId)} short />,
+    },
     { key: 'kind', title: 'Вид', text: true, render: (offer) => transferKindLabel(offer.kind) },
     { key: 'fee', title: 'Сумма', render: (offer) => money(offer.fee) },
     { key: 'wage', title: 'Зарплата', render: (offer) => `${money(offer.wage)} / нед.` },
@@ -116,7 +122,12 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
       key: 'move',
       title: 'Переход',
       text: true,
-      render: (deal) => `${names.get(deal.fromClubId) ?? ''} → ${names.get(deal.toClubId) ?? ''}`,
+      render: (deal) => (
+        <>
+          <ClubName club={byId.get(deal.fromClubId)} short /> →{' '}
+          <ClubName club={byId.get(deal.toClubId)} short />
+        </>
+      ),
     },
     { key: 'kind', title: 'Вид', text: true, render: (deal) => transferKindLabel(deal.kind) },
     { key: 'fee', title: 'Сумма', render: (deal) => money(deal.fee) },

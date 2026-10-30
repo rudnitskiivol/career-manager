@@ -5,12 +5,13 @@ import type { Column } from '../components/index.tsx';
 import { DataTable, ScreenHeader, Section } from '../components/index.tsx';
 import { playerNameMap, signed } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { ClubName } from '../components/Crest.tsx';
 
 const SCORERS_LIMIT = 10;
 
 export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
-  const names = new Map(season.league.clubs.map((club) => [club.id, club.name]));
+  const clubs = new Map(season.league.clubs.map((club) => [club.id, club]));
   const players = playerNameMap(season.league.clubs);
   const rows = seasonTable(season);
   const scorers = topScorers(season.playerStats, SCORERS_LIMIT);
@@ -21,7 +22,7 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
       key: 'club',
       title: 'Клуб',
       text: true,
-      render: (row) => names.get(row.clubId) ?? row.clubId,
+      render: (row) => <ClubName club={clubs.get(row.clubId)} />,
     },
     { key: 'played', title: 'И', render: (row) => row.played },
     { key: 'won', title: 'В', render: (row) => row.won },
@@ -44,7 +45,7 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
       key: 'club',
       title: 'Клуб',
       text: true,
-      render: (row) => names.get(row.clubId) ?? row.clubId,
+      render: (row) => <ClubName club={clubs.get(row.clubId)} short />,
     },
     { key: 'matches', title: 'И', render: (row) => row.matches },
     { key: 'goals', title: 'Голы', render: (row) => row.goals },

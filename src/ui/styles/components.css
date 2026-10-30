@@ -746,3 +746,28 @@ button.calendar__cell:hover {
   gap: var(--space-2);
   min-width: 0;
 }
+
+.screen-header__lead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.calendar__opponent .crest {
+  margin-right: 2px;
+}
+
+/** Итог матча: две эмблемы и счёт между ними. */
+.match-teams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: 600;
+}
+
+.match-teams__score {
+  font-size: var(--font-xl);
+  font-variant-numeric: tabular-nums;
+}

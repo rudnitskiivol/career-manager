@@ -1,12 +1,23 @@
-/** Эмблема клуба: SVG по процедурному стилю из ui/crest.ts. */
-import { useId } from 'react';
-import type { CrestPattern, CrestShape } from '../crest.ts';
+/**
+ * Эмблема клуба: SVG по процедурному стилю из ui/crest.ts, вставленный как
+ * картинка. Инициалы внутри SVG-разметки попали бы в текст ячеек и строк
+ * таблиц — и в то, что читает экранная читалка рядом с именем клуба.
+ */
+import type { CrestPattern, CrestShape, CrestStyle } from '../crest.ts';
 import { crestStyle } from '../crest.ts';
 
+export interface ClubLike {
+  readonly id: string;
+  readonly shortName: string;
+  readonly name: string;
+}
+
 export interface CrestProps {
-  readonly club: { readonly id: string; readonly shortName: string; readonly name: string };
+  readonly club: ClubLike;
   /** Высота в пикселях; ширина пропорциональна. */
   readonly size?: number;
+  /** Эмблема рядом с именем клуба — украшение, отдельная — картинка с подписью. */
+  readonly decorative?: boolean;
 }
 
 const OUTLINE: Record<CrestShape, string> = {
@@ -16,69 +27,95 @@ const OUTLINE: Record<CrestShape, string> = {
   square: 'M8 4 H32 Q37 4 37 9 V39 Q37 44 32 44 H8 Q3 44 3 39 V9 Q3 4 8 4 Z',
 };
 
-function patternShapes(pattern: CrestPattern, color: string): React.JSX.Element | null {
+function patternSvg(pattern: CrestPattern, color: string): string {
   switch (pattern) {
     case 'plain':
-      return null;
+      return '';
     case 'stripes':
-      return (
-        <>
-          {[8, 18, 28].map((x) => (
-            <rect key={x} x={x} y={0} width={5} height={48} fill={color} />
-          ))}
-        </>
-      );
+      return [8, 18, 28].map((x) => `<rect x="${x}" y="0" width="5" height="48" fill="${color}"/>`).join('');
     case 'hoops':
-      return (
-        <>
-          {[6, 18, 30, 42].map((y) => (
-            <rect key={y} x={0} y={y} width={40} height={5} fill={color} />
-          ))}
-        </>
-      );
+      return [6, 18, 30, 42].map((y) => `<rect x="0" y="${y}" width="40" height="5" fill="${color}"/>`).join('');
     case 'sash':
-      return <path d="M-4 10 L10 -4 L44 34 L30 48 Z" fill={color} />;
+      return `<path d="M-4 10 L10 -4 L44 34 L30 48 Z" fill="${color}"/>`;
     case 'halves':
-      return <rect x={20} y={0} width={20} height={48} fill={color} />;
+      return `<rect x="20" y="0" width="20" height="48" fill="${color}"/>`;
   }
 }
 
-export function Crest({ club, size = 24 }: CrestProps): React.JSX.Element {
-  const style = crestStyle(club.id, club.shortName);
-  const clip = useId();
+/** Меньше этой высоты инициалы не читаются и закрывают узор: рисуется только знак. */
+const INITIALS_MIN_SIZE = 32;
+
+function crestSvg(style: CrestStyle, initials: boolean): string {
   const outline = OUTLINE[style.shape];
+  if (!initials) {
+    return [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48">',
+      `<defs><clipPath id="c"><path d="${outline}"/></clipPath></defs>`,
+      `<g clip-path="url(#c)"><rect width="40" height="48" fill="${style.primary}"/>`,
+      patternSvg(style.pattern, style.secondary),
+      '</g>',
+      `<path d="${outline}" fill="none" stroke="rgba(127,127,127,0.6)" stroke-width="2"/>`,
+      '</svg>',
+    ].join('');
+  }
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48">',
+    `<defs><clipPath id="c"><path d="${outline}"/></clipPath></defs>`,
+    `<g clip-path="url(#c)"><rect width="40" height="48" fill="${style.primary}"/>`,
+    patternSvg(style.pattern, style.secondary),
+    // Подложка под инициалы: узор не мешает читать их на любом размере.
+    `<rect x="4" y="17" width="32" height="14" rx="3" fill="${style.primary}" opacity="0.92"/></g>`,
+    `<path d="${outline}" fill="none" stroke="rgba(127,127,127,0.6)" stroke-width="1.5"/>`,
+    `<text x="20" y="27.5" text-anchor="middle" font-size="11" font-weight="800" `,
+    `font-family="system-ui, Segoe UI, sans-serif" fill="${style.ink}">${style.initials}</text>`,
+    '</svg>',
+  ].join('');
+}
+
+const cache = new Map<string, string>();
+
+/** data:-адрес эмблемы; строится один раз на клуб и вариант. */
+export function crestUrl(club: ClubLike, size: number): string {
+  const initials = size >= INITIALS_MIN_SIZE;
+  const key = `${club.id}/${club.shortName}/${initials}`;
+  let url = cache.get(key);
+  if (url === undefined) {
+    const svg = crestSvg(crestStyle(club.id, club.shortName), initials);
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    cache.set(key, url);
+  }
+  return url;
+}
+
+export function Crest({ club, size = 24, decorative = true }: CrestProps): React.JSX.Element {
   return (
-    <svg
+    <img
       className="crest"
-      viewBox="0 0 40 48"
-      width={(size * 40) / 48}
+      src={crestUrl(club, size)}
+      width={Math.round((size * 40) / 48)}
       height={size}
-      role="img"
-      aria-label={`Эмблема ${club.name}`}
-    >
-      <defs>
-        <clipPath id={clip}>
-          <path d={outline} />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${clip})`}>
-        <rect x={0} y={0} width={40} height={48} fill={style.primary} />
-        {patternShapes(style.pattern, style.secondary)}
-        {/* Подложка под инициалы: узор не мешает читать их на любом размере. */}
-        <rect x={4} y={17} width={32} height={14} rx={3} fill={style.primary} opacity={0.92} />
-      </g>
-      <path d={outline} fill="none" stroke="var(--color-line)" strokeWidth={1.5} />
-      <text
-        x={20}
-        y={27.5}
-        textAnchor="middle"
-        fontSize={11}
-        fontWeight={800}
-        fontFamily="system-ui, sans-serif"
-        fill={style.ink}
-      >
-        {style.initials}
-      </text>
-    </svg>
+      alt={decorative ? '' : `Эмблема ${club.name}`}
+    />
+  );
+}
+
+/** Имя клуба с эмблемой: для таблиц, плиток и заголовков. */
+export function ClubName({
+  club,
+  short = false,
+  size = 20,
+}: {
+  readonly club: ClubLike | undefined;
+  readonly short?: boolean;
+  readonly size?: number;
+}): React.JSX.Element {
+  if (club === undefined) {
+    return <></>;
+  }
+  return (
+    <span className="club-name">
+      <Crest club={club} size={size} />
+      <span>{short ? club.shortName : club.name}</span>
+    </span>
   );
 }

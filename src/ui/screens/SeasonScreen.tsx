@@ -13,12 +13,13 @@ import {
 } from '../components/index.tsx';
 import { departureLabel, place } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { ClubName } from '../components/Crest.tsx';
 
 export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
   const clubs = season.league.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
-  const names = new Map(clubs.map((item) => [item.id, item.shortName]));
+  const byId = new Map(clubs.map((item) => [item.id, item]));
   const table = seasonTable(season);
   const champion = table[0];
   const finished = isSeasonFinished(season);
@@ -32,7 +33,7 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
       key: 'champion',
       title: 'Чемпион',
       text: true,
-      render: (row) => names.get(row.championClubId) ?? row.championClubId,
+      render: (row) => <ClubName club={byId.get(row.championClubId)} short />,
     },
     { key: 'points', title: 'Очки', render: (row) => row.championPoints },
     {
@@ -60,7 +61,7 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
 
   const departureColumns: readonly Column<Departure>[] = [
     { key: 'name', title: 'Игрок', text: true, render: (row) => row.playerName },
-    { key: 'club', title: 'Клуб', text: true, render: (row) => names.get(row.clubId) ?? row.clubId },
+    { key: 'club', title: 'Клуб', text: true, render: (row) => <ClubName club={byId.get(row.clubId)} short /> },
     { key: 'age', title: 'Возраст', render: (row) => row.age },
     {
       key: 'reason',
@@ -102,7 +103,7 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
           <Stat
             label="Чемпион"
             value={
-              champion === undefined || !finished ? '—' : (names.get(champion.clubId) ?? '—')
+              champion === undefined || !finished ? '—' : <ClubName club={byId.get(champion.clubId)} />
             }
           />
           <Stat label="Сыграно туров" value={season.nextRound - 1} />

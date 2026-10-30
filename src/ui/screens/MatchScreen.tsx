@@ -15,6 +15,7 @@ import {
   score,
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { ClubName } from '../components/Crest.tsx';
 
 const EVENT_TONE: Record<MatchEventKind, BadgeTone> = {
   goal: 'win',
@@ -148,7 +149,11 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
 
       <div className="grid">
         <Tile title="Итог">
-          <Stat big label="Счёт" value={score(fixture.result)} />
+          <div className="match-teams">
+            <ClubName club={season.league.clubs.find((club) => club.id === fixture.homeId)} size={36} />
+            <span className="match-teams__score">{score(fixture.result)}</span>
+            <ClubName club={season.league.clubs.find((club) => club.id === fixture.awayId)} size={36} />
+          </div>
           <Stat
             label="Исход"
             value={
@@ -186,7 +191,9 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         <div className="grid grid--wide">
           {[fixture.homeId, fixture.awayId].map((side) => (
             <section key={side} className="section" aria-label={`Оценки: ${names.get(side) ?? side}`}>
-              <h2 className="section__title">Оценки · {names.get(side) ?? side}</h2>
+              <h2 className="section__title">
+                <ClubName club={season.league.clubs.find((club) => club.id === side)} size={28} />
+              </h2>
               <DataTable
                 caption={`Оценки игроков ${names.get(side) ?? side}`}
                 columns={ratingColumns}

@@ -28,6 +28,7 @@ import {
   objectiveText,
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { ClubName } from '../components/Crest.tsx';
 
 export function NewCareerScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const clubs = game.season.league.clubs;
@@ -39,7 +40,7 @@ export function NewCareerScreen({ game }: { readonly game: GameApi }): React.JSX
   const [clubId, setClubId] = useState(clubsByReputation(clubs)[0]?.id ?? '');
 
   const columns: readonly Column<Club>[] = [
-    { key: 'name', title: 'Клуб', text: true, render: (club) => club.name },
+    { key: 'name', title: 'Клуб', text: true, render: (club) => <ClubName club={club} /> },
     { key: 'reputation', title: 'Репутация', render: (club) => club.reputation },
     {
       key: 'objective',

@@ -14,6 +14,7 @@ import {
   trustTone,
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { ClubName } from '../components/Crest.tsx';
 
 interface EventRow extends CareerEvent {
   readonly no: number;
@@ -23,7 +24,6 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
   const { season, clubId } = game;
   const clubs = season.league.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
-  const names = new Map(clubs.map((item) => [item.id, item.shortName]));
   const career = season.career;
   const manager = career.manager;
   const table = seasonTable(season);
@@ -40,7 +40,7 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
       key: 'club',
       title: 'Клуб',
       text: true,
-      render: (row) => names.get(row.clubId) ?? row.clubId,
+      render: (row) => <ClubName club={clubs.find((item) => item.id === row.clubId)} short />,
     },
     {
       key: 'kind',
@@ -60,7 +60,7 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
       key: 'club',
       title: 'Клуб',
       text: true,
-      render: (row) => clubs.find((item) => item.id === row.clubId)?.name ?? row.clubId,
+      render: (row) => <ClubName club={clubs.find((item) => item.id === row.clubId)} />,
     },
     {
       key: 'reputation',

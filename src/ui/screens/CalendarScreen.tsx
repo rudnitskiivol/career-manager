@@ -20,6 +20,8 @@ import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader } from '../components/index.tsx';
 import { dayMonth, monthTitle, OUTCOME_LABELS, outcomeFor, score, WEEKDAY_SHORT } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import type { ClubLike } from '../components/Crest.tsx';
+import { ClubName, Crest } from '../components/Crest.tsx';
 
 interface Month {
   readonly year: number;
@@ -81,9 +83,9 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
     day >= seasonStartDay(season.seasonNo) && day <= seasonEndDay(season.seasonNo);
 
   const columns: readonly Column<Fixture>[] = [
-    { key: 'home', title: 'Хозяева', text: true, render: (item) => names.get(item.homeId)?.name ?? '' },
+    { key: 'home', title: 'Хозяева', text: true, render: (item) => <ClubName club={names.get(item.homeId)} /> },
     { key: 'score', title: 'Счёт', render: (item) => score(item.result) },
-    { key: 'away', title: 'Гости', text: true, render: (item) => names.get(item.awayId)?.name ?? '' },
+    { key: 'away', title: 'Гости', text: true, render: (item) => <ClubName club={names.get(item.awayId)} /> },
     {
       key: 'own',
       title: 'Ваш матч',
@@ -226,14 +228,16 @@ function MatchMark({
 }: {
   readonly fixture: Fixture;
   readonly clubId: string;
-  readonly names: ReadonlyMap<string, { readonly shortName: string }>;
+  readonly names: ReadonlyMap<string, ClubLike>;
 }): React.JSX.Element {
   const home = fixture.homeId === clubId;
-  const opponent = names.get(home ? fixture.awayId : fixture.homeId)?.shortName ?? '';
+  const rival = names.get(home ? fixture.awayId : fixture.homeId);
+  const opponent = rival?.shortName ?? '';
   const outcome = outcomeFor(fixture, clubId);
   return (
     <span className="calendar__match">
       <span className="calendar__opponent">
+        {rival !== undefined && <Crest club={rival} size={14} />}
         {opponent}
         <span className="calendar__venue">{home ? ' (д)' : ' (г)'}</span>
       </span>
