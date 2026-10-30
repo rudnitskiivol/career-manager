@@ -739,6 +739,11 @@ button.calendar__cell:hover {
   vertical-align: middle;
 }
 
+/* Загруженная эмблема бывает любых пропорций: вписывается в ту же рамку, что и процедурная. */
+.crest--logo {
+  object-fit: contain;
+}
+
 /** Имя клуба с эмблемой: в таблицах, плитках и заголовках. */
 .club-name {
   display: inline-flex;

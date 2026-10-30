@@ -22,7 +22,8 @@ import { TransfersScreen } from './screens/TransfersScreen.tsx';
 import { uiActions } from './state/actions.ts';
 import type { ScreenId } from './state/game.ts';
 import { useGame } from './state/game.ts';
-import { useLeagues } from './state/leagues.ts';
+import { useLeagueLogos, useLeagues } from './state/leagues.ts';
+import { LogosContext } from './components/Crest.tsx';
 import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
 import { useSettings } from './state/settings.ts';
@@ -46,6 +47,10 @@ export function App(): React.JSX.Element {
   const settings = useSettings();
   const game = useGame(settings.tempo);
   const leagues = useLeagues();
+  const logos = useLeagueLogos(game.season.league.id, leagues.packs);
+  const withLogos = (shell: React.JSX.Element) => (
+    <LogosContext.Provider value={logos}>{shell}</LogosContext.Provider>
+  );
   const [panel, setPanel] = useState<PanelId>('none');
   const club = game.season.league.clubs.find((item) => item.id === game.clubId);
 
@@ -115,7 +120,7 @@ export function App(): React.JSX.Element {
   );
 
   if (game.phase !== 'play') {
-    return (
+    return withLogos(
       <div className="shell shell--plain">
         <main className="shell__main" key={game.phase}>
           {game.phase === 'menu' ? (
@@ -133,7 +138,7 @@ export function App(): React.JSX.Element {
 
   // Начатый матч занимает экран целиком: разделы сезона открываются после свистка.
   if (game.live !== undefined) {
-    return (
+    return withLogos(
       <div className="shell shell--plain">
         <main className="shell__main">
           <LiveScreen game={game} live={game.live} />
@@ -145,7 +150,7 @@ export function App(): React.JSX.Element {
     );
   }
 
-  return (
+  return withLogos(
     <div className="shell">
       <div className="shell__nav">
         <Nav

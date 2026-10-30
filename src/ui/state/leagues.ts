@@ -49,6 +49,47 @@ export interface LeaguesApi {
   readonly open: (id: string) => Promise<LeagueDataset | undefined>;
 }
 
+const NO_LOGOS: Readonly<Record<string, string>> = {};
+
+/**
+ * Эмблемы лиги по id клуба. Встроенной лиге и лиге удалённого пакета достаются
+ * пустые: тогда везде рисуются процедурные эмблемы. `packs` — повод перечитать
+ * после загрузки или удаления пакета.
+ */
+export function useLeagueLogos(
+  leagueId: string,
+  packs: readonly LeaguePackInfo[],
+): Readonly<Record<string, string>> {
+  const [logos, setLogos] = useState<{ id: string; logos: Readonly<Record<string, string>> }>({
+    id: '',
+    logos: NO_LOGOS,
+  });
+  const stored = packs.some((pack) => pack.id === leagueId);
+
+  useEffect(() => {
+    if (!stored) {
+      return undefined;
+    }
+    let alive = true;
+    platform()
+      .leagues.read(leagueId)
+      .then((pack) => {
+        if (alive) {
+          setLogos({ id: leagueId, logos: pack?.logos ?? NO_LOGOS });
+        }
+      })
+      .catch(() => {
+        // Без эмблем игра идёт дальше: ошибку чтения покажет список пакетов.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [leagueId, stored, packs]);
+
+  // Пока новая лига читается, эмблемы прежней не показываются.
+  return stored && logos.id === leagueId ? logos.logos : NO_LOGOS;
+}
+
 export function useLeagues(): LeaguesApi {
   const [packs, setPacks] = useState<readonly LeaguePackInfo[]>([]);
   const [note, setNote] = useState('');

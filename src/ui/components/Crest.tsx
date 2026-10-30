@@ -3,6 +3,7 @@
  * картинка. Инициалы внутри SVG-разметки попали бы в текст ячеек и строк
  * таблиц — и в то, что читает экранная читалка рядом с именем клуба.
  */
+import { createContext, useContext } from 'react';
 import type { CrestPattern, CrestShape, CrestStyle } from '../crest.ts';
 import { crestStyle } from '../crest.ts';
 
@@ -87,11 +88,15 @@ export function crestUrl(club: ClubLike, size: number): string {
   return url;
 }
 
+/** Загруженные эмблемы лиги карьеры по id клуба; у клуба без своей — процедурная. */
+export const LogosContext = createContext<Readonly<Record<string, string>>>({});
+
 export function Crest({ club, size = 24, decorative = true }: CrestProps): React.JSX.Element {
+  const logo = useContext(LogosContext)[club.id];
   return (
     <img
-      className="crest"
-      src={crestUrl(club, size)}
+      className={logo === undefined ? 'crest' : 'crest crest--logo'}
+      src={logo ?? crestUrl(club, size)}
       width={Math.round((size * 40) / 48)}
       height={size}
       alt={decorative ? '' : `Эмблема ${club.name}`}
