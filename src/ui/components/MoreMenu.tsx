@@ -5,6 +5,7 @@
 import { SCREEN_TITLES } from '../state/actions.ts';
 import type { ScreenId } from '../state/game.ts';
 import { Button } from './index.tsx';
+import { Icon } from './Icon.tsx';
 import { NAV_ICONS, NAV_SECONDARY } from './Nav.tsx';
 
 export interface MoreMenuProps {
@@ -36,7 +37,7 @@ export function MoreMenu({
                 onClick={() => onOpen(screen)}
               >
                 <span className="nav__icon" aria-hidden="true">
-                  {NAV_ICONS[screen]}
+                  <Icon name={NAV_ICONS[screen]} />
                 </span>
                 {SCREEN_TITLES[screen]}
               </button>
@@ -45,7 +46,7 @@ export function MoreMenu({
           <li>
             <button type="button" className="nav__button" onClick={onHelp}>
               <span className="nav__icon" aria-hidden="true">
-                ?
+                <Icon name="help" />
               </span>
               Клавиши
             </button>
@@ -53,7 +54,7 @@ export function MoreMenu({
           <li>
             <button type="button" className="nav__button" onClick={onSettings}>
               <span className="nav__icon" aria-hidden="true">
-                ⚙
+                <Icon name="settings" />
               </span>
               Настройки
             </button>

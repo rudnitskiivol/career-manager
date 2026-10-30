@@ -3,19 +3,22 @@ import { SCREEN_TITLES } from '../state/actions.ts';
 import type { ScreenId } from '../state/game.ts';
 import { SCREENS } from '../state/game.ts';
 import type { ClubLike } from './Crest.tsx';
+import type { IconName } from './Icon.tsx';
+import { Icon } from './Icon.tsx';
 import { ClubName } from './Crest.tsx';
 
-export const NAV_ICONS: Record<ScreenId, string> = {
-  hub: '⌂',
-  mail: '✉',
-  match: '◉',
-  table: '≡',
-  calendar: '▦',
-  squad: '⚑',
-  training: '✚',
-  transfers: '⇄',
-  season: '★',
-  career: '⚖',
+/** Иконка раздела: у разделов те же имена, что и в наборе иконок. */
+export const NAV_ICONS: Record<ScreenId, IconName> = {
+  hub: 'hub',
+  mail: 'mail',
+  match: 'match',
+  table: 'table',
+  calendar: 'calendar',
+  squad: 'squad',
+  training: 'training',
+  transfers: 'transfers',
+  season: 'season',
+  career: 'career',
 };
 
 /**
@@ -65,7 +68,7 @@ export function Nav({
               onClick={() => onOpen(screen)}
             >
               <span className="nav__icon" aria-hidden="true">
-                {NAV_ICONS[screen]}
+                <Icon name={NAV_ICONS[screen]} />
               </span>
               {SCREEN_TITLES[screen]}
               {screen === 'mail' && unread > 0 && (
@@ -79,7 +82,7 @@ export function Nav({
         <li className="nav__item--wide">
           <button type="button" className="nav__button" onClick={onHelp} data-testid="help-button">
             <span className="nav__icon" aria-hidden="true">
-              ?
+              <Icon name="help" />
             </span>
             Клавиши
           </button>
@@ -92,7 +95,7 @@ export function Nav({
             data-testid="settings-button"
           >
             <span className="nav__icon" aria-hidden="true">
-              ⚙
+              <Icon name="settings" />
             </span>
             Настройки
           </button>
@@ -100,7 +103,7 @@ export function Nav({
         <li className="nav__item--narrow">
           <button type="button" className="nav__button" onClick={onMore} data-testid="more-button">
             <span className="nav__icon" aria-hidden="true">
-              ⋯
+              <Icon name="more" />
             </span>
             Ещё
           </button>
