@@ -34,10 +34,10 @@ const FINISH_EDGE = 6;
 const MIN_CONVERSION = 400;
 const MAX_CONVERSION = 2500;
 /** Доля голов, у которых есть автор передачи. */
-const ASSIST_CHANCE = 7000;
+export const ASSIST_CHANCE = 7000;
 
 /** Кто бьёт: веса по роли слота. */
-const SHOT_ROLE: Readonly<Record<Position, number>> = {
+export const SHOT_ROLE: Readonly<Record<Position, number>> = {
   GK: 0,
   CB: 3,
   LB: 2,
@@ -50,7 +50,7 @@ const SHOT_ROLE: Readonly<Record<Position, number>> = {
   ST: 31,
 };
 /** Кто отдаёт: веса по роли слота. */
-const ASSIST_ROLE: Readonly<Record<Position, number>> = {
+export const ASSIST_ROLE: Readonly<Record<Position, number>> = {
   GK: 0,
   CB: 2,
   LB: 6,
@@ -68,13 +68,13 @@ export const BASE_DRAIN_100 = 45;
 /** Рейтинги и шансы пересчитываются блоками, а не каждую минуту. */
 const REFRESH_EVERY = 15;
 /** Минуты, в которые тренер смотрит на замену, и лимит замен. */
-const SUB_MINUTES: readonly number[] = [60, 70, 80];
+export const SUB_MINUTES: readonly number[] = [60, 70, 80];
 export const MAX_SUBS = 3;
 /** Замена делается, если запасной сильнее уставшего хотя бы на столько пунктов. */
-const SUB_MARGIN = 2;
+export const SUB_MARGIN = 2;
 
 /** Кто получает карточку: веса по роли слота, вратарь — редко. */
-const CARD_ROLE: Readonly<Record<Position, number>> = {
+export const CARD_ROLE: Readonly<Record<Position, number>> = {
   GK: 2,
   CB: 12,
   LB: 10,
@@ -101,18 +101,18 @@ const INJURY_ROLE: Readonly<Record<Position, number>> = {
 };
 
 /** Шанс карточки за минуту на команду, в десятитысячных долях: ~1.8 карточки на команду за матч. */
-const CARD_CHANCE_10000 = 200;
+export const CARD_CHANCE_10000 = 200;
 /** Доля карточек, сразу красных, в десятитысячных долях: ~0.03 прямых удаления за матч. */
-const STRAIGHT_RED_SHARE_10000 = 150;
+export const STRAIGHT_RED_SHARE_10000 = 150;
 /**
  * Вес уже предупреждённого слота при выборе получателя карточки, в процентах:
  * игрок с жёлтой играет осторожнее, поэтому вторых жёлтых мало.
  */
-const CARD_REPEAT_PCT = 25;
+export const CARD_REPEAT_PCT = 25;
 /** Шанс травмы за минуту на команду при обычном тренировочном акценте, в десятитысячных долях. */
-const INJURY_CHANCE_10000 = 22;
+export const INJURY_CHANCE_10000 = 22;
 /** Модификатор шанса травмы по акценту тренировок, в процентах от базового. */
-const INJURY_RISK_PCT: Readonly<Record<TrainingFocusId, number>> = {
+export const INJURY_RISK_PCT: Readonly<Record<TrainingFocusId, number>> = {
   balanced: 100,
   attacking: 115,
   defending: 115,
@@ -398,7 +398,7 @@ function substitute(side: SideState, minute: number): MatchEvent | undefined {
 }
 
 /** Дней вне игры по степени тяжести: лёгкая чаще, тяжёлая — редко. */
-function injurySeverityDays(rng: Rng): number {
+export function injurySeverityDays(rng: Rng): number {
   const roll = rng.nextInt(1, 100);
   if (roll <= 60) {
     return rng.nextInt(3, 10);

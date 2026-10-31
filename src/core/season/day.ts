@@ -86,7 +86,7 @@ export function advanceDay(state: SeasonState): DayStep {
     state.managedClubId,
   );
   // Кубок играется после рынка: усталость от среды успевает частично уйти к субботе.
-  const cupDay = playCupDay(state.cup, market.world, date, rng, state.seasonNo);
+  const cupDay = playCupDay(state.cup, market.world, date, rng, state.seasonNo, state.managedClubId);
   const moved: SeasonState = {
     ...state,
     date,

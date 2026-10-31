@@ -9,7 +9,8 @@ import type { Club, ClubId, League, MatchResult } from '../model/types.ts';
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
 import type { MatchReport } from '../match/minutes.ts';
-import { simulateClubMatch } from '../match/minutes.ts';
+import { matchSideOf, simulateClubMatch } from '../match/minutes.ts';
+import { simulateQuickMatch } from '../match/quick.ts';
 import { dayOf, seasonStartYear, WEDNESDAY, weekday } from '../time/date.ts';
 import type { LetterDraft } from './mail.ts';
 
@@ -132,7 +133,14 @@ export interface CupDay {
  * Матчи кубка в указанный день и, если раунд закончен, жребий следующего.
  * День без кубка возвращает кубок как есть.
  */
-export function playCupDay(cup: CupState, league: League, day: number, rng: Rng, seasonNo: number): CupDay {
+export function playCupDay(
+  cup: CupState,
+  league: League,
+  day: number,
+  rng: Rng,
+  seasonNo: number,
+  managedClubId: ClubId,
+): CupDay {
   const today = cup.ties.filter((tie) => tie.date === day && tie.winnerId === undefined);
   if (today.length === 0) {
     return { cup, reports: [], played: [] };
@@ -146,7 +154,11 @@ export function playCupDay(cup: CupState, league: League, day: number, rng: Rng,
     if (home === undefined || away === undefined) {
       continue;
     }
-    const report = simulateClubMatch(home, away, rng);
+    // Чужие пары — быстрым путём: от них нужны только счёт и усталость.
+    const own = tie.homeId === managedClubId || tie.awayId === managedClubId;
+    const report = own
+      ? simulateClubMatch(home, away, rng)
+      : simulateQuickMatch(matchSideOf(home), matchSideOf(away), rng);
     reports.push(report);
     const { homeGoals, awayGoals } = report.result;
     const penalties = homeGoals === awayGoals ? shootout(keeperOf(home), keeperOf(away), rng) : undefined;

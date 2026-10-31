@@ -27,6 +27,7 @@ import { startCareer } from '../career/job.ts';
 import { matchOutcome, roundTrustDelta, withTrust } from '../career/trust.ts';
 import type { MatchReport } from '../match/minutes.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
+import { simulateQuickFixtures } from '../match/quick.ts';
 import { matchRatings, playerOfMatch, positionsOf } from '../match/ratings.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
@@ -228,11 +229,21 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
     return state;
   }
   const rng = createRng(state.rngState);
-  const reports = simulateFixtureReports(
+  // Турниры клуба игрока — поминутно: по ним ведутся бомбардиры и статистика.
+  // Остальные — быстрым путём, от них в календаре остаётся только счёт.
+  const ownCompetition = managedDivision(state).id;
+  const roundFixtures = fixturesOfRound(state.fixtures, state.nextRound);
+  const full = simulateFixtureReports(
     state.world.clubs,
-    fixturesOfRound(state.fixtures, state.nextRound),
+    roundFixtures.filter((fixture) => fixture.competitionId === ownCompetition),
     rng,
-  ).map((one) =>
+  );
+  const quick = simulateQuickFixtures(
+    state.world.clubs,
+    roundFixtures.filter((fixture) => fixture.competitionId !== ownCompetition),
+    rng,
+  );
+  const reports = full.map((one) =>
     live !== undefined && one.fixture.id === live.fixtureId
       ? {
           fixture: {
@@ -251,6 +262,9 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
     ratings: matchRatings(report, fixture.homeId, (id) => positions.get(id)),
   }));
   const allRatings = rated.flatMap((one) => one.ratings);
+  const quickRatings = quick.flatMap(({ fixture, report }) =>
+    matchRatings(report, fixture.homeId, (id) => positions.get(id)),
+  );
   const played = new Map(
     rated.map(({ fixture, ratings }) => {
       const best = playerOfMatch(ratings);
@@ -263,14 +277,21 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
       return [fixture.id, next] as const;
     }),
   );
-  const matchReports = reports.map((one) => one.report);
-  const roundFixtures = rated.map(({ fixture, report }) => ({ ...fixture, result: report.result }));
+  for (const { fixture } of quick) {
+    played.set(fixture.id, fixture);
+  }
+  const ownReports = reports.map((one) => one.report);
+  const matchReports = [...ownReports, ...quick.map((one) => one.report)];
+  const playedRound = [
+    ...rated.map(({ fixture, report }) => ({ ...fixture, result: report.result })),
+    ...quick.map((one) => one.fixture),
+  ];
   const world = applyMatchMorale(
     applyMatchForm(
       applyMatchHealth(applyMatchFitness(state.world, matchReports), matchReports),
-      allRatings,
+      [...allRatings, ...quickRatings],
     ),
-    roundFixtures,
+    playedRound,
     matchReports,
   );
   const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
@@ -280,7 +301,7 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
     fixtures,
     nextRound: state.nextRound + 1,
     rngState: rng.getState(),
-    playerStats: mergePlayerStats(state.playerStats, matchReports, allRatings),
+    playerStats: mergePlayerStats(state.playerStats, ownReports, allRatings),
     career: careerAfterRound(state, world, fixtures),
   };
   const lettered = { ...after, mail: sendMail(state.mail, matchDayLetters(state, after)) };
