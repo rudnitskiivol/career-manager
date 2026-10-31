@@ -3,7 +3,8 @@
  * Сводка считается по состоянию до межсезонья и остаётся в истории карьеры,
  * поэтому имена игроков сохраняются строкой: сам игрок мог уже уйти.
  */
-import type { ClubId, League, PlayerId } from '../model/types.ts';
+import type { ClubId, CompetitionId, League, MatchResult, PlayerId } from '../model/types.ts';
+import type { PenaltyScore } from '../season/cup.ts';
 import type { TableRow } from '../league/table.ts';
 import type { PlayerSeasonStats } from '../season/stats.ts';
 import { topScorers } from '../season/stats.ts';
@@ -31,6 +32,33 @@ export interface AwardEntry {
   readonly value: number;
 }
 
+/** Как клуб сменил дивизион: напрямую вверх, через плей-офф или вниз. */
+export const DIVISION_MOVE_KINDS = ['promoted', 'playoff', 'relegated'] as const;
+
+export type DivisionMoveKind = (typeof DIVISION_MOVE_KINDS)[number];
+
+export interface DivisionMove {
+  readonly clubId: ClubId;
+  readonly fromDivisionId: CompetitionId;
+  readonly toDivisionId: CompetitionId;
+  readonly kind: DivisionMoveKind;
+}
+
+export const PLAYOFF_STAGES = ['semi', 'final'] as const;
+
+export type PlayoffStage = (typeof PLAYOFF_STAGES)[number];
+
+/** Матч плей-офф за последнюю путёвку наверх. */
+export interface PlayoffMatch {
+  readonly divisionId: CompetitionId;
+  readonly stage: PlayoffStage;
+  readonly homeId: ClubId;
+  readonly awayId: ClubId;
+  readonly result: MatchResult;
+  readonly penalties?: PenaltyScore;
+  readonly winnerId: ClubId;
+}
+
 export interface SeasonSummary {
   readonly seasonNo: number;
   readonly championClubId: ClubId;
@@ -49,6 +77,10 @@ export interface SeasonSummary {
   readonly recruits: number;
   /** Обладатель кубка; отсутствует, если кубок не разыгран (сейв до кубка). */
   readonly cupWinnerId?: ClubId;
+  /** Переходы между дивизионами по итогам сезона. */
+  readonly moves: readonly DivisionMove[];
+  /** Матчи плей-офф всех дивизионов в порядке игры. */
+  readonly playoffs: readonly PlayoffMatch[];
 }
 
 function nameOf(league: League, playerId: PlayerId): string {

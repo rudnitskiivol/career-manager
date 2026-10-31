@@ -9,6 +9,7 @@ import {
   isSeasonFinished,
   lastFixtureFor,
   managedDivision,
+  ownRoundsDone,
   seasonRoundCount,
   seasonTable,
   tablePosition,
@@ -43,6 +44,12 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const last = lastFixtureFor(season, clubId);
   const finished = isSeasonFinished(season);
   const rounds = seasonRoundCount(season);
+  // Свои туры могут закончиться раньше, чем доиграют дивизионы другого размера.
+  const roundLabel = finished
+    ? 'завершён'
+    : ownRoundsDone(season)
+      ? 'туры сыграны, другие дивизионы доигрывают'
+      : `тур ${season.nextRound} из ${rounds}`;
   const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
   const cupNext = nextCupTie(season.cup, clubId);
   const lastBest = last?.ratings?.find((one) => one.playerId === last.playerOfMatch);
@@ -60,7 +67,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
       <ScreenHeader
         title={club.name}
         icon={<Crest club={club} size={48} />}
-        note={`${fullDate(season.date)} · ${managedDivision(season).name} · сезон ${finished ? 'завершён' : `тур ${season.nextRound} из ${rounds}`}`}
+        note={`${fullDate(season.date)} · ${managedDivision(season).name} · сезон ${roundLabel}`}
         actions={
           <>
             {/* В день тура главная кнопка разворачивается в два способа сыграть матч. */}

@@ -17,9 +17,8 @@ import { cupLetters, playCupDay } from './cup.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
 import { ignoredRequests, newRequest } from './pledges.ts';
 import { newConference } from './press.ts';
-import { fixturesOfRound } from '../league/schedule.ts';
 import type { PlayedLive, SeasonState } from './season.ts';
-import { isMatchDay, isSeasonFinished, playMatchDay } from './season.ts';
+import { isMatchDay, isSeasonFinished, lastRoundDay, playDay, playMatchDay } from './season.ts';
 
 /**
  * Почему время остановилось. `match-day` — сегодня тур; `mail` — пришло то,
@@ -87,16 +86,25 @@ export function advanceDay(state: SeasonState): DayStep {
   );
   // Кубок играется после рынка: усталость от среды успевает частично уйти к субботе.
   const cupDay = playCupDay(state.cup, market.world, date, rng, state.seasonNo, state.managedClubId);
-  const moved: SeasonState = {
+  const dated: SeasonState = {
     ...state,
     date,
     world: applyMatchFitness(market.world, cupDay.reports),
     transfer: market.transfer,
     cup: cupDay.cup,
+  };
+  // Матчи других дивизионов в дни без тура игрока играются по ходу времени;
+  // в день его тура их сыграет тур вместе с ним.
+  const background = isMatchDay(dated) ? undefined : playDay(dated, rng);
+  const moved: SeasonState = {
+    ...dated,
+    ...(background === undefined
+      ? {}
+      : { world: background.world, fixtures: background.fixtures, playerStats: background.playerStats }),
     rngState: rng.getState(),
   };
   // Игроки приходят с просьбами на следующий день после тура, когда остыли.
-  const afterRound = fixturesOfRound(state.fixtures, state.nextRound - 1)[0]?.date === state.date;
+  const afterRound = lastRoundDay(state) === state.date;
   const asked = afterRound ? newRequest(moved) : { season: moved, drafts: [] };
   const pressed = afterRound ? newConference(asked.season) : { season: asked.season, drafts: [] };
   const drafts = [
@@ -138,7 +146,11 @@ export function continueToStop(state: SeasonState): Required<DayStep> {
 /** Сезон в день следующего тура: дни идут без остановок на почту и дедлайны. */
 export function toMatchDay(state: SeasonState): SeasonState {
   let current = state;
-  while (!isMatchDay(current) && !isSeasonFinished(current)) {
+  for (let day = 0; !isMatchDay(current) && !isSeasonFinished(current); day += 1) {
+    // Сезон длится меньше года: дольше — значит, какой-то матч не может быть сыгран.
+    if (day > MAX_DAYS_PER_CONTINUE) {
+      throw new Error(`За ${MAX_DAYS_PER_CONTINUE} дней не нашлось ни тура, ни конца сезона`);
+    }
     current = advanceDay(current).season;
   }
   return current;

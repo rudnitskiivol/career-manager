@@ -104,7 +104,7 @@ export function drawCup(clubIds: readonly ClubId[], rng: Rng, seasonNo: number):
 }
 
 /** Удар забит с шансом 75%, сильный вратарь соперника его снижает. */
-function shootout(keeperHome: number, keeperAway: number, rng: Rng): PenaltyScore {
+export function shootout(keeperHome: number, keeperAway: number, rng: Rng): PenaltyScore {
   const chance = (keeper: number) => Math.min(Math.max(75 - Math.trunc((keeper - 50) / 3), 55), 90);
   let home = 0;
   let away = 0;
@@ -117,7 +117,7 @@ function shootout(keeperHome: number, keeperAway: number, rng: Rng): PenaltyScor
   return { home, away };
 }
 
-function keeperOf(club: Club): number {
+export function keeperOf(club: Club): number {
   return Math.max(0, ...club.squad.filter((player) => player.position === 'GK').map((player) => player.attributes.goalkeeping));
 }
 

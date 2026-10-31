@@ -46,7 +46,18 @@ export type {
   TrainingFocusId,
   World,
 } from './model/types.ts';
-export { allDivisions, divisionClubs, divisionOf, worldOfLeague } from './world/world.ts';
+export {
+  allDivisions,
+  checkWorld,
+  divisionClubs,
+  divisionOf,
+  moveClubs,
+  peersOf,
+  PLAYOFF_PLACES,
+  relegationPairs,
+  worldOfLeague,
+} from './world/world.ts';
+export { applyMoves, divisionMoves, playPlayoffs } from './offseason/playoff.ts';
 export {
   ATTRIBUTE_KEYS,
   FORMATION_IDS,
@@ -89,6 +100,8 @@ export {
   SQUAD_SIZE,
   squadStrength,
   transferBudget,
+  divisionTransferBudget,
+  TIER_BUDGET_PCT,
   wageBudget,
   WAGE_BUDGET_PCT,
   weeklyWage,
@@ -184,6 +197,10 @@ export {
   seasonRoundCount,
   seasonTable,
   managedDivision,
+  ownRoundsDone,
+  withDivisionBudgets,
+  playDay,
+  lastRoundDay,
   divisionFixtures,
   divisionTable,
   setClubTactics,
@@ -376,10 +393,21 @@ export {
   ownerOf,
   rejectIncoming,
 } from './season/transfers.ts';
-export type { AwardEntry, Departure, DepartureReason, SeasonSummary } from './offseason/summary.ts';
+export type {
+  AwardEntry,
+  Departure,
+  DepartureReason,
+  DivisionMove,
+  DivisionMoveKind,
+  PlayoffMatch,
+  PlayoffStage,
+  SeasonSummary,
+} from './offseason/summary.ts';
 export {
   bestPlayerAward,
   DEPARTURE_REASONS,
+  DIVISION_MOVE_KINDS,
+  PLAYOFF_STAGES,
   REPUTATION_MOVERS,
   reputationMovers,
   topScorerAward,

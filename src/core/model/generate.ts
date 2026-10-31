@@ -123,6 +123,19 @@ export function transferBudget(reputation: number): number {
   return Math.trunc((reputation * reputation * 8000) / 100_000) * 100_000;
 }
 
+/**
+ * Доля трансферного бюджета по уровню дивизиона, в процентах: телеправа и
+ * призовые низших лиг несравнимо меньше, поэтому поднявшийся клуб получает
+ * прибавку, а вылетевший — сокращение. Ниже четвёртого уровня — как у четвёртого.
+ */
+export const TIER_BUDGET_PCT: readonly number[] = [100, 40, 15, 6];
+
+/** Трансферный бюджет с учётом уровня дивизиона, округлён до 100 тысяч. */
+export function divisionTransferBudget(reputation: number, tier: number): number {
+  const pct = TIER_BUDGET_PCT[Math.min(tier, TIER_BUDGET_PCT.length) - 1] as number;
+  return Math.trunc((transferBudget(reputation) * pct) / 100 / 100_000) * 100_000;
+}
+
 /** Доля фонда зарплат, которую клуб держит свободной, в процентах. */
 export const WAGE_BUDGET_PCT = 15;
 

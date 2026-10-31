@@ -43,8 +43,17 @@ import type {
   TransferState,
 } from '../transfer/types.ts';
 import { TRANSFER_KINDS } from '../transfer/types.ts';
-import type { AwardEntry, Departure, DepartureReason, SeasonSummary } from '../offseason/summary.ts';
-import { DEPARTURE_REASONS } from '../offseason/summary.ts';
+import type {
+  AwardEntry,
+  Departure,
+  DepartureReason,
+  DivisionMove,
+  DivisionMoveKind,
+  PlayoffMatch,
+  PlayoffStage,
+  SeasonSummary,
+} from '../offseason/summary.ts';
+import { DEPARTURE_REASONS, DIVISION_MOVE_KINDS, PLAYOFF_STAGES } from '../offseason/summary.ts';
 import type {
   CareerEvent,
   CareerEventKind,
@@ -459,6 +468,37 @@ function readDeparture(value: unknown, path: string): Departure {
   };
 }
 
+function readMove(value: unknown, path: string): DivisionMove {
+  const source = readObject(value, path);
+  return {
+    clubId: readString(source.clubId, `${path}.clubId`),
+    fromDivisionId: readString(source.fromDivisionId, `${path}.fromDivisionId`),
+    toDivisionId: readString(source.toDivisionId, `${path}.toDivisionId`),
+    kind: readEnum<DivisionMoveKind>(source.kind, DIVISION_MOVE_KINDS, `${path}.kind`),
+  };
+}
+
+function readPlayoff(value: unknown, path: string): PlayoffMatch {
+  const source = readObject(value, path);
+  const penalties = source.penalties;
+  return {
+    divisionId: readString(source.divisionId, `${path}.divisionId`),
+    stage: readEnum<PlayoffStage>(source.stage, PLAYOFF_STAGES, `${path}.stage`),
+    homeId: readString(source.homeId, `${path}.homeId`),
+    awayId: readString(source.awayId, `${path}.awayId`),
+    result: readResult(source.result, `${path}.result`),
+    ...(penalties === undefined
+      ? {}
+      : {
+          penalties: {
+            home: readInt(readObject(penalties, `${path}.penalties`).home, `${path}.penalties.home`),
+            away: readInt(readObject(penalties, `${path}.penalties`).away, `${path}.penalties.away`),
+          },
+        }),
+    winnerId: readString(source.winnerId, `${path}.winnerId`),
+  };
+}
+
 function readSummary(value: unknown, path: string): SeasonSummary {
   const source = readObject(value, path);
   const topScorer = source.topScorer;
@@ -484,6 +524,12 @@ function readSummary(value: unknown, path: string): SeasonSummary {
     ...(source.cupWinnerId === undefined
       ? {}
       : { cupWinnerId: readString(source.cupWinnerId, `${path}.cupWinnerId`) }),
+    moves: readArray(source.moves, `${path}.moves`).map((item, index) =>
+      readMove(item, `${path}.moves[${index}]`),
+    ),
+    playoffs: readArray(source.playoffs, `${path}.playoffs`).map((item, index) =>
+      readPlayoff(item, `${path}.playoffs[${index}]`),
+    ),
   };
 }
 

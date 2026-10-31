@@ -8,9 +8,9 @@ import type { Club, ClubId, League, Player, PlayerId, World } from '../model/typ
 import { allDivisions } from '../world/world.ts';
 import { clampInt } from '../model/rating.ts';
 import {
+  divisionTransferBudget,
   generateYouth,
   SQUAD_QUOTAS,
-  transferBudget,
   wageBudget,
 } from '../model/generate.ts';
 import type { Rng } from '../random/rng.ts';
@@ -19,12 +19,13 @@ import { autoTactics } from '../tactics/lineup.ts';
 import { generateSchedule } from '../league/schedule.ts';
 import { tablePosition } from '../league/table.ts';
 import type { SeasonState } from '../season/season.ts';
-import { isSeasonFinished, seasonTable } from '../season/season.ts';
+import { divisionTable, isSeasonFinished, seasonTable } from '../season/season.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import { settleCareer } from '../career/job.ts';
 import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
 import { developPlayer } from './progress.ts';
-import type { Departure, DepartureReason, SeasonSummary } from './summary.ts';
+import type { Departure, DepartureReason, DivisionMoveKind, SeasonSummary } from './summary.ts';
+import { applyMoves, divisionMoves, playPlayoffs } from './playoff.ts';
 import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
 import { seasonEndDay, seasonStartDay } from '../time/date.ts';
 import { drawCup } from '../season/cup.ts';
@@ -140,15 +141,22 @@ function nextReputation(club: Club, up: readonly ClubId[], down: readonly ClubId
   return down.includes(club.id) ? clampInt(club.reputation - 1, 1, 100) : club.reputation;
 }
 
-/** Клуб к новому сезону: состав, тактика, репутация и бюджеты пересчитаны. */
-function nextClub(club: Club, squad: readonly Player[], reputation: number): Club {
+/** Прибавка репутации за переход между дивизионами. */
+export const MOVE_REPUTATION: Readonly<Record<DivisionMoveKind, number>> = {
+  promoted: 2,
+  playoff: 2,
+  relegated: -2,
+};
+
+/** Клуб к новому сезону: состав, тактика, репутация и бюджеты по уровню нового дивизиона. */
+function nextClub(club: Club, squad: readonly Player[], reputation: number, tier: number): Club {
   const payroll = squad.reduce((sum, player) => sum + player.contract.wage, 0);
   return {
     ...club,
     reputation,
     squad,
     tactics: autoTactics(squad, club.tactics.formation),
-    budget: { transfer: transferBudget(reputation), wage: wageBudget(payroll) },
+    budget: { transfer: divisionTransferBudget(reputation, tier), wage: wageBudget(payroll) },
   };
 }
 
@@ -178,12 +186,25 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   }
   const topScorer = topScorerAward(state.world, state.playerStats);
   const bestPlayer = bestPlayerAward(state.world);
-  const movers = reputationMovers(table);
+  // Репутация движется в каждом дивизионе по его собственной таблице.
+  const tables = allDivisions(state.world).map((division) =>
+    divisionTable(state.world, state.fixtures, division),
+  );
+  const movers = {
+    up: tables.flatMap((one) => reputationMovers(one).up),
+    down: tables.flatMap((one) => reputationMovers(one).down),
+  };
 
   const rng = createRng(state.rngState);
+  // Плей-офф первым: в мире без него расход PRNG межсезонья не меняется.
+  const playoffs = playPlayoffs(state.world, state.fixtures, state.managedClubId, rng);
+  const moves = divisionMoves(state.world, state.fixtures, playoffs);
   const seasonNo = state.seasonNo + 1;
   const minutes = new Map(state.playerStats.map((row) => [row.playerId, row.minutes]));
-  const returned = returnLoans(state.world);
+  const returned = returnLoans(applyMoves(state.world, moves));
+  const tiers = new Map(
+    allDivisions(returned).flatMap((division) => division.clubIds.map((id) => [id, division.tier] as const)),
+  );
   const names = usedNames(returned);
   const departures: Departure[] = [];
   let recruits = 0;
@@ -193,13 +214,19 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     departures.push(...settled.departures);
     const squad = refill(club, settled.squad, seasonNo, names, dataset, rng);
     recruits += squad.length - settled.squad.length;
-    return nextClub(club, squad, nextReputation(club, movers.up, movers.down));
+    const move = moves.find((one) => one.clubId === club.id);
+    const reputation = clampInt(
+      nextReputation(club, movers.up, movers.down) + (move === undefined ? 0 : MOVE_REPUTATION[move.kind]),
+      1,
+      100,
+    );
+    return nextClub(club, squad, reputation, tiers.get(club.id) ?? 1);
   });
 
   const world: World = { ...returned, clubs };
   const managedPlace = tablePosition(table, state.managedClubId);
-  // Задача нового сезона считается по репутациям после межсезонья.
-  const career = settleCareer(state.career, clubs, managedPlace, seasonNo, rng);
+  // Задача нового сезона считается по репутациям после межсезонья и новому дивизиону.
+  const career = settleCareer(state.career, world, managedPlace, seasonNo, rng);
   const summary: SeasonSummary = {
     seasonNo: state.seasonNo,
     championClubId: champion.clubId,
@@ -213,6 +240,8 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     reputationDown: movers.down,
     recruits,
     ...(state.cup.winnerId === undefined ? {} : { cupWinnerId: state.cup.winnerId }),
+    moves,
+    playoffs,
   };
 
   // Календарь и жребий кубка — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.
@@ -263,6 +292,17 @@ function withOffseasonMail(
   const jobDue = next.career.employed ? day + 13 : seasonEndDay(next.seasonNo);
   const drafts: LetterDraft[] = [
     { day, kind: 'season-summary', clubId: summary.championClubId, value: summary.managedPlace },
+    // Переход клуба игрока: +1 — поднялся (напрямую или через плей-офф), −1 — вылетел.
+    ...summary.moves
+      .filter((move) => move.clubId === before.managedClubId)
+      .map(
+        (move): LetterDraft => ({
+          day,
+          kind: 'division-move',
+          clubId: move.clubId,
+          value: move.kind === 'relegated' ? -1 : 1,
+        }),
+      ),
     ...summary.departures
       .filter((one) => one.clubId === before.managedClubId)
       .map(

@@ -8,6 +8,7 @@ import { createSeason, setManagerStyle } from '../season/season.ts';
 import { playRound, playSeason } from '../season/day.ts';
 import { acceptJob, rejectJob, setManagedClub } from '../season/board.ts';
 import { runOffseason } from '../offseason/offseason.ts';
+import { worldOfLeague } from '../world/world.ts';
 import { clubsByReputation, OBJECTIVE_SLACK, objectiveMet, targetPlace } from './objective.ts';
 import { roundTrustDelta, seasonTrustDelta, TRUST_ROUND_MAX, TRUST_SEASON_MAX, withTrust } from './trust.ts';
 import type { CareerState } from './types.ts';
@@ -37,6 +38,7 @@ import {
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
 const clubs = league.clubs;
+const world = worldOfLeague(league);
 const ranked = clubsByReputation(clubs);
 const top = ranked[0] as Club;
 const bottom = ranked[ranked.length - 1] as Club;
@@ -143,7 +145,7 @@ describe('доверие', () => {
 });
 
 describe('назначение', () => {
-  const career = startCareer(clubs, top.id);
+  const career = startCareer(world, top.id);
 
   it('старт карьеры: тренер трудоустроен, задача по клубу', () => {
     expect(career.employed).toBe(true);
@@ -153,7 +155,7 @@ describe('назначение', () => {
   });
 
   it('новое назначение сохраняет репутацию и историю', () => {
-    const moved = hireAt({ ...career, trust: 5, reputation: 70 }, clubs, bottom.id, 2);
+    const moved = hireAt({ ...career, trust: 5, reputation: 70 }, world, bottom.id, 2);
     expect(moved.reputation).toBe(70);
     expect(moved.trust).toBe(TRUST_START);
     expect(moved.objective).toEqual({
@@ -172,7 +174,7 @@ describe('назначение', () => {
 });
 
 describe('предложения работы', () => {
-  const career = startCareer(clubs, bottom.id);
+  const career = startCareer(world, bottom.id);
 
   it('клуб не берёт тренера намного ниже своей репутации', () => {
     const candidates = jobCandidates(clubs, career.reputation, bottom.id);
@@ -183,8 +185,8 @@ describe('предложения работы', () => {
   });
 
   it('предложений не больше предела и они детерминированы по seed', () => {
-    const first = jobOffers(career, clubs, 2, createRng(7), bottom.id);
-    const second = jobOffers(career, clubs, 2, createRng(7), bottom.id);
+    const first = jobOffers(career, world, 2, createRng(7), bottom.id);
+    const second = jobOffers(career, world, 2, createRng(7), bottom.id);
     expect(first.length).toBeLessThanOrEqual(MAX_JOB_OFFERS);
     expect(first).toEqual(second);
     expect(first.map((offer) => offer.id)).toEqual([...new Set(first.map((one) => one.id))]);
@@ -192,10 +194,10 @@ describe('предложения работы', () => {
 });
 
 describe('итоги сезона для совета', () => {
-  const career = startCareer(clubs, top.id);
+  const career = startCareer(world, top.id);
 
   it('выполненная задача поднимает доверие и ставит задачу на новый сезон', () => {
-    const settled = settleCareer(career, clubs, 1, 2, createRng(1));
+    const settled = settleCareer(career, world, 1, 2, createRng(1));
     expect(settled.employed).toBe(true);
     expect(settled.trust).toBeGreaterThan(TRUST_START);
     expect(settled.objective.seasonNo).toBe(2);
@@ -204,7 +206,7 @@ describe('итоги сезона для совета', () => {
 
   it('провал при исчерпанном доверии стоит работы и приносит предложения', () => {
     const low: CareerState = { ...career, trust: 10 };
-    const settled = settleCareer(low, clubs, clubs.length, 2, createRng(1));
+    const settled = settleCareer(low, world, clubs.length, 2, createRng(1));
     expect(settled.employed).toBe(false);
     expect(settled.events.some((event) => event.kind === 'fired')).toBe(true);
     expect(settled.offers.length).toBeGreaterThan(0);
@@ -213,7 +215,7 @@ describe('итоги сезона для совета', () => {
 
   it('уволенный тренер не получает новых вердиктов', () => {
     const fired: CareerState = { ...career, employed: false };
-    expect(settleCareer(fired, clubs, 1, 2, createRng(1))).toBe(fired);
+    expect(settleCareer(fired, world, 1, 2, createRng(1))).toBe(fired);
   });
 });
 
@@ -269,7 +271,7 @@ describe('карьера в сезоне', () => {
   });
 
   it('отклонённое предложение уходит, остальные остаются', () => {
-    const offers = jobOffers(startCareer(clubs, bottom.id), clubs, 2, createRng(7), bottom.id);
+    const offers = jobOffers(startCareer(world, bottom.id), world, 2, createRng(7), bottom.id);
     const season = createSeason(league, 2026, bottom.id);
     const first = offers[0] as { id: string };
     const after = rejectJob({ ...season, career: { ...season.career, offers } }, first.id);

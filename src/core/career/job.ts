@@ -3,7 +3,8 @@
  * проваленная задача при исчерпанном доверии стоит работы. Предложения других
  * клубов выбираются PRNG, поэтому карьера воспроизводима по одному seed.
  */
-import type { Club, ClubId } from '../model/types.ts';
+import type { Club, ClubId, World } from '../model/types.ts';
+import { peersOf } from '../world/world.ts';
 import { clampInt } from '../model/rating.ts';
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
@@ -32,7 +33,7 @@ export const POACH_GAP = 3;
 /** Назначение в клуб: доверие обнуляется до стартового, репутация сохраняется. */
 export function hireAt(
   career: CareerState,
-  clubs: readonly Club[],
+  world: World,
   clubId: ClubId,
   seasonNo: number,
 ): CareerState {
@@ -43,7 +44,7 @@ export function hireAt(
     employed: true,
     trust,
     reputation: career.reputation,
-    objective: { seasonNo, clubId, targetPlace: targetPlace(clubs, clubId) },
+    objective: { seasonNo, clubId, targetPlace: targetPlace(peersOf(world, clubId), clubId) },
     events: [...career.events, event],
     offers: [],
     nextJobNo: career.nextJobNo,
@@ -52,7 +53,7 @@ export function hireAt(
 
 /** Начало карьеры: истории и предложений ещё нет. */
 export function startCareer(
-  clubs: readonly Club[],
+  world: World,
   clubId: ClubId,
   seasonNo = 1,
   manager?: Partial<Manager>,
@@ -62,12 +63,12 @@ export function startCareer(
     employed: false,
     trust: TRUST_START,
     reputation: MANAGER_REPUTATION_START,
-    objective: { seasonNo, clubId, targetPlace: clubs.length },
+    objective: { seasonNo, clubId, targetPlace: peersOf(world, clubId).length },
     events: [],
     offers: [],
     nextJobNo: 1,
   };
-  return hireAt(empty, clubs, clubId, seasonNo);
+  return hireAt(empty, world, clubId, seasonNo);
 }
 
 /** Совет увольняет, если задача провалена и доверие ниже границы. */
@@ -96,32 +97,32 @@ export function jobCandidates(
 /** Предложения работы: до MAX_JOB_OFFERS клубов, порядок по репутации. */
 export function jobOffers(
   career: CareerState,
-  clubs: readonly Club[],
+  world: World,
   seasonNo: number,
   rng: Rng,
   excludeClubId: ClubId,
   minReputation = 0,
 ): JobOffer[] {
-  const candidates = jobCandidates(clubs, career.reputation, excludeClubId, minReputation);
+  const candidates = jobCandidates(world.clubs, career.reputation, excludeClubId, minReputation);
   const chosen = shuffle(rng, candidates).slice(0, MAX_JOB_OFFERS);
   chosen.sort((a, b) => (a.reputation === b.reputation ? (a.name < b.name ? -1 : 1) : b.reputation - a.reputation));
   return chosen.map((club, index) => ({
     id: jobOfferId(career.nextJobNo + index),
     clubId: club.id,
     seasonNo,
-    targetPlace: targetPlace(clubs, club.id),
+    targetPlace: targetPlace(peersOf(world, club.id), club.id),
   }));
 }
 
 /**
  * Итог сезона для совета: доверие, репутация тренера, увольнение или новая задача.
- * `clubs` — состав лиги уже после межсезонья: задача нового сезона считается
- * по обновлённой репутации. У уволенного тренера задача не меняется:
+ * `world` — мир уже после межсезонья: задача нового сезона считается по
+ * обновлённой репутации и новому дивизиону клуба. У уволенного тренера задача не меняется:
  * последняя остаётся в состоянии до нового назначения.
  */
 export function settleCareer(
   career: CareerState,
-  clubs: readonly Club[],
+  world: World,
   place: number,
   seasonNo: number,
   rng: Rng,
@@ -145,7 +146,7 @@ export function settleCareer(
     trust,
   });
   const fired = boardFires(trust, met);
-  const own = clubs.find((club) => club.id === objective.clubId);
+  const own = world.clubs.find((club) => club.id === objective.clubId);
   const events: CareerEvent[] = [...career.events, mark(met ? 'objective-met' : 'objective-failed')];
   if (fired) {
     events.push(mark('fired'));
@@ -155,17 +156,21 @@ export function settleCareer(
   const settled: CareerState = { ...career, trust, reputation, events };
   let offers: readonly JobOffer[] = [];
   if (fired) {
-    offers = jobOffers(settled, clubs, seasonNo, rng, objective.clubId);
+    offers = jobOffers(settled, world, seasonNo, rng, objective.clubId);
   } else if (gap >= POACH_GAP && own !== undefined) {
     // Переманивают только клубы сильнее нынешнего: иначе предложение бессмысленно.
-    offers = jobOffers(settled, clubs, seasonNo, rng, objective.clubId, own.reputation);
+    offers = jobOffers(settled, world, seasonNo, rng, objective.clubId, own.reputation);
   }
   return {
     ...settled,
     employed: !fired,
     objective: fired
       ? objective
-      : { seasonNo, clubId: objective.clubId, targetPlace: targetPlace(clubs, objective.clubId) },
+      : {
+          seasonNo,
+          clubId: objective.clubId,
+          targetPlace: targetPlace(peersOf(world, objective.clubId), objective.clubId),
+        },
     offers,
     nextJobNo: career.nextJobNo + offers.length,
   };

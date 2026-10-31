@@ -3,7 +3,7 @@
  * тема и текст: клуб и матч берутся из сезона, имя игрока — из самого письма.
  */
 import type { Letter, MailCategory, SeasonState } from '@core/index';
-import { isAwaitingReply, PLEDGE_ROUNDS, PLEDGE_STARTS } from '@core/index';
+import { allDivisions, isAwaitingReply, PLEDGE_ROUNDS, PLEDGE_STARTS } from '@core/index';
 import {
   careerEventLabel,
   dayMonth,
@@ -153,6 +153,14 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
         subject: 'Итоги сезона',
         body: `Чемпион — ${club(letter.clubId)}. Ваш клуб занял ${value}-е место.`,
       };
+    case 'division-move': {
+      // К моменту письма клуб уже в новом дивизионе: название берётся из мира.
+      const division = allDivisions(season.world).find((one) => one.clubIds.includes(letter.clubId ?? ''));
+      const where = division === undefined ? '' : ` В новом сезоне — ${division.name}.`;
+      return value > 0
+        ? { subject: `Повышение: ${club(letter.clubId)} идёт наверх`, body: `${club(letter.clubId)} завоевал повышение в классе.${where}` }
+        : { subject: `Вылет: ${club(letter.clubId)} опускается`, body: `${club(letter.clubId)} покидает дивизион.${where}` };
+    }
     case 'objective-set':
       return {
         subject: `Задача совета: место не ниже ${value}-го`,

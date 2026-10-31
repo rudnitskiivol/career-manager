@@ -14,7 +14,9 @@ import type {
   TrainingFocusId,
   World,
 } from '../model/types.ts';
-import { divisionClubs, divisionOf, worldOfLeague } from '../world/world.ts';
+import { allDivisions, checkWorld, divisionClubs, divisionOf, worldOfLeague } from '../world/world.ts';
+import { divisionTransferBudget } from '../model/generate.ts';
+import type { Rng } from '../random/rng.ts';
 import { createRng } from '../random/rng.ts';
 import { withTactics } from '../tactics/lineup.ts';
 import { fixturesOfRound, generateSchedule, roundCount } from '../league/schedule.ts';
@@ -85,41 +87,41 @@ export interface SeasonState {
  * остаётся с тактикой генератора.
  */
 export function createSeason(
-  league: League,
+  source: League | World,
   seed: number,
   managedClubId?: ClubId,
   seasonNo = 1,
   manager?: Partial<Manager>,
 ): SeasonState {
+  const base = withDivisionBudgets('countries' in source ? source : worldOfLeague(source));
+  checkWorld(base);
   const rng = createRng(seed);
-  const fixtures = generateSchedule(
-    league.clubs.map((club) => club.id),
-    rng,
-    seasonNo,
-    league.id,
+  // Дивизионы по порядку пирамиды: расход PRNG не зависит от того, где играет клуб игрока.
+  const fixtures = allDivisions(base).flatMap((division) =>
+    generateSchedule(division.clubIds, rng, seasonNo, division.id),
   );
-  const first = league.clubs[0];
+  const first = base.clubs[0];
   if (first === undefined) {
     throw new Error('В лиге нет клубов');
   }
   const cup = drawCup(
-    league.clubs.map((club) => club.id),
+    base.clubs.map((club) => club.id),
     rng,
     seasonNo,
   );
   const clubId = managedClubId ?? first.id;
-  const career = startCareer(league.clubs, clubId, seasonNo, manager);
-  const styled: League =
+  const career = startCareer(base, clubId, seasonNo, manager);
+  const world: World =
     manager === undefined
-      ? league
+      ? base
       : {
-          ...league,
-          clubs: league.clubs.map((club) =>
+          ...base,
+          clubs: base.clubs.map((club) =>
             club.id === clubId ? applyStyleToClub(club, career.manager.style) : club,
           ),
         };
   const season: SeasonState = {
-    world: worldOfLeague(styled),
+    world,
     fixtures,
     nextRound: 1,
     date: seasonStartDay(seasonNo),
@@ -163,18 +165,57 @@ export function divisionTable(world: World, fixtures: readonly Fixture[], divisi
   return computeTable(divisionClubs(world, division), divisionFixtures(fixtures, division));
 }
 
+/**
+ * Трансферные бюджеты клубов ниже высшего дивизиона урезаны по уровню. У
+ * высшего доля 100%, поэтому мир из одного дивизиона не меняется.
+ */
+export function withDivisionBudgets(world: World): World {
+  const tiers = new Map(
+    allDivisions(world).flatMap((division) => division.clubIds.map((id) => [id, division.tier] as const)),
+  );
+  return {
+    ...world,
+    clubs: world.clubs.map((club) => {
+      const tier = tiers.get(club.id) ?? 1;
+      return tier === 1
+        ? club
+        : { ...club, budget: { ...club.budget, transfer: divisionTransferBudget(club.reputation, tier) } };
+    }),
+  };
+}
+
 /** Число туров в сезоне дивизиона клуба игрока. */
 export function seasonRoundCount(state: SeasonState): number {
   return roundCount(managedDivision(state).clubIds.length);
 }
 
-export function isSeasonFinished(state: SeasonState): boolean {
+/** Дивизион клуба игрока доиграл все туры. */
+export function ownRoundsDone(state: SeasonState): boolean {
   return state.nextRound > seasonRoundCount(state);
 }
 
-/** День следующего тура; сезон окончен — текущий день. */
+/**
+ * Сезон сыгран целиком: доиграны все дивизионы. Дивизионы разного размера
+ * заканчивают в разные дни, а межсезонье общее для всей пирамиды.
+ */
+export function isSeasonFinished(state: SeasonState): boolean {
+  return ownRoundsDone(state) && state.fixtures.every((fixture) => fixture.result !== undefined);
+}
+
+/** Матчи тура дивизиона клуба игрока. */
+function ownRound(state: SeasonState, round: number): Fixture[] {
+  const division = managedDivision(state).id;
+  return state.fixtures.filter((fixture) => fixture.competitionId === division && fixture.round === round);
+}
+
+/** День следующего тура клуба игрока; туры доиграны — текущий день. */
 export function nextRoundDay(state: SeasonState): number {
-  return fixturesOfRound(state.fixtures, state.nextRound)[0]?.date ?? state.date;
+  return ownRound(state, state.nextRound)[0]?.date ?? state.date;
+}
+
+/** День последнего сыгранного тура клуба игрока; туров ещё не было — undefined. */
+export function lastRoundDay(state: SeasonState): number | undefined {
+  return ownRound(state, state.nextRound - 1)[0]?.date;
 }
 
 /**
@@ -215,32 +256,42 @@ export interface PlayedLive {
 
 /** Сегодня день тура, и он ещё не сыгран. */
 export function isMatchDay(state: SeasonState): boolean {
-  return !isSeasonFinished(state) && nextRoundDay(state) === state.date;
+  return !ownRoundsDone(state) && nextRoundDay(state) === state.date;
+}
+
+/** Итог игрового дня: мир, календарь и статистика после сыгранных матчей. */
+export interface PlayedDay {
+  readonly world: World;
+  readonly fixtures: readonly Fixture[];
+  readonly playerStats: readonly PlayerSeasonStats[];
+  /** Сыграно ли сегодня хоть что-то. */
+  readonly any: boolean;
 }
 
 /**
- * Матчи тура в его день; не день тура — состояние возвращается без изменений.
- * Проведённый вручную матч подменяет отчёт уже после расчёта: расход PRNG
- * остаётся тем же, поэтому остальные матчи тура не зависят от вмешательства.
- * Чтобы дойти до дня тура, см. `playRound` в day.ts.
+ * Все несыгранные матчи по сегодняшний день во всех дивизионах. Турнир клуба игрока —
+ * поминутно: по нему ведутся бомбардиры и статистика. Остальные — быстрым
+ * путём, от них в календаре остаётся только счёт. Проведённый вручную матч
+ * подменяет отчёт уже после расчёта: расход PRNG остаётся тем же.
  */
-export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState {
-  if (!isMatchDay(state)) {
-    return state;
-  }
-  const rng = createRng(state.rngState);
-  // Турниры клуба игрока — поминутно: по ним ведутся бомбардиры и статистика.
-  // Остальные — быстрым путём, от них в календаре остаётся только счёт.
+export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): PlayedDay {
   const ownCompetition = managedDivision(state).id;
-  const roundFixtures = fixturesOfRound(state.fixtures, state.nextRound);
+  // Догоняются и просроченные: шаг дня начинается со следующего дня, поэтому
+  // матч в самый первый день сезона без тура игрока иначе не сыграл бы никто.
+  const today = state.fixtures.filter(
+    (fixture) => fixture.date <= state.date && fixture.result === undefined,
+  );
+  if (today.length === 0) {
+    return { world: state.world, fixtures: state.fixtures, playerStats: state.playerStats, any: false };
+  }
   const full = simulateFixtureReports(
     state.world.clubs,
-    roundFixtures.filter((fixture) => fixture.competitionId === ownCompetition),
+    today.filter((fixture) => fixture.competitionId === ownCompetition),
     rng,
   );
   const quick = simulateQuickFixtures(
     state.world.clubs,
-    roundFixtures.filter((fixture) => fixture.competitionId !== ownCompetition),
+    today.filter((fixture) => fixture.competitionId !== ownCompetition),
     rng,
   );
   const reports = full.map((one) =>
@@ -282,7 +333,7 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
   }
   const ownReports = reports.map((one) => one.report);
   const matchReports = [...ownReports, ...quick.map((one) => one.report)];
-  const playedRound = [
+  const playedToday = [
     ...rated.map(({ fixture, report }) => ({ ...fixture, result: report.result })),
     ...quick.map((one) => one.fixture),
   ];
@@ -291,18 +342,36 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
       applyMatchHealth(applyMatchFitness(state.world, matchReports), matchReports),
       [...allRatings, ...quickRatings],
     ),
-    playedRound,
+    playedToday,
     matchReports,
   );
-  const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
+  return {
+    world,
+    fixtures: state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture),
+    playerStats: mergePlayerStats(state.playerStats, ownReports, allRatings),
+    any: true,
+  };
+}
+
+/**
+ * Тур клуба игрока в его день вместе со всеми матчами других дивизионов в
+ * тот же день; не день тура — состояние возвращается без изменений. Чтобы
+ * дойти до дня тура, см. `playRound` в day.ts.
+ */
+export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState {
+  if (!isMatchDay(state)) {
+    return state;
+  }
+  const rng = createRng(state.rngState);
+  const day = playDay(state, rng, live);
   const after: SeasonState = {
     ...state,
-    world,
-    fixtures,
+    world: day.world,
+    fixtures: day.fixtures,
     nextRound: state.nextRound + 1,
     rngState: rng.getState(),
-    playerStats: mergePlayerStats(state.playerStats, ownReports, allRatings),
-    career: careerAfterRound(state, world, fixtures),
+    playerStats: day.playerStats,
+    career: careerAfterRound(state, day.world, day.fixtures),
   };
   const lettered = { ...after, mail: sendMail(state.mail, matchDayLetters(state, after)) };
   return settlePledges(lettered, state.nextRound);
