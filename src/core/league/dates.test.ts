@@ -59,8 +59,8 @@ describe('roundDates', () => {
 
 describe('даты в календаре', () => {
   it('все матчи тура в один день, раскладка не зависит от seed', () => {
-    const one = generateSchedule(clubIds, createRng(1), 1);
-    const other = generateSchedule(clubIds, createRng(2), 1);
+    const one = generateSchedule(clubIds, createRng(1), 1, 'test');
+    const other = generateSchedule(clubIds, createRng(2), 1, 'test');
     for (let round = 1; round <= roundCount(20); round += 1) {
       const days = new Set(fixturesOfRound(one, round).map((fixture) => fixture.date));
       expect(days.size, `тур ${round}`).toBe(1);

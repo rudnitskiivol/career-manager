@@ -11,7 +11,7 @@ import { averageRating } from './stats.ts';
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
 const finished = playSeason(createSeason(league, 2026));
-const players = (state: typeof finished): Player[] => state.league.clubs.flatMap((club) => club.squad);
+const players = (state: typeof finished): Player[] => state.world.clubs.flatMap((club) => club.squad);
 
 describe('nextForm', () => {
   it('средний матч тянет форму к нулю, яркий — вверх, провал — вниз', () => {

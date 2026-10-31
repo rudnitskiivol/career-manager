@@ -94,9 +94,9 @@ export function answerConference(state: SeasonState, id: string, answer: PressAn
     conferences: state.conferences.filter((one) => one.id !== id),
     mail: resolveOffer(state.mail, id, answer === 'silent' ? 'rejected' : 'accepted'),
     career: { ...state.career, trust: withTrust(state.career.trust, effect.trust) },
-    league: {
-      ...state.league,
-      clubs: state.league.clubs.map((club) =>
+    world: {
+      ...state.world,
+      clubs: state.world.clubs.map((club) =>
         club.id !== state.managedClubId || effect.morale === 0
           ? club
           : {

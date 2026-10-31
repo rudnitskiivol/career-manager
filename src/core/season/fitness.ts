@@ -45,7 +45,7 @@ export function minutesByPlayer(reports: readonly MatchReport[]): Map<PlayerId, 
 }
 
 /** Лига с фитнесом составов после матчей тура; вход не меняется. */
-export function applyMatchFitness(league: League, reports: readonly MatchReport[]): League {
+export function applyMatchFitness<T extends League>(league: T, reports: readonly MatchReport[]): T {
   const minutes = minutesByPlayer(reports);
   const clubs: Club[] = league.clubs.map((club) => ({
     ...club,

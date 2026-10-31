@@ -30,7 +30,7 @@ export function nextForm(form: number, rating: number): number {
 }
 
 /** Лига с формой сыгравших по оценкам тура; вход не меняется. */
-export function applyMatchForm(league: League, ratings: readonly PlayerRating[]): League {
+export function applyMatchForm<T extends League>(league: T, ratings: readonly PlayerRating[]): T {
   const byPlayer = new Map<PlayerId, number>(ratings.map((one) => [one.playerId, one.rating]));
   const clubs: Club[] = league.clubs.map((club) => {
     let changed = false;

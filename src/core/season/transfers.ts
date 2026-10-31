@@ -50,7 +50,7 @@ export function acceptIncoming(state: SeasonState, id: string): SeasonState {
   if (offer === undefined) {
     return state;
   }
-  const deal = isWindowOpen(state.date) ? dealOfOffer(state.league, offer) : undefined;
+  const deal = isWindowOpen(state.date) ? dealOfOffer(state.world, offer) : undefined;
   if (deal === undefined) {
     return {
       ...state,
@@ -61,7 +61,7 @@ export function acceptIncoming(state: SeasonState, id: string): SeasonState {
   const transfer = withoutOffer(state.transfer, id);
   return {
     ...state,
-    league: applyDeal(state.league, deal),
+    world: applyDeal(state.world, deal),
     transfer: { ...transfer, deals: [...transfer.deals, deal] },
     mail: resolveOffer(state.mail, id, 'accepted'),
   };
@@ -69,7 +69,7 @@ export function acceptIncoming(state: SeasonState, id: string): SeasonState {
 
 /** Клуб-владелец игрока; undefined — игрока нет ни в одном составе. */
 export function ownerOf(state: SeasonState, playerId: PlayerId): ClubId | undefined {
-  return state.league.clubs.find((club) => club.squad.some((one) => one.id === playerId))?.id;
+  return state.world.clubs.find((club) => club.squad.some((one) => one.id === playerId))?.id;
 }
 
 /**
@@ -83,7 +83,7 @@ export function makeOffer(
   kind: TransferKind,
 ): OfferOutcome {
   const sellerId = ownerOf(state, playerId);
-  const seller = state.league.clubs.find((club) => club.id === sellerId);
+  const seller = state.world.clubs.find((club) => club.id === sellerId);
   const player = seller?.squad.find((one) => one.id === playerId);
   if (seller === undefined || player === undefined) {
     return { season: state, verdict: { status: 'rejected', reason: 'missing' } };
@@ -98,12 +98,12 @@ export function makeOffer(
     wage: wageDemand(player),
     day: state.date,
   };
-  const verdict = respondToOffer(state.league, offer);
+  const verdict = respondToOffer(state.world, offer);
   const nextOfferNo = state.transfer.nextOfferNo + 1;
   if (verdict.status !== 'accepted') {
     return { season: { ...state, transfer: { ...state.transfer, nextOfferNo } }, verdict };
   }
-  const deal = dealOfOffer(state.league, offer);
+  const deal = dealOfOffer(state.world, offer);
   if (deal === undefined) {
     return {
       season: { ...state, transfer: { ...state.transfer, nextOfferNo } },
@@ -113,7 +113,7 @@ export function makeOffer(
   return {
     season: {
       ...state,
-      league: applyDeal(state.league, deal),
+      world: applyDeal(state.world, deal),
       transfer: { ...state.transfer, deals: [...state.transfer.deals, deal], nextOfferNo },
     },
     verdict,

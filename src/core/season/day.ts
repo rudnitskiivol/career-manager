@@ -54,7 +54,7 @@ function restedClub(club: Club): Club {
 }
 
 /** Лига после дня отдыха: фитнес восстанавливается, травмы заживают на день. */
-export function restDay(league: League): League {
+export function restDay<T extends League>(league: T): T {
   return { ...league, clubs: league.clubs.map(restedClub) };
 }
 
@@ -79,18 +79,18 @@ export function advanceDay(state: SeasonState): DayStep {
   const rng = createRng(state.rngState);
   // Отдых до рынка: купленный игрок приходит уже отдохнувшим наравне с остальными.
   const market = runMarketDay(
-    restDay(state.league),
+    restDay(state.world),
     state.transfer,
     date,
     rng,
     state.managedClubId,
   );
   // Кубок играется после рынка: усталость от среды успевает частично уйти к субботе.
-  const cupDay = playCupDay(state.cup, market.league, date, rng, state.seasonNo);
+  const cupDay = playCupDay(state.cup, market.world, date, rng, state.seasonNo);
   const moved: SeasonState = {
     ...state,
     date,
-    league: applyMatchFitness(market.league, cupDay.reports),
+    world: applyMatchFitness(market.world, cupDay.reports),
     transfer: market.transfer,
     cup: cupDay.cup,
     rngState: rng.getState(),

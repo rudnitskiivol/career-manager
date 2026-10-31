@@ -17,7 +17,7 @@ function statusOf(player: Player): React.JSX.Element {
 }
 
 export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
-  const club = game.season.league.clubs.find((item) => item.id === game.clubId) as Club;
+  const club = game.season.world.clubs.find((item) => item.id === game.clubId) as Club;
   const players = [...club.squad].sort((a, b) => b.overall - a.overall);
   const unavailable = players.filter(
     (player) => player.injuryDaysLeft > 0 || player.suspendedMatches > 0,

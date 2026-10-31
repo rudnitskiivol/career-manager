@@ -8,6 +8,7 @@ import {
   matchBriefing,
   isSeasonFinished,
   lastFixtureFor,
+  managedDivision,
   seasonRoundCount,
   seasonTable,
   tablePosition,
@@ -33,7 +34,7 @@ import { ClubName, Crest } from '../components/Crest.tsx';
 
 export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
-  const clubs = season.league.clubs;
+  const clubs = season.world.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
   const names = new Map(clubs.map((item) => [item.id, item.name]));
   const table = seasonTable(season);
@@ -59,7 +60,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
       <ScreenHeader
         title={club.name}
         icon={<Crest club={club} size={48} />}
-        note={`${fullDate(season.date)} · ${season.league.name} · сезон ${finished ? 'завершён' : `тур ${season.nextRound} из ${rounds}`}`}
+        note={`${fullDate(season.date)} · ${managedDivision(season).name} · сезон ${finished ? 'завершён' : `тур ${season.nextRound} из ${rounds}`}`}
         actions={
           <>
             {/* В день тура главная кнопка разворачивается в два способа сыграть матч. */}

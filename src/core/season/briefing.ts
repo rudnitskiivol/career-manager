@@ -64,7 +64,7 @@ export interface MatchBriefing {
 }
 
 function sideOf(state: SeasonState, club: Club): SideBriefing {
-  const table = computeTable(state.league.clubs, state.fixtures);
+  const table = computeTable(state.world.clubs, state.fixtures);
   const row = table.find((one) => one.clubId === club.id);
   const recent = state.fixtures
     .filter(
@@ -120,8 +120,8 @@ export function matchBriefing(state: SeasonState): MatchBriefing | undefined {
     return undefined;
   }
   const home = fixture.homeId === day.managedClubId;
-  const own = day.league.clubs.find((club) => club.id === day.managedClubId);
-  const other = day.league.clubs.find((club) => club.id === (home ? fixture.awayId : fixture.homeId));
+  const own = day.world.clubs.find((club) => club.id === day.managedClubId);
+  const other = day.world.clubs.find((club) => club.id === (home ? fixture.awayId : fixture.homeId));
   if (own === undefined || other === undefined) {
     return undefined;
   }

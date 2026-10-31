@@ -55,7 +55,7 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
     return () => clearInterval(id);
   }, [running, finished, halftime, speed, game]);
 
-  const clubs = game.season.league.clubs;
+  const clubs = game.season.world.clubs;
   const names = new Map(clubs.map((club) => [club.id, club.name]));
   const players = playerNameMap(clubs);
   const slots = liveSlots(live);

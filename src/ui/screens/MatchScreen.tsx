@@ -36,8 +36,8 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     setIndex(played.length - 1);
   }, [played.length, clubId]);
 
-  const names = new Map(season.league.clubs.map((club) => [club.id, club.name]));
-  const players = playerNameMap(season.league.clubs);
+  const names = new Map(season.world.clubs.map((club) => [club.id, club.name]));
+  const players = playerNameMap(season.world.clubs);
   const fixture = played[Math.min(index, played.length - 1)];
 
   if (fixture === undefined) {
@@ -92,7 +92,7 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   ];
 
   const positions = new Map(
-    season.league.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.position] as const)),
+    season.world.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.position] as const)),
   );
   const ratings = fixture.ratings ?? [];
   const best = ratings.find((one) => one.playerId === fixture.playerOfMatch);
@@ -154,9 +154,9 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
       <div className="grid">
         <Tile title="Итог">
           <div className="match-teams">
-            <ClubName club={season.league.clubs.find((club) => club.id === fixture.homeId)} size={36} />
+            <ClubName club={season.world.clubs.find((club) => club.id === fixture.homeId)} size={36} />
             <span className="match-teams__score">{score(fixture.result)}</span>
-            <ClubName club={season.league.clubs.find((club) => club.id === fixture.awayId)} size={36} />
+            <ClubName club={season.world.clubs.find((club) => club.id === fixture.awayId)} size={36} />
           </div>
           <Stat
             label="Исход"
@@ -196,7 +196,7 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
           {[fixture.homeId, fixture.awayId].map((side) => (
             <section key={side} className="section" aria-label={`Оценки: ${names.get(side) ?? side}`}>
               <h2 className="section__title">
-                <ClubName club={season.league.clubs.find((club) => club.id === side)} size={28} />
+                <ClubName club={season.world.clubs.find((club) => club.id === side)} size={28} />
               </h2>
               <DataTable
                 caption={`Оценки игроков ${names.get(side) ?? side}`}

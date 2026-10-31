@@ -18,12 +18,12 @@ const league = generateLeague(dataset, 2026);
 const finished = playSeason(createSeason(league, 2026));
 const next = runOffseason(finished, dataset);
 
-function squadOf(state: { readonly league: League }, index: number): Club {
-  return state.league.clubs[index] as Club;
+function squadOf(state: { readonly world: League }, index: number): Club {
+  return state.world.clubs[index] as Club;
 }
 
-function allPlayers(state: { readonly league: League }): Player[] {
-  return state.league.clubs.flatMap((club) => [...club.squad]);
+function allPlayers(state: { readonly world: League }): Player[] {
+  return state.world.clubs.flatMap((club) => [...club.squad]);
 }
 
 describe('developPlayer', () => {
@@ -169,7 +169,7 @@ describe('пять сезонов подряд', () => {
     for (const one of starts) {
       const ids = new Set<string>();
       const names = new Set<string>();
-      for (const club of one.league.clubs) {
+      for (const club of one.world.clubs) {
         expect(club.squad.length, club.id).toBeGreaterThanOrEqual(SQUAD_SIZE);
         for (const [position, quota] of SQUAD_QUOTAS) {
           const count = club.squad.filter((player) => player.position === position).length;
@@ -196,7 +196,7 @@ describe('пять сезонов подряд', () => {
       expect(player.contract.wage, player.id).toBeGreaterThan(0);
       expect(player.value, player.id).toBeGreaterThan(0);
     }
-    for (const club of state.league.clubs) {
+    for (const club of state.world.clubs) {
       expect(club.reputation, club.id).toBeGreaterThanOrEqual(1);
       expect(club.reputation, club.id).toBeLessThanOrEqual(100);
       expect(club.budget.transfer, club.id).toBeGreaterThanOrEqual(0);

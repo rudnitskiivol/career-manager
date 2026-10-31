@@ -4,7 +4,8 @@
  * продолжается с конца сезона, поэтому карьера воспроизводима по одному seed.
  */
 import type { LeagueDataset } from '../data/dataset.ts';
-import type { Club, ClubId, League, Player, PlayerId } from '../model/types.ts';
+import type { Club, ClubId, League, Player, PlayerId, World } from '../model/types.ts';
+import { allDivisions } from '../world/world.ts';
 import { clampInt } from '../model/rating.ts';
 import {
   generateYouth,
@@ -44,7 +45,7 @@ function owned(player: Player): Player {
 }
 
 /** Арендованные возвращаются к владельцам: аренда живёт один сезон. */
-function returnLoans(league: League): League {
+function returnLoans<T extends League>(league: T): T {
   const back = new Map<ClubId, Player[]>();
   for (const club of league.clubs) {
     for (const player of club.squad) {
@@ -175,14 +176,14 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   if (champion === undefined) {
     throw new Error('Итоги сезона: таблица пуста');
   }
-  const topScorer = topScorerAward(state.league, state.playerStats);
-  const bestPlayer = bestPlayerAward(state.league);
+  const topScorer = topScorerAward(state.world, state.playerStats);
+  const bestPlayer = bestPlayerAward(state.world);
   const movers = reputationMovers(table);
 
   const rng = createRng(state.rngState);
   const seasonNo = state.seasonNo + 1;
   const minutes = new Map(state.playerStats.map((row) => [row.playerId, row.minutes]));
-  const returned = returnLoans(state.league);
+  const returned = returnLoans(state.world);
   const names = usedNames(returned);
   const departures: Departure[] = [];
   let recruits = 0;
@@ -195,7 +196,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     return nextClub(club, squad, nextReputation(club, movers.up, movers.down));
   });
 
-  const league: League = { ...returned, clubs };
+  const world: World = { ...returned, clubs };
   const managedPlace = tablePosition(table, state.managedClubId);
   // Задача нового сезона считается по репутациям после межсезонья.
   const career = settleCareer(state.career, clubs, managedPlace, seasonNo, rng);
@@ -215,10 +216,9 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   };
 
   // Календарь и жребий кубка — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.
-  const fixtures = generateSchedule(
-    clubs.map((club) => club.id),
-    rng,
-    seasonNo,
+  // Дивизионы по порядку пирамиды: расход PRNG не зависит от того, где играет клуб игрока.
+  const fixtures = allDivisions(world).flatMap((division) =>
+    generateSchedule(division.clubIds, rng, seasonNo, division.id),
   );
   const cup = drawCup(
     clubs.map((club) => club.id),
@@ -226,7 +226,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     seasonNo,
   );
   const next: SeasonState = {
-    league,
+    world,
     fixtures,
     nextRound: 1,
     date: seasonStartDay(seasonNo),

@@ -1,6 +1,6 @@
 /** Таблица лиги: одна строка на клуб, выбранный клуб подсвечен, ниже бомбардиры. */
 import type { PlayerSeasonStats, TableRow } from '@core/index';
-import { seasonRoundCount, seasonTable, topScorers } from '@core/index';
+import { managedDivision, seasonRoundCount, seasonTable, topScorers } from '@core/index';
 import type { Column } from '../components/index.tsx';
 import { DataTable, ScreenHeader, Section } from '../components/index.tsx';
 import { playerNameMap, signed } from '../format.ts';
@@ -11,8 +11,8 @@ const SCORERS_LIMIT = 10;
 
 export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
-  const clubs = new Map(season.league.clubs.map((club) => [club.id, club]));
-  const players = playerNameMap(season.league.clubs);
+  const clubs = new Map(season.world.clubs.map((club) => [club.id, club]));
+  const players = playerNameMap(season.world.clubs);
   const rows = seasonTable(season);
   const scorers = topScorers(season.playerStats, SCORERS_LIMIT);
 
@@ -57,7 +57,7 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     <>
       <ScreenHeader
         title="Таблица"
-        note={`${season.league.name} · сыграно туров: ${season.nextRound - 1} из ${seasonRoundCount(season)}`}
+        note={`${managedDivision(season).name} · сыграно туров: ${season.nextRound - 1} из ${seasonRoundCount(season)}`}
       />
       <DataTable
         caption="Таблица лиги"

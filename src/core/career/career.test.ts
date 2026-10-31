@@ -68,7 +68,7 @@ describe('тренер', () => {
   it('стиль задаёт стартовую формацию и акцент тренировок управляемого клуба', () => {
     for (const style of MANAGER_STYLES) {
       const season = createSeason(league, 2026, top.id, 1, { name: 'Иванов', style });
-      const club = season.league.clubs.find((one) => one.id === top.id) as Club;
+      const club = season.world.clubs.find((one) => one.id === top.id) as Club;
       expect(season.career.manager.style).toBe(style);
       expect(club.tactics.formation).toBe(STYLE_FORMATION[style]);
       expect(club.trainingFocus).toBe(STYLE_TRAINING_FOCUS[style]);
@@ -78,7 +78,7 @@ describe('тренер', () => {
   it('смена стиля по ходу карьеры меняет формацию, тот же стиль ничего не меняет', () => {
     const season = createSeason(league, 2026, top.id, 1, { style: 'balanced' });
     const changed = setManagerStyle(season, 'attacking');
-    const club = changed.league.clubs.find((one) => one.id === top.id) as Club;
+    const club = changed.world.clubs.find((one) => one.id === top.id) as Club;
     expect(changed.career.manager.style).toBe('attacking');
     expect(club.tactics.formation).toBe(STYLE_FORMATION.attacking);
     expect(club.trainingFocus).toBe(STYLE_TRAINING_FOCUS.attacking);

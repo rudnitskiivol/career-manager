@@ -45,7 +45,7 @@ export interface NewCareerScreenProps {
 }
 
 export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.JSX.Element {
-  const clubs = game.season.league.clubs;
+  const clubs = game.season.world.clubs;
   const leagueId = game.dataset.id;
   const fileInput = useRef<HTMLInputElement>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | undefined>(undefined);

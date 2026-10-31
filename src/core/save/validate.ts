@@ -6,8 +6,9 @@
 import type {
   Attributes,
   Club,
+  Country,
+  Division,
   Fixture,
-  League,
   MatchEvent,
   MatchResult,
   Player,
@@ -15,6 +16,7 @@ import type {
   Position,
   Tactics,
   TrainingFocusId,
+  World,
 } from '../model/types.ts';
 import {
   ATTRIBUTE_KEYS,
@@ -190,15 +192,57 @@ function readClub(value: unknown, path: string): Club {
   };
 }
 
-function readLeague(value: unknown, path: string): League {
+function readDivision(value: unknown, path: string): Division {
   const source = readObject(value, path);
   return {
+    id: readString(source.id, `${path}.id`),
+    name: readString(source.name, `${path}.name`),
+    tier: readInt(source.tier, `${path}.tier`),
+    clubIds: readArray(source.clubIds, `${path}.clubIds`).map((item, index) =>
+      readString(item, `${path}.clubIds[${index}]`),
+    ),
+    promote: readInt(source.promote, `${path}.promote`),
+    relegate: readInt(source.relegate, `${path}.relegate`),
+    playoff: readBool(source.playoff, `${path}.playoff`),
+  };
+}
+
+function readCountry(value: unknown, path: string): Country {
+  const source = readObject(value, path);
+  return {
+    id: readString(source.id, `${path}.id`),
+    name: readString(source.name, `${path}.name`),
+    divisions: readArray(source.divisions, `${path}.divisions`).map((item, index) =>
+      readDivision(item, `${path}.divisions[${index}]`),
+    ),
+  };
+}
+
+/** Мир сейва; каждый клуб обязан играть ровно в одном дивизионе. */
+function readWorld(value: unknown, path: string): World {
+  const source = readObject(value, path);
+  const world: World = {
     id: readString(source.id, `${path}.id`),
     name: readString(source.name, `${path}.name`),
     clubs: readArray(source.clubs, `${path}.clubs`).map((item, index) =>
       readClub(item, `${path}.clubs[${index}]`),
     ),
+    countries: readArray(source.countries, `${path}.countries`).map((item, index) =>
+      readCountry(item, `${path}.countries[${index}]`),
+    ),
   };
+  const known = new Set(world.clubs.map((club) => club.id));
+  const placed = world.countries.flatMap((country) =>
+    country.divisions.flatMap((division) => division.clubIds),
+  );
+  const unknown = placed.find((id) => !known.has(id));
+  if (unknown !== undefined) {
+    throw new Error(`Сохранение повреждено: дивизион ссылается на неизвестный клуб ${unknown}`);
+  }
+  if (new Set(placed).size !== placed.length || placed.length !== known.size) {
+    throw new Error('Сохранение повреждено: клуб должен играть ровно в одном дивизионе');
+  }
+  return world;
 }
 
 function readResult(value: unknown, path: string): MatchResult {
@@ -249,6 +293,7 @@ function readFixture(value: unknown, path: string): Fixture {
   const ratings = source.ratings;
   return {
     id: readString(source.id, `${path}.id`),
+    competitionId: readString(source.competitionId, `${path}.competitionId`),
     round: readInt(source.round, `${path}.round`),
     date: readInt(source.date, `${path}.date`),
     homeId: readString(source.homeId, `${path}.homeId`),
@@ -575,7 +620,7 @@ export function readLiveSnapshot(value: unknown, path: string): LiveSnapshot {
 export function readSeasonState(value: unknown, path: string): SeasonState {
   const source = readObject(value, path);
   return {
-    league: readLeague(source.league, `${path}.league`),
+    world: readWorld(source.world, `${path}.world`),
     fixtures: readArray(source.fixtures, `${path}.fixtures`).map((item, index) =>
       readFixture(item, `${path}.fixtures[${index}]`),
     ),

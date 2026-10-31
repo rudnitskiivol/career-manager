@@ -214,7 +214,7 @@ export function offerDueDay(offer: TransferOffer, day: number): number {
 }
 
 function playersOf(state: SeasonState): Map<PlayerId, { name: string; injury: number; ban: number }> {
-  const club = state.league.clubs.find((one) => one.id === state.managedClubId);
+  const club = state.world.clubs.find((one) => one.id === state.managedClubId);
   return new Map(
     (club?.squad ?? []).map((player) => [
       player.id,

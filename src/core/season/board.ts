@@ -20,7 +20,7 @@ export function setManagedClub(state: SeasonState, clubId: ClubId): SeasonState 
     ...state,
     managedClubId: clubId,
     transfer: { ...state.transfer, incoming: [] },
-    career: hireAt(state.career, state.league.clubs, clubId, state.seasonNo),
+    career: hireAt(state.career, state.world.clubs, clubId, state.seasonNo),
   };
   // Входящие по игрокам прежнего клуба снимаются — их письма просрочены, не потеряны.
   const expired = expireOffers(hired, hired.date);

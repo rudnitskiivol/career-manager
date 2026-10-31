@@ -85,6 +85,7 @@ describe('playRound', () => {
       league.clubs.map((club) => club.id),
       rng,
       1,
+      league.id,
     );
     // Первый тур — в день старта сезона: до него ни отдыха, ни рынка, только жребий кубка.
     drawCup(
@@ -130,7 +131,7 @@ describe('игрок матча и оценки', () => {
 
   it('у каждого сыгранного матча есть игрок матча — игрок лиги', () => {
     // За сезон игроки не покидают лигу: переходы и аренды идут внутри неё.
-    const players = new Set(finished.league.clubs.flatMap((club) => club.squad.map((p) => p.id)));
+    const players = new Set(finished.world.clubs.flatMap((club) => club.squad.map((p) => p.id)));
     for (const fixture of finished.fixtures) {
       expect(players.has(fixture.playerOfMatch ?? ''), fixture.id).toBe(true);
     }
@@ -165,7 +166,7 @@ describe('playSeason', () => {
   // Равновесие восстановления: игрок основы за 38 туров не должен уйти в ноль,
   // иначе к концу сезона все составы играли бы на голом характере.
   it('к концу сезона фитнес не обрушивается', () => {
-    for (const club of finished.league.clubs) {
+    for (const club of finished.world.clubs) {
       const fit = club.squad.filter((player) => player.fitness >= 60).length;
       expect(fit, club.id).toBeGreaterThanOrEqual(11);
       for (const player of club.squad) {

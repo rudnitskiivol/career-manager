@@ -55,14 +55,14 @@ export function PlayerCard({ player, club }: { readonly player: Player; readonly
 }
 
 export function PlayerPanel({ season, playerId, onClose }: PlayerPanelProps): React.JSX.Element | null {
-  const found = find(season.league.clubs, playerId);
+  const found = find(season.world.clubs, playerId);
   if (found === undefined) {
     return null;
   }
   const { club, player } = found;
   const stats = season.playerStats.find((row) => row.playerId === playerId);
   const average = stats === undefined ? undefined : averageRating(stats);
-  const clubs = new Map(season.league.clubs.map((one) => [one.id, one]));
+  const clubs = new Map(season.world.clubs.map((one) => [one.id, one]));
   const recent = season.fixtures
     .flatMap((fixture) => {
       const rating = fixture.ratings?.find((one) => one.playerId === playerId);

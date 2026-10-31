@@ -37,7 +37,7 @@ const MARKET_ROWS = 20;
 export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const [filter, setFilter] = useState<Position | 'all'>('all');
   const { season, clubId } = game;
-  const clubs = season.league.clubs;
+  const clubs = season.world.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
   const byId = new Map(clubs.map((item) => [item.id, item]));
   const window = windowAt(season.date);
@@ -47,7 +47,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
     clubs.flatMap((item) => item.squad.map((one) => [one.id, one.name] as const)),
   );
 
-  const entries = marketEntries(season.league, clubId)
+  const entries = marketEntries(season.world, clubId)
     .filter((entry) => filter === 'all' || entry.player.position === filter)
     .slice(0, MARKET_ROWS);
 

@@ -24,9 +24,9 @@ function afterRounds(rounds: number): SeasonState {
 function withPlayer(state: SeasonState, playerId: string, patch: Partial<Player>): SeasonState {
   return {
     ...state,
-    league: {
-      ...state.league,
-      clubs: state.league.clubs.map((club) => ({
+    world: {
+      ...state.world,
+      clubs: state.world.clubs.map((club) => ({
         ...club,
         squad: club.squad.map((player) => (player.id === playerId ? { ...player, ...patch } : player)),
       })),
@@ -35,7 +35,7 @@ function withPlayer(state: SeasonState, playerId: string, patch: Partial<Player>
 }
 
 const ownClub = (state: SeasonState): Club =>
-  state.league.clubs.find((club) => club.id === state.managedClubId) as Club;
+  state.world.clubs.find((club) => club.id === state.managedClubId) as Club;
 
 describe('matchBriefing', () => {
   it('описывает ближайший матч клуба игрока и детерминирован', () => {
@@ -113,5 +113,5 @@ describe('matchBriefing', () => {
 
 function ownClubById(id: string): Club {
   const state = afterRounds(10);
-  return toMatchDay(state).league.clubs.find((club) => club.id === id) as Club;
+  return toMatchDay(state).world.clubs.find((club) => club.id === id) as Club;
 }

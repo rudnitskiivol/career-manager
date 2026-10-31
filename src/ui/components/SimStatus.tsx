@@ -38,7 +38,7 @@ export function SimStatus({ busy, season, onSkip }: SimStatusProps): React.JSX.E
     );
   }
 
-  const clubs = season.league.clubs;
+  const clubs = season.world.clubs;
   return (
     <div className="overlay overlay--sim" data-testid={`sim-${busy.kind}`}>
       <div className="sim" role="dialog" aria-modal="true" aria-label="Симуляция">

@@ -19,6 +19,7 @@ function seasonRatings(seed: number): { report: MatchReport; homeId: string; rat
     league.clubs.map((club) => club.id),
     rng,
     1,
+    'test',
   );
   const positions = positionsOf(league.clubs.map((club) => club.squad));
   return simulateFixtureReports(league.clubs, schedule, rng).map(({ fixture, report }) => ({

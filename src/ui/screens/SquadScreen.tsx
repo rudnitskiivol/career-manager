@@ -25,7 +25,7 @@ interface Slot {
 }
 
 export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
-  const club = game.season.league.clubs.find((item) => item.id === game.clubId) as Club;
+  const club = game.season.world.clubs.find((item) => item.id === game.clubId) as Club;
   const formation = formationById(club.tactics.formation);
   const starters = resolveLineup(club);
   const lineup = new Set(starters.map((player) => player.id));

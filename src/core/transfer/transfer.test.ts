@@ -180,7 +180,7 @@ describe('рынок ИИ', () => {
 
   it('вне окна сделок нет, входящие снимаются', () => {
     const closed = runMarketDay(league, EMPTY_TRANSFER_STATE, OCTOBER, createRng(7), managedId);
-    expect(closed.league).toBe(league);
+    expect(closed.world).toBe(league);
     expect(closed.transfer.deals).toHaveLength(0);
     expect(closed.transfer.incoming).toHaveLength(0);
   });
@@ -188,8 +188,8 @@ describe('рынок ИИ', () => {
   it('за сезон рынок совершает сделки и трансферные деньги сходятся', () => {
     const played = playSeason(fresh);
     expect(played.transfer.deals.length).toBeGreaterThan(0);
-    expect(totals(played.league).transfer).toBe(totals(league).transfer);
-    for (const club of played.league.clubs) {
+    expect(totals(played.world).transfer).toBe(totals(league).transfer);
+    for (const club of played.world.clubs) {
       expect(club.budget.transfer, club.id).toBeGreaterThanOrEqual(0);
       expect(club.budget.wage, club.id).toBeGreaterThanOrEqual(0);
     }
@@ -205,7 +205,7 @@ describe('рынок ИИ', () => {
 
   it('составы всех клубов остаются в допустимых границах', () => {
     const played = playSeason(fresh);
-    for (const club of played.league.clubs) {
+    for (const club of played.world.clubs) {
       expect(club.squad.length, club.id).toBeLessThanOrEqual(MAX_SQUAD_SIZE);
       expect(club.tactics.lineup).toHaveLength(11);
       for (const id of club.tactics.lineup) {
@@ -224,7 +224,7 @@ describe('действия игрока', () => {
     const outcome = makeOffer(fresh, target.playerId, 'buy');
     expect(outcome.verdict.status).toBe('accepted');
     expect(outcome.season.transfer.deals).toHaveLength(1);
-    expect(clubById(outcome.season.league, managedId).budget.transfer).toBe(
+    expect(clubById(outcome.season.world, managedId).budget.transfer).toBe(
       buyer.budget.transfer - target.fee,
     );
   });
@@ -245,7 +245,7 @@ describe('действия игрока', () => {
     expect(accepted.transfer.incoming).toHaveLength(state.transfer.incoming.length - 1);
     expect(accepted.transfer.deals.length).toBe(state.transfer.deals.length + 1);
     expect(
-      clubById(accepted.league, managedId).squad.some((one) => one.id === offer.playerId),
+      clubById(accepted.world, managedId).squad.some((one) => one.id === offer.playerId),
     ).toBe(false);
     expect(rejectIncoming(state, offer.id).transfer.deals).toEqual(state.transfer.deals);
   });
@@ -259,7 +259,7 @@ describe('действия игрока', () => {
     const late = acceptIncoming({ ...state, date: OCTOBER }, offer.id);
     expect(late.transfer.incoming.some((one) => one.id === offer.id)).toBe(false);
     expect(late.transfer.deals).toEqual(state.transfer.deals);
-    expect(late.league).toBe(state.league);
+    expect(late.world).toBe(state.world);
   });
 
   it('предложение живёт две недели и пропадает с закрытием окна', () => {

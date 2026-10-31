@@ -37,11 +37,11 @@ export function corePlayers(club: Club): Set<PlayerId> {
 }
 
 /** Лига с моралью после тура; вход не меняется. */
-export function applyMatchMorale(
-  league: League,
+export function applyMatchMorale<T extends League>(
+  league: T,
   fixtures: readonly Fixture[],
   reports: readonly MatchReport[],
-): League {
+): T {
   const outcomes = new Map<ClubId, RoundOutcome>();
   for (const fixture of fixtures) {
     for (const clubId of [fixture.homeId, fixture.awayId]) {

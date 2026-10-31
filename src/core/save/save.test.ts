@@ -206,6 +206,7 @@ describe('миграции', () => {
       game: { season: Record<string, unknown> };
     };
     root.version = 2;
+    toV14(root);
     delete root.game.season.seasonNo;
     delete root.game.season.history;
     const loaded = parseSave(canonicalJson(root));
@@ -219,6 +220,7 @@ describe('миграции', () => {
       game: { season: Record<string, unknown> };
     };
     root.version = 3;
+    toV14(root);
     delete root.game.season.career;
     const loaded = parseSave(canonicalJson(root));
     expect(loaded.season.career.employed).toBe(true);
@@ -233,6 +235,7 @@ describe('миграции', () => {
       game: { season: { league: { clubs: Record<string, unknown>[] } } };
     };
     root.version = 4;
+    toV14(root);
     for (const club of root.game.season.league.clubs) {
       delete club.trainingFocus;
       for (const player of club.squad as Record<string, unknown>[]) {
@@ -241,7 +244,7 @@ describe('миграции', () => {
       }
     }
     const loaded = parseSave(canonicalJson(root));
-    for (const club of loaded.season.league.clubs) {
+    for (const club of loaded.season.world.clubs) {
       expect(club.trainingFocus).toBe('balanced');
       for (const player of club.squad) {
         expect(player.yellowCards).toBe(0);
@@ -256,6 +259,7 @@ describe('миграции', () => {
       game: { season: { career: Record<string, unknown> } };
     };
     root.version = 5;
+    toV14(root);
     delete root.game.season.career.manager;
     const loaded = parseSave(canonicalJson(root));
     expect(loaded.season.career.manager).toEqual(DEFAULT_MANAGER);
@@ -268,6 +272,7 @@ describe('миграции', () => {
       game: { season: { date?: number; fixtures: Record<string, unknown>[] } };
     };
     root.version = 6;
+    toV14(root);
     transferDaysToRounds(root as OldSave);
     delete root.game.season.date;
     for (const fixture of root.game.season.fixtures) delete fixture.date;
@@ -288,6 +293,7 @@ describe('миграции', () => {
     expect(season.transfer.incoming.length).toBeGreaterThan(0);
     const root = JSON.parse(serializeSave(game)) as OldSave;
     root.version = 7;
+    toV14(root);
     transferDaysToRounds(root);
     expect(parseSave(canonicalJson(root))).toEqual(game);
   });
@@ -298,6 +304,7 @@ describe('миграции', () => {
       game: { season: Record<string, unknown> };
     };
     root.version = 8;
+    toV14(root);
     delete root.game.season.mail;
     dropRatingStats(root as unknown as Parameters<typeof dropRatingStats>[0]);
     const loaded = parseSave(canonicalJson(root));
@@ -312,6 +319,7 @@ describe('миграции', () => {
       game: { season: { playerStats?: Record<string, unknown>[] } };
     };
     root.version = 9;
+    toV14(root);
     dropRatingStats(root);
     const loaded = parseSave(canonicalJson(root));
     expect(loaded).toEqual(unrated(midSeason));
@@ -346,6 +354,47 @@ describe('миграции', () => {
   });
 });
 
+describe('мир в сейве', () => {
+  type WorldRoot = {
+    version: number;
+    game: { season: { world: { clubs: { id: string }[]; countries: { divisions: { clubIds: string[] }[] }[] } } };
+  };
+  const rootOf = (game: SaveGame) => JSON.parse(serializeSave(game)) as WorldRoot;
+  const division = (root: WorldRoot) => root.game.season.world.countries[0]!.divisions[0]!;
+
+  it('сейв версии 14 становится миром из одной страны и играется как раньше', () => {
+    const root = rootOf(midSeason);
+    root.version = 14;
+    toV14(root);
+    const loaded = parseSave(canonicalJson(root));
+    expect(loaded).toEqual(midSeason);
+    expect(loaded.season.world.countries).toHaveLength(1);
+    expect(loaded.season.world.countries[0]!.divisions[0]).toMatchObject({
+      id: league.id,
+      tier: 1,
+      promote: 0,
+      relegate: 0,
+      playoff: false,
+    });
+    expect(loaded.season.fixtures.every((fixture) => fixture.competitionId === league.id)).toBe(true);
+    expect(playRound(loaded.season)).toEqual(playRound(midSeason.season));
+  });
+
+  it('клуб вне дивизионов, клуб в двух дивизионах и неизвестный клуб отвергаются', () => {
+    const outside = rootOf(fresh);
+    division(outside).clubIds.pop();
+    expect(() => parseSave(canonicalJson(outside))).toThrow(/ровно в одном дивизионе/);
+
+    const twice = rootOf(fresh);
+    division(twice).clubIds.push(division(twice).clubIds[0]!);
+    expect(() => parseSave(canonicalJson(twice))).toThrow(/ровно в одном дивизионе/);
+
+    const unknown = rootOf(fresh);
+    division(unknown).clubIds[0] = 'нет-такого';
+    expect(() => parseSave(canonicalJson(unknown))).toThrow(/неизвестный клуб нет-такого/);
+  });
+});
+
 describe('датасет лиги в сейве', () => {
   const custom = parseLeagueDataset({
     ...datasetJson,
@@ -373,6 +422,7 @@ describe('датасет лиги в сейве', () => {
   it('сейв версии 13 грузится без датасета — это встроенная лига', () => {
     const root = JSON.parse(serializeSave(midSeason)) as { version: number };
     root.version = 13;
+    toV14(root);
     const loaded = parseSave(canonicalJson(root));
     expect(loaded.dataset).toBeUndefined();
     expect(loaded).toEqual(midSeason);
@@ -391,6 +441,25 @@ describe('датасет лиги в сейве', () => {
     expect(() => parseSave(canonicalJson(root))).toThrow(/clubs\[0\]\.reputation/);
   });
 });
+
+/**
+ * Сейв текущей версии в форме версии 14: одна лига вместо мира, матчи без
+ * турнира. Старые миграции ждут именно её, поэтому тесты, которые понижают
+ * версию сейва, сначала понижают и форму.
+ */
+function toV14(root: unknown): void {
+  const season = (root as { game: { season: Record<string, unknown> } }).game.season;
+  const world = season.world as Record<string, unknown>;
+  const league: Record<string, unknown> = { ...world };
+  delete league.countries;
+  season.league = league;
+  delete season.world;
+  season.fixtures = (season.fixtures as Record<string, unknown>[]).map((fixture) => {
+    const old = { ...fixture };
+    delete old.competitionId;
+    return old;
+  });
+}
 
 function parseJsonVersion(text: string): number {
   return (JSON.parse(text) as { version: number }).version;

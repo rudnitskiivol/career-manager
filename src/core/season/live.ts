@@ -78,7 +78,7 @@ export function startLiveRound(state: SeasonState): LiveRound | undefined {
   }
   // Матч начинается в день тура: составы и PRNG — те, до которых дойдёт `playRound`.
   const matchDay = toMatchDay(state);
-  const clubs: readonly Club[] = matchDay.league.clubs;
+  const clubs: readonly Club[] = matchDay.world.clubs;
   const home = clubs.find((club) => club.id === fixture.homeId);
   const away = clubs.find((club) => club.id === fixture.awayId);
   if (home === undefined || away === undefined) {

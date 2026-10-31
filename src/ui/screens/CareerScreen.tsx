@@ -22,7 +22,7 @@ interface EventRow extends CareerEvent {
 
 export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
-  const clubs = season.league.clubs;
+  const clubs = season.world.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
   const career = season.career;
   const manager = career.manager;

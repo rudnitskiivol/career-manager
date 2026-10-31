@@ -22,8 +22,9 @@ export const AI_BUYERS_PER_WEEK = 3;
 /** Через сколько дней непринятое предложение снимается. */
 export const OFFER_LIFETIME_DAYS = 14;
 
-export interface MarketDay {
-  readonly league: League;
+export interface MarketDay<T extends League = League> {
+  /** Лига или мир после сделок дня: тип входа сохраняется. */
+  readonly world: T;
   readonly transfer: TransferState;
 }
 
@@ -44,23 +45,23 @@ function aliveIncoming(
 }
 
 /** Такт рынка в указанный день: предложения ИИ и сделки между ИИ-клубами. */
-export function runMarketDay(
-  league: League,
+export function runMarketDay<T extends League>(
+  league: T,
   transfer: TransferState,
   day: number,
   rng: Rng,
   managedClubId: ClubId,
-): MarketDay {
+): MarketDay<T> {
   const incoming = [...aliveIncoming(transfer.incoming, day)];
   if (!isWindowOpen(day)) {
-    return { league, transfer: { ...transfer, incoming } };
+    return { world: league, transfer: { ...transfer, incoming } };
   }
 
   let current = league;
   const deals: TransferDeal[] = [...transfer.deals];
   let no = transfer.nextOfferNo;
   if (rng.nextInt(1, 7) > AI_BUYERS_PER_WEEK) {
-    return { league, transfer: { ...transfer, incoming } };
+    return { world: league, transfer: { ...transfer, incoming } };
   }
   const buyers = shuffle(
     rng,
@@ -106,5 +107,5 @@ export function runMarketDay(
     deals.push(deal);
   }
 
-  return { league: current, transfer: { incoming, deals, nextOfferNo: no } };
+  return { world: current, transfer: { incoming, deals, nextOfferNo: no } };
 }

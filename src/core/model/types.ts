@@ -113,6 +113,40 @@ export interface League {
   readonly clubs: readonly Club[];
 }
 
+/** Турнир: дивизион страны, позже — кубки и еврокубки. */
+export type CompetitionId = string;
+
+/** Дивизион страны: клубы и правила движения между уровнями. */
+export interface Division {
+  readonly id: CompetitionId;
+  readonly name: string;
+  /** Уровень в пирамиде, 1 — высший. */
+  readonly tier: number;
+  readonly clubIds: readonly ClubId[];
+  /** Сколько верхних мест поднимаются напрямую. */
+  readonly promote: number;
+  /** Сколько нижних мест вылетают. */
+  readonly relegate: number;
+  /** Места 3–6 разыгрывают ещё одну путёвку наверх. */
+  readonly playoff: boolean;
+}
+
+export interface Country {
+  readonly id: string;
+  readonly name: string;
+  /** Дивизионы по уровням: первый — высший. */
+  readonly divisions: readonly Division[];
+}
+
+/**
+ * Мир карьеры. `clubs` — все клубы всех стран: правила, которым всё равно, где
+ * играет клуб (форма, мораль, трансферы), работают с общим списком, а дивизионы
+ * хранят только ссылки на клубы.
+ */
+export interface World extends League {
+  readonly countries: readonly Country[];
+}
+
 export type FixtureId = string;
 
 export interface MatchResult {
@@ -157,6 +191,8 @@ export interface PlayerRating {
 
 export interface Fixture {
   readonly id: FixtureId;
+  /** Турнир матча: пока — дивизион, в котором он сыгран. */
+  readonly competitionId: CompetitionId;
   /** Номер тура, начиная с 1. */
   readonly round: number;
   /** Игровой день матча, см. `time/date.ts`. */

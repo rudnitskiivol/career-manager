@@ -4,7 +4,14 @@
  * кнопкой «Продолжить» в консольном карьерном режиме.
  */
 import type { Club, ClubId, SeasonState } from '@core/index';
-import { calendarDate, cupRounds, nextCupTie, nextFixtureFor, weekday } from '@core/index';
+import {
+  calendarDate,
+  cupRounds,
+  managedDivision,
+  nextCupTie,
+  nextFixtureFor,
+  weekday,
+} from '@core/index';
 import { crestStyle } from '../crest.ts';
 import { cupRoundLabel, dayMonth, WEEKDAY_SHORT } from '../format.ts';
 import { Crest } from './Crest.tsx';
@@ -24,10 +31,10 @@ function upcoming(season: SeasonState, clubId: ClubId): Upcoming | undefined {
   const cup = nextCupTie(season.cup, clubId);
   const options: Upcoming[] = [];
   if (league !== undefined) {
-    options.push({ ...league, title: `${season.league.name} · тур ${league.round}` });
+    options.push({ ...league, title: `${managedDivision(season).name} · тур ${league.round}` });
   }
   if (cup !== undefined) {
-    options.push({ ...cup, title: `Кубок · ${cupRoundLabel(cup.round, cupRounds(season.league.clubs.length))}` });
+    options.push({ ...cup, title: `Кубок · ${cupRoundLabel(cup.round, cupRounds(season.world.clubs.length))}` });
   }
   return options.sort((a, b) => a.date - b.date)[0];
 }
@@ -43,7 +50,7 @@ function Side({ club, note }: { readonly club: Club | undefined; readonly note: 
 }
 
 export function NextMatch({ season, clubId }: { readonly season: SeasonState; readonly clubId: ClubId }): React.JSX.Element {
-  const clubs = season.league.clubs;
+  const clubs = season.world.clubs;
   const match = upcoming(season, clubId);
   const home = clubs.find((club) => club.id === match?.homeId);
   const away = clubs.find((club) => club.id === match?.awayId);

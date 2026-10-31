@@ -23,7 +23,7 @@ import { ClubName } from '../components/Crest.tsx';
 
 export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
-  const clubs = season.league.clubs;
+  const clubs = season.world.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
   const byId = new Map(clubs.map((item) => [item.id, item]));
   const table = seasonTable(season);

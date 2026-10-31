@@ -47,12 +47,12 @@ export function App(): React.JSX.Element {
   const settings = useSettings();
   const game = useGame(settings.tempo);
   const leagues = useLeagues();
-  const logos = useLeagueLogos(game.season.league.id, leagues.packs);
+  const logos = useLeagueLogos(game.season.world.id, leagues.packs);
   const withLogos = (shell: React.JSX.Element) => (
     <LogosContext.Provider value={logos}>{shell}</LogosContext.Provider>
   );
   const [panel, setPanel] = useState<PanelId>('none');
-  const club = game.season.league.clubs.find((item) => item.id === game.clubId);
+  const club = game.season.world.clubs.find((item) => item.id === game.clubId);
 
   const toggleHelp = useCallback(
     () => setPanel((current) => (current === 'help' ? 'none' : 'help')),

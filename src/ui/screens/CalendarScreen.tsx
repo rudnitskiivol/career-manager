@@ -72,7 +72,7 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
     setRound(currentRound);
   }, [currentRound]);
 
-  const names = new Map(season.league.clubs.map((club) => [club.id, club]));
+  const names = new Map(season.world.clubs.map((club) => [club.id, club]));
   const own = new Map(
     season.fixtures
       .filter((fixture) => fixture.homeId === clubId || fixture.awayId === clubId)

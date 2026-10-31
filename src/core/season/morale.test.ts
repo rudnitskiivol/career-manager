@@ -49,6 +49,7 @@ describe('applyMatchMorale', () => {
   const [home, away] = calm.clubs as [Club, Club];
   const fixture: Fixture = {
     id: 'f',
+    competitionId: 'test',
     round: 1,
     date: 0,
     homeId: home.id,
@@ -91,21 +92,21 @@ describe('applyMatchMorale', () => {
 describe('мораль за сезон', () => {
   const finished = playSeason(createSeason(league, 2026));
   const average = (clubId: string) => {
-    const club = finished.league.clubs.find((one) => one.id === clubId) as Club;
+    const club = finished.world.clubs.find((one) => one.id === clubId) as Club;
     return club.squad.reduce((sum, player) => sum + player.morale, 0) / club.squad.length;
   };
 
   it('у лидера мораль выше, чем у аутсайдера, все значения в пределах', () => {
     const table = seasonTable(finished);
     expect(average(table[0]?.clubId ?? '')).toBeGreaterThan(average(table[table.length - 1]?.clubId ?? ''));
-    for (const player of finished.league.clubs.flatMap((club) => club.squad)) {
+    for (const player of finished.world.clubs.flatMap((club) => club.squad)) {
       expect(player.morale).toBeGreaterThanOrEqual(0);
       expect(player.morale).toBeLessThanOrEqual(100);
     }
   });
 
   it('мораль расходится: не упирается в потолок у всех', () => {
-    const morale = finished.league.clubs.flatMap((club) => club.squad.map((player) => player.morale));
+    const morale = finished.world.clubs.flatMap((club) => club.squad.map((player) => player.morale));
     expect(new Set(morale).size).toBeGreaterThan(15);
     expect(morale.filter((value) => value === 100).length / morale.length).toBeLessThan(0.1);
   });

@@ -37,7 +37,7 @@ function joinedPlayer(player: Player, deal: TransferDeal): Player {
  * Лига после перехода. Если участников или игрока нет, лига возвращается
  * без изменений: сделка на устаревшем состоянии не должна ломать сезон.
  */
-export function applyDeal(league: League, deal: TransferDeal): League {
+export function applyDeal<T extends League>(league: T, deal: TransferDeal): T {
   const seller = league.clubs.find((club) => club.id === deal.fromClubId);
   const buyer = league.clubs.find((club) => club.id === deal.toClubId);
   const player = seller?.squad.find((one) => one.id === deal.playerId);

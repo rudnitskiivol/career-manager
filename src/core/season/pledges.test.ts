@@ -26,16 +26,16 @@ const league = generateLeague(dataset, 2026);
 const fresh = createSeason(league, 2026);
 
 const own = (state: SeasonState): Club =>
-  state.league.clubs.find((club) => club.id === state.managedClubId) as Club;
+  state.world.clubs.find((club) => club.id === state.managedClubId) as Club;
 const playerOf = (state: SeasonState, id: string): Player =>
   own(state).squad.find((player) => player.id === id) as Player;
 
 function withMorale(state: SeasonState, id: string, morale: number): SeasonState {
   return {
     ...state,
-    league: {
-      ...state.league,
-      clubs: state.league.clubs.map((club) => ({
+    world: {
+      ...state.world,
+      clubs: state.world.clubs.map((club) => ({
         ...club,
         squad: club.squad.map((player) => (player.id === id ? { ...player, morale } : player)),
       })),
@@ -65,9 +65,9 @@ describe('просьба игрока', () => {
     const afterRound = playRound(fresh);
     const calm: SeasonState = {
       ...afterRound,
-      league: {
-        ...afterRound.league,
-        clubs: afterRound.league.clubs.map((club) => ({
+      world: {
+        ...afterRound.world,
+        clubs: afterRound.world.clubs.map((club) => ({
           ...club,
           squad: club.squad.map((player) => ({ ...player, morale: 70 })),
         })),

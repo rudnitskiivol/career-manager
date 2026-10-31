@@ -5,7 +5,7 @@
  */
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
-import type { ClubId, Fixture } from '../model/types.ts';
+import type { ClubId, CompetitionId, Fixture } from '../model/types.ts';
 import { roundDates } from './dates.ts';
 
 type Pair = readonly [ClubId, ClubId];
@@ -33,12 +33,14 @@ function toFixtures(
   rounds: readonly Pair[][],
   firstRound: number,
   dates: readonly number[],
+  competitionId: CompetitionId,
 ): Fixture[] {
   return rounds.flatMap((pairs, index) => {
     const round = firstRound + index;
     const date = dates[round - 1] as number;
     return pairs.map(([homeId, awayId]) => ({
       id: `${String(round).padStart(2, '0')}-${homeId}-${awayId}`,
+      competitionId,
       round,
       date,
       homeId,
@@ -55,6 +57,7 @@ export function generateSchedule(
   clubIds: readonly ClubId[],
   rng: Rng,
   seasonNo: number,
+  competitionId: CompetitionId,
 ): Fixture[] {
   const size = clubIds.length;
   if (size < 2 || size % 2 !== 0) {
@@ -72,7 +75,10 @@ export function generateSchedule(
   );
 
   const dates = roundDates(roundCount(size), seasonNo);
-  return [...toFixtures(firstLeg, 1, dates), ...toFixtures(secondLeg, size, dates)];
+  return [
+    ...toFixtures(firstLeg, 1, dates, competitionId),
+    ...toFixtures(secondLeg, size, dates, competitionId),
+  ];
 }
 
 /** Число туров в сезоне для заданного количества клубов. */

@@ -6,12 +6,15 @@
 import type {
   Club,
   ClubId,
+  Division,
   Fixture,
   FixtureId,
   League,
   Tactics,
   TrainingFocusId,
+  World,
 } from '../model/types.ts';
+import { divisionClubs, divisionOf, worldOfLeague } from '../world/world.ts';
 import { createRng } from '../random/rng.ts';
 import { withTactics } from '../tactics/lineup.ts';
 import { fixturesOfRound, generateSchedule, roundCount } from '../league/schedule.ts';
@@ -44,7 +47,8 @@ import { settlePledges } from './pledges.ts';
 import { careerLetters, EMPTY_MAIL, matchDayLetters, objectiveLetter, sendMail } from './mail.ts';
 
 export interface SeasonState {
-  readonly league: League;
+  /** Страны, дивизионы и все клубы карьеры. */
+  readonly world: World;
   readonly fixtures: readonly Fixture[];
   /** Номер тура, который будет сыгран следующим; больше числа туров — сезон окончен. */
   readonly nextRound: number;
@@ -91,6 +95,7 @@ export function createSeason(
     league.clubs.map((club) => club.id),
     rng,
     seasonNo,
+    league.id,
   );
   const first = league.clubs[0];
   if (first === undefined) {
@@ -113,7 +118,7 @@ export function createSeason(
           ),
         };
   const season: SeasonState = {
-    league: styled,
+    world: worldOfLeague(styled),
     fixtures,
     nextRound: 1,
     date: seasonStartDay(seasonNo),
@@ -139,9 +144,27 @@ export function createSeason(
   };
 }
 
-/** Число туров в сезоне. */
+/** Дивизион клуба игрока. */
+export function managedDivision(state: SeasonState): Division {
+  return divisionOf(state.world, state.managedClubId);
+}
+
+/** Матчи дивизиона в порядке календаря. */
+export function divisionFixtures(
+  fixtures: readonly Fixture[],
+  division: Division,
+): readonly Fixture[] {
+  return fixtures.filter((fixture) => fixture.competitionId === division.id);
+}
+
+/** Таблица дивизиона по сыгранным матчам. */
+export function divisionTable(world: World, fixtures: readonly Fixture[], division: Division): TableRow[] {
+  return computeTable(divisionClubs(world, division), divisionFixtures(fixtures, division));
+}
+
+/** Число туров в сезоне дивизиона клуба игрока. */
 export function seasonRoundCount(state: SeasonState): number {
-  return roundCount(state.league.clubs.length);
+  return roundCount(managedDivision(state).clubIds.length);
 }
 
 export function isSeasonFinished(state: SeasonState): boolean {
@@ -159,7 +182,7 @@ export function nextRoundDay(state: SeasonState): number {
  */
 function careerAfterRound(
   state: SeasonState,
-  league: League,
+  world: World,
   fixtures: readonly Fixture[],
 ): CareerState {
   const career = state.career;
@@ -173,7 +196,10 @@ function careerAfterRound(
   if (outcome === undefined) {
     return career;
   }
-  const place = tablePosition(computeTable(league.clubs, fixtures), state.managedClubId);
+  const place = tablePosition(
+    divisionTable(world, fixtures, divisionOf(world, state.managedClubId)),
+    state.managedClubId,
+  );
   return {
     ...career,
     trust: withTrust(career.trust, roundTrustDelta(outcome, place, career.objective.targetPlace)),
@@ -203,7 +229,7 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
   }
   const rng = createRng(state.rngState);
   const reports = simulateFixtureReports(
-    state.league.clubs,
+    state.world.clubs,
     fixturesOfRound(state.fixtures, state.nextRound),
     rng,
   ).map((one) =>
@@ -218,7 +244,7 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
         }
       : one,
   );
-  const positions = positionsOf(state.league.clubs.map((club) => club.squad));
+  const positions = positionsOf(state.world.clubs.map((club) => club.squad));
   const rated = reports.map(({ fixture, report }) => ({
     fixture,
     report,
@@ -239,9 +265,9 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
   );
   const matchReports = reports.map((one) => one.report);
   const roundFixtures = rated.map(({ fixture, report }) => ({ ...fixture, result: report.result }));
-  const league = applyMatchMorale(
+  const world = applyMatchMorale(
     applyMatchForm(
-      applyMatchHealth(applyMatchFitness(state.league, matchReports), matchReports),
+      applyMatchHealth(applyMatchFitness(state.world, matchReports), matchReports),
       allRatings,
     ),
     roundFixtures,
@@ -250,12 +276,12 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
   const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
   const after: SeasonState = {
     ...state,
-    league,
+    world,
     fixtures,
     nextRound: state.nextRound + 1,
     rngState: rng.getState(),
     playerStats: mergePlayerStats(state.playerStats, matchReports, allRatings),
-    career: careerAfterRound(state, league, fixtures),
+    career: careerAfterRound(state, world, fixtures),
   };
   const lettered = { ...after, mail: sendMail(state.mail, matchDayLetters(state, after)) };
   return settlePledges(lettered, state.nextRound);
@@ -265,9 +291,9 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
 export function setClubTactics(state: SeasonState, clubId: ClubId, tactics: Tactics): SeasonState {
   return {
     ...state,
-    league: {
-      ...state.league,
-      clubs: state.league.clubs.map((club) =>
+    world: {
+      ...state.world,
+      clubs: state.world.clubs.map((club) =>
         club.id === clubId ? withTactics(club, tactics) : club,
       ),
     },
@@ -282,9 +308,9 @@ export function setTrainingFocus(
 ): SeasonState {
   return {
     ...state,
-    league: {
-      ...state.league,
-      clubs: state.league.clubs.map((club) =>
+    world: {
+      ...state.world,
+      clubs: state.world.clubs.map((club) =>
         club.id === clubId ? { ...club, trainingFocus } : club,
       ),
     },
@@ -301,9 +327,9 @@ export function setManagerStyle(state: SeasonState, style: ManagerStyle): Season
   }
   return {
     ...state,
-    league: {
-      ...state.league,
-      clubs: state.league.clubs.map((club) =>
+    world: {
+      ...state.world,
+      clubs: state.world.clubs.map((club) =>
         club.id === state.managedClubId ? applyStyleToClub(club, style) : club,
       ),
     },
@@ -311,9 +337,9 @@ export function setManagerStyle(state: SeasonState, style: ManagerStyle): Season
   };
 }
 
-/** Таблица по сыгранным матчам. */
+/** Таблица дивизиона клуба игрока по сыгранным матчам. */
 export function seasonTable(state: SeasonState): TableRow[] {
-  return computeTable(state.league.clubs, state.fixtures);
+  return divisionTable(state.world, state.fixtures, managedDivision(state));
 }
 
 /** Ближайший несыгранный матч клуба. */
@@ -337,7 +363,7 @@ export function lastFixtureFor(state: SeasonState, clubId: ClubId): Fixture | un
 
 /** Клуб сезона: состав и тактика меняются по ходу, поэтому берутся из состояния. */
 export function clubOf(state: SeasonState, clubId: ClubId): Club | undefined {
-  return state.league.clubs.find((club) => club.id === clubId);
+  return state.world.clubs.find((club) => club.id === clubId);
 }
 
 /** Все матчи клуба в порядке календаря. */

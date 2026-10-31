@@ -60,7 +60,7 @@ function nextPlayerHealth(player: Player, cards: RoundCards): Player {
 }
 
 /** Лига с травмами и дисквалификациями после матчей тура; вход не меняется. */
-export function applyMatchHealth(league: League, reports: readonly MatchReport[]): League {
+export function applyMatchHealth<T extends League>(league: T, reports: readonly MatchReport[]): T {
   const cards = collectCards(reports);
   const clubs: Club[] = league.clubs.map((club) => ({
     ...club,

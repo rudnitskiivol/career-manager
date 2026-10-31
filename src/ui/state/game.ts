@@ -581,7 +581,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       clubId: offer.clubId,
       season: acceptJob(current.season, id),
     }));
-    const club = latest.current.season.league.clubs.find((item) => item.id === offer.clubId);
+    const club = latest.current.season.world.clubs.find((item) => item.id === offer.clubId);
     setCareerNote(`новый клуб: ${club?.name ?? offer.clubId}`);
   }, []);
 

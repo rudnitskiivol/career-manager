@@ -30,7 +30,7 @@ const WINDOW_NAMES = { summer: 'летнее', winter: 'зимнее', closed: '
 
 export function letterText(letter: Letter, season: SeasonState): LetterText {
   const club = (id: string | undefined) =>
-    season.league.clubs.find((one) => one.id === id)?.name ?? id ?? '';
+    season.world.clubs.find((one) => one.id === id)?.name ?? id ?? '';
   const player = letter.playerName ?? letter.playerId ?? '';
   const value = letter.value ?? 0;
   const window = WINDOW_NAMES[letter.window ?? 'closed'];
@@ -140,7 +140,7 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
       const bestId = fixture?.playerOfMatch;
       const best = fixture?.ratings?.find((one) => one.playerId === bestId);
       const names = new Map(
-        season.league.clubs.flatMap((one) => one.squad.map((p) => [p.id, p.name] as const)),
+        season.world.clubs.flatMap((one) => one.squad.map((p) => [p.id, p.name] as const)),
       );
       const star =
         bestId === undefined

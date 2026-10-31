@@ -17,6 +17,7 @@ const match = (
   awayGoals?: number,
 ): Fixture => ({
   id: `${round}-${homeId}-${awayId}`,
+  competitionId: 'test',
   round,
   date: round * 7,
   homeId,

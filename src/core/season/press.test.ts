@@ -15,7 +15,7 @@ const league = generateLeague(dataset, 2026);
 const fresh = createSeason(league, 2026);
 
 const squadMorale = (state: SeasonState) =>
-  (state.league.clubs.find((club) => club.id === state.managedClubId) as Club).squad.map(
+  (state.world.clubs.find((club) => club.id === state.managedClubId) as Club).squad.map(
     (player) => player.morale,
   );
 

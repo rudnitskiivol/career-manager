@@ -51,9 +51,9 @@ export function requestId(playerId: PlayerId, day: number): string {
 function withMorale(state: SeasonState, playerId: PlayerId, delta: number): SeasonState {
   return {
     ...state,
-    league: {
-      ...state.league,
-      clubs: state.league.clubs.map((club) =>
+    world: {
+      ...state.world,
+      clubs: state.world.clubs.map((club) =>
         club.id !== state.managedClubId
           ? club
           : {
@@ -74,7 +74,7 @@ function withMorale(state: SeasonState, playerId: PlayerId, delta: number): Seas
  * просьбы и действующего обещания. Не больше одной просьбы за раз.
  */
 export function newRequest(state: SeasonState): { season: SeasonState; drafts: LetterDraft[] } {
-  const club = state.league.clubs.find((one) => one.id === state.managedClubId);
+  const club = state.world.clubs.find((one) => one.id === state.managedClubId);
   if (club === undefined || !state.career.employed) {
     return { season: state, drafts: [] };
   }
@@ -167,7 +167,7 @@ export function settlePledges(state: SeasonState, playedRound: number): SeasonSt
     (own?.ratings ?? []).filter((one) => one.minutes >= START_MINUTES).map((one) => one.playerId),
   );
   const names = new Map(
-    state.league.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.name] as const)),
+    state.world.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.name] as const)),
   );
   let next: SeasonState = state;
   const pledges: Pledge[] = [];

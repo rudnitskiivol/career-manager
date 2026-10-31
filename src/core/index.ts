@@ -25,7 +25,10 @@ export type {
   Budget,
   Club,
   ClubId,
+  CompetitionId,
   Contract,
+  Country,
+  Division,
   Fixture,
   FixtureId,
   FormationId,
@@ -41,7 +44,9 @@ export type {
   Position,
   Tactics,
   TrainingFocusId,
+  World,
 } from './model/types.ts';
+export { allDivisions, divisionClubs, divisionOf, worldOfLeague } from './world/world.ts';
 export {
   ATTRIBUTE_KEYS,
   FORMATION_IDS,
@@ -178,6 +183,9 @@ export {
   playMatchDay,
   seasonRoundCount,
   seasonTable,
+  managedDivision,
+  divisionFixtures,
+  divisionTable,
   setClubTactics,
   setManagerStyle,
   setTrainingFocus,

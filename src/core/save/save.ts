@@ -17,7 +17,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -254,6 +254,47 @@ function addDataset(data: SaveData): SaveData {
   return data;
 }
 
+/**
+ * Версия 14 знала одну лигу. Она становится миром из одной страны с одним
+ * дивизионом без повышения и вылета, а матчи календаря — матчами этого
+ * дивизиона: карьера продолжается так же, как шла.
+ */
+function addWorld(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const league = readObject(season.league, 'сейв.game.season.league');
+  const id = readString(league.id, 'сейв.game.season.league.id');
+  const name = readString(league.name, 'сейв.game.season.league.name');
+  const clubs = Array.isArray(league.clubs) ? league.clubs : [];
+  const clubIds = clubs.map((value) =>
+    readString(readObject(value, 'сейв.game.season.league.clubs[]').id, 'сейв.game.season.league.clubs[].id'),
+  );
+  const fixtures = Array.isArray(season.fixtures) ? season.fixtures : [];
+  const rest: SaveData = { ...season };
+  delete rest.league;
+  return {
+    ...data,
+    season: {
+      ...rest,
+      world: {
+        ...league,
+        countries: [
+          {
+            id,
+            name,
+            divisions: [
+              { id, name, tier: 1, clubIds, promote: 0, relegate: 0, playoff: false },
+            ],
+          },
+        ],
+      },
+      fixtures: fixtures.map((value) => ({
+        ...readObject(value, 'сейв.game.season.fixtures[]'),
+        competitionId: id,
+      })),
+    },
+  };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -268,6 +309,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addConferences,
   addCup,
   addDataset,
+  addWorld,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */
@@ -310,12 +352,12 @@ export function parseSave(text: string): SaveGame {
     ...(live === undefined ? {} : { live: readLiveSnapshot(live, 'сейв.game.live') }),
     ...(dataset === undefined ? {} : { dataset: parseLeagueDataset(dataset) }),
   };
-  if (!game.season.league.clubs.some((club) => club.id === game.clubId)) {
+  if (!game.season.world.clubs.some((club) => club.id === game.clubId)) {
     throw new Error(`Сохранение повреждено: клуб ${game.clubId} отсутствует в лиге`);
   }
-  if (game.dataset !== undefined && game.dataset.id !== game.season.league.id) {
+  if (game.dataset !== undefined && game.dataset.id !== game.season.world.id) {
     throw new Error(
-      `Сохранение повреждено: датасет ${game.dataset.id} не совпадает с лигой ${game.season.league.id}`,
+      `Сохранение повреждено: датасет ${game.dataset.id} не совпадает с лигой ${game.season.world.id}`,
     );
   }
   return game;

@@ -167,13 +167,13 @@ describe('день отдыха', () => {
 
   it('травма на 5 дней не пропускает тур через неделю, на 10 — пропускает', () => {
     let state = playMatchDay(fresh);
-    const [first] = state.league.clubs;
+    const [first] = state.world.clubs;
     const [short, long] = (first?.squad ?? []) as Player[];
     state = {
       ...state,
-      league: {
-        ...state.league,
-        clubs: state.league.clubs.map((club, index) =>
+      world: {
+        ...state.world,
+        clubs: state.world.clubs.map((club, index) =>
           index !== 0
             ? club
             : {
@@ -191,7 +191,7 @@ describe('день отдыха', () => {
     };
     const matchDay = toMatchDay(state);
     expect(matchDay.date - state.date).toBe(7);
-    const squad = matchDay.league.clubs[0]?.squad ?? [];
+    const squad = matchDay.world.clubs[0]?.squad ?? [];
     expect(squad.find((player) => player.id === short?.id)?.injuryDaysLeft).toBe(0);
     expect(squad.find((player) => player.id === long?.id)?.injuryDaysLeft).toBe(3);
   });
