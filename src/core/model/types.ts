@@ -154,6 +154,12 @@ export interface MatchResult {
   readonly awayGoals: number;
 }
 
+/** Серия пенальти после ничьей в матче на выбывание. */
+export interface PenaltyScore {
+  readonly home: number;
+  readonly away: number;
+}
+
 /** Виды событий матча. */
 export const MATCH_EVENT_KINDS = ['goal', 'substitution', 'yellow-card', 'red-card', 'injury'] as const;
 
@@ -201,6 +207,8 @@ export interface Fixture {
   readonly awayId: ClubId;
   /** Отсутствует, пока матч не сыгран. */
   readonly result?: MatchResult;
+  /** Только у матчей на выбывание (плей-офф), сыгранных вничью. */
+  readonly penalties?: PenaltyScore;
   /** Лента матча в порядке минут; отсутствует, пока матч не сыгран. */
   readonly events?: readonly MatchEvent[];
   /** Игрок матча; отсутствует, пока матч не сыгран. */

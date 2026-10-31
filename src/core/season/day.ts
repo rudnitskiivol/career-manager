@@ -14,6 +14,7 @@ import { daysLeftInWindow } from '../transfer/window.ts';
 import { seasonEndDay } from '../time/date.ts';
 import { applyMatchFitness, recoveredFitness } from './fitness.ts';
 import { cupLetters, playCupDay } from './cup.ts';
+import { playoffLetters } from './playoffs.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
 import { ignoredRequests, newRequest } from './pledges.ts';
 import { newConference } from './press.ts';
@@ -86,12 +87,18 @@ export function advanceDay(state: SeasonState): DayStep {
   );
   // Кубок играется после рынка: усталость от среды успевает частично уйти к субботе.
   const cupDay = playCupDay(state.cup, market.world, date, rng, state.seasonNo, state.managedClubId);
+  // Кубок лиги по вторникам, кубок страны по средам: в один день они не встречаются.
+  const leagueCupDay =
+    state.leagueCup === undefined
+      ? undefined
+      : playCupDay(state.leagueCup, market.world, date, rng, state.seasonNo, state.managedClubId);
   const dated: SeasonState = {
     ...state,
     date,
-    world: applyMatchFitness(market.world, cupDay.reports),
+    world: applyMatchFitness(market.world, [...cupDay.reports, ...(leagueCupDay?.reports ?? [])]),
     transfer: market.transfer,
     cup: cupDay.cup,
+    ...(leagueCupDay === undefined ? {} : { leagueCup: leagueCupDay.cup }),
   };
   // Матчи других дивизионов в дни без тура игрока играются по ходу времени;
   // в день его тура их сыграет тур вместе с ним.
@@ -110,6 +117,10 @@ export function advanceDay(state: SeasonState): DayStep {
   const drafts = [
     ...dayLetters(state, pressed.season),
     ...cupLetters(state.cup, cupDay, state.managedClubId, date),
+    ...playoffLetters(state.fixtures, pressed.season.fixtures, state.managedClubId, date),
+    ...(state.leagueCup === undefined || leagueCupDay === undefined
+      ? []
+      : cupLetters(state.leagueCup, leagueCupDay, state.managedClubId, date)),
     ...asked.drafts,
     ...pressed.drafts,
   ];

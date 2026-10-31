@@ -19,7 +19,7 @@ import { divisionTransferBudget } from '../model/generate.ts';
 import type { Rng } from '../random/rng.ts';
 import { createRng } from '../random/rng.ts';
 import { withTactics } from '../tactics/lineup.ts';
-import { fixturesOfRound, generateSchedule, roundCount } from '../league/schedule.ts';
+import { fixturesOfRound, roundCount } from '../league/schedule.ts';
 import type { TableRow } from '../league/table.ts';
 import { computeTable, tablePosition } from '../league/table.ts';
 import type { CareerState } from '../career/types.ts';
@@ -45,7 +45,9 @@ import type { MailState } from './mail.ts';
 import type { Pledge, PlayerRequest } from './pledges.ts';
 import type { PressConference } from './press.ts';
 import type { CupState } from './cup.ts';
-import { drawCup } from './cup.ts';
+import { scheduleSeason } from './calendar.ts';
+import { keeperOf, shootout } from './cup.ts';
+import { isPlayoffFixture, newPlayoffFixtures, playoffCompetitionId, playoffLetters } from './playoffs.ts';
 import { settlePledges } from './pledges.ts';
 import { careerLetters, EMPTY_MAIL, matchDayLetters, objectiveLetter, sendMail } from './mail.ts';
 
@@ -79,6 +81,8 @@ export interface SeasonState {
   readonly conferences: readonly PressConference[];
   /** Кубок сезона: сетка, сыгранные пары, победитель. */
   readonly cup: CupState;
+  /** Кубок лиги двух верхних дивизионов; отсутствует, если дивизион один. */
+  readonly leagueCup?: CupState;
 }
 
 /**
@@ -96,19 +100,11 @@ export function createSeason(
   const base = withDivisionBudgets('countries' in source ? source : worldOfLeague(source));
   checkWorld(base);
   const rng = createRng(seed);
-  // Дивизионы по порядку пирамиды: расход PRNG не зависит от того, где играет клуб игрока.
-  const fixtures = allDivisions(base).flatMap((division) =>
-    generateSchedule(division.clubIds, rng, seasonNo, division.id),
-  );
   const first = base.clubs[0];
   if (first === undefined) {
     throw new Error('В лиге нет клубов');
   }
-  const cup = drawCup(
-    base.clubs.map((club) => club.id),
-    rng,
-    seasonNo,
-  );
+  const { fixtures, cup, leagueCup } = scheduleSeason(base, rng, seasonNo);
   const clubId = managedClubId ?? first.id;
   const career = startCareer(base, clubId, seasonNo, manager);
   const world: World =
@@ -137,6 +133,7 @@ export function createSeason(
     pledges: [],
     conferences: [],
     cup,
+    ...(leagueCup === undefined ? {} : { leagueCup }),
   };
   return {
     ...season,
@@ -275,7 +272,10 @@ export interface PlayedDay {
  * подменяет отчёт уже после расчёта: расход PRNG остаётся тем же.
  */
 export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): PlayedDay {
-  const ownCompetition = managedDivision(state).id;
+  const division = managedDivision(state).id;
+  // Плей-офф своего дивизиона — тоже свой турнир: он идёт поминутно.
+  const own = (fixture: Fixture) =>
+    fixture.competitionId === division || fixture.competitionId === playoffCompetitionId(division);
   // Догоняются и просроченные: шаг дня начинается со следующего дня, поэтому
   // матч в самый первый день сезона без тура игрока иначе не сыграл бы никто.
   const today = state.fixtures.filter(
@@ -286,12 +286,12 @@ export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): Played
   }
   const full = simulateFixtureReports(
     state.world.clubs,
-    today.filter((fixture) => fixture.competitionId === ownCompetition),
+    today.filter(own),
     rng,
   );
   const quick = simulateQuickFixtures(
     state.world.clubs,
-    today.filter((fixture) => fixture.competitionId !== ownCompetition),
+    today.filter((fixture) => !own(fixture)),
     rng,
   );
   const reports = full.map((one) =>
@@ -331,6 +331,15 @@ export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): Played
   for (const { fixture } of quick) {
     played.set(fixture.id, fixture);
   }
+  // Ничья в плей-офф решается пенальти — после всех матчей дня, расход PRNG фиксирован.
+  const clubsById = new Map(state.world.clubs.map((club) => [club.id, club]));
+  for (const [id, fixture] of played) {
+    const result = fixture.result;
+    if (isPlayoffFixture(fixture) && result !== undefined && result.homeGoals === result.awayGoals) {
+      const keeper = (clubId: ClubId) => keeperOf(clubsById.get(clubId) as Club);
+      played.set(id, { ...fixture, penalties: shootout(keeper(fixture.homeId), keeper(fixture.awayId), rng) });
+    }
+  }
   const ownReports = reports.map((one) => one.report);
   const matchReports = [...ownReports, ...quick.map((one) => one.report)];
   const playedToday = [
@@ -345,9 +354,10 @@ export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): Played
     playedToday,
     matchReports,
   );
+  const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
   return {
     world,
-    fixtures: state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture),
+    fixtures: [...fixtures, ...newPlayoffFixtures(world, fixtures, state.seasonNo)],
     playerStats: mergePlayerStats(state.playerStats, ownReports, allRatings),
     any: true,
   };
@@ -373,7 +383,13 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
     playerStats: day.playerStats,
     career: careerAfterRound(state, day.world, day.fixtures),
   };
-  const lettered = { ...after, mail: sendMail(state.mail, matchDayLetters(state, after)) };
+  const lettered = {
+    ...after,
+    mail: sendMail(state.mail, [
+      ...matchDayLetters(state, after),
+      ...playoffLetters(state.fixtures, after.fixtures, state.managedClubId, state.date),
+    ]),
+  };
   return settlePledges(lettered, state.nextRound);
 }
 

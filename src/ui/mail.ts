@@ -161,6 +161,33 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
         ? { subject: `Повышение: ${club(letter.clubId)} идёт наверх`, body: `${club(letter.clubId)} завоевал повышение в классе.${where}` }
         : { subject: `Вылет: ${club(letter.clubId)} опускается`, body: `${club(letter.clubId)} покидает дивизион.${where}` };
     }
+    case 'playoff-draw': {
+      const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
+      const stage = value === 2 ? 'финал' : 'полуфинал';
+      return {
+        subject: `Плей-офф: ${stage} против ${club(letter.clubId)}`,
+        body: `${stage[0]?.toUpperCase() ?? ''}${stage.slice(1)} плей-офф за путёвку наверх — ${club(letter.clubId)}${fixture === undefined ? '' : `, ${dayMonth(fixture.date)}, ${fixture.homeId === season.managedClubId ? 'дома' : 'в гостях'}`}.`,
+      };
+    }
+    case 'playoff-result': {
+      const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
+      const line =
+        fixture === undefined
+          ? club(letter.clubId)
+          : `${club(fixture.homeId)} — ${club(fixture.awayId)} ${score(fixture.result)}${
+              fixture.penalties === undefined ? '' : ` (пен. ${fixture.penalties.home}:${fixture.penalties.away})`
+            }`;
+      const final = fixture?.round === 2;
+      const won = value === 1;
+      return {
+        subject: `Плей-офф: ${won ? (final ? 'повышение!' : 'выходим в финал') : 'вылет из плей-офф'} — ${line}`,
+        body: won
+          ? final
+            ? `Финал плей-офф выигран: ${line}. В новом сезоне клуб играет дивизионом выше.`
+            : `Полуфинал плей-офф: ${line}. Впереди финал за путёвку наверх.`
+          : `Плей-офф: ${line}. Путёвку наверх в этом сезоне взять не удалось.`,
+      };
+    }
     case 'objective-set':
       return {
         subject: `Задача совета: место не ниже ${value}-го`,

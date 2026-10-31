@@ -16,7 +16,6 @@ import {
 import type { Rng } from '../random/rng.ts';
 import { createRng } from '../random/rng.ts';
 import { autoTactics } from '../tactics/lineup.ts';
-import { generateSchedule } from '../league/schedule.ts';
 import { tablePosition } from '../league/table.ts';
 import type { SeasonState } from '../season/season.ts';
 import { divisionTable, isSeasonFinished, seasonTable } from '../season/season.ts';
@@ -25,10 +24,10 @@ import { settleCareer } from '../career/job.ts';
 import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
 import { developPlayer } from './progress.ts';
 import type { Departure, DepartureReason, DivisionMoveKind, SeasonSummary } from './summary.ts';
-import { applyMoves, divisionMoves, playPlayoffs } from './playoff.ts';
+import { applyMoves, divisionMoves, playoffMatches } from './playoff.ts';
 import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
 import { seasonEndDay, seasonStartDay } from '../time/date.ts';
-import { drawCup } from '../season/cup.ts';
+import { scheduleSeason } from '../season/calendar.ts';
 import type { LetterDraft } from '../season/mail.ts';
 import {
   careerLetters,
@@ -196,8 +195,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   };
 
   const rng = createRng(state.rngState);
-  // Плей-офф первым: в мире без него расход PRNG межсезонья не меняется.
-  const playoffs = playPlayoffs(state.world, state.fixtures, state.managedClubId, rng);
+  const playoffs = playoffMatches(state.fixtures);
   const moves = divisionMoves(state.world, state.fixtures, playoffs);
   const seasonNo = state.seasonNo + 1;
   const minutes = new Map(state.playerStats.map((row) => [row.playerId, row.minutes]));
@@ -244,16 +242,8 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     playoffs,
   };
 
-  // Календарь и жребий кубка — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.
-  // Дивизионы по порядку пирамиды: расход PRNG не зависит от того, где играет клуб игрока.
-  const fixtures = allDivisions(world).flatMap((division) =>
-    generateSchedule(division.clubIds, rng, seasonNo, division.id),
-  );
-  const cup = drawCup(
-    clubs.map((club) => club.id),
-    rng,
-    seasonNo,
-  );
+  // Календарь и жребии кубков — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.
+  const { fixtures, cup, leagueCup } = scheduleSeason(world, rng, seasonNo);
   const next: SeasonState = {
     world,
     fixtures,
@@ -272,6 +262,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     pledges: [],
     conferences: [],
     cup,
+    ...(leagueCup === undefined ? {} : { leagueCup }),
   };
   return withOffseasonMail(state, next, summary);
 }

@@ -4,10 +4,8 @@
  * подряд размеры дивизионов постоянны, данные не деградируют.
  */
 import { describe, expect, it } from 'vitest';
-import datasetJson from '../../../data/leagues/default.json';
-import type { LeagueDataset } from '../data/dataset.ts';
-import { parseLeagueDataset } from '../data/dataset.ts';
-import { divisionTransferBudget, generateLeague } from '../model/generate.ts';
+import { divisionTransferBudget } from '../model/generate.ts';
+import { PYRAMID_RULES, PYRAMID_SIZES, pyramidDataset, pyramidWorld, secondTierClub } from '../world/testing.ts';
 import type { Division, World } from '../model/types.ts';
 import { roundCount } from '../league/schedule.ts';
 import { canonicalJson } from '../save/json.ts';
@@ -18,41 +16,11 @@ import { playSeason } from '../season/day.ts';
 import { allDivisions, checkWorld, divisionOf, PLAYOFF_PLACES } from '../world/world.ts';
 import { runOffseason } from './offseason.ts';
 
-const SIZES = [20, 20, 24] as const;
-/** Репутации дивизионов перекрываются: поднявшийся клуб не заведомо последний. */
-const TOP_REPUTATION = [85, 70, 55] as const;
-
-const dataset: LeagueDataset = parseLeagueDataset({
-  ...datasetJson,
-  clubs: SIZES.flatMap((size, tier) =>
-    Array.from({ length: size }, (_, index) => ({
-      name: `Club ${tier + 1}-${index + 1}`,
-      shortName: `T${tier + 1}C${index + 1}`,
-      reputation: (TOP_REPUTATION[tier] as number) - index,
-      stadiumCapacity: 20_000,
-    })),
-  ),
-});
-
-const RULES: readonly Pick<Division, 'promote' | 'relegate' | 'playoff'>[] = [
-  { promote: 0, relegate: 3, playoff: false },
-  { promote: 2, relegate: 3, playoff: true },
-  { promote: 2, relegate: 0, playoff: true },
-];
-
-function pyramid(seed: number, rules = RULES): World {
-  const league = generateLeague(dataset, seed);
-  let offset = 0;
-  const divisions: Division[] = SIZES.map((size, tier) => {
-    const clubIds = league.clubs.slice(offset, offset + size).map((club) => club.id);
-    offset += size;
-    return { id: `d${tier + 1}`, name: `Дивизион ${tier + 1}`, tier: tier + 1, clubIds, ...(rules[tier] as (typeof RULES)[number]) };
-  });
-  return { ...league, countries: [{ id: 'land', name: 'Страна', divisions }] };
-}
-
-/** Клуб игрока — первый во втором дивизионе: и повышение, и плей-офф ему достижимы. */
-const managed = (world: World) => (world.countries[0]!.divisions[1]!.clubIds[0] as string);
+const SIZES = PYRAMID_SIZES;
+const RULES = PYRAMID_RULES;
+const dataset = pyramidDataset;
+const pyramid = pyramidWorld;
+const managed = secondTierClub;
 
 describe('checkWorld', () => {
   it('принимает сбалансированную пирамиду', () => {

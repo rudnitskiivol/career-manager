@@ -1,23 +1,22 @@
 /**
- * Кубок — турнир на выбывание всех клубов лиги. Матчи по средам, один матч на
- * пару, ничья решается серией пенальти. Лишние до степени двойки клубы играют
+ * Кубки на выбывание: кубок страны для всех клубов по средам и кубок лиги для
+ * двух верхних дивизионов по вторникам. Один матч на пару, ничья решается
+ * серией пенальти. Лишние до степени двойки клубы играют
  * предварительный раунд, остальные проходят дальше без игры. Следующий раунд
  * тянется жребием, когда сыгран предыдущий. Кубковый день играется сам в шаге
  * дня: случайность — только PRNG сезона, поэтому кубок детерминирован.
  */
-import type { Club, ClubId, League, MatchResult } from '../model/types.ts';
+import type { Club, ClubId, League, MatchResult, PenaltyScore } from '../model/types.ts';
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
 import type { MatchReport } from '../match/minutes.ts';
 import { matchSideOf, simulateClubMatch } from '../match/minutes.ts';
 import { simulateQuickMatch } from '../match/quick.ts';
-import { dayOf, seasonStartYear, WEDNESDAY, weekday } from '../time/date.ts';
+import type { Weekday } from '../time/date.ts';
+import { dayOf, seasonStartYear, TUESDAY, WEDNESDAY, weekday } from '../time/date.ts';
 import type { LetterDraft } from './mail.ts';
 
-export interface PenaltyScore {
-  readonly home: number;
-  readonly away: number;
-}
+export type { PenaltyScore } from '../model/types.ts';
 
 export interface CupTie {
   readonly id: string;
@@ -31,7 +30,15 @@ export interface CupTie {
   readonly winnerId?: ClubId;
 }
 
+/** Кубок страны и кубок лиги. */
+export const CUP_KINDS = ['cup', 'league-cup'] as const;
+
+export type CupKind = (typeof CUP_KINDS)[number];
+
 export interface CupState {
+  readonly kind: CupKind;
+  /** Число участников жребия: по нему считаются раунды и их даты. */
+  readonly entrants: number;
   readonly ties: readonly CupTie[];
   /** Прошли в следующий раунд без игры: ждут жребия вместе с победителями. */
   readonly byes: readonly ClubId[];
@@ -39,25 +46,79 @@ export interface CupState {
   readonly winnerId?: ClubId;
 }
 
-export const EMPTY_CUP: CupState = { ties: [], byes: [] };
+export const EMPTY_CUP: CupState = { kind: 'cup', entrants: 0, ties: [], byes: [] };
 
-/** Месяц и число, после которых берётся ближайшая среда раунда; последний — финал. */
-const ROUND_ANCHORS: readonly { readonly month: number; readonly day: number; readonly nextYear: boolean }[] = [
-  { month: 9, day: 15, nextYear: false },
-  { month: 10, day: 20, nextYear: false },
-  { month: 12, day: 1, nextYear: false },
-  { month: 3, day: 2, nextYear: true },
-  { month: 5, day: 18, nextYear: true },
-];
+interface Anchor {
+  readonly month: number;
+  readonly day: number;
+  readonly nextYear: boolean;
+}
 
-/** Даты раундов кубка: последние раунды берут последние якоря, финал — всегда в мае. */
-export function cupRoundDates(rounds: number, seasonNo: number): number[] {
+/**
+ * Месяц и число, после которых берётся ближайший игровой день раунда; последний
+ * якорь — финал. Кубок страны доигрывается в мае, кубок лиги — в феврале.
+ */
+const CUP_FORMATS: Readonly<Record<CupKind, { readonly weekday: Weekday; readonly anchors: readonly Anchor[]; readonly prefix: string }>> = {
+  cup: {
+    weekday: WEDNESDAY,
+    prefix: 'cup',
+    // Ранние якоря нужны только большим кубкам: кубок на 20 клубов берёт последние пять.
+    anchors: [
+      { month: 8, day: 26, nextYear: false },
+      { month: 9, day: 8, nextYear: false },
+      { month: 9, day: 15, nextYear: false },
+      { month: 10, day: 20, nextYear: false },
+      { month: 12, day: 1, nextYear: false },
+      { month: 3, day: 2, nextYear: true },
+      { month: 5, day: 18, nextYear: true },
+    ],
+  },
+  'league-cup': {
+    weekday: TUESDAY,
+    prefix: 'lcup',
+    anchors: [
+      { month: 8, day: 18, nextYear: false },
+      { month: 9, day: 1, nextYear: false },
+      { month: 9, day: 22, nextYear: false },
+      { month: 10, day: 27, nextYear: false },
+      { month: 12, day: 8, nextYear: false },
+      { month: 1, day: 19, nextYear: true },
+      { month: 2, day: 23, nextYear: true },
+    ],
+  },
+};
+
+function anchorDays(kind: CupKind, seasonNo: number): number[] {
+  const format = CUP_FORMATS[kind];
   const year = seasonStartYear(seasonNo);
-  const anchors = ROUND_ANCHORS.slice(Math.max(ROUND_ANCHORS.length - rounds, 0));
-  return anchors.map((anchor) => {
+  return format.anchors.map((anchor) => {
     let day = dayOf({ year: anchor.nextYear ? year + 1 : year, month: anchor.month, day: anchor.day });
-    while (weekday(day) !== WEDNESDAY) day += 1;
+    while (weekday(day) !== format.weekday) day += 1;
     return day;
+  });
+}
+
+/**
+ * Даты раундов кубка: последние раунды берут последние якоря, финал — всегда
+ * последний. Вторник кубка лиги накануне среды кубка страны сдвигается на
+ * неделю, пока не окажется вдали от неё: участник обоих кубков не играет два
+ * дня подряд.
+ */
+export function cupRoundDates(rounds: number, seasonNo: number, kind: CupKind = 'cup'): number[] {
+  const all = anchorDays(kind, seasonNo);
+  if (rounds > all.length) {
+    throw new Error(`Кубку на ${rounds} раундов не хватает дат: их ${all.length}`);
+  }
+  const days = all.slice(all.length - rounds);
+  if (kind === 'cup') {
+    return days;
+  }
+  const cupDays = new Set(anchorDays('cup', seasonNo));
+  return days.map((day) => {
+    let moved = day;
+    // Соседние недели тоже бывают кубковыми: сдвигаем, пока рядом не станет свободно.
+    while (cupDays.has(moved + 1) || cupDays.has(moved - 1)) moved += 7;
+    return moved;
   });
 }
 
@@ -72,35 +133,37 @@ export function cupRounds(clubs: number): number {
   return rounds + (size < clubs ? 1 : 0);
 }
 
-function tieId(round: number, homeId: ClubId, awayId: ClubId): string {
-  return `cup-${round}-${homeId}-${awayId}`;
-}
-
-function pair(round: number, date: number, clubs: readonly ClubId[]): CupTie[] {
+function pair(kind: CupKind, round: number, date: number, clubs: readonly ClubId[]): CupTie[] {
   const ties: CupTie[] = [];
   for (let i = 0; i + 1 < clubs.length; i += 2) {
     const homeId = clubs[i] as ClubId;
     const awayId = clubs[i + 1] as ClubId;
-    ties.push({ id: tieId(round, homeId, awayId), round, date, homeId, awayId });
+    ties.push({ id: `${CUP_FORMATS[kind].prefix}-${round}-${homeId}-${awayId}`, round, date, homeId, awayId });
   }
   return ties;
 }
 
 /** Жребий первого раунда: лишние до степени двойки играют предварительный. */
-export function drawCup(clubIds: readonly ClubId[], rng: Rng, seasonNo: number): CupState {
+export function drawCup(
+  clubIds: readonly ClubId[],
+  rng: Rng,
+  seasonNo: number,
+  kind: CupKind = 'cup',
+): CupState {
   const rounds = cupRounds(clubIds.length);
+  const empty: CupState = { kind, entrants: clubIds.length, ties: [], byes: [] };
   if (rounds === 0) {
-    return EMPTY_CUP;
+    return empty;
   }
-  const dates = cupRoundDates(rounds, seasonNo);
+  const dates = cupRoundDates(rounds, seasonNo, kind);
   const order = shuffle(rng, clubIds);
   const size = 2 ** Math.floor(Math.log2(clubIds.length));
   const extra = clubIds.length - size;
   if (extra === 0) {
-    return { ties: pair(1, dates[0] as number, order), byes: [] };
+    return { ...empty, ties: pair(kind, 1, dates[0] as number, order) };
   }
   const playing = order.slice(0, extra * 2);
-  return { ties: pair(1, dates[0] as number, playing), byes: order.slice(extra * 2) };
+  return { ...empty, ties: pair(kind, 1, dates[0] as number, playing), byes: order.slice(extra * 2) };
 }
 
 /** Удар забит с шансом 75%, сильный вратарь соперника его снижает. */
@@ -181,10 +244,10 @@ export function playCupDay(
   if (winners.length === 1 && cup.byes.length === 0) {
     return { cup: { ...next, winnerId: winners[0] as ClubId }, reports, played: [...played.values()] };
   }
-  const dates = cupRoundDates(cupRounds(league.clubs.length), seasonNo);
+  const dates = cupRoundDates(cupRounds(cup.entrants), seasonNo, cup.kind);
   const drawn = shuffle(rng, [...winners, ...cup.byes]);
   return {
-    cup: { ties: [...ties, ...pair(round + 1, dates[round] as number, drawn)], byes: [] },
+    cup: { ...next, ties: [...ties, ...pair(cup.kind, round + 1, dates[round] as number, drawn)], byes: [] },
     reports,
     played: [...played.values()],
   };

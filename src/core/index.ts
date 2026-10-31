@@ -57,7 +57,23 @@ export {
   relegationPairs,
   worldOfLeague,
 } from './world/world.ts';
-export { applyMoves, divisionMoves, playPlayoffs } from './offseason/playoff.ts';
+export { applyMoves, divisionMoves, playoffMatches } from './offseason/playoff.ts';
+export {
+  isPlayoffFixture,
+  knockoutWinner,
+  newPlayoffFixtures,
+  playoffCompetitionId,
+  playoffLetters,
+  playoffSeeds,
+} from './season/playoffs.ts';
+export type { SeasonFixtures } from './season/calendar.ts';
+export {
+  cupBlockedDays,
+  leagueCupEntrants,
+  PLAYOFF_SATURDAYS,
+  playoffDates,
+  scheduleSeason,
+} from './season/calendar.ts';
 export {
   ATTRIBUTE_KEYS,
   FORMATION_IDS,
@@ -228,8 +244,9 @@ export {
   unreadCount,
 } from './season/mail.ts';
 export { applyMatchMorale, CORE_PLAYERS, corePlayers, MORALE_CALM } from './season/morale.ts';
-export type { CupDay, CupState, CupTie, PenaltyScore } from './season/cup.ts';
+export type { CupDay, CupKind, CupState, CupTie, PenaltyScore } from './season/cup.ts';
 export {
+  CUP_KINDS,
   cupRoundDates,
   cupRounds,
   drawCup,

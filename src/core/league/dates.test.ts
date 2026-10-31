@@ -5,10 +5,10 @@ import {
   SATURDAY,
   seasonEndDay,
   seasonStartDay,
-  WEDNESDAY,
+  TUESDAY,
   weekday,
 } from '../time/date.ts';
-import { roundDates } from './dates.ts';
+import { lastSaturdays, roundDates } from './dates.ts';
 import { fixturesOfRound, generateSchedule, roundCount } from './schedule.ts';
 
 const clubIds = Array.from({ length: 20 }, (_, index) => `c${index + 1}`);
@@ -41,15 +41,28 @@ describe('roundDates', () => {
     expect(calendarDate(roundDates(38, 2)[0] as number)).toEqual({ year: 2027, month: 8, day: 7 });
   });
 
-  it('при нехватке суббот лишние туры уходят на среды', () => {
+  it('при нехватке суббот лишние туры уходят на вторники', () => {
     const dates = roundDates(50, 1);
     expect(dates).toHaveLength(50);
     expect(new Set(dates).size).toBe(50);
     expect([...dates].sort((a, b) => a - b)).toEqual(dates);
-    const wednesdays = dates.filter((day) => weekday(day) === WEDNESDAY);
+    const tuesdays = dates.filter((day) => weekday(day) === TUESDAY);
     const saturdays = dates.filter((day) => weekday(day) === SATURDAY);
-    expect(wednesdays.length + saturdays.length).toBe(50);
-    expect(wednesdays.length).toBeGreaterThan(0);
+    expect(tuesdays.length + saturdays.length).toBe(50);
+    expect(tuesdays.length).toBeGreaterThan(0);
+  });
+
+  it('занятые кубками дни пропускаются, зарезервированные субботы свободны', () => {
+    const free = roundDates(46, 1);
+    const blocked = new Set(free.filter((day) => weekday(day) === TUESDAY));
+    const moved = roundDates(46, 1, { blocked });
+    expect(moved.some((day) => blocked.has(day))).toBe(false);
+    expect(moved).toHaveLength(46);
+
+    const reserved = lastSaturdays(1, 2);
+    const withPlayoff = roundDates(38, 1, { reserveSaturdays: 2 });
+    expect(withPlayoff.some((day) => reserved.includes(day))).toBe(false);
+    expect(Math.max(...withPlayoff)).toBeLessThan(reserved[0] as number);
   });
 
   it('слишком много туров не помещается', () => {

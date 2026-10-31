@@ -25,6 +25,7 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export const SATURDAY: Weekday = 5;
 export const WEDNESDAY: Weekday = 2;
+export const TUESDAY: Weekday = 1;
 
 const DAYS_IN_400_YEARS = 146097;
 

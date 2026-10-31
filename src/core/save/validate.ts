@@ -12,6 +12,7 @@ import type {
   MatchEvent,
   MatchResult,
   Player,
+  PenaltyScore,
   PlayerRating,
   Position,
   Tactics,
@@ -33,7 +34,8 @@ import type { Letter, MailKind, MailResolution, MailState } from '../season/mail
 import { MAIL_KINDS, MAIL_RESOLUTIONS } from '../season/mail.ts';
 import type { Pledge, PlayerRequest } from '../season/pledges.ts';
 import type { PressConference } from '../season/press.ts';
-import type { CupState, CupTie } from '../season/cup.ts';
+import type { CupKind, CupState, CupTie } from '../season/cup.ts';
+import { CUP_KINDS } from '../season/cup.ts';
 import type { TransferWindow } from '../transfer/window.ts';
 import { TRANSFER_WINDOWS } from '../transfer/window.ts';
 import type {
@@ -304,6 +306,7 @@ function readFixture(value: unknown, path: string): Fixture {
     id: readString(source.id, `${path}.id`),
     competitionId: readString(source.competitionId, `${path}.competitionId`),
     round: readInt(source.round, `${path}.round`),
+    ...(source.penalties === undefined ? {} : { penalties: readPenalties(source.penalties, `${path}.penalties`) }),
     date: readInt(source.date, `${path}.date`),
     homeId: readString(source.homeId, `${path}.homeId`),
     awayId: readString(source.awayId, `${path}.awayId`),
@@ -557,10 +560,20 @@ function readCupTie(value: unknown, path: string): CupTie {
   };
 }
 
+function readPenalties(value: unknown, path: string): PenaltyScore {
+  const source = readObject(value, path);
+  return {
+    home: readInt(source.home, `${path}.home`),
+    away: readInt(source.away, `${path}.away`),
+  };
+}
+
 function readCup(value: unknown, path: string): CupState {
   const source = readObject(value, path);
   const winnerId = source.winnerId;
   return {
+    kind: readEnum<CupKind>(source.kind, CUP_KINDS, `${path}.kind`),
+    entrants: readInt(source.entrants, `${path}.entrants`),
     ties: readArray(source.ties, `${path}.ties`).map((item, index) =>
       readCupTie(item, `${path}.ties[${index}]`),
     ),
@@ -694,5 +707,8 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
       readConference(item, `${path}.conferences[${index}]`),
     ),
     cup: readCup(source.cup, `${path}.cup`),
+    ...(source.leagueCup === undefined
+      ? {}
+      : { leagueCup: readCup(source.leagueCup, `${path}.leagueCup`) }),
   };
 }

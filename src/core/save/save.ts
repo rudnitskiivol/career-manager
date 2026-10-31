@@ -17,7 +17,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -315,6 +315,20 @@ function addDivisionMoves(data: SaveData): SaveData {
   };
 }
 
+/**
+ * Версия 16 знала один кубок без вида и числа участников: это кубок страны,
+ * и тянули его все клубы мира. Кубка лиги в таких сейвах не было.
+ */
+function addCupKinds(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const world = readObject(season.world, 'сейв.game.season.world');
+  const clubs = Array.isArray(world.clubs) ? world.clubs.length : 0;
+  const cup = readObject(season.cup, 'сейв.game.season.cup');
+  // Пустой кубок (сейв до кубка) не разыгрывался вовсе: участников у него нет.
+  const drawn = (Array.isArray(cup.ties) && cup.ties.length > 0) || (Array.isArray(cup.byes) && cup.byes.length > 0);
+  return { ...data, season: { ...season, cup: { ...cup, kind: 'cup', entrants: drawn ? clubs : 0 } } };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -331,6 +345,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addDataset,
   addWorld,
   addDivisionMoves,
+  addCupKinds,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */

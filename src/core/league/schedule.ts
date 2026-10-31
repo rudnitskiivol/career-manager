@@ -6,6 +6,7 @@
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
 import type { ClubId, CompetitionId, Fixture } from '../model/types.ts';
+import type { RoundDateOptions } from './dates.ts';
 import { roundDates } from './dates.ts';
 
 type Pair = readonly [ClubId, ClubId];
@@ -58,6 +59,7 @@ export function generateSchedule(
   rng: Rng,
   seasonNo: number,
   competitionId: CompetitionId,
+  dateOptions: RoundDateOptions = {},
 ): Fixture[] {
   const size = clubIds.length;
   if (size < 2 || size % 2 !== 0) {
@@ -74,7 +76,7 @@ export function generateSchedule(
     pairs.map(([homeId, awayId]): Pair => [awayId, homeId]),
   );
 
-  const dates = roundDates(roundCount(size), seasonNo);
+  const dates = roundDates(roundCount(size), seasonNo, dateOptions);
   return [
     ...toFixtures(firstLeg, 1, dates, competitionId),
     ...toFixtures(secondLeg, size, dates, competitionId),
