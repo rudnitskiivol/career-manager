@@ -1,7 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 import type { IStorage } from './types.ts';
-import { bridgeStorage, indexedDbStorage, memoryStorage, webStorage } from './storage.ts';
+import { bridgeStorage, indexedDbStorage, memoryStorage, migratingStorage, webStorage } from './storage.ts';
 
 /** Подобие localStorage: того же интерфейса достаточно для проверки слотов. */
 function fakeStore(): Storage {
@@ -30,6 +30,7 @@ const variants: readonly [string, () => IStorage][] = [
   ['память', () => memoryStorage(clock)],
   ['localStorage', () => webStorage(fakeStore(), clock)],
   ['IndexedDB', () => indexedDbStorage(new IDBFactory(), 'test', clock)],
+  ['IndexedDB с переносом из localStorage', () => migratingStorage(fakeStore(), indexedDbStorage(new IDBFactory(), 'test', clock))],
 ];
 
 for (const [name, make] of variants) {
@@ -105,5 +106,44 @@ describe('bridgeStorage', () => {
     await expect(storage.read('../побег')).rejects.toThrow(/Недопустимое имя слота/);
 
     expect(calls).toEqual(['list', 'read:slot1', 'write:slot1:текст', 'remove:slot1']);
+  });
+});
+
+describe('перенос сейвов из localStorage в IndexedDB', () => {
+  const old = (contents: string, updatedAtIso: string) => JSON.stringify({ contents, updatedAtIso });
+
+  it('старые слоты переезжают со своим временем и уходят из localStorage, настройки остаются', async () => {
+    const local = fakeStore();
+    local.setItem('career.save.autosave', old('сейв-1', '2026-05-01T10:00:00.000Z'));
+    local.setItem('career.save.slot1', old('сейв-2', '2026-06-01T10:00:00.000Z'));
+    local.setItem('career.pref.theme', 'dark');
+    const saves = migratingStorage(local, indexedDbStorage(new IDBFactory(), 'saves', clock));
+
+    expect(await saves.list()).toEqual([
+      { id: 'autosave', updatedAtIso: '2026-05-01T10:00:00.000Z', sizeBytes: 'сейв-1'.length * 2 - 2 },
+      { id: 'slot1', updatedAtIso: '2026-06-01T10:00:00.000Z', sizeBytes: 'сейв-2'.length * 2 - 2 },
+    ]);
+    expect(await saves.read('slot1')).toBe('сейв-2');
+    expect(local.getItem('career.save.autosave')).toBeNull();
+    expect(local.getItem('career.pref.theme')).toBe('dark');
+  });
+
+  it('слот, который уже есть в IndexedDB, не перезаписывается старым', async () => {
+    const factory = new IDBFactory();
+    await indexedDbStorage(factory, 'saves', clock).write('slot1', 'новый');
+    const local = fakeStore();
+    local.setItem('career.save.slot1', old('старый', '2026-01-01T00:00:00.000Z'));
+    const saves = migratingStorage(local, indexedDbStorage(factory, 'saves', clock));
+    expect(await saves.read('slot1')).toBe('новый');
+    expect(local.getItem('career.save.slot1')).toBeNull();
+  });
+
+  it('битая запись остаётся в localStorage, остальные переносятся', async () => {
+    const local = fakeStore();
+    local.setItem('career.save.slot1', 'не json');
+    local.setItem('career.save.slot2', old('целый', '2026-02-01T00:00:00.000Z'));
+    const saves = migratingStorage(local, indexedDbStorage(new IDBFactory(), 'saves', clock));
+    expect(await saves.read('slot2')).toBe('целый');
+    expect(local.getItem('career.save.slot1')).toBe('не json');
   });
 });

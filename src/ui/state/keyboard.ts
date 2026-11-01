@@ -2,7 +2,7 @@
  * Клавиатура: один обработчик на окно, который ищет действие по коду клавиши.
  * Сами действия описаны в actions.ts — здесь только разбор события.
  */
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { UiAction } from './actions.ts';
 import { moveFocus } from './gamepad.ts';
 import type { Direction } from './spatial.ts';
@@ -47,6 +47,14 @@ function findAction(actions: readonly UiAction[], event: KeyboardEvent): UiActio
 }
 
 export function useKeyboard(actions: readonly UiAction[]): void {
+  // Обработчик ставится один раз и читает действия из ref. Если переставлять его
+  // при каждой отрисовке, нажатие между отрисовкой и эффектом под нагрузкой
+  // попадало к старому обработчику с устаревшими действиями и терялось.
+  const latest = useRef(actions);
+  useLayoutEffect(() => {
+    latest.current = actions;
+  }, [actions]);
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       if (event.altKey || event.ctrlKey || event.metaKey) {
@@ -72,7 +80,7 @@ export function useKeyboard(actions: readonly UiAction[]): void {
       if (event.repeat) {
         return;
       }
-      const action = findAction(actions, event);
+      const action = findAction(latest.current, event);
       if (action === undefined || !action.enabled) {
         return;
       }
@@ -82,5 +90,5 @@ export function useKeyboard(actions: readonly UiAction[]): void {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [actions]);
+  }, []);
 }

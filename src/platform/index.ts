@@ -14,7 +14,7 @@ import type {
   PlatformServices,
 } from './types.ts';
 import type { StorageBridge } from './storage.ts';
-import { bridgeStorage, indexedDbStorage, memoryStorage, webStorage } from './storage.ts';
+import { bridgeStorage, indexedDbStorage, memoryStorage, migratingStorage, webStorage } from './storage.ts';
 import type { ILeaguePacks } from './packs.ts';
 import { storedPacks } from './packs.ts';
 import { navigatorGamepads, noGamepads } from './gamepad.ts';
@@ -64,6 +64,19 @@ export function noCloudSaves(): ICloudSaves {
   return { available: false, sync: () => Promise.resolve() };
 }
 
+/**
+ * Сейв страны из трёх дивизионов весит больше мегабайта, а квота localStorage —
+ * около 5 МБ на всё: сейвы живут в IndexedDB, старые слоты переезжают туда.
+ */
+function webSaves(store: Storage | undefined): IStorage {
+  const factory = (globalThis as { indexedDB?: IDBFactory }).indexedDB;
+  if (factory === undefined) {
+    return store === undefined ? memoryStorage() : webStorage(store);
+  }
+  const saves = indexedDbStorage(factory, 'career-saves');
+  return store === undefined ? saves : migratingStorage(store, saves);
+}
+
 /** Пакеты лиг весят мегабайты из-за эмблем: в браузере им место в IndexedDB, не в localStorage. */
 function webLeagues(): ILeaguePacks {
   const factory = (globalThis as { indexedDB?: IDBFactory }).indexedDB;
@@ -102,7 +115,7 @@ function detect(): PlatformServices {
       sounds: sounds(),
     };
   }
-  const storage: IStorage = store === undefined ? memoryStorage() : webStorage(store);
+  const storage = webSaves(store);
   return {
     name: 'browser',
     storage,
@@ -145,7 +158,8 @@ export type {
   SoundVolumes,
 } from './types.ts';
 export type { StorageBridge } from './storage.ts';
-export { bridgeStorage, indexedDbStorage, memoryStorage, webStorage } from './storage.ts';
+export type { RestorableStorage } from './storage.ts';
+export { bridgeStorage, indexedDbStorage, memoryStorage, migratingStorage, webStorage } from './storage.ts';
 export type { LeaguePackInfo, RawLeaguePack, StoredLeaguePack } from './packs.ts';
 export {
   PACK_MAX_FILES,

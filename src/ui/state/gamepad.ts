@@ -5,7 +5,7 @@
  * опрос идёт на кадрах анимации, а действие срабатывает на переходе 0→1;
  * удержание направления повторяет шаг, как автоповтор клавиши.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { platform } from '@platform/index';
 import type { UiAction } from './actions.ts';
 import type { Direction } from './spatial.ts';
@@ -205,6 +205,11 @@ export function useGamepad(actions: readonly UiAction[], onInput?: () => void): 
   // кнопки повторяет действие каждый кадр.
   const pressed = useRef<readonly boolean[]>([]);
   const held = useRef<{ direction: Direction; next: number } | undefined>(undefined);
+  // Цикл кадров запускается один раз и берёт свежие действия из ref, как и клавиатура.
+  const latest = useRef({ actions, onInput });
+  useLayoutEffect(() => {
+    latest.current = { actions, onInput };
+  }, [actions, onInput]);
 
   useEffect(() => {
     const pads = platform().gamepads;
@@ -220,7 +225,7 @@ export function useGamepad(actions: readonly UiAction[], onInput?: () => void): 
           const now = snapshot.buttons[binding.index] === true;
           if (now && pressed.current[binding.index] !== true) {
             input = true;
-            run(binding.targets, actions);
+            run(binding.targets, latest.current.actions);
           }
         }
         pressed.current = snapshot.buttons;
@@ -237,12 +242,12 @@ export function useGamepad(actions: readonly UiAction[], onInput?: () => void): 
           held.current = { direction, next: time + REPEAT_EVERY_MS };
         }
         if (input) {
-          onInput?.();
+          latest.current.onInput?.();
         }
       }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [actions, onInput]);
+  }, []);
 }

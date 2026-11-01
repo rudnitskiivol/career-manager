@@ -409,6 +409,8 @@ test('слот сохранения возвращает сезон на пре�
   await expect(pause).toBeHidden();
 
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  // Тур страны из трёх дивизионов считается заметное время: пауза открывается после него.
+  await expect(page.getByText('тур 2 из 38')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(note).toHaveText('автосохранение: autosave');
   await expect(autosave.getByRole('cell').nth(1)).not.toHaveText('пусто');

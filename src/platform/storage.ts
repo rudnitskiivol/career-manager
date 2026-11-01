@@ -109,11 +109,16 @@ function request<T>(make: () => IDBRequest<T>): Promise<T> {
  * Хранилище в IndexedDB: для крупных текстов вроде пакетов лиг с эмблемами,
  * которые не помещаются в квоту localStorage.
  */
+/** Хранилище, в которое можно перенести запись вместе с её прежним временем. */
+export interface RestorableStorage extends IStorage {
+  restore(id: string, contents: string, updatedAtIso: string): Promise<void>;
+}
+
 export function indexedDbStorage(
   factory: IDBFactory,
   database: string,
   now: () => Date = () => new Date(),
-): IStorage {
+): RestorableStorage {
   const STORE = 'entries';
   let opened: Promise<IDBDatabase> | undefined;
   const db = () => {
@@ -160,6 +165,53 @@ export function indexedDbStorage(
       withId(id, async (safe) => {
         await run('readwrite', (store) => store.delete(safe));
       }),
+    restore: (id, contents, updatedAtIso) =>
+      withId(id, async (safe) => {
+        const entry: DbEntry = { id: safe, updatedAtIso, contents };
+        await run('readwrite', (store) => store.put(entry));
+      }),
+  };
+}
+
+/**
+ * Сейвы в IndexedDB с однократным переносом из localStorage: старые слоты
+ * переезжают со своим временем записи и освобождают квоту localStorage.
+ * Слот, который уже есть в IndexedDB, не перезаписывается — он новее.
+ * Если перенос слота не удался, он остаётся в localStorage до следующего раза.
+ */
+export function migratingStorage(source: Storage, target: RestorableStorage): IStorage {
+  let migrated: Promise<void> | undefined;
+  const migrate = () => {
+    migrated ??= (async () => {
+      const keys: string[] = [];
+      for (let index = 0; index < source.length; index += 1) {
+        const key = source.key(index);
+        if (key !== null && key.startsWith(WEB_PREFIX)) {
+          keys.push(key);
+        }
+      }
+      for (const key of keys) {
+        const id = key.slice(WEB_PREFIX.length);
+        const raw = source.getItem(key);
+        try {
+          const entry = JSON.parse(raw ?? '') as WebEntry;
+          if ((await target.read(id)) === null) {
+            await target.restore(id, entry.contents, entry.updatedAtIso);
+          }
+          source.removeItem(key);
+        } catch {
+          // Битую или неперенесённую запись не трогаем: данные игрока не теряются молча.
+        }
+      }
+    })();
+    return migrated;
+  };
+  const after = <T>(use: () => Promise<T>) => migrate().then(use);
+  return {
+    list: () => after(() => target.list()),
+    read: (id) => after(() => target.read(id)),
+    write: (id, contents) => after(() => target.write(id, contents)),
+    remove: (id) => after(() => target.remove(id)),
   };
 }
 
