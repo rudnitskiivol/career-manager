@@ -3,7 +3,8 @@
  * оболочка передаёт сюда уже разобранный JSON, а ядро его проверяет.
  */
 import { SQUAD_QUOTAS } from '../model/generate.ts';
-import type { Attributes, AttributeKey, Position } from '../model/types.ts';
+import type { Attributes, AttributeKey, Club, League, Position, World } from '../model/types.ts';
+import { checkWorld, worldOfLeague } from '../world/world.ts';
 import { ATTRIBUTE_KEYS, POSITIONS } from '../model/types.ts';
 import { MAX_SQUAD_SIZE } from '../transfer/value.ts';
 
@@ -46,10 +47,23 @@ export interface ClubSeed {
   readonly players?: readonly PlayerSeed[];
 }
 
+/** Дивизион формата v2: правила и клубы по shortName, по порядку пирамиды. */
+export interface DivisionSeed {
+  readonly id: string;
+  readonly name: string;
+  readonly promote: number;
+  readonly relegate: number;
+  readonly playoff: boolean;
+  readonly clubShortNames: readonly string[];
+}
+
 export interface LeagueDataset {
   readonly id: string;
   readonly name: string;
+  /** Все клубы; у формата v2 — подряд по дивизионам. */
   readonly clubs: readonly ClubSeed[];
+  /** Пирамида формата v2; отсутствует — один дивизион из всех клубов. */
+  readonly divisions?: readonly DivisionSeed[];
   readonly firstNames: readonly string[];
   readonly lastNames: readonly string[];
 }
@@ -194,31 +208,114 @@ function asPlayerSeeds(value: unknown, path: string): PlayerSeed[] {
   return players;
 }
 
-/** Проверяет разобранный JSON и возвращает типизированный датасет. */
-export function parseLeagueDataset(raw: unknown): LeagueDataset {
-  const root = asRecord(raw, 'корень');
-  const clubsRaw = root.clubs;
-  if (!Array.isArray(clubsRaw) || clubsRaw.length < 2 || clubsRaw.length % 2 !== 0) {
-    fail('clubs', 'должно быть массивом с чётным числом клубов (нужно для календаря)');
+function asClubs(value: unknown, path: string, minSize: number): ClubSeed[] {
+  if (!Array.isArray(value) || value.length < minSize || value.length % 2 !== 0) {
+    fail(path, 'должно быть массивом с чётным числом клубов (нужно для календаря)');
   }
-
-  const clubs = clubsRaw.map((item, index): ClubSeed => {
-    const club = asRecord(item, `clubs[${index}]`);
+  return value.map((item, index): ClubSeed => {
+    const at = `${path}[${index}]`;
+    const club = asRecord(item, at);
     return {
-      name: asNonEmptyString(club.name, `clubs[${index}].name`),
-      shortName: asNonEmptyString(club.shortName, `clubs[${index}].shortName`),
-      reputation: asIntInRange(club.reputation, `clubs[${index}].reputation`, 1, 100),
-      stadiumCapacity: asIntInRange(
-        club.stadiumCapacity,
-        `clubs[${index}].stadiumCapacity`,
-        1000,
-        120_000,
-      ),
-      ...(club.players === undefined
-        ? {}
-        : { players: asPlayerSeeds(club.players, `clubs[${index}].players`) }),
+      name: asNonEmptyString(club.name, `${at}.name`),
+      shortName: asNonEmptyString(club.shortName, `${at}.shortName`),
+      reputation: asIntInRange(club.reputation, `${at}.reputation`, 1, 100),
+      stadiumCapacity: asIntInRange(club.stadiumCapacity, `${at}.stadiumCapacity`, 1000, 120_000),
+      ...(club.players === undefined ? {} : { players: asPlayerSeeds(club.players, `${at}.players`) }),
     };
   });
+}
+
+function asBool(value: unknown, path: string): boolean {
+  if (typeof value !== 'boolean') {
+    fail(path, 'должно быть true или false');
+  }
+  return value;
+}
+
+/** Дивизионы формата v2 и их клубы по порядку пирамиды. */
+function asDivisions(value: unknown): { divisions: DivisionSeed[]; clubs: ClubSeed[]; paths: string[] } {
+  if (!Array.isArray(value) || value.length === 0) {
+    fail('divisions', 'должно быть непустым массивом дивизионов');
+  }
+  const divisions: DivisionSeed[] = [];
+  const clubs: ClubSeed[] = [];
+  const paths: string[] = [];
+  value.forEach((item, index) => {
+    const at = `divisions[${index}]`;
+    const raw = asRecord(item, at);
+    const own = asClubs(raw.clubs, `${at}.clubs`, 2);
+    divisions.push({
+      id: asNonEmptyString(raw.id, `${at}.id`),
+      name: asNonEmptyString(raw.name, `${at}.name`),
+      promote: asIntInRange(raw.promote ?? 0, `${at}.promote`, 0, own.length),
+      relegate: asIntInRange(raw.relegate ?? 0, `${at}.relegate`, 0, own.length),
+      playoff: asBool(raw.playoff ?? false, `${at}.playoff`),
+      clubShortNames: own.map((club) => club.shortName),
+    });
+    own.forEach((club, clubIndex) => {
+      clubs.push(club);
+      paths.push(`${at}.clubs[${clubIndex}]`);
+    });
+  });
+  const ids = divisions.map((division) => division.id);
+  if (new Set(ids).size !== ids.length) {
+    fail('divisions', 'не должно содержать дивизионов с одинаковыми id');
+  }
+  return { divisions, clubs, paths };
+}
+
+/** Дивизионы разобранной формы: клубы по shortName из общего списка. */
+function asLinkedDivisions(value: unknown, clubs: readonly ClubSeed[]): DivisionSeed[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    fail('divisions', 'должно быть непустым массивом дивизионов');
+  }
+  const known = new Set(clubs.map((club) => club.shortName));
+  const divisions = value.map((item, index): DivisionSeed => {
+    const at = `divisions[${index}]`;
+    const raw = asRecord(item, at);
+    if (raw.clubs !== undefined) {
+      fail('корень', 'должно задавать либо clubs, либо divisions с клубами, но не оба сразу');
+    }
+    if (!Array.isArray(raw.clubShortNames)) {
+      fail(`${at}.clubShortNames`, 'должно быть массивом shortName клубов');
+    }
+    const shortNames = raw.clubShortNames.map((name, nameIndex) => {
+      const shortName = asNonEmptyString(name, `${at}.clubShortNames[${nameIndex}]`);
+      if (!known.has(shortName)) {
+        fail(`${at}.clubShortNames[${nameIndex}]`, `ссылается на неизвестный клуб «${shortName}»`);
+      }
+      return shortName;
+    });
+    return {
+      id: asNonEmptyString(raw.id, `${at}.id`),
+      name: asNonEmptyString(raw.name, `${at}.name`),
+      promote: asIntInRange(raw.promote, `${at}.promote`, 0, shortNames.length),
+      relegate: asIntInRange(raw.relegate, `${at}.relegate`, 0, shortNames.length),
+      playoff: asBool(raw.playoff, `${at}.playoff`),
+      clubShortNames: shortNames,
+    };
+  });
+  const ids = divisions.map((division) => division.id);
+  if (new Set(ids).size !== ids.length) {
+    fail('divisions', 'не должно содержать дивизионов с одинаковыми id');
+  }
+  return divisions;
+}
+
+/**
+ * Проверяет разобранный JSON и возвращает типизированный датасет. Формат v1 —
+ * плоский список `clubs`, v2 — `divisions` с правилами повышения и вылета.
+ */
+export function parseLeagueDataset(raw: unknown): LeagueDataset {
+  const root = asRecord(raw, 'корень');
+  const normalized = root.clubs !== undefined && root.divisions !== undefined;
+  const v2 = root.divisions === undefined || normalized ? undefined : asDivisions(root.divisions);
+  const clubs = v2 === undefined ? asClubs(root.clubs, 'clubs', 2) : v2.clubs;
+  // Разобранный датасет хранит клубы списком, а дивизионы — по shortName: так он
+  // лежит в сейве и должен читаться обратно тем же разбором.
+  const linked = normalized ? asLinkedDivisions(root.divisions, clubs) : undefined;
+  const pathOf = (index: number) => v2?.paths[index] ?? `clubs[${index}]`;
+  const listPath = v2 === undefined ? 'clubs' : 'divisions';
 
   // Имена игроков уникальны в пределах лиги: по ним генератор отсекает повторы.
   const playerNames = new Set<string>();
@@ -226,7 +323,7 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
     club.players?.forEach((player, playerIndex) => {
       if (playerNames.has(player.name)) {
         fail(
-          `clubs[${clubIndex}].players[${playerIndex}].name`,
+          `${pathOf(clubIndex)}.players[${playerIndex}].name`,
           `не должно повторять имя другого игрока лиги («${player.name}»)`,
         );
       }
@@ -236,20 +333,67 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
 
   const names = clubs.map((club) => club.name);
   if (new Set(names).size !== names.length) {
-    fail('clubs', 'не должно содержать клубов с одинаковыми названиями');
+    fail(listPath, 'не должно содержать клубов с одинаковыми названиями');
   }
 
   // shortName служит идентификатором клуба, поэтому обязан быть уникальным.
   const shortNames = clubs.map((club) => club.shortName.toLowerCase());
   if (new Set(shortNames).size !== shortNames.length) {
-    fail('clubs', 'не должно содержать клубов с одинаковыми shortName');
+    fail(listPath, 'не должно содержать клубов с одинаковыми shortName');
   }
 
-  return {
+  const dataset: LeagueDataset = {
     id: asNonEmptyString(root.id, 'id'),
     name: asNonEmptyString(root.name, 'name'),
     clubs,
     firstNames: asStringPool(root.firstNames, 'firstNames', 20),
     lastNames: asStringPool(root.lastNames, 'lastNames', 20),
+    ...(v2 === undefined ? {} : { divisions: v2.divisions }),
+    ...(linked === undefined ? {} : { divisions: linked }),
   };
+  if (dataset.divisions !== undefined) {
+    // Баланс пирамиды проверяет та же функция, что и мир сезона: правила одни.
+    try {
+      checkWorld(worldShapeOf(dataset));
+    } catch (error) {
+      fail('divisions', `нарушают пирамиду: ${(error as Error).message.replace(/^Мир: /, '')}`);
+    }
+  }
+  return dataset;
+}
+
+/**
+ * Мир по датасету: страна с дивизионами формата v2 или, у формата v1, один
+ * дивизион из всех клубов. Клубы берутся из сгенерированной лиги: id клуба —
+ * shortName в нижнем регистре.
+ */
+export function worldOfDataset(dataset: LeagueDataset, league: League): World {
+  const divisions = dataset.divisions;
+  if (divisions === undefined) {
+    return worldOfLeague(league);
+  }
+  return {
+    ...league,
+    countries: [
+      {
+        id: dataset.id,
+        name: dataset.name,
+        divisions: divisions.map((division, index) => ({
+          id: division.id,
+          name: division.name,
+          tier: index + 1,
+          clubIds: division.clubShortNames.map((shortName) => shortName.toLowerCase()),
+          promote: division.promote,
+          relegate: division.relegate,
+          playoff: division.playoff,
+        })),
+      },
+    ],
+  };
+}
+
+/** Каркас мира без составов: проверке пирамиды нужны только id клубов. */
+function worldShapeOf(dataset: LeagueDataset): World {
+  const clubs = dataset.clubs.map((club) => ({ id: club.shortName.toLowerCase() }) as Club);
+  return worldOfDataset(dataset, { id: dataset.id, name: dataset.name, clubs });
 }

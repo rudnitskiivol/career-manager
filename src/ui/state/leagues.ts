@@ -8,7 +8,7 @@ import type { LeagueDataset } from '@core/index';
 import { parseLeagueDataset } from '@core/index';
 import type { LeaguePackInfo, StoredLeaguePack } from '@platform/index';
 import { platform, readLeaguePack } from '@platform/index';
-import { BUILTIN_DATASET } from './game.ts';
+import { RESERVED_DATASET_IDS } from './game.ts';
 
 /** id пакета становится именем файла хранилища: те же правила, что у слотов сейвов. */
 const PACK_ID = /^[a-z0-9_-]{1,32}$/i;
@@ -27,7 +27,7 @@ export function importLeaguePack(zip: Uint8Array): ImportedPack {
       `Пакет лиги: id «${dataset.id}» допускает только латиницу, цифры, «-» и «_», до 32 символов`,
     );
   }
-  if (dataset.id.toLowerCase() === BUILTIN_DATASET.id) {
+  if (RESERVED_DATASET_IDS.includes(dataset.id.toLowerCase())) {
     throw new Error(`Пакет лиги: id «${dataset.id}» занят встроенной лигой`);
   }
   // Ключи эмблем — shortName в нижнем регистре, он же id клуба в лиге.

@@ -3,7 +3,8 @@
  * Правила игры живут в ядре — здесь только вызовы его функций и React-обёртка.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import datasetJson from '../../../data/leagues/default.json';
+import builtinJson from '../../../data/leagues/builtin.json';
+import legacyJson from '../../../data/leagues/default.json';
 import type {
   Club,
   ClubId,
@@ -42,6 +43,7 @@ import {
   markAllRead,
   markRead,
   parseLeagueDataset,
+  worldOfDataset,
   parseSave,
   playRound,
   playSeason,
@@ -92,7 +94,16 @@ export const AUTOSAVE_SLOT = 'autosave';
 export const MANUAL_SLOTS = ['slot1', 'slot2', 'slot3'] as const;
 
 /** Встроенная лига: ею начинается карьера и её подразумевают сейвы без датасета. */
-export const BUILTIN_DATASET: LeagueDataset = parseLeagueDataset(datasetJson);
+export const BUILTIN_DATASET: LeagueDataset = parseLeagueDataset(builtinJson);
+
+/**
+ * Лига одного дивизиона, с которой игра начиналась до пирамиды. Сейвы без
+ * датасета сделаны в ней: межсезонье берёт пулы имён отсюда.
+ */
+export const LEGACY_DATASET: LeagueDataset = parseLeagueDataset(legacyJson);
+
+/** id встроенных датасетов: пакетам они запрещены. */
+export const RESERVED_DATASET_IDS: readonly string[] = [BUILTIN_DATASET.id, LEGACY_DATASET.id];
 
 export interface Game {
   readonly season: SeasonState;
@@ -203,7 +214,7 @@ function buildGame(
   }
   const id = clubId ?? first.id;
   return {
-    season: createSeason(league, seed, id, 1, manager),
+    season: createSeason(worldOfDataset(dataset, league), seed, id, 1, manager),
     clubId: id,
     screen: 'hub',
     seed,
@@ -471,7 +482,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
           season: loaded.season,
           clubId: loaded.clubId,
           seed: loaded.seed,
-          dataset: loaded.dataset ?? BUILTIN_DATASET,
+          dataset: loaded.dataset ?? LEGACY_DATASET,
           screen: current.screen,
           phase: 'play',
           live: loaded.live === undefined ? undefined : restoreLive(loaded.season, loaded.live),

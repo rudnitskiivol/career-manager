@@ -5,15 +5,18 @@
 import { useRef, useState } from 'react';
 import type { Club, ManagerAvatar, ManagerNationality, ManagerStyle } from '@core/index';
 import {
+  allDivisions,
   clubsByReputation,
   DEFAULT_MANAGER,
+  divisionClubs,
+  divisionOf,
+  divisionTarget,
   MANAGER_AGE_MAX,
   MANAGER_AGE_MIN,
   MANAGER_AVATARS,
   MANAGER_NAME_MAX,
   MANAGER_NATIONALITIES,
   MANAGER_STYLES,
-  targetPlace,
 } from '@core/index';
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Section, Tile } from '../components/index.tsx';
@@ -45,7 +48,11 @@ export interface NewCareerScreenProps {
 }
 
 export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.JSX.Element {
-  const clubs = game.season.world.clubs;
+  const world = game.season.world;
+  const clubs = world.clubs;
+  // Клубы по дивизионам сверху вниз, внутри дивизиона — по репутации.
+  const ordered = allDivisions(world).flatMap((division) => clubsByReputation(divisionClubs(world, division)));
+  const sizeOf = (clubId: string) => divisionOf(world, clubId).clubIds.length;
   const leagueId = game.dataset.id;
   const fileInput = useRef<HTMLInputElement>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | undefined>(undefined);
@@ -54,11 +61,9 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
   const [avatar, setAvatar] = useState<ManagerAvatar>(DEFAULT_MANAGER.avatar);
   const [age, setAge] = useState(DEFAULT_MANAGER.age);
   const [style, setStyle] = useState<ManagerStyle>(DEFAULT_MANAGER.style);
-  const [chosenClub, setClubId] = useState(clubsByReputation(clubs)[0]?.id ?? '');
-  // После смены лиги прежний выбор указывает в пустоту: берётся сильнейший клуб новой.
-  const clubId = clubs.some((club) => club.id === chosenClub)
-    ? chosenClub
-    : (clubsByReputation(clubs)[0]?.id ?? '');
+  const [chosenClub, setClubId] = useState(ordered[0]?.id ?? '');
+  // После смены лиги прежний выбор указывает в пустоту: берётся сильнейший клуб высшего дивизиона.
+  const clubId = clubs.some((club) => club.id === chosenClub) ? chosenClub : (ordered[0]?.id ?? '');
 
   const chooseBuiltin = () => game.chooseLeague(BUILTIN_DATASET);
   const choosePack = (id: string) => {
@@ -135,19 +140,20 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
 
   const columns: readonly Column<Club>[] = [
     { key: 'name', title: 'Клуб', text: true, render: (club) => <ClubName club={club} /> },
+    { key: 'division', title: 'Дивизион', text: true, render: (club) => divisionOf(world, club.id).name },
     { key: 'reputation', title: 'Репутация', render: (club) => club.reputation },
     {
       key: 'objective',
       title: 'Задача совета',
       text: true,
-      render: (club) => objectiveText(targetPlace(clubs, club.id), clubs.length),
+      render: (club) => objectiveText(divisionTarget(world, club.id), sizeOf(club.id)),
     },
     {
       key: 'difficulty',
       title: 'Сложность',
       text: true,
       render: (club) => {
-        const difficulty = objectiveDifficulty(targetPlace(clubs, club.id), clubs.length);
+        const difficulty = objectiveDifficulty(divisionTarget(world, club.id), sizeOf(club.id));
         return <Badge tone={difficultyTone(difficulty)}>{difficultyLabel(difficulty)}</Badge>;
       },
     },
@@ -285,7 +291,7 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
         <DataTable
           caption="Клубы лиги"
           columns={columns}
-          items={clubsByReputation(clubs)}
+          items={ordered}
           rowKey={(club) => club.id}
           highlight={(club) => club.id === clubId}
         />

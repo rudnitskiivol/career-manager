@@ -1,0 +1,545 @@
+{
+  "id": "ardenia",
+  "name": "Ардения",
+  "divisions": [
+    {
+      "id": "ard-1",
+      "name": "Высший дивизион",
+      "promote": 0,
+      "relegate": 3,
+      "playoff": false,
+      "clubs": [
+        {
+          "name": "Ashford United",
+          "shortName": "ASH",
+          "reputation": 88,
+          "stadiumCapacity": 62000
+        },
+        {
+          "name": "Nordvik FK",
+          "shortName": "NOR",
+          "reputation": 86,
+          "stadiumCapacity": 58000
+        },
+        {
+          "name": "Real Valmera",
+          "shortName": "VAL",
+          "reputation": 85,
+          "stadiumCapacity": 55000
+        },
+        {
+          "name": "Olimpia Kastel",
+          "shortName": "KAS",
+          "reputation": 83,
+          "stadiumCapacity": 51000
+        },
+        {
+          "name": "Brackenfield City",
+          "shortName": "BRC",
+          "reputation": 81,
+          "stadiumCapacity": 48000
+        },
+        {
+          "name": "Sporting Talavena",
+          "shortName": "TAL",
+          "reputation": 79,
+          "stadiumCapacity": 45000
+        },
+        {
+          "name": "Eisenberg SV",
+          "shortName": "EIS",
+          "reputation": 78,
+          "stadiumCapacity": 42000
+        },
+        {
+          "name": "Marlow Athletic",
+          "shortName": "MAR",
+          "reputation": 76,
+          "stadiumCapacity": 38000
+        },
+        {
+          "name": "Riverton Rovers",
+          "shortName": "RIV",
+          "reputation": 74,
+          "stadiumCapacity": 35000
+        },
+        {
+          "name": "Deportivo Sarena",
+          "shortName": "SAR",
+          "reputation": 72,
+          "stadiumCapacity": 33000
+        },
+        {
+          "name": "Hollowbrook FC",
+          "shortName": "HOL",
+          "reputation": 71,
+          "stadiumCapacity": 31000
+        },
+        {
+          "name": "Vallenstad IF",
+          "shortName": "VAS",
+          "reputation": 69,
+          "stadiumCapacity": 29000
+        },
+        {
+          "name": "Ardenne Metz",
+          "shortName": "ARD",
+          "reputation": 67,
+          "stadiumCapacity": 27000
+        },
+        {
+          "name": "Kingsmere Town",
+          "shortName": "KIN",
+          "reputation": 65,
+          "stadiumCapacity": 25000
+        },
+        {
+          "name": "Porto Alvena",
+          "shortName": "ALV",
+          "reputation": 64,
+          "stadiumCapacity": 23000
+        },
+        {
+          "name": "Drachen Werder",
+          "shortName": "DRA",
+          "reputation": 62,
+          "stadiumCapacity": 21000
+        },
+        {
+          "name": "Stonegate Albion",
+          "shortName": "STO",
+          "reputation": 60,
+          "stadiumCapacity": 19000
+        },
+        {
+          "name": "Fjordheim BK",
+          "shortName": "FJO",
+          "reputation": 58,
+          "stadiumCapacity": 17000
+        },
+        {
+          "name": "Castellan Nova",
+          "shortName": "CAS",
+          "reputation": 57,
+          "stadiumCapacity": 15000
+        },
+        {
+          "name": "Whitmore Park",
+          "shortName": "WHI",
+          "reputation": 55,
+          "stadiumCapacity": 13000
+        }
+      ]
+    },
+    {
+      "id": "ard-2",
+      "name": "Первый дивизион",
+      "promote": 2,
+      "relegate": 3,
+      "playoff": true,
+      "clubs": [
+        {
+          "name": "Bramley Town",
+          "shortName": "BRA",
+          "reputation": 68,
+          "stadiumCapacity": 24000
+        },
+        {
+          "name": "Kestwick United",
+          "shortName": "KEW",
+          "reputation": 67,
+          "stadiumCapacity": 23000
+        },
+        {
+          "name": "FC Lindhaven",
+          "shortName": "LIN",
+          "reputation": 66,
+          "stadiumCapacity": 22500
+        },
+        {
+          "name": "Sporting Varona",
+          "shortName": "VAR",
+          "reputation": 64,
+          "stadiumCapacity": 21500
+        },
+        {
+          "name": "Halden Athletic",
+          "shortName": "HAL",
+          "reputation": 63,
+          "stadiumCapacity": 21000
+        },
+        {
+          "name": "Crestmoor City",
+          "shortName": "CRE",
+          "reputation": 62,
+          "stadiumCapacity": 20000
+        },
+        {
+          "name": "Real Ostiga",
+          "shortName": "OST",
+          "reputation": 61,
+          "stadiumCapacity": 19500
+        },
+        {
+          "name": "Dunford Rovers",
+          "shortName": "DUN",
+          "reputation": 60,
+          "stadiumCapacity": 18500
+        },
+        {
+          "name": "Westerholm IF",
+          "shortName": "WES",
+          "reputation": 58,
+          "stadiumCapacity": 17500
+        },
+        {
+          "name": "Union Sarrac",
+          "shortName": "SRC",
+          "reputation": 57,
+          "stadiumCapacity": 17000
+        },
+        {
+          "name": "Graywater FC",
+          "shortName": "GRA",
+          "reputation": 56,
+          "stadiumCapacity": 16000
+        },
+        {
+          "name": "Atletico Belmar",
+          "shortName": "BEL",
+          "reputation": 55,
+          "stadiumCapacity": 15500
+        },
+        {
+          "name": "Thornbury Albion",
+          "shortName": "THO",
+          "reputation": 53,
+          "stadiumCapacity": 14500
+        },
+        {
+          "name": "Kaltenau SV",
+          "shortName": "KAL",
+          "reputation": 52,
+          "stadiumCapacity": 13500
+        },
+        {
+          "name": "Norbridge County",
+          "shortName": "NBR",
+          "reputation": 51,
+          "stadiumCapacity": 13000
+        },
+        {
+          "name": "Olimpia Vastra",
+          "shortName": "OLV",
+          "reputation": 50,
+          "stadiumCapacity": 12000
+        },
+        {
+          "name": "Ravensby BK",
+          "shortName": "RAV",
+          "reputation": 49,
+          "stadiumCapacity": 11500
+        },
+        {
+          "name": "Pellworth Town",
+          "shortName": "PEL",
+          "reputation": 47,
+          "stadiumCapacity": 10500
+        },
+        {
+          "name": "Deportivo Lusena",
+          "shortName": "LUS",
+          "reputation": 46,
+          "stadiumCapacity": 10000
+        },
+        {
+          "name": "Ashgrove United",
+          "shortName": "AGR",
+          "reputation": 45,
+          "stadiumCapacity": 9000
+        }
+      ]
+    },
+    {
+      "id": "ard-3",
+      "name": "Второй дивизион",
+      "promote": 2,
+      "relegate": 0,
+      "playoff": true,
+      "clubs": [
+        {
+          "name": "Millbrook FC",
+          "shortName": "MIL",
+          "reputation": 52,
+          "stadiumCapacity": 11000
+        },
+        {
+          "name": "Saltney Town",
+          "shortName": "SAL",
+          "reputation": 51,
+          "stadiumCapacity": 10500
+        },
+        {
+          "name": "Corvo Athletic",
+          "shortName": "COR",
+          "reputation": 50,
+          "stadiumCapacity": 10500
+        },
+        {
+          "name": "FC Tarvik",
+          "shortName": "TAR",
+          "reputation": 49,
+          "stadiumCapacity": 10000
+        },
+        {
+          "name": "Hexley Rovers",
+          "shortName": "HEX",
+          "reputation": 48,
+          "stadiumCapacity": 9500
+        },
+        {
+          "name": "Penrose City",
+          "shortName": "PEN",
+          "reputation": 47,
+          "stadiumCapacity": 9500
+        },
+        {
+          "name": "Brookfell United",
+          "shortName": "BRK",
+          "reputation": 46,
+          "stadiumCapacity": 9000
+        },
+        {
+          "name": "Sporting Almera",
+          "shortName": "ALM",
+          "reputation": 45,
+          "stadiumCapacity": 8500
+        },
+        {
+          "name": "Gorsedale FC",
+          "shortName": "GOR",
+          "reputation": 44,
+          "stadiumCapacity": 8000
+        },
+        {
+          "name": "Ivel Town",
+          "shortName": "IVE",
+          "reputation": 43,
+          "stadiumCapacity": 8000
+        },
+        {
+          "name": "Lowmarsh Albion",
+          "shortName": "LOW",
+          "reputation": 42,
+          "stadiumCapacity": 7500
+        },
+        {
+          "name": "Quarry Bank FC",
+          "shortName": "QUA",
+          "reputation": 41,
+          "stadiumCapacity": 7000
+        },
+        {
+          "name": "Redcastle United",
+          "shortName": "RED",
+          "reputation": 39,
+          "stadiumCapacity": 7000
+        },
+        {
+          "name": "Selmer Park",
+          "shortName": "SEL",
+          "reputation": 38,
+          "stadiumCapacity": 6500
+        },
+        {
+          "name": "Tidewell Rovers",
+          "shortName": "TID",
+          "reputation": 37,
+          "stadiumCapacity": 6000
+        },
+        {
+          "name": "Uxley Athletic",
+          "shortName": "UXL",
+          "reputation": 36,
+          "stadiumCapacity": 6000
+        },
+        {
+          "name": "Vintra BK",
+          "shortName": "VIN",
+          "reputation": 35,
+          "stadiumCapacity": 5500
+        },
+        {
+          "name": "Wraxall Town",
+          "shortName": "WRA",
+          "reputation": 34,
+          "stadiumCapacity": 5000
+        },
+        {
+          "name": "Yarrow FC",
+          "shortName": "YAR",
+          "reputation": 33,
+          "stadiumCapacity": 4500
+        },
+        {
+          "name": "Zelvia SC",
+          "shortName": "ZEL",
+          "reputation": 32,
+          "stadiumCapacity": 4500
+        },
+        {
+          "name": "Ambrose United",
+          "shortName": "AMB",
+          "reputation": 31,
+          "stadiumCapacity": 4000
+        },
+        {
+          "name": "Byford City",
+          "shortName": "BYF",
+          "reputation": 30,
+          "stadiumCapacity": 3500
+        },
+        {
+          "name": "Cinderford Vale",
+          "shortName": "CIN",
+          "reputation": 29,
+          "stadiumCapacity": 3500
+        },
+        {
+          "name": "Dornoch Athletic",
+          "shortName": "DOR",
+          "reputation": 28,
+          "stadiumCapacity": 3000
+        }
+      ]
+    }
+  ],
+  "firstNames": [
+    "Adrian",
+    "Aleks",
+    "Andres",
+    "Anton",
+    "Arne",
+    "Bruno",
+    "Casper",
+    "Damir",
+    "Daniel",
+    "Denis",
+    "Diego",
+    "Eduard",
+    "Emil",
+    "Fabio",
+    "Felix",
+    "Filip",
+    "Gabriel",
+    "Goran",
+    "Henrik",
+    "Hugo",
+    "Ivan",
+    "Jakob",
+    "Janis",
+    "Joel",
+    "Jonas",
+    "Karim",
+    "Kasper",
+    "Lars",
+    "Leon",
+    "Lucas",
+    "Marek",
+    "Mateo",
+    "Mikkel",
+    "Milan",
+    "Nico",
+    "Noah",
+    "Oliver",
+    "Omar",
+    "Oscar",
+    "Pavel",
+    "Pedro",
+    "Rafael",
+    "Raul",
+    "Remi",
+    "Robin",
+    "Samuel",
+    "Sergio",
+    "Simon",
+    "Stefan",
+    "Teodor",
+    "Thiago",
+    "Tobias",
+    "Tomas",
+    "Valdis",
+    "Victor",
+    "Vlad",
+    "Yannick",
+    "Yuri",
+    "Zoran",
+    "Aurel"
+  ],
+  "lastNames": [
+    "Abrego",
+    "Almeida",
+    "Anderle",
+    "Bakken",
+    "Baltazar",
+    "Benitez",
+    "Bergstrom",
+    "Bielik",
+    "Brandao",
+    "Brennan",
+    "Cabral",
+    "Calvet",
+    "Cardoso",
+    "Chernik",
+    "Costa",
+    "Dahlberg",
+    "Delacroix",
+    "Dombrov",
+    "Eriksen",
+    "Falkner",
+    "Ferreira",
+    "Fiorelli",
+    "Gaspar",
+    "Gorlicki",
+    "Grimaldi",
+    "Halvard",
+    "Hansen",
+    "Herrera",
+    "Ibanez",
+    "Jelinek",
+    "Kaminski",
+    "Keller",
+    "Kovalev",
+    "Langmar",
+    "Lindqvist",
+    "Lombardi",
+    "Maldini",
+    "Marchetti",
+    "Mendez",
+    "Moravec",
+    "Navarro",
+    "Nielsen",
+    "Orlov",
+    "Pastore",
+    "Petrescu",
+    "Quintana",
+    "Radulov",
+    "Reinholt",
+    "Rivas",
+    "Rosales",
+    "Salvatore",
+    "Sandberg",
+    "Schroder",
+    "Serrano",
+    "Skalsky",
+    "Sorensen",
+    "Tavares",
+    "Thorne",
+    "Vasquez",
+    "Verbeek",
+    "Vidmar",
+    "Wallenberg",
+    "Zagorski",
+    "Zielinski"
+  ]
+}

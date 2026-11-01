@@ -16,8 +16,8 @@ export {
   weekday,
 } from './time/date.ts';
 
-export type { ClubSeed, LeagueDataset, PlayerSeed } from './data/dataset.ts';
-export { filledSquadSize, parseLeagueDataset } from './data/dataset.ts';
+export type { ClubSeed, DivisionSeed, LeagueDataset, PlayerSeed } from './data/dataset.ts';
+export { filledSquadSize, parseLeagueDataset, worldOfDataset } from './data/dataset.ts';
 
 export type {
   AttributeKey,
@@ -353,7 +353,9 @@ export {
 } from './career/trust.ts';
 export {
   boardFires,
+  divisionTarget,
   hireAt,
+  MOVE_MANAGER_REPUTATION,
   HIRE_REPUTATION_GAP,
   jobCandidates,
   jobOffers,

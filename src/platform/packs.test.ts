@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import datasetJson from '../../data/leagues/default.json';
@@ -53,7 +54,7 @@ describe('readLeaguePack', () => {
 
   it('отвергает не-zip, архив без league.json и битый JSON', () => {
     expect(() => readLeaguePack(strToU8('не архив'))).toThrow(/не является zip/);
-    expect(() => readLeaguePack(zip({ 'readme.txt': strToU8('x') }))).toThrow(/нет league\.json/);
+    expect(() => readLeaguePack(zip({ 'readme.txt': strToU8('x') }))).toThrow(/нет country\.json или league\.json/);
     expect(() => readLeaguePack(zip({ 'league.json': strToU8('{') }))).toThrow(
       /league\.json не является корректным JSON/,
     );
@@ -102,6 +103,49 @@ describe('readLeaguePack', () => {
     const bomb = zip({ 'league.json': json(league), 'squads/ASH.json': new Uint8Array(60 * 1024 * 1024) });
     expect(bomb.length).toBeLessThan(1024 * 1024);
     expect(() => readLeaguePack(bomb)).toThrow(/МБ данных/);
+  });
+});
+
+describe('readLeaguePack: страна с дивизионами (v2)', () => {
+  const country = JSON.parse(readFileSync('data/packs/example-country/country.json', 'utf8')) as {
+    divisions: { clubs: unknown[] }[];
+  };
+
+  it('country.json грузится, состав встаёт к клубу внутри дивизиона', () => {
+    const pack = readLeaguePack(
+      zip({
+        'country.json': json(country),
+        'squads/SMT.json': json([{ name: 'Rune Halvorsen', position: 'ST' }]),
+        'logos/HBT.png': PNG,
+      }),
+    );
+    const dataset = parseLeagueDataset(pack.league);
+    expect(dataset.divisions?.map((division) => division.clubShortNames.length)).toEqual([8, 8]);
+    const smt = dataset.clubs.find((club) => club.shortName === 'SMT');
+    expect(smt?.players).toEqual([{ name: 'Rune Halvorsen', position: 'ST' }]);
+    expect(Object.keys(pack.logos)).toEqual(['hbt']);
+  });
+
+  it('оба главных файла сразу и клуб вне страны — ошибки', () => {
+    expect(() => readLeaguePack(zip({ 'country.json': json(country), 'league.json': json(league) }))).toThrow(
+      /одновременно country\.json и league\.json/,
+    );
+    expect(() => readLeaguePack(zip({ 'country.json': json(country), 'logos/XXX.png': PNG }))).toThrow(
+      /в country\.json нет клуба с shortName «XXX»/,
+    );
+  });
+
+  it('несбалансированная пирамида отвергается при разборе', () => {
+    const broken = { ...country, divisions: country.divisions.map((d, i) => (i === 0 ? { ...d, relegate: 3 } : d)) };
+    const pack = readLeaguePack(zip({ 'country.json': json(broken) }));
+    expect(() => parseLeagueDataset(pack.league)).toThrow(/divisions.*нарушают пирамиду.*вылетают 3/);
+  });
+
+  it('в списке пакетов число клубов — по всем дивизионам', async () => {
+    const packs = storedPacks(memoryStorage());
+    const raw = readLeaguePack(zip({ 'country.json': json(country) }));
+    await packs.write({ id: 'example-country', league: raw.league, logos: raw.logos });
+    expect((await packs.list())[0]).toMatchObject({ name: 'Прибрежная страна', clubCount: 16 });
   });
 });
 
