@@ -5,7 +5,7 @@
  */
 import type { Club, League, Player } from '../model/types.ts';
 import type { OfferReason, OfferVerdict, TransferDeal, TransferOffer } from './types.ts';
-import { canAccept, canRelease, priceOf, wageDemand } from './value.ts';
+import { canAccept, canRelease, priceOf, wageDemand, willJoin } from './value.ts';
 import { isWindowOpen } from './window.ts';
 
 /** Доля запрашиваемой суммы, с которой владелец начинает торговаться, в процентах. */
@@ -54,6 +54,9 @@ export function checkOffer(league: League, offer: TransferOffer): OfferReason {
   }
   if (!canAccept(parties.buyer)) {
     return 'squad-full';
+  }
+  if (!willJoin(league, parties.seller, parties.buyer, parties.player, offer.kind)) {
+    return 'step-down';
   }
   return canRelease(parties.seller, parties.player) ? 'ok' : 'squad-small';
 }

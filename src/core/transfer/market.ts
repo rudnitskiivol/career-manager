@@ -4,7 +4,7 @@
  * при одинаковом состоянии лиги.
  */
 import type { Club, ClubId, League, Player } from '../model/types.ts';
-import { askingPrice, canRelease, loanFee, positionBest, wageDemand } from './value.ts';
+import { askingPrice, canRelease, loanFee, positionBest, wageDemand, willJoin } from './value.ts';
 
 /** Игрок на рынке вместе с ценой его владельца. */
 export interface MarketEntry {
@@ -76,6 +76,11 @@ export function bestTarget(league: League, buyer: Club): MarketEntry | undefined
       entry.price > buyer.budget.transfer ||
       entry.wage > buyer.budget.wage
     ) {
+      continue;
+    }
+    // Игрок, который не пойдёт вниз по пирамиде, ИИ не интересен ни на покупку, ни на аренду.
+    const seller = league.clubs.find((club) => club.id === entry.clubId) as Club;
+    if (!willJoin(league, seller, buyer, entry.player, 'buy') && !willJoin(league, seller, buyer, entry.player, 'loan')) {
       continue;
     }
     bestGain = gain;

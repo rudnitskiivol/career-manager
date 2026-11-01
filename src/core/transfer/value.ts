@@ -2,7 +2,8 @@
  * Цена и запросы по зарплате. Все расчёты целочисленные и не зависят от PRNG:
  * одинаковый состав даёт одинаковую цену, поэтому торг воспроизводим.
  */
-import type { Club, Player, Position } from '../model/types.ts';
+import type { Club, ClubId, League, Player, Position, World } from '../model/types.ts';
+import { divisionOf } from '../world/world.ts';
 import { clampInt } from '../model/rating.ts';
 import { squadStrength } from '../model/generate.ts';
 
@@ -85,6 +86,38 @@ export function canRelease(club: Club, player: Player): boolean {
 }
 
 /** Покупатель может взять ещё одного игрока. */
+/** На сколько репутация клуба ниже может быть у покупателя из дивизиона пониже. */
+export const STEP_DOWN_GAP = 10;
+
+/** До какого возраста игрок соглашается на аренду в низший дивизион ради игры. */
+export const STEP_DOWN_LOAN_AGE = 23;
+
+/** Уровень дивизиона клуба; у лиги без дивизионов все на одном уровне. */
+function tierOf(league: League, clubId: ClubId): number {
+  return 'countries' in league ? divisionOf(league as World, clubId).tier : 1;
+}
+
+/**
+ * Согласен ли игрок перейти: вниз по пирамиде он идёт только в клуб, репутация
+ * которого не сильно ниже нынешнего. Молодые соглашаются на аренду вниз ради
+ * игровой практики. Внутри одного дивизиона ограничения нет.
+ */
+export function willJoin(
+  league: League,
+  seller: Club,
+  buyer: Club,
+  player: Player,
+  kind: 'buy' | 'loan',
+): boolean {
+  if (tierOf(league, buyer.id) <= tierOf(league, seller.id)) {
+    return true;
+  }
+  if (kind === 'loan' && player.age <= STEP_DOWN_LOAN_AGE) {
+    return true;
+  }
+  return buyer.reputation + STEP_DOWN_GAP >= seller.reputation;
+}
+
 export function canAccept(club: Club): boolean {
   return club.squad.length < MAX_SQUAD_SIZE;
 }

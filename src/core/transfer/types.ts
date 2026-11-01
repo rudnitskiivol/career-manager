@@ -26,6 +26,7 @@ export const OFFER_REASONS = [
   'wage',
   'squad-small',
   'squad-full',
+  'step-down',
   'window',
   'missing',
 ] as const;

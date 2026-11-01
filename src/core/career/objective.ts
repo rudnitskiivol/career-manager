@@ -26,9 +26,13 @@ export function reputationRank(clubs: readonly Club[], clubId: ClubId): number {
   return index + 1;
 }
 
-/** Место, которое совет считает нормой для клуба. */
-export function targetPlace(clubs: readonly Club[], clubId: ClubId): number {
-  return clampInt(reputationRank(clubs, clubId) + OBJECTIVE_SLACK, 1, clubs.length);
+/**
+ * Место, которое совет считает нормой для клуба. `lowest` — худшее
+ * допустимое место: в дивизионе с вылетом это последнее место над зоной вылета,
+ * поэтому скромному клубу ставят задачу сохранить прописку, а не «любое место».
+ */
+export function targetPlace(clubs: readonly Club[], clubId: ClubId, lowest = clubs.length): number {
+  return clampInt(reputationRank(clubs, clubId) + OBJECTIVE_SLACK, 1, lowest);
 }
 
 /** Задача выполнена, если место не ниже требуемого. */

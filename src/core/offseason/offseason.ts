@@ -224,7 +224,8 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   const world: World = { ...returned, clubs };
   const managedPlace = tablePosition(table, state.managedClubId);
   // Задача нового сезона считается по репутациям после межсезонья и новому дивизиону.
-  const career = settleCareer(state.career, world, managedPlace, seasonNo, rng);
+  const managedMove = moves.find((move) => move.clubId === state.managedClubId);
+  const career = settleCareer(state.career, world, managedPlace, seasonNo, rng, managedMove?.kind);
   const summary: SeasonSummary = {
     seasonNo: state.seasonNo,
     championClubId: champion.clubId,

@@ -4,7 +4,8 @@
  * клубов выбираются PRNG, поэтому карьера воспроизводима по одному seed.
  */
 import type { Club, ClubId, World } from '../model/types.ts';
-import { peersOf } from '../world/world.ts';
+import { divisionOf, peersOf } from '../world/world.ts';
+import type { DivisionMoveKind } from '../offseason/summary.ts';
 import { clampInt } from '../model/rating.ts';
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
@@ -30,6 +31,19 @@ export const REPUTATION_STEP = 2;
 /** Насколько нужно превзойти задачу, чтобы тренера начали переманивать. */
 export const POACH_GAP = 3;
 
+/** Задача совета клуба: место в его дивизионе, не ниже зоны вылета. */
+export function divisionTarget(world: World, clubId: ClubId): number {
+  const division = divisionOf(world, clubId);
+  return targetPlace(peersOf(world, clubId), clubId, division.clubIds.length - division.relegate);
+}
+
+/** Сдвиг репутации тренера за переход клуба между дивизионами. */
+export const MOVE_MANAGER_REPUTATION: Readonly<Record<DivisionMoveKind, number>> = {
+  promoted: 2,
+  playoff: 2,
+  relegated: -2,
+};
+
 /** Назначение в клуб: доверие обнуляется до стартового, репутация сохраняется. */
 export function hireAt(
   career: CareerState,
@@ -44,7 +58,7 @@ export function hireAt(
     employed: true,
     trust,
     reputation: career.reputation,
-    objective: { seasonNo, clubId, targetPlace: targetPlace(peersOf(world, clubId), clubId) },
+    objective: { seasonNo, clubId, targetPlace: divisionTarget(world, clubId) },
     events: [...career.events, event],
     offers: [],
     nextJobNo: career.nextJobNo,
@@ -110,7 +124,7 @@ export function jobOffers(
     id: jobOfferId(career.nextJobNo + index),
     clubId: club.id,
     seasonNo,
-    targetPlace: targetPlace(peersOf(world, club.id), club.id),
+    targetPlace: divisionTarget(world, club.id),
   }));
 }
 
@@ -126,6 +140,7 @@ export function settleCareer(
   place: number,
   seasonNo: number,
   rng: Rng,
+  move?: DivisionMoveKind,
 ): CareerState {
   if (!career.employed) {
     return career;
@@ -134,8 +149,11 @@ export function settleCareer(
   const met = objectiveMet(objective.targetPlace, place);
   const trust = withTrust(career.trust, seasonTrustDelta(place, objective.targetPlace));
   const gap = objective.targetPlace - place;
+  // Повышение и вылет говорят о тренере больше, чем место в таблице.
   const reputation = clampInt(
-    career.reputation + clampInt(gap, -REPUTATION_STEP, REPUTATION_STEP),
+    career.reputation +
+      clampInt(gap, -REPUTATION_STEP, REPUTATION_STEP) +
+      (move === undefined ? 0 : MOVE_MANAGER_REPUTATION[move]),
     1,
     100,
   );
@@ -169,7 +187,7 @@ export function settleCareer(
       : {
           seasonNo,
           clubId: objective.clubId,
-          targetPlace: targetPlace(peersOf(world, objective.clubId), objective.clubId),
+          targetPlace: divisionTarget(world, objective.clubId),
         },
     offers,
     nextJobNo: career.nextJobNo + offers.length,
