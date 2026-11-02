@@ -92,6 +92,8 @@ describe('playRound', () => {
       league.clubs.map((club) => club.id),
       rng,
       1,
+      'cup',
+      league.id,
     );
     const atOnce = simulateFixtureReports(
       league.clubs,

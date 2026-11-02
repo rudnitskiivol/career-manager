@@ -14,7 +14,7 @@ import type {
   TrainingFocusId,
   World,
 } from '../model/types.ts';
-import { allDivisions, checkWorld, divisionClubs, divisionOf, worldOfLeague } from '../world/world.ts';
+import { allDivisions, checkWorld, countryOf, divisionClubs, divisionOf, worldOfLeague } from '../world/world.ts';
 import { divisionTransferBudget } from '../model/generate.ts';
 import type { Rng } from '../random/rng.ts';
 import { createRng } from '../random/rng.ts';
@@ -44,7 +44,7 @@ import { seasonStartDay } from '../time/date.ts';
 import type { MailState } from './mail.ts';
 import type { Pledge, PlayerRequest } from './pledges.ts';
 import type { PressConference } from './press.ts';
-import type { CupState } from './cup.ts';
+import type { CupKind, CupState } from './cup.ts';
 import { scheduleSeason } from './calendar.ts';
 import { keeperOf, shootout } from './cup.ts';
 import { isPlayoffFixture, newPlayoffFixtures, playoffCompetitionId, playoffLetters } from './playoffs.ts';
@@ -79,10 +79,17 @@ export interface SeasonState {
   readonly pledges: readonly Pledge[];
   /** Пресс-конференции, ждущие ответа тренера. */
   readonly conferences: readonly PressConference[];
-  /** Кубок сезона: сетка, сыгранные пары, победитель. */
-  readonly cup: CupState;
-  /** Кубок лиги двух верхних дивизионов; отсутствует, если дивизион один. */
-  readonly leagueCup?: CupState;
+  /**
+   * Кубки сезона по странам: у каждой кубок страны и, если в ней хотя бы два
+   * дивизиона, кубок лиги. Сетка, сыгранные пары, победитель.
+   */
+  readonly cups: readonly CupState[];
+}
+
+/** Кубок вида `kind` в стране клуба; кубка лиги у страны из одного дивизиона нет. */
+export function clubCup(state: SeasonState, kind: CupKind, clubId: ClubId = state.managedClubId): CupState | undefined {
+  const countryId = countryOf(state.world, clubId).id;
+  return state.cups.find((cup) => cup.kind === kind && cup.countryId === countryId);
 }
 
 /**
@@ -104,7 +111,7 @@ export function createSeason(
   if (first === undefined) {
     throw new Error('В лиге нет клубов');
   }
-  const { fixtures, cup, leagueCup } = scheduleSeason(base, rng, seasonNo);
+  const { fixtures, cups } = scheduleSeason(base, rng, seasonNo);
   const clubId = managedClubId ?? first.id;
   const career = startCareer(base, clubId, seasonNo, manager);
   const world: World =
@@ -132,8 +139,7 @@ export function createSeason(
     requests: [],
     pledges: [],
     conferences: [],
-    cup,
-    ...(leagueCup === undefined ? {} : { leagueCup }),
+    cups,
   };
   return {
     ...season,

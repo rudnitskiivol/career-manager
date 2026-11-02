@@ -15,6 +15,7 @@ import { createSeason, divisionTable, isSeasonFinished, managedDivision, seasonR
 import { playSeason } from '../season/day.ts';
 import { allDivisions, checkWorld, divisionOf, PLAYOFF_PLACES } from '../world/world.ts';
 import { runOffseason } from './offseason.ts';
+import { toV17 } from '../save/testing.ts';
 
 const SIZES = PYRAMID_SIZES;
 const RULES = PYRAMID_RULES;
@@ -174,6 +175,7 @@ describe('10 сезонов пирамиды', () => {
       game: { season: { history: Record<string, unknown>[] } };
     };
     root.version = 15;
+    toV17(root);
     for (const entry of root.game.season.history) {
       delete entry.moves;
       delete entry.playoffs;

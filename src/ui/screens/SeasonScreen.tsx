@@ -5,6 +5,7 @@
 import type { Club, CupState, CupTie, Departure, DivisionMove, SeasonSummary } from '@core/index';
 import {
   allDivisions,
+  clubCup,
   cupRounds,
   isSeasonFinished,
   managedDivision,
@@ -43,7 +44,7 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
   const champion = table[0];
   const division = managedDivision(season);
   const divisionNames = new Map(allDivisions(season.world).map((item) => [item.id, item.name]));
-  const cups = [season.cup, season.leagueCup].filter(
+  const cups = [clubCup(season, 'cup'), clubCup(season, 'league-cup')].filter(
     (cup): cup is CupState => cup !== undefined && cup.ties.length > 0,
   );
   const finished = isSeasonFinished(season);

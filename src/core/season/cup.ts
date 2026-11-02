@@ -37,6 +37,8 @@ export type CupKind = (typeof CUP_KINDS)[number];
 
 export interface CupState {
   readonly kind: CupKind;
+  /** Страна кубка: в нём играют только её клубы. */
+  readonly countryId: string;
   /** Число участников жребия: по нему считаются раунды и их даты. */
   readonly entrants: number;
   readonly ties: readonly CupTie[];
@@ -46,7 +48,7 @@ export interface CupState {
   readonly winnerId?: ClubId;
 }
 
-export const EMPTY_CUP: CupState = { kind: 'cup', entrants: 0, ties: [], byes: [] };
+export const EMPTY_CUP: CupState = { kind: 'cup', countryId: '', entrants: 0, ties: [], byes: [] };
 
 interface Anchor {
   readonly month: number;
@@ -148,10 +150,11 @@ export function drawCup(
   clubIds: readonly ClubId[],
   rng: Rng,
   seasonNo: number,
-  kind: CupKind = 'cup',
+  kind: CupKind,
+  countryId: string,
 ): CupState {
   const rounds = cupRounds(clubIds.length);
-  const empty: CupState = { kind, entrants: clubIds.length, ties: [], byes: [] };
+  const empty: CupState = { kind, countryId, entrants: clubIds.length, ties: [], byes: [] };
   if (rounds === 0) {
     return empty;
   }

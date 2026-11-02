@@ -2,7 +2,7 @@
  * Мир карьеры: страны → дивизионы → ссылки на клубы из общего списка.
  * Здесь только навигация по структуре; правила сезона живут в season/.
  */
-import type { Club, ClubId, Division, League, World } from '../model/types.ts';
+import type { Club, ClubId, Country, Division, League, World } from '../model/types.ts';
 
 /**
  * Лига из генератора как мир из одной страны с одним дивизионом без повышения
@@ -44,6 +44,26 @@ export function divisionOf(world: World, clubId: ClubId): Division {
   return found;
 }
 
+/** Страна, в которой играет клуб. */
+export function countryOf(world: World, clubId: ClubId): Country {
+  const found = world.countries.find((country) =>
+    country.divisions.some((division) => division.clubIds.includes(clubId)),
+  );
+  if (found === undefined) {
+    throw new Error(`Клуб ${clubId} не играет ни в одной стране`);
+  }
+  return found;
+}
+
+/**
+ * Клубы страны в порядке общего списка мира, а не дивизионов: от порядка
+ * зависит жребий кубка, и у мира из одной страны он прежний.
+ */
+export function countryClubIds(world: World, country: Country): ClubId[] {
+  const members = new Set(country.divisions.flatMap((division) => division.clubIds));
+  return world.clubs.filter((club) => members.has(club.id)).map((club) => club.id);
+}
+
 /** Клубы дивизиона в порядке его списка. */
 export function divisionClubs(world: World, division: Division): Club[] {
   const byId = new Map(world.clubs.map((club) => [club.id, club]));
@@ -74,6 +94,14 @@ export function checkWorld(world: World): void {
   const placed = allDivisions(world).flatMap((division) => division.clubIds);
   if (new Set(placed).size !== placed.length || placed.length !== known.size || placed.some((id) => !known.has(id))) {
     throw new Error('Мир: каждый клуб должен играть ровно в одном дивизионе');
+  }
+  const countryIds = world.countries.map((country) => country.id);
+  if (countryIds.length === 0 || new Set(countryIds).size !== countryIds.length) {
+    throw new Error('Мир: нужна хотя бы одна страна, id стран не повторяются');
+  }
+  const divisionIds = allDivisions(world).map((division) => division.id);
+  if (new Set(divisionIds).size !== divisionIds.length) {
+    throw new Error('Мир: id дивизионов не повторяются во всём мире');
   }
   for (const country of world.countries) {
     const divisions = country.divisions;

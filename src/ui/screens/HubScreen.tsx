@@ -2,6 +2,7 @@
 import type { Club, CupState } from '@core/index';
 import {
   atSeasonEnd,
+  clubCup,
   cupRounds,
   nextCupTie,
   isMatchDay,
@@ -51,6 +52,8 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
       ? 'туры сыграны, другие дивизионы доигрывают'
       : `тур ${season.nextRound} из ${rounds}`;
   const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
+  const cup = clubCup(season, 'cup');
+  const leagueCup = clubCup(season, 'league-cup');
   const lastBest = last?.ratings?.find((one) => one.playerId === last.playerOfMatch);
   // Уволенный тренер не ведёт матчи: сезон продолжается только после назначения.
   const idle = !season.career.employed;
@@ -155,9 +158,9 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
           )}
         </Tile>
 
-        <CupTile title="Кубок" cup={season.cup} clubId={clubId} clubs={clubs} />
-        {season.leagueCup !== undefined && season.leagueCup.entrants > 0 && (
-          <CupTile title="Кубок лиги" cup={season.leagueCup} clubId={clubId} clubs={clubs} />
+        {cup !== undefined && <CupTile title="Кубок" cup={cup} clubId={clubId} clubs={clubs} />}
+        {leagueCup !== undefined && leagueCup.entrants > 0 && (
+          <CupTile title="Кубок лиги" cup={leagueCup} clubId={clubId} clubs={clubs} />
         )}
 
         <Tile title="Таблица">

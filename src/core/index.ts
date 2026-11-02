@@ -49,6 +49,8 @@ export type {
 export {
   allDivisions,
   checkWorld,
+  countryClubIds,
+  countryOf,
   divisionClubs,
   divisionOf,
   moveClubs,
@@ -201,6 +203,7 @@ export {
 } from './season/discipline.ts';
 export type { PlayedLive, SeasonState } from './season/season.ts';
 export {
+  clubCup,
   clubOf,
   createSeason,
   fixturesOfClub,

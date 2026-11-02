@@ -7,8 +7,11 @@ import { createRng } from '../random/rng.ts';
 import { calendarDate, seasonEndDay, seasonStartDay, WEDNESDAY, weekday } from '../time/date.ts';
 import { cupRoundDates, cupRounds, drawCup, nextCupTie } from './cup.ts';
 import { advanceDay, continueToStop, playSeason } from './day.ts';
+import type { CupState } from './cup.ts';
 import type { SeasonState } from './season.ts';
-import { createSeason, isMatchDay, playMatchDay } from './season.ts';
+import { clubCup, createSeason, isMatchDay, playMatchDay } from './season.ts';
+
+const cupOf = (season: SeasonState): CupState => clubCup(season, 'cup') as CupState;
 
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
@@ -39,8 +42,8 @@ describe('сетка кубка', () => {
   });
 
   it('жребий детерминирован, лишние четыре пары играют предварительный раунд', () => {
-    const cup = drawCup(ids, createRng(5), 1);
-    expect(cup).toEqual(drawCup(ids, createRng(5), 1));
+    const cup = drawCup(ids, createRng(5), 1, 'cup', 'land');
+    expect(cup).toEqual(drawCup(ids, createRng(5), 1, 'cup', 'land'));
     expect(cup.ties).toHaveLength(4);
     expect(cup.byes).toHaveLength(12);
     const all = [...cup.ties.flatMap((tie) => [tie.homeId, tie.awayId]), ...cup.byes];
@@ -63,7 +66,7 @@ describe('сетка кубка', () => {
 
 describe('кубок за сезон', () => {
   it('разыгрывается до финала, у каждой пары победитель, ничьи — по пенальти', () => {
-    const { cup } = finished;
+    const cup = cupOf(finished);
     expect(cup.winnerId).toBeDefined();
     expect(cup.ties).toHaveLength(4 + 8 + 4 + 2 + 1);
     for (const tie of cup.ties) {
@@ -82,7 +85,7 @@ describe('кубок за сезон', () => {
   });
 
   it('проигравший выбывает: в следующем раунде только победители', () => {
-    const { ties } = finished.cup;
+    const { ties } = cupOf(finished);
     for (let round = 2; round <= 5; round += 1) {
       const previousWinners = new Set(ties.filter((tie) => tie.round === round - 1).map((tie) => tie.winnerId));
       const losers = ties
@@ -100,31 +103,31 @@ describe('кубок за сезон', () => {
 
   it('клуб тренера получает письма о матчах и жребии кубка', () => {
     const managed = finished.managedClubId;
-    const played = finished.cup.ties.filter((tie) => tie.homeId === managed || tie.awayId === managed);
+    const played = cupOf(finished).ties.filter((tie) => tie.homeId === managed || tie.awayId === managed);
     const results = finished.mail.letters.filter((letter) => letter.kind === 'cup-result');
     expect(results).toHaveLength(played.length);
-    expect(nextCupTie(finished.cup, managed)).toBeUndefined();
+    expect(nextCupTie(cupOf(finished), managed)).toBeUndefined();
   });
 
   it('детерминирован по seed и совпадает при быстрой симуляции туров', () => {
-    expect(wholeSeason(createSeason(league, 2026)).cup).toEqual(finished.cup);
+    expect(cupOf(wholeSeason(createSeason(league, 2026)))).toEqual(cupOf(finished));
     // Быстрая симуляция идёт через те же шаги дня: кубок до последнего тура тот же.
     const quick = playSeason(createSeason(league, 2026));
-    const playedQuick = quick.cup.ties.filter((tie) => tie.date <= quick.date);
-    expect(playedQuick).toEqual(finished.cup.ties.filter((tie) => tie.date <= quick.date));
+    const playedQuick = cupOf(quick).ties.filter((tie) => tie.date <= quick.date);
+    expect(playedQuick).toEqual(cupOf(finished).ties.filter((tie) => tie.date <= quick.date));
   });
 
   it('обладатель кубка попадает в итоги, новый сезон тянет новый жребий', () => {
     const next = runOffseason(finished, dataset);
-    expect(next.history.at(-1)?.cupWinnerId).toBe(finished.cup.winnerId);
-    expect(next.cup.ties.length).toBeGreaterThan(0);
-    expect(next.cup.winnerId).toBeUndefined();
-    expect(next.cup.ties.every((tie) => tie.date > next.date)).toBe(true);
+    expect(next.history.at(-1)?.cupWinnerId).toBe(cupOf(finished).winnerId);
+    expect(cupOf(next).ties.length).toBeGreaterThan(0);
+    expect(cupOf(next).winnerId).toBeUndefined();
+    expect(cupOf(next).ties.every((tie) => tie.date > next.date)).toBe(true);
   });
 
   it('день без кубка кубок не трогает', () => {
     const fresh = createSeason(league, 2026);
     const step = advanceDay(playMatchDay(fresh));
-    expect(step.season.cup).toEqual(fresh.cup);
+    expect(cupOf(step.season)).toEqual(cupOf(fresh));
   });
 });

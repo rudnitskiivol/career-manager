@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import builtinJson from '../../../data/leagues/builtin.json';
 import { generateLeague } from '../model/generate.ts';
 import { parseSave, serializeSave } from '../save/save.ts';
-import { createSeason, managedDivision } from '../season/season.ts';
+import { clubCup, createSeason, managedDivision } from '../season/season.ts';
 import { playRound, playSeason } from '../season/day.ts';
 import { allDivisions, checkWorld } from '../world/world.ts';
 import { parseLeagueDataset, worldOfDataset } from './dataset.ts';
@@ -41,7 +41,7 @@ describe('встроенная страна', () => {
     const season = createSeason(world, 2026);
     expect(managedDivision(season).tier).toBe(1);
     expect(season.managedClubId).toBe('ash');
-    expect(season.leagueCup?.entrants).toBe(40);
+    expect(clubCup(season, 'league-cup')?.entrants).toBe(40);
   });
 
   it('разобранный датасет разбирается снова в себя, сейв страны читается обратно', () => {

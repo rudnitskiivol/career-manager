@@ -2,7 +2,7 @@
  * Тексты писем. Ядро хранит в письме коды и ссылки, здесь из них собираются
  * тема и текст: клуб и матч берутся из сезона, имя игрока — из самого письма.
  */
-import type { Letter, MailCategory, SeasonState } from '@core/index';
+import type { CupState, Letter, MailCategory, SeasonState } from '@core/index';
 import { allDivisions, isAwaitingReply, PLEDGE_ROUNDS, PLEDGE_STARTS } from '@core/index';
 import {
   careerEventLabel,
@@ -106,7 +106,8 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
       };
     }
     case 'cup-result': {
-      const tie = season.cup.ties.find((one) => one.id === letter.fixtureId);
+      const cup = cupOfTie(season, letter.fixtureId);
+      const tie = cup?.ties.find((one) => one.id === letter.fixtureId);
       const line =
         tie === undefined
           ? club(letter.clubId)
@@ -114,7 +115,7 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
               tie.penalties === undefined ? '' : ` (пен. ${tie.penalties.home}:${tie.penalties.away})`
             }`;
       const won = value === 1;
-      const final = tie !== undefined && season.cup.winnerId !== undefined && tie.winnerId === season.cup.winnerId;
+      const final = tie !== undefined && cup?.winnerId !== undefined && tie.winnerId === cup.winnerId;
       return {
         subject: `Кубок: ${won ? (final ? 'трофей наш!' : 'проходим дальше') : 'вылет'} — ${line}`,
         body: won
@@ -125,7 +126,7 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
       };
     }
     case 'cup-draw': {
-      const tie = season.cup.ties.find((one) => one.id === letter.fixtureId);
+      const tie = cupOfTie(season, letter.fixtureId)?.ties.find((one) => one.id === letter.fixtureId);
       return {
         subject: `Жребий кубка: ${club(letter.clubId)}`,
         body: `Соперник в кубке — ${club(letter.clubId)}${tie === undefined ? '' : `, ${dayMonth(tie.date)}`}.`,
@@ -218,4 +219,9 @@ export function letterStatus(letter: Letter): string | undefined {
     return RESOLUTION_LABELS[letter.resolution];
   }
   return letter.dueDay === undefined ? undefined : `ответить до ${dayMonth(letter.dueDay)}`;
+}
+
+/** Кубок, в котором сыграна пара письма: у каждой страны свои кубки. */
+function cupOfTie(season: SeasonState, tieId: string | undefined): CupState | undefined {
+  return season.cups.find((cup) => cup.ties.some((tie) => tie.id === tieId));
 }

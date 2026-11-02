@@ -4,7 +4,7 @@
  * турнир одинаково.
  */
 import type { ClubId, CupState, Division, MatchResult, PenaltyScore, SeasonState, World } from '@core/index';
-import { allDivisions, cupRounds, isPlayoffFixture, managedDivision, PLAYOFF_PLACES } from '@core/index';
+import { allDivisions, clubCup, cupRounds, isPlayoffFixture, managedDivision, PLAYOFF_PLACES } from '@core/index';
 import { cupRoundLabel } from './format.ts';
 
 export type CompetitionKind = 'league' | 'playoff' | 'cup' | 'league-cup';
@@ -70,7 +70,7 @@ export function clubMatches(season: SeasonState, clubId: ClubId): ClubMatch[] {
         short: playoff ? 'плей-офф' : '',
       };
     });
-  return [...league, ...cupMatches(season.cup, clubId), ...cupMatches(season.leagueCup, clubId)].sort(
+  return [...league, ...cupMatches(clubCup(season, 'cup', clubId), clubId), ...cupMatches(clubCup(season, 'league-cup', clubId), clubId)].sort(
     (a, b) => a.date - b.date,
   );
 }

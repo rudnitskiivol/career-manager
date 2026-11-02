@@ -18,7 +18,7 @@ import { createRng } from '../random/rng.ts';
 import { autoTactics } from '../tactics/lineup.ts';
 import { tablePosition } from '../league/table.ts';
 import type { SeasonState } from '../season/season.ts';
-import { divisionTable, isSeasonFinished, seasonTable } from '../season/season.ts';
+import { clubCup, divisionTable, isSeasonFinished, seasonTable } from '../season/season.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import { settleCareer } from '../career/job.ts';
 import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
@@ -223,6 +223,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
 
   const world: World = { ...returned, clubs };
   const managedPlace = tablePosition(table, state.managedClubId);
+  const cupWinnerId = clubCup(state, 'cup')?.winnerId;
   // Задача нового сезона считается по репутациям после межсезонья и новому дивизиону.
   const managedMove = moves.find((move) => move.clubId === state.managedClubId);
   const career = settleCareer(state.career, world, managedPlace, seasonNo, rng, managedMove?.kind);
@@ -238,13 +239,13 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     reputationUp: movers.up,
     reputationDown: movers.down,
     recruits,
-    ...(state.cup.winnerId === undefined ? {} : { cupWinnerId: state.cup.winnerId }),
+    ...(cupWinnerId === undefined ? {} : { cupWinnerId }),
     moves,
     playoffs,
   };
 
   // Календарь и жребии кубков — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.
-  const { fixtures, cup, leagueCup } = scheduleSeason(world, rng, seasonNo);
+  const { fixtures, cups } = scheduleSeason(world, rng, seasonNo);
   const next: SeasonState = {
     world,
     fixtures,
@@ -262,8 +263,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     requests: [],
     pledges: [],
     conferences: [],
-    cup,
-    ...(leagueCup === undefined ? {} : { leagueCup }),
+    cups,
   };
   return withOffseasonMail(state, next, summary);
 }

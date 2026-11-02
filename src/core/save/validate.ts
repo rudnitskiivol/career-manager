@@ -573,6 +573,7 @@ function readCup(value: unknown, path: string): CupState {
   const winnerId = source.winnerId;
   return {
     kind: readEnum<CupKind>(source.kind, CUP_KINDS, `${path}.kind`),
+    countryId: readString(source.countryId, `${path}.countryId`),
     entrants: readInt(source.entrants, `${path}.entrants`),
     ties: readArray(source.ties, `${path}.ties`).map((item, index) =>
       readCupTie(item, `${path}.ties[${index}]`),
@@ -678,8 +679,15 @@ export function readLiveSnapshot(value: unknown, path: string): LiveSnapshot {
 /** Состояние сезона из разобранного JSON. */
 export function readSeasonState(value: unknown, path: string): SeasonState {
   const source = readObject(value, path);
+  const world = readWorld(source.world, `${path}.world`);
+  const cups = readArray(source.cups, `${path}.cups`).map((item, index) => readCup(item, `${path}.cups[${index}]`));
+  const countryIds = new Set(world.countries.map((country) => country.id));
+  const stray = cups.find((cup) => !countryIds.has(cup.countryId));
+  if (stray !== undefined) {
+    throw new Error(`Сохранение повреждено: кубок ссылается на неизвестную страну ${stray.countryId}`);
+  }
   return {
-    world: readWorld(source.world, `${path}.world`),
+    world,
     fixtures: readArray(source.fixtures, `${path}.fixtures`).map((item, index) =>
       readFixture(item, `${path}.fixtures[${index}]`),
     ),
@@ -706,9 +714,6 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     conferences: readArray(source.conferences, `${path}.conferences`).map((item, index) =>
       readConference(item, `${path}.conferences[${index}]`),
     ),
-    cup: readCup(source.cup, `${path}.cup`),
-    ...(source.leagueCup === undefined
-      ? {}
-      : { leagueCup: readCup(source.leagueCup, `${path}.leagueCup`) }),
+    cups,
   };
 }

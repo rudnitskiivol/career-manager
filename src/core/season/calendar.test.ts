@@ -17,7 +17,7 @@ import { cupRoundDates } from './cup.ts';
 import { playSeason } from './day.ts';
 import { isPlayoffFixture, knockoutWinner, playoffCompetitionId } from './playoffs.ts';
 import type { SeasonState } from './season.ts';
-import { createSeason } from './season.ts';
+import { clubCup, createSeason } from './season.ts';
 
 const world = pyramidWorld(11);
 const seasons: SeasonState[] = [];
@@ -37,8 +37,7 @@ function matchDays(season: SeasonState): Map<ClubId, number[]> {
     add(fixture.homeId, fixture.date);
     add(fixture.awayId, fixture.date);
   }
-  const cups: CupState[] = [season.cup, ...(season.leagueCup === undefined ? [] : [season.leagueCup])];
-  for (const tie of cups.flatMap((cup) => cup.ties)) {
+  for (const tie of season.cups.flatMap((cup) => cup.ties)) {
     add(tie.homeId, tie.date);
     add(tie.awayId, tie.date);
   }
@@ -60,18 +59,18 @@ describe('календарь пирамиды', () => {
   it('все матчи всех турниров сыграны, кубки разыграны', () => {
     for (const season of seasons) {
       expect(season.fixtures.every((fixture) => fixture.result !== undefined)).toBe(true);
-      expect(season.cup.winnerId).toBeDefined();
-      expect(season.leagueCup?.winnerId).toBeDefined();
+      expect(clubCup(season, 'cup')?.winnerId).toBeDefined();
+      expect(clubCup(season, 'league-cup')?.winnerId).toBeDefined();
     }
   });
 });
 
 describe('кубок лиги', () => {
   const season = seasons[0] as SeasonState;
-  const cup = season.leagueCup as CupState;
+  const cup = clubCup(season, 'league-cup') as CupState;
 
   it('тянут клубы двух верхних дивизионов', () => {
-    const entrants = leagueCupEntrants(season.world);
+    const entrants = leagueCupEntrants(season.world.countries[0]!);
     const divisions = season.world.countries[0]!.divisions;
     expect(entrants).toEqual([...divisions[0]!.clubIds, ...divisions[1]!.clubIds]);
     expect(cup.entrants).toBe(40);
@@ -83,7 +82,7 @@ describe('кубок лиги', () => {
     expect(cup.ties.every((tie) => weekday(tie.date) === TUESDAY)).toBe(true);
     const final = cup.ties[cup.ties.length - 1]!;
     expect(calendarDate(final.date).month).toBe(2);
-    expect(season.cup.ties.every((tie) => weekday(tie.date) === WEDNESDAY)).toBe(true);
+    expect(clubCup(season, 'cup')!.ties.every((tie) => weekday(tie.date) === WEDNESDAY)).toBe(true);
     expect(cup.ties.every((tie) => tie.id.startsWith('lcup-'))).toBe(true);
   });
 
@@ -100,7 +99,8 @@ describe('кубок лиги', () => {
 
   it('у страны из одного дивизиона кубка лиги нет', () => {
     const single = createSeason(generateLeague(parseLeagueDataset(datasetJson), 4), 4);
-    expect(single.leagueCup).toBeUndefined();
+    expect(clubCup(single, 'league-cup')).toBeUndefined();
+    expect(single.cups).toHaveLength(1);
   });
 });
 

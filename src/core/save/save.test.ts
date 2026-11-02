@@ -19,6 +19,7 @@ import { EMPTY_MAIL } from '../season/mail.ts';
 import { EMPTY_CUP } from '../season/cup.ts';
 import type { SaveData, SaveGame } from './save.ts';
 import { applyMigrations, parseSave, SAVE_VERSION, serializeSave } from './save.ts';
+import { toV17 } from './testing.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
@@ -140,7 +141,7 @@ function unrated(game: SaveGame): SaveGame {
     season: {
       ...game.season,
       playerStats: game.season.playerStats.map((row) => ({ ...row, ratingTotal: 0, ratedMatches: 0 })),
-      cup: EMPTY_CUP,
+      cups: [{ ...EMPTY_CUP, countryId: game.season.world.countries[0]!.id }],
     },
   };
 }
@@ -380,6 +381,22 @@ describe('мир в сейве', () => {
     expect(playRound(loaded.season)).toEqual(playRound(midSeason.season));
   });
 
+  it('сейв версии 17 получает кубки страны и играется как раньше', () => {
+    const root = rootOf(midSeason);
+    root.version = 17;
+    toV17(root);
+    const loaded = parseSave(canonicalJson(root));
+    expect(loaded).toEqual(midSeason);
+    expect(loaded.season.cups.map((cup) => [cup.countryId, cup.kind])).toEqual([[league.id, 'cup']]);
+    expect(playRound(loaded.season)).toEqual(playRound(midSeason.season));
+  });
+
+  it('кубок неизвестной страны отвергается', () => {
+    const root = rootOf(fresh) as unknown as { game: { season: { cups: { countryId: string }[] } } };
+    root.game.season.cups[0]!.countryId = 'nowhere';
+    expect(() => parseSave(canonicalJson(root))).toThrow(/неизвестную страну nowhere/);
+  });
+
   it('клуб вне дивизионов, клуб в двух дивизионах и неизвестный клуб отвергаются', () => {
     const outside = rootOf(fresh);
     division(outside).clubIds.pop();
@@ -448,6 +465,7 @@ describe('датасет лиги в сейве', () => {
  * версию сейва, сначала понижают и форму.
  */
 function toV14(root: unknown): void {
+  toV17(root);
   const season = (root as { game: { season: Record<string, unknown> } }).game.season;
   const world = season.world as Record<string, unknown>;
   const league: Record<string, unknown> = { ...world };

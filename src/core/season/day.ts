@@ -13,6 +13,7 @@ import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
 import { seasonEndDay } from '../time/date.ts';
 import { applyMatchFitness, recoveredFitness } from './fitness.ts';
+import type { CupDay, CupKind } from './cup.ts';
 import { cupLetters, playCupDay } from './cup.ts';
 import { playoffLetters } from './playoffs.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
@@ -85,21 +86,22 @@ export function advanceDay(state: SeasonState): DayStep {
     rng,
     state.managedClubId,
   );
-  // Кубок играется после рынка: усталость от среды успевает частично уйти к субботе.
-  const cupDay = playCupDay(state.cup, market.world, date, rng, state.seasonNo, state.managedClubId);
+  // Кубки играются после рынка: усталость от среды успевает частично уйти к субботе.
   // Кубок лиги по вторникам, кубок страны по средам: в один день они не встречаются.
-  const leagueCupDay =
-    state.leagueCup === undefined
-      ? undefined
-      : playCupDay(state.leagueCup, market.world, date, rng, state.seasonNo, state.managedClubId);
+  const cupDays = state.cups.map((cup) =>
+    playCupDay(cup, market.world, date, rng, state.seasonNo, state.managedClubId),
+  );
   const dated: SeasonState = {
     ...state,
     date,
-    world: applyMatchFitness(market.world, [...cupDay.reports, ...(leagueCupDay?.reports ?? [])]),
+    world: applyMatchFitness(market.world, cupDays.flatMap((day) => day.reports)),
     transfer: market.transfer,
-    cup: cupDay.cup,
-    ...(leagueCupDay === undefined ? {} : { leagueCup: leagueCupDay.cup }),
+    cups: cupDays.map((day) => day.cup),
   };
+  const lettersOf = (kind: CupKind) =>
+    state.cups.flatMap((cup, index) =>
+      cup.kind === kind ? cupLetters(cup, cupDays[index] as CupDay, state.managedClubId, date) : [],
+    );
   // Матчи других дивизионов в дни без тура игрока играются по ходу времени;
   // в день его тура их сыграет тур вместе с ним.
   const background = isMatchDay(dated) ? undefined : playDay(dated, rng);
@@ -116,11 +118,9 @@ export function advanceDay(state: SeasonState): DayStep {
   const pressed = afterRound ? newConference(asked.season) : { season: asked.season, drafts: [] };
   const drafts = [
     ...dayLetters(state, pressed.season),
-    ...cupLetters(state.cup, cupDay, state.managedClubId, date),
+    ...lettersOf('cup'),
     ...playoffLetters(state.fixtures, pressed.season.fixtures, state.managedClubId, date),
-    ...(state.leagueCup === undefined || leagueCupDay === undefined
-      ? []
-      : cupLetters(state.leagueCup, leagueCupDay, state.managedClubId, date)),
+    ...lettersOf('league-cup'),
     ...asked.drafts,
     ...pressed.drafts,
   ];

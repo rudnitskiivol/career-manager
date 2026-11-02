@@ -17,7 +17,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -329,6 +329,22 @@ function addCupKinds(data: SaveData): SaveData {
   return { ...data, season: { ...season, cup: { ...cup, kind: 'cup', entrants: drawn ? clubs : 0 } } };
 }
 
+/**
+ * Версия 17 хранила кубок страны и кубок лиги отдельными полями: мир тогда
+ * состоял из одной страны, ей кубки и принадлежат.
+ */
+function addCountryCups(data: SaveData): SaveData {
+  const { cup, leagueCup, ...season } = readObject(data.season, 'сейв.game.season');
+  const world = readObject(season.world, 'сейв.game.season.world');
+  const countries = Array.isArray(world.countries) ? world.countries : [];
+  const countryId = readObject(countries[0], 'сейв.game.season.world.countries[0]').id;
+  const cups = [cup, ...(leagueCup === undefined ? [] : [leagueCup])].map((value) => ({
+    ...readObject(value, 'сейв.game.season.cup'),
+    countryId,
+  }));
+  return { ...data, season: { ...season, cups } };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -346,6 +362,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addWorld,
   addDivisionMoves,
   addCupKinds,
+  addCountryCups,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */
