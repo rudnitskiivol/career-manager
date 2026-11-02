@@ -1,6 +1,7 @@
 /**
- * Создание карьеры: лига, тренер и клуб. Клубы идут по убыванию репутации, у
- * каждого видно задачу совета и её сложность — выбор клуба и есть выбор сложности.
+ * Создание карьеры: лига, тренер, дивизион и клуб. Клубы дивизиона идут по
+ * убыванию репутации, у каждого видно задачу совета и её сложность — выбор
+ * клуба и есть выбор сложности.
  */
 import { useRef, useState } from 'react';
 import type { Club, ManagerAvatar, ManagerNationality, ManagerStyle } from '@core/index';
@@ -34,6 +35,7 @@ import type { GameApi } from '../state/game.ts';
 import { BUILTIN_DATASET } from '../state/game.ts';
 import type { LeaguesApi } from '../state/leagues.ts';
 import { ClubName } from '../components/Crest.tsx';
+import { DivisionTabs } from '../components/DivisionTabs.tsx';
 
 interface LeagueRow {
   readonly id: string;
@@ -50,8 +52,9 @@ export interface NewCareerScreenProps {
 export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.JSX.Element {
   const world = game.season.world;
   const clubs = world.clubs;
+  const divisions = allDivisions(world);
   // Клубы по дивизионам сверху вниз, внутри дивизиона — по репутации.
-  const ordered = allDivisions(world).flatMap((division) => clubsByReputation(divisionClubs(world, division)));
+  const ordered = divisions.flatMap((division) => clubsByReputation(divisionClubs(world, division)));
   const sizeOf = (clubId: string) => divisionOf(world, clubId).clubIds.length;
   const leagueId = game.dataset.id;
   const fileInput = useRef<HTMLInputElement>(null);
@@ -64,6 +67,12 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
   const [chosenClub, setClubId] = useState(ordered[0]?.id ?? '');
   // После смены лиги прежний выбор указывает в пустоту: берётся сильнейший клуб высшего дивизиона.
   const clubId = clubs.some((club) => club.id === chosenClub) ? chosenClub : (ordered[0]?.id ?? '');
+  const [chosenDivision, setDivisionId] = useState<string | undefined>(undefined);
+  // Пока дивизион не выбран вручную, показывается дивизион выбранного клуба.
+  const shownDivision =
+    divisions.find((division) => division.id === chosenDivision) ??
+    (clubId === '' ? divisions[0] : divisionOf(world, clubId));
+  const shownClubs = shownDivision === undefined ? [] : clubsByReputation(divisionClubs(world, shownDivision));
 
   const chooseBuiltin = () => game.chooseLeague(BUILTIN_DATASET);
   const choosePack = (id: string) => {
@@ -140,13 +149,12 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
 
   const columns: readonly Column<Club>[] = [
     { key: 'name', title: 'Клуб', text: true, render: (club) => <ClubName club={club} /> },
-    { key: 'division', title: 'Дивизион', text: true, render: (club) => divisionOf(world, club.id).name },
     { key: 'reputation', title: 'Репутация', render: (club) => club.reputation },
     {
       key: 'objective',
       title: 'Задача совета',
       text: true,
-      render: (club) => objectiveText(divisionTarget(world, club.id), sizeOf(club.id)),
+      render: (club) => objectiveText(divisionTarget(world, club.id), divisionOf(world, club.id)),
     },
     {
       key: 'difficulty',
@@ -288,10 +296,18 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
       </Section>
 
       <Section title="Клуб">
+        <p className="screen-header__note" data-testid="club-note">
+          {`Ваш клуб: ${clubs.find((club) => club.id === clubId)?.name ?? '—'} · ${clubId === '' ? '' : divisionOf(world, clubId).name}`}
+        </p>
+        <DivisionTabs
+          divisions={divisions}
+          value={shownDivision?.id ?? ''}
+          onChange={setDivisionId}
+        />
         <DataTable
           caption="Клубы лиги"
           columns={columns}
-          items={ordered}
+          items={shownClubs}
           rowKey={(club) => club.id}
           highlight={(club) => club.id === clubId}
         />

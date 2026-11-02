@@ -77,8 +77,8 @@ test('главное меню открывает создание карьеры
 
   await page.getByRole('button', { name: 'Новая карьера' }).click();
   const clubs = page.getByRole('table', { name: 'Клубы лиги' });
-  // Встроенная страна — три дивизиона, 64 клуба, плюс строка заголовка.
-  await expect(clubs.getByRole('row')).toHaveCount(65);
+  // Встроенная страна — три дивизиона, показан высший: 20 клубов плюс строка заголовка.
+  await expect(clubs.getByRole('row')).toHaveCount(21);
   // Сверху высший дивизион по убыванию репутации: у первого задача совета тяжелее всех.
   await expect(clubs.getByRole('row').nth(1)).toContainText('тяжёлая');
   await expect(clubs.getByRole('row').nth(20)).toContainText('посильная');

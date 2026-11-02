@@ -110,5 +110,5 @@ test('удаление выбранного пакета возвращает в
   await expect(row).toHaveCount(0);
   await expect(page.getByTestId('league-note')).toHaveText('Пакет example удалён');
   await expect(leagues.getByRole('row', { name: /Ардения/ })).toContainText('Выбрана');
-  await expect(page.getByRole('table', { name: 'Клубы лиги' }).getByRole('row')).toHaveCount(65);
+  await expect(page.getByRole('table', { name: 'Клубы лиги' }).getByRole('row')).toHaveCount(21);
 });

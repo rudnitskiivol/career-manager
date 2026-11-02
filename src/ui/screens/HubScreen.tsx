@@ -1,5 +1,5 @@
 /** Хаб: следующий матч, последний результат, место в таблице, состояние сезона. */
-import type { Club } from '@core/index';
+import type { Club, CupState } from '@core/index';
 import {
   atSeasonEnd,
   cupRounds,
@@ -51,7 +51,6 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
       ? 'туры сыграны, другие дивизионы доигрывают'
       : `тур ${season.nextRound} из ${rounds}`;
   const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
-  const cupNext = nextCupTie(season.cup, clubId);
   const lastBest = last?.ratings?.find((one) => one.playerId === last.playerOfMatch);
   // Уволенный тренер не ведёт матчи: сезон продолжается только после назначения.
   const idle = !season.career.employed;
@@ -156,27 +155,13 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
           )}
         </Tile>
 
-        <Tile title="Кубок">
-          {season.cup.ties.length === 0 ? (
-            <Stat label="В этом сезоне кубка нет" value="—" />
-          ) : season.cup.winnerId !== undefined ? (
-            <Stat big label="Обладатель" value={<ClubName club={clubs.find((one) => one.id === season.cup.winnerId)} />} />
-          ) : cupNext !== undefined ? (
-            <>
-              <Stat label={`${cupRoundLabel(cupNext.round, cupRounds(clubs.length))} · ${dayMonth(cupNext.date)}`} value={cupNext.homeId === clubId ? 'дома' : 'в гостях'} />
-              <Stat
-                big
-                label="Соперник"
-                value={<ClubName club={clubs.find((one) => one.id === (cupNext.homeId === clubId ? cupNext.awayId : cupNext.homeId))} />}
-              />
-            </>
-          ) : (
-            <Stat label={season.cup.byes.includes(clubId) ? 'Ждём жребия' : 'Клуб выбыл'} value="—" />
-          )}
-        </Tile>
+        <CupTile title="Кубок" cup={season.cup} clubId={clubId} clubs={clubs} />
+        {season.leagueCup !== undefined && season.leagueCup.entrants > 0 && (
+          <CupTile title="Кубок лиги" cup={season.leagueCup} clubId={clubId} clubs={clubs} />
+        )}
 
         <Tile title="Таблица">
-          <Stat big label="Место" value={`${tablePosition(table, clubId)} из ${clubs.length}`} />
+          <Stat big label="Место" value={`${tablePosition(table, clubId)} из ${managedDivision(season).clubIds.length}`} />
           <Stat label="Матчи" value={row?.played ?? 0} />
           <Stat label="Очки" value={row?.points ?? 0} />
           <Stat label="Мячи" value={`${row?.goalsFor ?? 0} : ${row?.goalsAgainst ?? 0}`} />
@@ -197,5 +182,48 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
         </Tile>
       </div>
     </>
+  );
+}
+
+/** Плитка кубка: обладатель, ближайшая пара или почему её нет. */
+function CupTile({
+  title,
+  cup,
+  clubId,
+  clubs,
+}: {
+  readonly title: string;
+  readonly cup: CupState;
+  readonly clubId: string;
+  readonly clubs: readonly Club[];
+}): React.JSX.Element {
+  const next = nextCupTie(cup, clubId);
+  const find = (id: string | undefined) => clubs.find((one) => one.id === id);
+  const plays = cup.ties.some((tie) => tie.homeId === clubId || tie.awayId === clubId) || cup.byes.includes(clubId);
+  return (
+    <Tile title={title}>
+      {cup.ties.length === 0 ? (
+        <Stat label="В этом сезоне кубка нет" value="—" />
+      ) : cup.winnerId !== undefined ? (
+        <Stat big label="Обладатель" value={<ClubName club={find(cup.winnerId)} />} />
+      ) : next !== undefined ? (
+        <>
+          <Stat
+            label={`${cupRoundLabel(next.round, cupRounds(cup.entrants))} · ${dayMonth(next.date)}`}
+            value={next.homeId === clubId ? 'дома' : 'в гостях'}
+          />
+          <Stat
+            big
+            label="Соперник"
+            value={<ClubName club={find(next.homeId === clubId ? next.awayId : next.homeId)} />}
+          />
+        </>
+      ) : (
+        <Stat
+          label={cup.byes.includes(clubId) ? 'Ждём жребия' : plays ? 'Клуб выбыл' : 'Клуб не участвует'}
+          value="—"
+        />
+      )}
+    </Tile>
   );
 }

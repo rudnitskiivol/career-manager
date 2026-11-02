@@ -1,42 +1,28 @@
 /**
  * Плитка следующего матча в хабе: эмблемы «против», турнир и дата, а под ней
- * полоса ближайших семи дней с отметками туров и кубка — как календарь над
+ * полоса ближайших семи дней с отметками туров, плей-офф и кубков — как календарь над
  * кнопкой «Продолжить» в консольном карьерном режиме.
  */
 import type { Club, ClubId, SeasonState } from '@core/index';
-import {
-  calendarDate,
-  cupRounds,
-  managedDivision,
-  nextCupTie,
-  nextFixtureFor,
-  weekday,
-} from '@core/index';
+import { calendarDate, weekday } from '@core/index';
 import { crestStyle } from '../crest.ts';
-import { cupRoundLabel, dayMonth, WEEKDAY_SHORT } from '../format.ts';
+import { dayMonth, WEEKDAY_SHORT } from '../format.ts';
+import type { CompetitionKind } from '../competitions.ts';
+import { clubMatches } from '../competitions.ts';
 import { Crest } from './Crest.tsx';
 
 const DAYS_SHOWN = 7;
 
-interface Upcoming {
-  readonly date: number;
-  readonly homeId: ClubId;
-  readonly awayId: ClubId;
-  readonly title: string;
-}
+const DAY_LABELS: Record<CompetitionKind | 'none', string> = {
+  none: '',
+  league: 'Матч',
+  playoff: 'Плей-офф',
+  cup: 'Кубок',
+  'league-cup': 'К. лиги',
+};
 
-/** Ближайший матч клуба: тур лиги или кубок, что раньше. */
-function upcoming(season: SeasonState, clubId: ClubId): Upcoming | undefined {
-  const league = nextFixtureFor(season, clubId);
-  const cup = nextCupTie(season.cup, clubId);
-  const options: Upcoming[] = [];
-  if (league !== undefined) {
-    options.push({ ...league, title: `${managedDivision(season).name} · тур ${league.round}` });
-  }
-  if (cup !== undefined) {
-    options.push({ ...cup, title: `Кубок · ${cupRoundLabel(cup.round, cupRounds(season.world.clubs.length))}` });
-  }
-  return options.sort((a, b) => a.date - b.date)[0];
+function dayMark(kind: CompetitionKind | undefined): string {
+  return kind === undefined || kind === 'league' ? 'days__mark' : 'days__mark days__mark--cup';
 }
 
 function Side({ club, note }: { readonly club: Club | undefined; readonly note: string }): React.JSX.Element {
@@ -51,17 +37,11 @@ function Side({ club, note }: { readonly club: Club | undefined; readonly note: 
 
 export function NextMatch({ season, clubId }: { readonly season: SeasonState; readonly clubId: ClubId }): React.JSX.Element {
   const clubs = season.world.clubs;
-  const match = upcoming(season, clubId);
+  const matches = clubMatches(season, clubId);
+  const match = matches.find((one) => one.result === undefined);
   const home = clubs.find((club) => club.id === match?.homeId);
   const away = clubs.find((club) => club.id === match?.awayId);
-  const leagueDays = new Set(
-    season.fixtures
-      .filter((fixture) => fixture.homeId === clubId || fixture.awayId === clubId)
-      .map((fixture) => fixture.date),
-  );
-  const cupDays = new Set(
-    season.cup.ties.filter((tie) => tie.homeId === clubId || tie.awayId === clubId).map((tie) => tie.date),
-  );
+  const byDay = new Map(matches.map((one) => [one.date, one]));
   const days = Array.from({ length: DAYS_SHOWN }, (_, index) => season.date + index);
   // Цвета эмблем подсвечивают свою половину плитки: матч узнаётся по клубам.
   const glow = {
@@ -88,9 +68,7 @@ export function NextMatch({ season, clubId }: { readonly season: SeasonState; re
           <li key={day} className="days__day" data-today={day === season.date}>
             <span>{WEEKDAY_SHORT[weekday(day)]}</span>
             <strong>{calendarDate(day).day}</strong>
-            <span className={cupDays.has(day) ? 'days__mark days__mark--cup' : 'days__mark'}>
-              {leagueDays.has(day) ? 'Матч' : cupDays.has(day) ? 'Кубок' : ''}
-            </span>
+            <span className={dayMark(byDay.get(day)?.kind)}>{DAY_LABELS[byDay.get(day)?.kind ?? 'none']}</span>
           </li>
         ))}
       </ol>

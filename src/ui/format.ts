@@ -4,6 +4,8 @@ import type {
   CareerEventKind,
   Club,
   DepartureReason,
+  Division,
+  DivisionMoveKind,
   Fixture,
   ManagerAvatar,
   ManagerNationality,
@@ -21,6 +23,7 @@ import type {
 import {
   calendarDate,
   MANAGER_AVATARS,
+  PLAYOFF_PLACES,
   TRUST_FIRE,
   TRUST_START,
   TRUST_WARNING,
@@ -64,7 +67,10 @@ export function score(result: MatchResult | undefined): string {
 export type Outcome = 'win' | 'draw' | 'loss' | 'none';
 
 /** Исход матча с точки зрения клуба. */
-export function outcomeFor(fixture: Fixture, clubId: string): Outcome {
+export function outcomeFor(
+  fixture: Pick<Fixture, 'homeId' | 'awayId' | 'result'>,
+  clubId: string,
+): Outcome {
   const result = fixture.result;
   if (result === undefined) {
     return 'none';
@@ -315,9 +321,29 @@ export function trustText(trust: number): string {
   return trust >= TRUST_FIRE ? 'совет терпит' : 'совет готов к увольнению';
 }
 
-/** Задача совета: место не ниже требуемого. */
-export function objectiveText(targetPlace: number, total: number): string {
-  return targetPlace >= total ? 'сохранить место в лиге' : `место не ниже ${targetPlace}`;
+/**
+ * Задача совета словами дивизиона: место в зоне повышения — «повышение», в
+ * зоне плей-офф — «плей-офф», над зоной вылета — «сохранить прописку». В
+ * низшем дивизионе вылетать некуда, поэтому последнее место — без задачи.
+ */
+export function objectiveText(targetPlace: number, division: Division): string {
+  const size = division.clubIds.length;
+  if (division.tier === 1 && targetPlace === 1) {
+    return 'чемпионство';
+  }
+  if (targetPlace <= division.promote) {
+    return `повышение: место не ниже ${targetPlace}`;
+  }
+  if (division.playoff && targetPlace <= division.promote + PLAYOFF_PLACES) {
+    return `плей-офф: место не ниже ${targetPlace}`;
+  }
+  if (targetPlace >= size) {
+    return division.relegate > 0 ? 'сохранить прописку' : 'задачи по месту нет';
+  }
+  if (division.relegate > 0 && targetPlace >= size - division.relegate) {
+    return 'сохранить прописку';
+  }
+  return `место не ниже ${targetPlace}`;
 }
 
 export type Difficulty = 'hard' | 'medium' | 'easy';
@@ -422,4 +448,18 @@ const MATCH_EVENT_LABELS: Record<MatchEventKind, string> = {
 
 export function matchEventLabel(kind: MatchEventKind): string {
   return MATCH_EVENT_LABELS[kind];
+}
+
+const DIVISION_MOVE_LABELS: Record<DivisionMoveKind, string> = {
+  promoted: 'повышение',
+  playoff: 'повышение через плей-офф',
+  relegated: 'вылет',
+};
+
+export function divisionMoveLabel(kind: DivisionMoveKind): string {
+  return DIVISION_MOVE_LABELS[kind];
+}
+
+export function divisionMoveTone(kind: DivisionMoveKind): 'win' | 'loss' {
+  return kind === 'relegated' ? 'loss' : 'win';
 }

@@ -1,6 +1,6 @@
 /** Совет: задача на сезон, доверие, лента решений и предложения работы. */
 import type { CareerEvent, Club, JobOffer, ManagerStyle } from '@core/index';
-import { MANAGER_STYLES, seasonTable, tablePosition, TRUST_MAX } from '@core/index';
+import { divisionOf, managedDivision, MANAGER_STYLES, seasonTable, tablePosition, TRUST_MAX } from '@core/index';
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
 import {
@@ -63,6 +63,12 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
       render: (row) => <ClubName club={clubs.find((item) => item.id === row.clubId)} />,
     },
     {
+      key: 'division',
+      title: 'Дивизион',
+      text: true,
+      render: (row) => divisionOf(season.world, row.clubId).name,
+    },
+    {
       key: 'reputation',
       title: 'Репутация',
       render: (row) => clubs.find((item) => item.id === row.clubId)?.reputation ?? '—',
@@ -72,7 +78,7 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
       key: 'target',
       title: 'Задача',
       text: true,
-      render: (row) => objectiveText(row.targetPlace, clubs.length),
+      render: (row) => objectiveText(row.targetPlace, divisionOf(season.world, row.clubId)),
     },
     {
       key: 'actions',
@@ -89,7 +95,7 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
     },
   ];
 
-  const objective = objectiveText(career.objective.targetPlace, clubs.length);
+  const objective = objectiveText(career.objective.targetPlace, managedDivision(season));
   const defaultNote = career.employed
     ? `Задача сезона: ${objective}`
     : 'Выберите клуб из предложений работы';
@@ -148,7 +154,7 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
 
         <Tile title="Задача">
           <Stat big label="Требуется" value={objective} />
-          <Stat label="Сейчас" value={place(position, clubs.length)} />
+          <Stat label="Сейчас" value={place(position, managedDivision(season).clubIds.length)} />
           <Stat
             label="Выполняется"
             value={

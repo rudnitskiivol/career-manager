@@ -1,6 +1,7 @@
 /**
- * Календарь: сетка месяца с матчами, тренировками, трансферными окнами
- * и дедлайнами. Под сеткой — все матчи выбранного тура.
+ * Календарь: сетка месяца с матчами всех турниров клуба, тренировками,
+ * трансферными окнами и дедлайнами. Под сеткой — все матчи выбранного тура
+ * своего дивизиона.
  */
 import { useEffect, useState } from 'react';
 import type { Fixture } from '@core/index';
@@ -9,7 +10,9 @@ import {
   dayOf,
   daysInMonth,
   daysLeftInWindow,
+  divisionFixtures,
   fixturesOfRound,
+  managedDivision,
   seasonEndDay,
   seasonRoundCount,
   seasonStartDay,
@@ -22,6 +25,8 @@ import { dayMonth, monthTitle, OUTCOME_LABELS, outcomeFor, score, WEEKDAY_SHORT 
 import type { GameApi } from '../state/game.ts';
 import type { ClubLike } from '../components/Crest.tsx';
 import { ClubName, Crest } from '../components/Crest.tsx';
+import type { ClubMatch } from '../competitions.ts';
+import { clubMatches } from '../competitions.ts';
 
 interface Month {
   readonly year: number;
@@ -57,7 +62,9 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
   const today = season.date;
   const rounds = seasonRoundCount(season);
   const currentRound = Math.min(season.nextRound, rounds);
-  const roundDay = (round: number): number => fixturesOfRound(season.fixtures, round)[0]?.date ?? today;
+  const division = managedDivision(season);
+  const league = divisionFixtures(season.fixtures, division);
+  const roundDay = (round: number): number => fixturesOfRound(league, round)[0]?.date ?? today;
 
   const first = monthIndex(monthOf(seasonStartDay(season.seasonNo)));
   const last = monthIndex(monthOf(seasonEndDay(season.seasonNo)));
@@ -73,11 +80,7 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
   }, [currentRound]);
 
   const names = new Map(season.world.clubs.map((club) => [club.id, club]));
-  const own = new Map(
-    season.fixtures
-      .filter((fixture) => fixture.homeId === clubId || fixture.awayId === clubId)
-      .map((fixture) => [fixture.date, fixture]),
-  );
+  const own = new Map(clubMatches(season, clubId).map((match) => [match.date, match]));
   const month = fromIndex(Math.min(Math.max(shown, first), last));
   const inSeason = (day: number) =>
     day >= seasonStartDay(season.seasonNo) && day <= seasonEndDay(season.seasonNo);
@@ -101,24 +104,19 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
     },
   ];
 
-  const cupTies = new Map(
-    season.cup.ties
-      .filter((tie) => tie.homeId === clubId || tie.awayId === clubId)
-      .map((tie) => [tie.date, tie]),
-  );
-
   function dayCell(day: number): React.JSX.Element {
     const match = own.get(day);
-    const cupTie = cupTies.get(day);
+    // Тур своего дивизиона выбирает список матчей под сеткой; кубки и плей-офф — нет.
+    const leagueMatch = match?.kind === 'league' ? match : undefined;
     const window = windowAt(day);
     const deadline = window !== 'closed' && daysLeftInWindow(day) === 1;
-    const training = match === undefined && cupTie === undefined && inSeason(day) && weekday(day) !== 6;
+    const training = match === undefined && inSeason(day) && weekday(day) !== 6;
     const state = day < today ? 'past' : day === today ? 'today' : 'future';
     const label = [
       dayMonth(day),
       day === today ? 'сегодня' : '',
-      match !== undefined ? `матч, тур ${match.round}` : '',
-      cupTie !== undefined ? 'матч кубка' : '',
+      leagueMatch !== undefined ? `матч, тур ${leagueMatch.round}` : '',
+      match !== undefined && leagueMatch === undefined ? `матч, ${match.title}` : '',
       training ? 'тренировка' : '',
       window !== 'closed' ? 'окно открыто' : '',
       deadline ? 'дедлайн окна' : '',
@@ -128,11 +126,11 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
     const body = (
       <>
         <span className="calendar__number">{calendarDate(day).day}</span>
-        {match !== undefined && <MatchMark fixture={match} clubId={clubId} names={names} />}
-        {cupTie !== undefined && (
+        {leagueMatch !== undefined && <MatchMark fixture={leagueMatch} clubId={clubId} names={names} />}
+        {match !== undefined && leagueMatch === undefined && (
           <span className="calendar__cup">
-            кубок · {names.get(cupTie.homeId === clubId ? cupTie.awayId : cupTie.homeId)?.shortName ?? ''}
-            {cupTie.result !== undefined && ` ${score(cupTie.result)}`}
+            {match.short} · {names.get(match.homeId === clubId ? match.awayId : match.homeId)?.shortName ?? ''}
+            {match.result !== undefined && ` ${score(match.result)}`}
           </span>
         )}
         {training && <span className="calendar__training" aria-hidden="true" />}
@@ -145,16 +143,16 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
         className="calendar__day"
         data-state={state}
         data-window={window !== 'closed'}
-        data-match={match !== undefined || cupTie !== undefined}
-        data-selected={match !== undefined && match.round === round}
+        data-match={match !== undefined}
+        data-selected={leagueMatch !== undefined && leagueMatch.round === round}
       >
-        {match !== undefined ? (
+        {leagueMatch !== undefined ? (
           <button
             type="button"
             className="calendar__cell"
             aria-label={label}
-            aria-pressed={match.round === round}
-            onClick={() => setRound(match.round)}
+            aria-pressed={leagueMatch.round === round}
+            onClick={() => setRound(leagueMatch.round)}
           >
             {body}
           </button>
@@ -222,12 +220,12 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
         </ul>
       </div>
       <h2 className="section__title">
-        Тур {round} из {rounds} · {dayMonth(roundDay(round))}
+        {division.name} · тур {round} из {rounds} · {dayMonth(roundDay(round))}
       </h2>
       <DataTable
         caption={`Матчи тура ${round}`}
         columns={columns}
-        items={fixturesOfRound(season.fixtures, round)}
+        items={fixturesOfRound(league, round)}
         rowKey={(item) => item.id}
         highlight={(item) => item.homeId === clubId || item.awayId === clubId}
       />
@@ -240,7 +238,7 @@ function MatchMark({
   clubId,
   names,
 }: {
-  readonly fixture: Fixture;
+  readonly fixture: ClubMatch;
   readonly clubId: string;
   readonly names: ReadonlyMap<string, ClubLike>;
 }): React.JSX.Element {

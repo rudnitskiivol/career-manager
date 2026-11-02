@@ -585,18 +585,21 @@ button.calendar__cell:hover {
   align-items: start;
 }
 
+.filters,
 .mail__filters {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
+.filters__item,
 .mail__filter {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 }
 
+.filters__item[aria-pressed='true'],
 .mail__filter[aria-pressed='true'] {
   border-color: var(--color-accent);
   color: var(--color-accent);
@@ -1236,4 +1239,41 @@ button.calendar__cell:hover {
   :root[data-input='keys'] .sim-toast {
     bottom: 64px;
   }
+}
+
+/* Зоны таблицы: полоса у номера места — повышение, плей-офф, вылет. */
+.table-zone {
+  display: inline-block;
+  min-width: 1.75em;
+  padding-left: var(--space-2);
+  border-left: 3px solid transparent;
+  text-align: right;
+}
+
+.table-zone[data-zone='promote'] {
+  border-left-color: var(--color-win);
+}
+
+.table-zone[data-zone='playoff'] {
+  border-left-color: var(--color-draw);
+}
+
+.table-zone[data-zone='relegate'] {
+  border-left-color: var(--color-loss);
+}
+
+.table-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-muted);
+}
+
+.table-zones .table-zone {
+  min-width: 0;
+  height: 1em;
+  padding-left: 0;
 }
