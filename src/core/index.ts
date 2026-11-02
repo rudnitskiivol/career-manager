@@ -60,6 +60,21 @@ export {
   worldOfLeague,
 } from './world/world.ts';
 export { applyMoves, divisionMoves, playoffMatches } from './offseason/playoff.ts';
+export type { EuroCup, EuroDates, EuroFormat, KnockoutStage } from './europe/knockout.ts';
+export {
+  advanceEuroCup,
+  aggregate,
+  createEuroCup,
+  euroAlive,
+  euroFormat,
+  isDecidingLeg,
+  KNOCKOUT_STAGES,
+  stageCompetitionId,
+  stageOf,
+  stageTies,
+  tieLegs,
+  tieWinner,
+} from './europe/knockout.ts';
 export type { EuroEntrant } from './europe/leaguePhase.ts';
 export {
   drawLeaguePhase,

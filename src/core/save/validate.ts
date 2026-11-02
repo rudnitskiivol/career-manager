@@ -308,6 +308,7 @@ function readFixture(value: unknown, path: string): Fixture {
     round: readInt(source.round, `${path}.round`),
     ...(source.penalties === undefined ? {} : { penalties: readPenalties(source.penalties, `${path}.penalties`) }),
     date: readInt(source.date, `${path}.date`),
+    ...(source.neutral === undefined || !readBool(source.neutral, `${path}.neutral`) ? {} : { neutral: true as const }),
     homeId: readString(source.homeId, `${path}.homeId`),
     awayId: readString(source.awayId, `${path}.awayId`),
     ...(result === undefined ? {} : { result: readResult(result, `${path}.result`) }),

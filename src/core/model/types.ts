@@ -197,7 +197,7 @@ export interface PlayerRating {
 
 export interface Fixture {
   readonly id: FixtureId;
-  /** Турнир матча: пока — дивизион, в котором он сыгран. */
+  /** Турнир матча: дивизион, его плей-офф или стадия еврокубка. */
   readonly competitionId: CompetitionId;
   /** Номер тура, начиная с 1. */
   readonly round: number;
@@ -209,6 +209,8 @@ export interface Fixture {
   readonly result?: MatchResult;
   /** Только у матчей на выбывание (плей-офф), сыгранных вничью. */
   readonly penalties?: PenaltyScore;
+  /** Матч на нейтральном поле (финал еврокубка): у хозяев нет преимущества поля. */
+  readonly neutral?: true;
   /** Лента матча в порядке минут; отсутствует, пока матч не сыгран. */
   readonly events?: readonly MatchEvent[];
   /** Игрок матча; отсутствует, пока матч не сыгран. */
