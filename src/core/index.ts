@@ -60,6 +60,16 @@ export {
   worldOfLeague,
 } from './world/world.ts';
 export { applyMoves, divisionMoves, playoffMatches } from './offseason/playoff.ts';
+export type { EuroEntrant } from './europe/leaguePhase.ts';
+export {
+  drawLeaguePhase,
+  LEAGUE_PHASE_MATCHDAYS,
+  LEAGUE_PHASE_MAX,
+  LEAGUE_PHASE_MIN,
+  LEAGUE_PHASE_POTS,
+  leaguePhasePots,
+  leaguePhaseTable,
+} from './europe/leaguePhase.ts';
 export {
   isPlayoffFixture,
   knockoutWinner,
