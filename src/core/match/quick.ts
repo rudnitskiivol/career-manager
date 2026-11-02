@@ -277,7 +277,7 @@ function stats(side: QuickSide): PlayerMatchStats[] {
 }
 
 /** Матч двух составов быстрым путём. */
-export function simulateQuickMatch(homeSide: MatchSide, awaySide: MatchSide, rng: Rng): MatchReport {
+export function simulateQuickMatch(homeSide: MatchSide, awaySide: MatchSide, rng: Rng, neutral = false): MatchReport {
   const strength = (side: MatchSide) =>
     ratingsStrength(
       side.lineup.map((player, slot) =>
@@ -285,7 +285,7 @@ export function simulateQuickMatch(homeSide: MatchSide, awaySide: MatchSide, rng
       ),
       side.formation,
     );
-  const xg = expectedGoals(strength(homeSide), strength(awaySide));
+  const xg = expectedGoals(strength(homeSide), strength(awaySide), neutral);
   const injuryChance = (side: MatchSide) =>
     Math.trunc((INJURY_CHANCE_10000 * INJURY_RISK_PCT[side.trainingFocus]) / 100);
   const incidents = [

@@ -35,6 +35,9 @@ import { MAIL_KINDS, MAIL_RESOLUTIONS } from '../season/mail.ts';
 import type { Pledge, PlayerRequest } from '../season/pledges.ts';
 import type { PressConference } from '../season/press.ts';
 import type { CupKind, CupState, CupTie } from '../season/cup.ts';
+import type { EuroCup, KnockoutStage } from '../europe/knockout.ts';
+import { KNOCKOUT_STAGES } from '../europe/knockout.ts';
+import type { EuropeState } from '../europe/season.ts';
 import { CUP_KINDS } from '../season/cup.ts';
 import type { TransferWindow } from '../transfer/window.ts';
 import { TRANSFER_WINDOWS } from '../transfer/window.ts';
@@ -716,5 +719,59 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
       readConference(item, `${path}.conferences[${index}]`),
     ),
     cups,
+    ...(source.europe === undefined ? {} : { europe: readEurope(source.europe, `${path}.europe`, world) }),
+  };
+}
+
+function readDays(value: unknown, path: string): number[] {
+  return readArray(value, path).map((item, index) => readInt(item, `${path}[${index}]`));
+}
+
+function readEuroCup(value: unknown, path: string, world: World): EuroCup {
+  const source = readObject(value, path);
+  const dates = readObject(source.dates, `${path}.dates`);
+  const knockout = readObject(dates.knockout, `${path}.dates.knockout`);
+  const known = new Set(world.clubs.map((club) => club.id));
+  const countries = new Set(world.countries.map((country) => country.id));
+  const entrants = readArray(source.entrants, `${path}.entrants`).map((item, index) => {
+    const entrant = readObject(item, `${path}.entrants[${index}]`);
+    const clubId = readString(entrant.clubId, `${path}.entrants[${index}].clubId`);
+    const countryId = readString(entrant.countryId, `${path}.entrants[${index}].countryId`);
+    if (!known.has(clubId) || !countries.has(countryId)) {
+      throw new Error(`Сохранение повреждено: участник еврокубка ${clubId} вне мира`);
+    }
+    return { clubId, countryId };
+  });
+  const seeds = source.seeds;
+  const winnerId = source.winnerId;
+  return {
+    id: readString(source.id, `${path}.id`),
+    entrants,
+    dates: {
+      league: readDays(dates.league, `${path}.dates.league`),
+      knockout: Object.fromEntries(
+        KNOCKOUT_STAGES.map((stage) => [stage, readDays(knockout[stage], `${path}.dates.knockout.${stage}`)]),
+      ) as Record<KnockoutStage, number[]>,
+    },
+    fixtures: readArray(source.fixtures, `${path}.fixtures`).map((item, index) =>
+      readFixture(item, `${path}.fixtures[${index}]`),
+    ),
+    ...(seeds === undefined ? {} : { seeds: readIds(seeds, `${path}.seeds`) }),
+    ...(winnerId === undefined ? {} : { winnerId: readString(winnerId, `${path}.winnerId`) }),
+  };
+}
+
+function readEurope(value: unknown, path: string, world: World): EuropeState {
+  const source = readObject(value, path);
+  return {
+    ...(source.main === undefined ? {} : { main: readEuroCup(source.main, `${path}.main`, world) }),
+    ...(source.second === undefined ? {} : { second: readEuroCup(source.second, `${path}.second`, world) }),
+    coefficients: readArray(source.coefficients, `${path}.coefficients`).map((item, index) => {
+      const one = readObject(item, `${path}.coefficients[${index}]`);
+      return {
+        countryId: readString(one.countryId, `${path}.coefficients[${index}].countryId`),
+        seasons: readDays(one.seasons, `${path}.coefficients[${index}].seasons`),
+      };
+    }),
   };
 }

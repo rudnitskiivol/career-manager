@@ -12,6 +12,8 @@ export {
   seasonEndDay,
   seasonStartDay,
   seasonStartYear,
+  THURSDAY,
+  TUESDAY,
   WEDNESDAY,
   weekday,
 } from './time/date.ts';
@@ -60,6 +62,20 @@ export {
   worldOfLeague,
 } from './world/world.ts';
 export { applyMoves, divisionMoves, playoffMatches } from './offseason/playoff.ts';
+export type { EuroKind } from './europe/calendar.ts';
+export { domesticAvoid, euroBlockedDays, euroDates, EURO_KINDS, hasEurope } from './europe/calendar.ts';
+export type { CountryCoefficient, EuroEntrants, EuroQuotas } from './europe/places.ts';
+export {
+  clubEuroPoints,
+  COEFFICIENT_SEASONS,
+  coefficientTotal,
+  countryRanking,
+  euroEntrants,
+  euroQuotas,
+  nextCoefficients,
+} from './europe/places.ts';
+export type { EuroDay, EuropeState } from './europe/season.ts';
+export { euroCupId, europeCups, europeFinished, playEuroDay, startEurope } from './europe/season.ts';
 export type { EuroCup, EuroDates, EuroFormat, KnockoutStage } from './europe/knockout.ts';
 export {
   advanceEuroCup,
@@ -164,7 +180,7 @@ export {
   teamStrength,
 } from './match/strength.ts';
 export type { ExpectedGoals } from './match/simulate.ts';
-export { BASE_XG_AWAY_100, BASE_XG_HOME_100, expectedGoals } from './match/simulate.ts';
+export { BASE_XG_AWAY_100, BASE_XG_HOME_100, BASE_XG_NEUTRAL_100, expectedGoals } from './match/simulate.ts';
 export type {
   FixtureReport,
   MatchReport,

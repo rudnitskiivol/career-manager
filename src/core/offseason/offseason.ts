@@ -28,6 +28,8 @@ import { applyMoves, divisionMoves, playoffMatches } from './playoff.ts';
 import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
 import { seasonEndDay, seasonStartDay } from '../time/date.ts';
 import { scheduleSeason } from '../season/calendar.ts';
+import { europeCups, startEurope } from '../europe/season.ts';
+import { nextCoefficients } from '../europe/places.ts';
 import type { LetterDraft } from '../season/mail.ts';
 import {
   careerLetters,
@@ -246,6 +248,21 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
 
   // Календарь и жребии кубков — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.
   const { fixtures, cups } = scheduleSeason(world, rng, seasonNo);
+  // Путёвки — по местам высших дивизионов в сезоне, который кончился, до переходов.
+  const standings = new Map(
+    state.world.countries.map((country) => {
+      const top = country.divisions[0];
+      return [country.id, top === undefined ? [] : divisionTable(state.world, state.fixtures, top).map((row) => row.clubId)];
+    }),
+  );
+  const europe = startEurope(
+    world,
+    seasonNo,
+    rng,
+    nextCoefficients(world, state.europe?.coefficients ?? [], europeCups(state.europe)),
+    standings,
+    state.europe?.main?.winnerId,
+  );
   const next: SeasonState = {
     world,
     fixtures,
@@ -264,6 +281,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     pledges: [],
     conferences: [],
     cups,
+    ...(europe === undefined ? {} : { europe }),
   };
   return withOffseasonMail(state, next, summary);
 }

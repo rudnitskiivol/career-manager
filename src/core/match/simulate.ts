@@ -40,10 +40,13 @@ function sideXg(base100: number, side: TeamStrength, opponent: TeamStrength): nu
   return clampInt(Math.trunc((base100 * (100 + edge)) / 100), MIN_XG_100, MAX_LAMBDA_100);
 }
 
-/** Ожидаемые голы обеих сторон. */
-export function expectedGoals(home: TeamStrength, away: TeamStrength): ExpectedGoals {
+/** База на нейтральном поле: преимущество поля делится поровну. */
+export const BASE_XG_NEUTRAL_100 = Math.trunc((BASE_XG_HOME_100 + BASE_XG_AWAY_100) / 2);
+
+/** Ожидаемые голы обеих сторон; на нейтральном поле у хозяев нет преимущества. */
+export function expectedGoals(home: TeamStrength, away: TeamStrength, neutral = false): ExpectedGoals {
   return {
-    home100: sideXg(BASE_XG_HOME_100, home, away),
-    away100: sideXg(BASE_XG_AWAY_100, away, home),
+    home100: sideXg(neutral ? BASE_XG_NEUTRAL_100 : BASE_XG_HOME_100, home, away),
+    away100: sideXg(neutral ? BASE_XG_NEUTRAL_100 : BASE_XG_AWAY_100, away, home),
   };
 }

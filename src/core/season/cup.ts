@@ -13,7 +13,7 @@ import type { MatchReport } from '../match/minutes.ts';
 import { matchSideOf, simulateClubMatch } from '../match/minutes.ts';
 import { simulateQuickMatch } from '../match/quick.ts';
 import type { Weekday } from '../time/date.ts';
-import { dayOf, seasonStartYear, TUESDAY, WEDNESDAY, weekday } from '../time/date.ts';
+import { dayOf, seasonEndDay, seasonStartYear, TUESDAY, WEDNESDAY, weekday } from '../time/date.ts';
 import type { LetterDraft } from './mail.ts';
 
 export type { PenaltyScore } from '../model/types.ts';
@@ -90,12 +90,33 @@ const CUP_FORMATS: Readonly<Record<CupKind, { readonly weekday: Weekday; readonl
   },
 };
 
-function anchorDays(kind: CupKind, seasonNo: number): number[] {
+/** Дней нет: мир без еврокубков ставит кубки ровно на якоря. */
+export const NO_DAYS: ReadonlySet<number> = new Set();
+
+/**
+ * Игровые дни якорей. Дни из `avoid` (недели еврокубков) обходятся сдвигом на
+ * неделю вперёд, и раунд не встаёт раньше чем через неделю после предыдущего.
+ * Если вперёд сезон кончился (финал в конце мая), раунд уходит на ближайшую
+ * свободную неделю назад.
+ */
+function anchorDays(kind: CupKind, seasonNo: number, avoid: ReadonlySet<number>): number[] {
   const format = CUP_FORMATS[kind];
   const year = seasonStartYear(seasonNo);
+  const last = seasonEndDay(seasonNo);
+  let previous = Number.NEGATIVE_INFINITY;
   return format.anchors.map((anchor) => {
-    let day = dayOf({ year: anchor.nextYear ? year + 1 : year, month: anchor.month, day: anchor.day });
-    while (weekday(day) !== format.weekday) day += 1;
+    let base = dayOf({ year: anchor.nextYear ? year + 1 : year, month: anchor.month, day: anchor.day });
+    while (weekday(base) !== format.weekday) base += 1;
+    let day = base;
+    while (avoid.has(day) || day < previous + 7) day += 7;
+    if (day > last) {
+      day = base - 7;
+      while (avoid.has(day)) day -= 7;
+      if (day < previous + 7) {
+        throw new Error(`Кубку ${kind} не хватает свободных недель в сезоне ${seasonNo}`);
+      }
+    }
+    previous = day;
     return day;
   });
 }
@@ -106,8 +127,13 @@ function anchorDays(kind: CupKind, seasonNo: number): number[] {
  * неделю, пока не окажется вдали от неё: участник обоих кубков не играет два
  * дня подряд.
  */
-export function cupRoundDates(rounds: number, seasonNo: number, kind: CupKind = 'cup'): number[] {
-  const all = anchorDays(kind, seasonNo);
+export function cupRoundDates(
+  rounds: number,
+  seasonNo: number,
+  kind: CupKind = 'cup',
+  avoid: ReadonlySet<number> = NO_DAYS,
+): number[] {
+  const all = anchorDays(kind, seasonNo, avoid);
   if (rounds > all.length) {
     throw new Error(`Кубку на ${rounds} раундов не хватает дат: их ${all.length}`);
   }
@@ -115,11 +141,11 @@ export function cupRoundDates(rounds: number, seasonNo: number, kind: CupKind = 
   if (kind === 'cup') {
     return days;
   }
-  const cupDays = new Set(anchorDays('cup', seasonNo));
+  const cupDays = new Set(anchorDays('cup', seasonNo, avoid));
   return days.map((day) => {
     let moved = day;
     // Соседние недели тоже бывают кубковыми: сдвигаем, пока рядом не станет свободно.
-    while (cupDays.has(moved + 1) || cupDays.has(moved - 1)) moved += 7;
+    while (cupDays.has(moved + 1) || cupDays.has(moved - 1) || avoid.has(moved)) moved += 7;
     return moved;
   });
 }
@@ -152,13 +178,14 @@ export function drawCup(
   seasonNo: number,
   kind: CupKind,
   countryId: string,
+  avoid: ReadonlySet<number> = NO_DAYS,
 ): CupState {
   const rounds = cupRounds(clubIds.length);
   const empty: CupState = { kind, countryId, entrants: clubIds.length, ties: [], byes: [] };
   if (rounds === 0) {
     return empty;
   }
-  const dates = cupRoundDates(rounds, seasonNo, kind);
+  const dates = cupRoundDates(rounds, seasonNo, kind, avoid);
   const order = shuffle(rng, clubIds);
   const size = 2 ** Math.floor(Math.log2(clubIds.length));
   const extra = clubIds.length - size;
@@ -206,6 +233,7 @@ export function playCupDay(
   rng: Rng,
   seasonNo: number,
   managedClubId: ClubId,
+  avoid: ReadonlySet<number> = NO_DAYS,
 ): CupDay {
   const today = cup.ties.filter((tie) => tie.date === day && tie.winnerId === undefined);
   if (today.length === 0) {
@@ -247,7 +275,7 @@ export function playCupDay(
   if (winners.length === 1 && cup.byes.length === 0) {
     return { cup: { ...next, winnerId: winners[0] as ClubId }, reports, played: [...played.values()] };
   }
-  const dates = cupRoundDates(cupRounds(cup.entrants), seasonNo, cup.kind);
+  const dates = cupRoundDates(cupRounds(cup.entrants), seasonNo, cup.kind, avoid);
   const drawn = shuffle(rng, [...winners, ...cup.byes]);
   return {
     cup: { ...next, ties: [...ties, ...pair(cup.kind, round + 1, dates[round] as number, drawn)], byes: [] },

@@ -46,6 +46,8 @@ import type { Pledge, PlayerRequest } from './pledges.ts';
 import type { PressConference } from './press.ts';
 import type { CupKind, CupState } from './cup.ts';
 import { scheduleSeason } from './calendar.ts';
+import type { EuropeState } from '../europe/season.ts';
+import { europeFinished, startEurope } from '../europe/season.ts';
 import { keeperOf, shootout } from './cup.ts';
 import { isPlayoffFixture, newPlayoffFixtures, playoffCompetitionId, playoffLetters } from './playoffs.ts';
 import { settlePledges } from './pledges.ts';
@@ -84,6 +86,8 @@ export interface SeasonState {
    * дивизиона, кубок лиги. Сетка, сыгранные пары, победитель.
    */
   readonly cups: readonly CupState[];
+  /** Еврокубки и коэффициенты стран; в мире из одной страны их нет. */
+  readonly europe?: EuropeState;
 }
 
 /** Кубок вида `kind` в стране клуба; кубка лиги у страны из одного дивизиона нет. */
@@ -112,6 +116,7 @@ export function createSeason(
     throw new Error('В лиге нет клубов');
   }
   const { fixtures, cups } = scheduleSeason(base, rng, seasonNo);
+  const europe = startEurope(base, seasonNo, rng, []);
   const clubId = managedClubId ?? first.id;
   const career = startCareer(base, clubId, seasonNo, manager);
   const world: World =
@@ -140,6 +145,7 @@ export function createSeason(
     pledges: [],
     conferences: [],
     cups,
+    ...(europe === undefined ? {} : { europe }),
   };
   return {
     ...season,
@@ -198,11 +204,16 @@ export function ownRoundsDone(state: SeasonState): boolean {
 }
 
 /**
- * Сезон сыгран целиком: доиграны все дивизионы. Дивизионы разного размера
- * заканчивают в разные дни, а межсезонье общее для всей пирамиды.
+ * Сезон сыгран целиком: доиграны все дивизионы, кубки и еврокубки. Турниры
+ * заканчивают в разные дни, а межсезонье общее для всего мира.
  */
 export function isSeasonFinished(state: SeasonState): boolean {
-  return ownRoundsDone(state) && state.fixtures.every((fixture) => fixture.result !== undefined);
+  return (
+    ownRoundsDone(state) &&
+    state.fixtures.every((fixture) => fixture.result !== undefined) &&
+    state.cups.every((cup) => cup.winnerId !== undefined || cup.ties.length === 0) &&
+    europeFinished(state.europe)
+  );
 }
 
 /** Матчи тура дивизиона клуба игрока. */

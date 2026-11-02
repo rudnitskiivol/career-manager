@@ -176,6 +176,8 @@ interface SideState {
   subsUsed: number;
   /** Шанс травмы за минуту с учётом акцента тренировок, в десятитысячных долях. */
   readonly injuryChance: number;
+  /** Матч на нейтральном поле: одинаково у обеих сторон. */
+  readonly neutral: boolean;
 }
 
 /** Выбывшие из игры (удаление, травма без замены) не участвуют в розыгрыше. */
@@ -234,6 +236,7 @@ function refreshChances(home: SideState, away: SideState): void {
   const xg = expectedGoals(
     ratingsStrength(home.ratings, home.formation),
     ratingsStrength(away.ratings, away.formation),
+    home.neutral,
   );
   home.shotChance = Math.trunc((xg.home100 * SHOTS_PER_GOAL * 100) / MINUTES_PER_MATCH);
   away.shotChance = Math.trunc((xg.away100 * SHOTS_PER_GOAL * 100) / MINUTES_PER_MATCH);
@@ -259,7 +262,7 @@ function pickSlot(rng: Rng, cumulativeWeights: readonly number[]): number {
   return cumulativeWeights.length - 1;
 }
 
-function makeSide(side: MatchSide): SideState {
+function makeSide(side: MatchSide, neutral: boolean): SideState {
   if (side.lineup.length !== SLOTS_PER_LINEUP) {
     throw new Error(`Поминутная симуляция считается по составу из ${SLOTS_PER_LINEUP} игроков`);
   }
@@ -282,6 +285,7 @@ function makeSide(side: MatchSide): SideState {
     shotChance: 0,
     subsUsed: 0,
     injuryChance: Math.trunc((INJURY_CHANCE_10000 * INJURY_RISK_PCT[side.trainingFocus]) / 100),
+    neutral,
   };
   refreshWeights(state);
   return state;
@@ -511,9 +515,9 @@ export interface RunningMatch {
 }
 
 /** Составы вышли на поле, ни одна минута ещё не сыграна; PRNG не тратится. */
-export function beginMatch(home0: MatchSide, away0: MatchSide): RunningMatch {
-  const home = makeSide(home0);
-  const away = makeSide(away0);
+export function beginMatch(home0: MatchSide, away0: MatchSide, neutral = false): RunningMatch {
+  const home = makeSide(home0, neutral);
+  const away = makeSide(away0, neutral);
   refreshChances(home, away);
   return {
     home,
@@ -762,8 +766,8 @@ export function changeFormation(match: RunningMatch, home: boolean, formation: F
 }
 
 /** Лента матча целиком: то же, что 90 вызовов playMinute. */
-export function simulateMatchMinutes(home0: MatchSide, away0: MatchSide, rng: Rng): MatchReport {
-  const match = beginMatch(home0, away0);
+export function simulateMatchMinutes(home0: MatchSide, away0: MatchSide, rng: Rng, neutral = false): MatchReport {
+  const match = beginMatch(home0, away0, neutral);
   while (match.minute < MINUTES_PER_MATCH) {
     playMinute(match, rng);
   }
@@ -784,8 +788,8 @@ export function matchSideOf(club: Club): MatchSide {
 }
 
 /** Лента матча двух клубов по их тактикам. */
-export function simulateClubMatch(home: Club, away: Club, rng: Rng): MatchReport {
-  return simulateMatchMinutes(matchSideOf(home), matchSideOf(away), rng);
+export function simulateClubMatch(home: Club, away: Club, rng: Rng, neutral = false): MatchReport {
+  return simulateMatchMinutes(matchSideOf(home), matchSideOf(away), rng, neutral);
 }
 
 export interface FixtureReport {

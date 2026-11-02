@@ -15,6 +15,8 @@ import { seasonEndDay } from '../time/date.ts';
 import { applyMatchFitness, recoveredFitness } from './fitness.ts';
 import type { CupDay, CupKind } from './cup.ts';
 import { cupLetters, playCupDay } from './cup.ts';
+import { domesticAvoid } from '../europe/calendar.ts';
+import { playEuroDay } from '../europe/season.ts';
 import { playoffLetters } from './playoffs.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
 import { ignoredRequests, newRequest } from './pledges.ts';
@@ -88,15 +90,19 @@ export function advanceDay(state: SeasonState): DayStep {
   );
   // Кубки играются после рынка: усталость от среды успевает частично уйти к субботе.
   // Кубок лиги по вторникам, кубок страны по средам: в один день они не встречаются.
+  const avoid = domesticAvoid(state.world, state.seasonNo);
   const cupDays = state.cups.map((cup) =>
-    playCupDay(cup, market.world, date, rng, state.seasonNo, state.managedClubId),
+    playCupDay(cup, market.world, date, rng, state.seasonNo, state.managedClubId, avoid),
   );
+  // Еврокубки — после кубков стран: в один день они не встречаются.
+  const euroDay = playEuroDay(state.europe, market.world, date, rng, state.managedClubId);
   const dated: SeasonState = {
     ...state,
     date,
-    world: applyMatchFitness(market.world, cupDays.flatMap((day) => day.reports)),
+    world: applyMatchFitness(market.world, [...cupDays.flatMap((day) => day.reports), ...euroDay.reports]),
     transfer: market.transfer,
     cups: cupDays.map((day) => day.cup),
+    ...(euroDay.europe === undefined ? {} : { europe: euroDay.europe }),
   };
   const lettersOf = (kind: CupKind) =>
     state.cups.flatMap((cup, index) =>

@@ -10,6 +10,7 @@ import type { Rng } from '../random/rng.ts';
 import { generateSchedule } from '../league/schedule.ts';
 import { lastSaturdays } from '../league/dates.ts';
 import { countryClubIds } from '../world/world.ts';
+import { domesticAvoid } from '../europe/calendar.ts';
 import type { CupState } from './cup.ts';
 import { cupRoundDates, cupRounds, drawCup } from './cup.ts';
 
@@ -23,14 +24,18 @@ export function leagueCupEntrants(country: Country): ClubId[] {
     : country.divisions.slice(0, 2).flatMap((division) => division.clubIds);
 }
 
-/** Дни кубков страны и соседние с ними: туры её дивизионов на них не ставятся. */
+/**
+ * Дни кубков страны и еврокубков и соседние с ними: туры её дивизионов на
+ * них не ставятся.
+ */
 export function cupBlockedDays(world: World, country: Country, seasonNo: number): Set<number> {
+  const avoid = domesticAvoid(world, seasonNo);
   const entrants = leagueCupEntrants(country).length;
   const days = [
-    ...cupRoundDates(cupRounds(countryClubIds(world, country).length), seasonNo, 'cup'),
-    ...(entrants < 2 ? [] : cupRoundDates(cupRounds(entrants), seasonNo, 'league-cup')),
+    ...cupRoundDates(cupRounds(countryClubIds(world, country).length), seasonNo, 'cup', avoid),
+    ...(entrants < 2 ? [] : cupRoundDates(cupRounds(entrants), seasonNo, 'league-cup', avoid)),
   ];
-  return new Set(days.flatMap((day) => [day - 1, day, day + 1]));
+  return new Set([...days.flatMap((day) => [day - 1, day, day + 1]), ...avoid]);
 }
 
 /** Даты плей-офф сезона: полуфиналы и финал. */
@@ -60,10 +65,13 @@ export function scheduleSeason(world: World, rng: Rng, seasonNo: number): Season
       }),
     );
   });
+  const avoid = domesticAvoid(world, seasonNo);
   const cups = world.countries.flatMap((country) => {
-    const cup = drawCup(countryClubIds(world, country), rng, seasonNo, 'cup', country.id);
+    const cup = drawCup(countryClubIds(world, country), rng, seasonNo, 'cup', country.id, avoid);
     const entrants = leagueCupEntrants(country);
-    return entrants.length < 2 ? [cup] : [cup, drawCup(entrants, rng, seasonNo, 'league-cup', country.id)];
+    return entrants.length < 2
+      ? [cup]
+      : [cup, drawCup(entrants, rng, seasonNo, 'league-cup', country.id, avoid)];
   });
   return { fixtures, cups };
 }
