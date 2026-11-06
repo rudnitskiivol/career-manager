@@ -1,6 +1,6 @@
 /**
- * Пакет пользовательской лиги: zip с country.json (страна с дивизионами) или
- * league.json (одна лига), необязательными составами и
+ * Пакет пользовательской лиги: zip с world.json (несколько стран), country.json
+ * (страна с дивизионами) или league.json (одна лига), необязательными составами и
  * эмблемами. Здесь только распаковка и раскладка файлов; правила датасета
  * проверяет ядро (`parseLeagueDataset`), а интерфейс решает, что с ним делать.
  */
@@ -97,7 +97,7 @@ function logoUrl(bytes: Uint8Array, path: string, extension: 'png' | 'svg'): str
 }
 
 /** Главный файл пакета: страна с дивизионами (v2) или одна лига (v1). */
-const MAIN_FILES = ['country.json', 'league.json'] as const;
+const MAIN_FILES = ['world.json', 'country.json', 'league.json'] as const;
 type MainFile = (typeof MAIN_FILES)[number];
 
 /**
@@ -111,66 +111,65 @@ function findMain(paths: readonly string[]): { readonly root: string; readonly m
   for (const root of candidates) {
     const found = MAIN_FILES.filter((main) => paths.includes(`${root}${main}`));
     if (found.length > 1) {
-      fail('в архиве одновременно country.json и league.json — оставьте один');
+      fail(`в архиве одновременно ${found.join(' и ')} — оставьте один главный файл`);
     }
     if (found[0] !== undefined) {
       return { root, main: found[0] };
     }
   }
-  fail('в корне архива нет country.json или league.json');
-}
-
-/** Где в главном файле лежит клуб: в общем списке (division −1) или в дивизионе. */
-interface ClubSlot {
-  readonly club: Record<string, unknown>;
-  readonly division: number;
-  readonly index: number;
+  fail('в корне архива нет world.json, country.json или league.json');
 }
 
 function asRecordOrEmpty(value: unknown): Record<string, unknown> {
   return (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
 }
 
-function clubSlots(main: MainFile, data: unknown): ClubSlot[] {
+function listOf(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+/** Клубы дивизионов: у каждого дивизиона свой список clubs. */
+function divisionClubs(divisions: unknown): Record<string, unknown>[] {
+  return listOf(divisions).flatMap((division) => listOf(asRecordOrEmpty(division).clubs).map(asRecordOrEmpty));
+}
+
+/**
+ * Записи клубов главного файла — те самые объекты разобранного JSON: по ним
+ * же потом подставляются составы.
+ */
+function clubRecords(main: MainFile, data: unknown): Record<string, unknown>[] {
   const record = asRecordOrEmpty(data);
-  const slotsOf = (value: unknown, division: number): ClubSlot[] =>
-    (Array.isArray(value) ? value : []).map((club, index) => ({
-      club: asRecordOrEmpty(club),
-      division,
-      index,
-    }));
   if (main === 'league.json') {
     if (!Array.isArray(record.clubs)) {
       fail('league.json должен содержать массив clubs');
     }
-    return slotsOf(record.clubs, -1);
+    return record.clubs.map(asRecordOrEmpty);
   }
-  if (!Array.isArray(record.divisions)) {
-    fail('country.json должен содержать массив divisions');
+  if (main === 'country.json') {
+    if (!Array.isArray(record.divisions)) {
+      fail('country.json должен содержать массив divisions');
+    }
+    return divisionClubs(record.divisions);
   }
-  return record.divisions.flatMap((division, index) => slotsOf(asRecordOrEmpty(division).clubs, index));
+  if (!Array.isArray(record.countries)) {
+    fail('world.json должен содержать массив countries');
+  }
+  return record.countries.flatMap((country) => divisionClubs(asRecordOrEmpty(country).divisions));
 }
 
-/** Главный файл с подставленными составами клубов. */
-function withPlayers(main: MainFile, data: unknown, players: ReadonlyMap<ClubSlot, unknown>): unknown {
-  const record = asRecordOrEmpty(data);
-  const slots = [...players.keys()];
-  const patch = (club: unknown, division: number, index: number): unknown => {
-    const slot = slots.find((one) => one.division === division && one.index === index);
-    return slot === undefined ? club : { ...asRecordOrEmpty(club), players: players.get(slot) };
-  };
-  if (main === 'league.json') {
-    return { ...record, clubs: (record.clubs as unknown[]).map((club, index) => patch(club, -1, index)) };
+/** Главный файл, где у найденных клубов подставлены составы. */
+function withPlayers(data: unknown, players: ReadonlyMap<object, unknown>): unknown {
+  if (Array.isArray(data)) {
+    return data.map((item) => withPlayers(item, players));
   }
-  return {
-    ...record,
-    divisions: (record.divisions as unknown[]).map((division, d) => {
-      const raw = asRecordOrEmpty(division);
-      return Array.isArray(raw.clubs)
-        ? { ...raw, clubs: raw.clubs.map((club, index) => patch(club, d, index)) }
-        : raw;
-    }),
-  };
+  if (typeof data !== 'object' || data === null) {
+    return data;
+  }
+  const squad = players.get(data);
+  if (squad !== undefined) {
+    return { ...data, players: squad };
+  }
+  return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, withPlayers(value, players)]));
 }
 
 /** Распаковывает zip пакета и раскладывает составы и эмблемы по клубам. */
@@ -209,21 +208,21 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
 
   const { root, main } = findMain(Object.keys(files));
   const data = decodeJson(files[`${root}${main}`] as Uint8Array, main);
-  const byShort = new Map<string, ClubSlot>();
-  for (const slot of clubSlots(main, data)) {
-    if (typeof slot.club.shortName === 'string') {
-      byShort.set(slot.club.shortName.toLowerCase(), slot);
+  const byShort = new Map<string, Record<string, unknown>>();
+  for (const club of clubRecords(main, data)) {
+    if (typeof club.shortName === 'string') {
+      byShort.set(club.shortName.toLowerCase(), club);
     }
   }
-  const clubOf = (short: string, path: string): ClubSlot => {
-    const slot = byShort.get(short.toLowerCase());
-    if (slot === undefined) {
+  const clubOf = (short: string, path: string): Record<string, unknown> => {
+    const club = byShort.get(short.toLowerCase());
+    if (club === undefined) {
       fail(`${path}: в ${main} нет клуба с shortName «${short}»`);
     }
-    return slot;
+    return club;
   };
 
-  const players = new Map<ClubSlot, unknown>();
+  const players = new Map<object, unknown>();
   const logos: Record<string, string> = {};
   for (const [fullPath, bytes] of Object.entries(files)) {
     if (!fullPath.startsWith(root)) {
@@ -235,17 +234,17 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
     }
     const squad = /^squads\/([^/]+)\.json$/i.exec(path);
     if (squad !== null) {
-      const slot = clubOf(squad[1] as string, path);
-      if (slot.club.players !== undefined) {
+      const club = clubOf(squad[1] as string, path);
+      if (club.players !== undefined) {
         fail(`${path}: игроки клуба уже заданы в ${main}`);
       }
-      players.set(slot, decodeJson(bytes, path));
+      players.set(club, decodeJson(bytes, path));
       continue;
     }
     const logo = /^logos\/([^/]+)\.(png|svg)$/i.exec(path);
     if (logo !== null) {
-      const slot = clubOf(logo[1] as string, path);
-      const key = (slot.club.shortName as string).toLowerCase();
+      const club = clubOf(logo[1] as string, path);
+      const key = (club.shortName as string).toLowerCase();
       if (logos[key] !== undefined) {
         fail(`${path}: у клуба уже есть эмблема`);
       }
@@ -255,7 +254,7 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
     fail(`неизвестный файл ${path}; ожидаются ${main}, squads/<shortName>.json, logos/<shortName>.png|svg`);
   }
 
-  return { league: withPlayers(main, data, players), logos };
+  return { league: withPlayers(data, players), logos };
 }
 
 function packName(league: unknown, id: string): { name: string; clubCount: number } {

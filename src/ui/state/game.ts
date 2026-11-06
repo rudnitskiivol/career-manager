@@ -43,6 +43,7 @@ import {
   markAllRead,
   markRead,
   parseLeagueDataset,
+  datasetCoefficients,
   worldOfDataset,
   parseSave,
   playRound,
@@ -103,7 +104,8 @@ export const BUILTIN_DATASET: LeagueDataset = parseLeagueDataset(builtinJson);
 export const LEGACY_DATASET: LeagueDataset = parseLeagueDataset(legacyJson);
 
 /** id встроенных датасетов: пакетам они запрещены. */
-export const RESERVED_DATASET_IDS: readonly string[] = [BUILTIN_DATASET.id, LEGACY_DATASET.id];
+/** «ardenia» — id встроенной страны до мира из шести стран: под ним лежат сейвы итерации 22. */
+export const RESERVED_DATASET_IDS: readonly string[] = [BUILTIN_DATASET.id, LEGACY_DATASET.id, 'ardenia'];
 
 export interface Game {
   readonly season: SeasonState;
@@ -214,7 +216,7 @@ function buildGame(
   }
   const id = clubId ?? first.id;
   return {
-    season: createSeason(worldOfDataset(dataset, league), seed, id, 1, manager),
+    season: createSeason(worldOfDataset(dataset, league), seed, id, 1, manager, datasetCoefficients(dataset)),
     clubId: id,
     screen: 'hub',
     seed,

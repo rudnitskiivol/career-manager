@@ -14,5 +14,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // Многие тесты играют сезоны целиком; под параллельным прогоном с миром из
+    // шести стран 5 с по умолчанию не хватает.
+    testTimeout: 30_000,
   },
 });

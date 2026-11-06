@@ -7,6 +7,8 @@ import type { Attributes, AttributeKey, Club, League, Position, World } from '..
 import { checkWorld, worldOfLeague } from '../world/world.ts';
 import { ATTRIBUTE_KEYS, POSITIONS } from '../model/types.ts';
 import { MAX_SQUAD_SIZE } from '../transfer/value.ts';
+import type { CountryCoefficient } from '../europe/places.ts';
+import { COEFFICIENT_SEASONS } from '../europe/places.ts';
 
 /** Размер состава после того, как генератор достроит квоты позиций. */
 export function filledSquadSize(players: readonly PlayerSeed[]): number {
@@ -57,13 +59,31 @@ export interface DivisionSeed {
   readonly clubShortNames: readonly string[];
 }
 
+/** Страна формата v3: пирамида и стартовый коэффициент. */
+export interface CountrySeed {
+  readonly id: string;
+  readonly name: string;
+  readonly divisions: readonly DivisionSeed[];
+  /** Очки страны за прошлые сезоны в тысячных, старые первыми, не больше пяти. */
+  readonly coefficientMilli?: readonly number[];
+}
+
+/** Названия еврокубков мира. */
+export interface EuropeNames {
+  readonly main: string;
+  readonly second: string;
+}
+
 export interface LeagueDataset {
   readonly id: string;
   readonly name: string;
-  /** Все клубы; у формата v2 — подряд по дивизионам. */
+  /** Все клубы; у форматов v2 и v3 — подряд по дивизионам (и странам). */
   readonly clubs: readonly ClubSeed[];
   /** Пирамида формата v2; отсутствует — один дивизион из всех клубов. */
   readonly divisions?: readonly DivisionSeed[];
+  /** Страны формата v3 — вместо `divisions`. */
+  readonly countries?: readonly CountrySeed[];
+  readonly europe?: EuropeNames;
   readonly firstNames: readonly string[];
   readonly lastNames: readonly string[];
 }
@@ -233,15 +253,18 @@ function asBool(value: unknown, path: string): boolean {
 }
 
 /** Дивизионы формата v2 и их клубы по порядку пирамиды. */
-function asDivisions(value: unknown): { divisions: DivisionSeed[]; clubs: ClubSeed[]; paths: string[] } {
+function asDivisions(
+  value: unknown,
+  base = 'divisions',
+): { divisions: DivisionSeed[]; clubs: ClubSeed[]; paths: string[] } {
   if (!Array.isArray(value) || value.length === 0) {
-    fail('divisions', 'должно быть непустым массивом дивизионов');
+    fail(base, 'должно быть непустым массивом дивизионов');
   }
   const divisions: DivisionSeed[] = [];
   const clubs: ClubSeed[] = [];
   const paths: string[] = [];
   value.forEach((item, index) => {
-    const at = `divisions[${index}]`;
+    const at = `${base}[${index}]`;
     const raw = asRecord(item, at);
     const own = asClubs(raw.clubs, `${at}.clubs`, 2);
     divisions.push({
@@ -259,19 +282,99 @@ function asDivisions(value: unknown): { divisions: DivisionSeed[]; clubs: ClubSe
   });
   const ids = divisions.map((division) => division.id);
   if (new Set(ids).size !== ids.length) {
-    fail('divisions', 'не должно содержать дивизионов с одинаковыми id');
+    fail(base, 'не должно содержать дивизионов с одинаковыми id');
   }
   return { divisions, clubs, paths };
 }
 
-/** Дивизионы разобранной формы: клубы по shortName из общего списка. */
-function asLinkedDivisions(value: unknown, clubs: readonly ClubSeed[]): DivisionSeed[] {
+/** Очки стартового коэффициента: в пакете — с дробью, в датасете — в тысячных. */
+function asCoefficients(value: unknown, path: string, milli: boolean): number[] {
+  if (!Array.isArray(value) || value.length > COEFFICIENT_SEASONS) {
+    fail(path, `должно быть массивом не длиннее ${COEFFICIENT_SEASONS} чисел`);
+  }
+  return value.map((item, index) => {
+    if (milli) {
+      return asIntInRange(item, `${path}[${index}]`, 0, 100_000);
+    }
+    if (typeof item !== 'number' || !Number.isFinite(item) || item < 0 || item > 100) {
+      fail(`${path}[${index}]`, 'должно быть числом очков 0..100');
+    }
+    return Math.round(item * 1000);
+  });
+}
+
+function uniqueCountries(countries: CountrySeed[]): CountrySeed[] {
+  const ids = countries.map((country) => country.id);
+  if (new Set(ids).size !== ids.length) {
+    fail('countries', 'не должно содержать стран с одинаковыми id');
+  }
+  const divisions = countries.flatMap((country) => country.divisions.map((division) => division.id));
+  if (new Set(divisions).size !== divisions.length) {
+    fail('countries', 'не должно содержать дивизионов с одинаковыми id даже в разных странах');
+  }
+  return countries;
+}
+
+/** Страны формата v3: их пирамиды и клубы подряд по странам. */
+function asCountries(value: unknown): { countries: CountrySeed[]; clubs: ClubSeed[]; paths: string[] } {
   if (!Array.isArray(value) || value.length === 0) {
-    fail('divisions', 'должно быть непустым массивом дивизионов');
+    fail('countries', 'должно быть непустым массивом стран');
+  }
+  const countries: CountrySeed[] = [];
+  const clubs: ClubSeed[] = [];
+  const paths: string[] = [];
+  value.forEach((item, index) => {
+    const at = `countries[${index}]`;
+    const raw = asRecord(item, at);
+    const own = asDivisions(raw.divisions, `${at}.divisions`);
+    countries.push({
+      id: asNonEmptyString(raw.id, `${at}.id`),
+      name: asNonEmptyString(raw.name, `${at}.name`),
+      divisions: own.divisions,
+      ...(raw.coefficients === undefined
+        ? {}
+        : { coefficientMilli: asCoefficients(raw.coefficients, `${at}.coefficients`, false) }),
+    });
+    clubs.push(...own.clubs);
+    paths.push(...own.paths);
+  });
+  return { countries: uniqueCountries(countries), clubs, paths };
+}
+
+/** Страны разобранной формы: дивизионы по shortName, коэффициенты в тысячных. */
+function asLinkedCountries(value: unknown, clubs: readonly ClubSeed[]): CountrySeed[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    fail('countries', 'должно быть непустым массивом стран');
+  }
+  return uniqueCountries(
+    value.map((item, index): CountrySeed => {
+      const at = `countries[${index}]`;
+      const raw = asRecord(item, at);
+      return {
+        id: asNonEmptyString(raw.id, `${at}.id`),
+        name: asNonEmptyString(raw.name, `${at}.name`),
+        divisions: asLinkedDivisions(raw.divisions, clubs, `${at}.divisions`),
+        ...(raw.coefficientMilli === undefined
+          ? {}
+          : { coefficientMilli: asCoefficients(raw.coefficientMilli, `${at}.coefficientMilli`, true) }),
+      };
+    }),
+  );
+}
+
+function asEuropeNames(value: unknown): EuropeNames {
+  const raw = asRecord(value, 'europe');
+  return { main: asNonEmptyString(raw.main, 'europe.main'), second: asNonEmptyString(raw.second, 'europe.second') };
+}
+
+/** Дивизионы разобранной формы: клубы по shortName из общего списка. */
+function asLinkedDivisions(value: unknown, clubs: readonly ClubSeed[], base = 'divisions'): DivisionSeed[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    fail(base, 'должно быть непустым массивом дивизионов');
   }
   const known = new Set(clubs.map((club) => club.shortName));
   const divisions = value.map((item, index): DivisionSeed => {
-    const at = `divisions[${index}]`;
+    const at = `${base}[${index}]`;
     const raw = asRecord(item, at);
     if (raw.clubs !== undefined) {
       fail('корень', 'должно задавать либо clubs, либо divisions с клубами, но не оба сразу');
@@ -297,25 +400,33 @@ function asLinkedDivisions(value: unknown, clubs: readonly ClubSeed[]): Division
   });
   const ids = divisions.map((division) => division.id);
   if (new Set(ids).size !== ids.length) {
-    fail('divisions', 'не должно содержать дивизионов с одинаковыми id');
+    fail(base, 'не должно содержать дивизионов с одинаковыми id');
   }
   return divisions;
 }
 
 /**
  * Проверяет разобранный JSON и возвращает типизированный датасет. Формат v1 —
- * плоский список `clubs`, v2 — `divisions` с правилами повышения и вылета.
+ * плоский список `clubs`, v2 — `divisions` с правилами повышения и вылета,
+ * v3 — `countries`, у каждой свои дивизионы и стартовый коэффициент.
  */
 export function parseLeagueDataset(raw: unknown): LeagueDataset {
   const root = asRecord(raw, 'корень');
-  const normalized = root.clubs !== undefined && root.divisions !== undefined;
+  if (root.divisions !== undefined && root.countries !== undefined) {
+    fail('корень', 'должно задавать либо divisions, либо countries, но не оба сразу');
+  }
+  const normalized = root.clubs !== undefined && (root.divisions !== undefined || root.countries !== undefined);
+  const v3 = root.countries === undefined || normalized ? undefined : asCountries(root.countries);
   const v2 = root.divisions === undefined || normalized ? undefined : asDivisions(root.divisions);
-  const clubs = v2 === undefined ? asClubs(root.clubs, 'clubs', 2) : v2.clubs;
+  const nested = v3 ?? v2;
+  const clubs = nested === undefined ? asClubs(root.clubs, 'clubs', 2) : nested.clubs;
   // Разобранный датасет хранит клубы списком, а дивизионы — по shortName: так он
   // лежит в сейве и должен читаться обратно тем же разбором.
-  const linked = normalized ? asLinkedDivisions(root.divisions, clubs) : undefined;
-  const pathOf = (index: number) => v2?.paths[index] ?? `clubs[${index}]`;
-  const listPath = v2 === undefined ? 'clubs' : 'divisions';
+  const linked = normalized && root.divisions !== undefined ? asLinkedDivisions(root.divisions, clubs) : undefined;
+  const linkedCountries =
+    normalized && root.countries !== undefined ? asLinkedCountries(root.countries, clubs) : undefined;
+  const pathOf = (index: number) => nested?.paths[index] ?? `clubs[${index}]`;
+  const listPath = v3 !== undefined ? 'countries' : v2 !== undefined ? 'divisions' : 'clubs';
 
   // Имена игроков уникальны в пределах лиги: по ним генератор отсекает повторы.
   const playerNames = new Set<string>();
@@ -350,13 +461,19 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
     lastNames: asStringPool(root.lastNames, 'lastNames', 20),
     ...(v2 === undefined ? {} : { divisions: v2.divisions }),
     ...(linked === undefined ? {} : { divisions: linked }),
+    ...(v3 === undefined ? {} : { countries: v3.countries }),
+    ...(linkedCountries === undefined ? {} : { countries: linkedCountries }),
+    ...(root.europe === undefined ? {} : { europe: asEuropeNames(root.europe) }),
   };
-  if (dataset.divisions !== undefined) {
+  if (dataset.divisions !== undefined || dataset.countries !== undefined) {
     // Баланс пирамиды проверяет та же функция, что и мир сезона: правила одни.
     try {
       checkWorld(worldShapeOf(dataset));
     } catch (error) {
-      fail('divisions', `нарушают пирамиду: ${(error as Error).message.replace(/^Мир: /, '')}`);
+      fail(
+        dataset.countries === undefined ? 'divisions' : 'countries',
+        `нарушают пирамиду: ${(error as Error).message.replace(/^Мир: /, '')}`,
+      );
     }
   }
   return dataset;
@@ -368,28 +485,37 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
  * shortName в нижнем регистре.
  */
 export function worldOfDataset(dataset: LeagueDataset, league: League): World {
-  const divisions = dataset.divisions;
-  if (divisions === undefined) {
+  const countries: readonly CountrySeed[] | undefined =
+    dataset.countries ??
+    (dataset.divisions === undefined
+      ? undefined
+      : [{ id: dataset.id, name: dataset.name, divisions: dataset.divisions }]);
+  if (countries === undefined) {
     return worldOfLeague(league);
   }
   return {
     ...league,
-    countries: [
-      {
-        id: dataset.id,
-        name: dataset.name,
-        divisions: divisions.map((division, index) => ({
-          id: division.id,
-          name: division.name,
-          tier: index + 1,
-          clubIds: division.clubShortNames.map((shortName) => shortName.toLowerCase()),
-          promote: division.promote,
-          relegate: division.relegate,
-          playoff: division.playoff,
-        })),
-      },
-    ],
+    countries: countries.map((country) => ({
+      id: country.id,
+      name: country.name,
+      divisions: country.divisions.map((division, index) => ({
+        id: division.id,
+        name: division.name,
+        tier: index + 1,
+        clubIds: division.clubShortNames.map((shortName) => shortName.toLowerCase()),
+        promote: division.promote,
+        relegate: division.relegate,
+        playoff: division.playoff,
+      })),
+    })),
   };
+}
+
+/** Стартовые коэффициенты стран из датасета; без них — пустая история. */
+export function datasetCoefficients(dataset: LeagueDataset): CountryCoefficient[] {
+  return (dataset.countries ?? []).flatMap((country) =>
+    country.coefficientMilli === undefined ? [] : [{ countryId: country.id, seasons: country.coefficientMilli }],
+  );
 }
 
 /** Каркас мира без составов: проверке пирамиды нужны только id клубов. */

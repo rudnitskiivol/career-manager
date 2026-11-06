@@ -18,8 +18,8 @@ export {
   weekday,
 } from './time/date.ts';
 
-export type { ClubSeed, DivisionSeed, LeagueDataset, PlayerSeed } from './data/dataset.ts';
-export { filledSquadSize, parseLeagueDataset, worldOfDataset } from './data/dataset.ts';
+export type { ClubSeed, CountrySeed, DivisionSeed, EuropeNames, LeagueDataset, PlayerSeed } from './data/dataset.ts';
+export { datasetCoefficients, filledSquadSize, parseLeagueDataset, worldOfDataset } from './data/dataset.ts';
 
 export type {
   AttributeKey,

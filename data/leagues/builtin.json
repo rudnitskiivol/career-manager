@@ -1,415 +1,1667 @@
 {
-  "id": "ardenia",
-  "name": "Ардения",
-  "divisions": [
+  "id": "continent",
+  "name": "Континент",
+  "europe": {
+    "main": "Лига Континента",
+    "second": "Кубок Континента"
+  },
+  "countries": [
     {
-      "id": "ard-1",
-      "name": "Высший дивизион",
-      "promote": 0,
-      "relegate": 3,
-      "playoff": false,
-      "clubs": [
+      "id": "ardenia",
+      "name": "Ардения",
+      "coefficients": [
+        6.2,
+        5.9,
+        6.6,
+        6.0,
+        6.3
+      ],
+      "divisions": [
         {
-          "name": "Ashford United",
-          "shortName": "ASH",
-          "reputation": 88,
-          "stadiumCapacity": 62000
+          "id": "ard-1",
+          "name": "Высший дивизион",
+          "promote": 0,
+          "relegate": 3,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "Ashford United",
+              "shortName": "ASH",
+              "reputation": 88,
+              "stadiumCapacity": 62000
+            },
+            {
+              "name": "Nordvik FK",
+              "shortName": "NOR",
+              "reputation": 86,
+              "stadiumCapacity": 58000
+            },
+            {
+              "name": "Real Valmera",
+              "shortName": "VAL",
+              "reputation": 85,
+              "stadiumCapacity": 55000
+            },
+            {
+              "name": "Olimpia Kastel",
+              "shortName": "KAS",
+              "reputation": 83,
+              "stadiumCapacity": 51000
+            },
+            {
+              "name": "Brackenfield City",
+              "shortName": "BRC",
+              "reputation": 81,
+              "stadiumCapacity": 48000
+            },
+            {
+              "name": "Sporting Talavena",
+              "shortName": "TAL",
+              "reputation": 79,
+              "stadiumCapacity": 45000
+            },
+            {
+              "name": "Eisenberg SV",
+              "shortName": "EIS",
+              "reputation": 78,
+              "stadiumCapacity": 42000
+            },
+            {
+              "name": "Marlow Athletic",
+              "shortName": "MAR",
+              "reputation": 76,
+              "stadiumCapacity": 38000
+            },
+            {
+              "name": "Riverton Rovers",
+              "shortName": "RIV",
+              "reputation": 74,
+              "stadiumCapacity": 35000
+            },
+            {
+              "name": "Deportivo Sarena",
+              "shortName": "SAR",
+              "reputation": 72,
+              "stadiumCapacity": 33000
+            },
+            {
+              "name": "Hollowbrook FC",
+              "shortName": "HOL",
+              "reputation": 71,
+              "stadiumCapacity": 31000
+            },
+            {
+              "name": "Vallenstad IF",
+              "shortName": "VAS",
+              "reputation": 69,
+              "stadiumCapacity": 29000
+            },
+            {
+              "name": "Ardenne Metz",
+              "shortName": "ARD",
+              "reputation": 67,
+              "stadiumCapacity": 27000
+            },
+            {
+              "name": "Kingsmere Town",
+              "shortName": "KIN",
+              "reputation": 65,
+              "stadiumCapacity": 25000
+            },
+            {
+              "name": "Porto Alvena",
+              "shortName": "ALV",
+              "reputation": 64,
+              "stadiumCapacity": 23000
+            },
+            {
+              "name": "Drachen Werder",
+              "shortName": "DRA",
+              "reputation": 62,
+              "stadiumCapacity": 21000
+            },
+            {
+              "name": "Stonegate Albion",
+              "shortName": "STO",
+              "reputation": 60,
+              "stadiumCapacity": 19000
+            },
+            {
+              "name": "Fjordheim BK",
+              "shortName": "FJO",
+              "reputation": 58,
+              "stadiumCapacity": 17000
+            },
+            {
+              "name": "Castellan Nova",
+              "shortName": "CAS",
+              "reputation": 57,
+              "stadiumCapacity": 15000
+            },
+            {
+              "name": "Whitmore Park",
+              "shortName": "WHI",
+              "reputation": 55,
+              "stadiumCapacity": 13000
+            }
+          ]
         },
         {
-          "name": "Nordvik FK",
-          "shortName": "NOR",
-          "reputation": 86,
-          "stadiumCapacity": 58000
+          "id": "ard-2",
+          "name": "Первый дивизион",
+          "promote": 2,
+          "relegate": 3,
+          "playoff": true,
+          "clubs": [
+            {
+              "name": "Bramley Town",
+              "shortName": "BRA",
+              "reputation": 68,
+              "stadiumCapacity": 24000
+            },
+            {
+              "name": "Kestwick United",
+              "shortName": "KEW",
+              "reputation": 67,
+              "stadiumCapacity": 23000
+            },
+            {
+              "name": "FC Lindhaven",
+              "shortName": "LIN",
+              "reputation": 66,
+              "stadiumCapacity": 22500
+            },
+            {
+              "name": "Sporting Varona",
+              "shortName": "VAR",
+              "reputation": 64,
+              "stadiumCapacity": 21500
+            },
+            {
+              "name": "Halden Athletic",
+              "shortName": "HAL",
+              "reputation": 63,
+              "stadiumCapacity": 21000
+            },
+            {
+              "name": "Crestmoor City",
+              "shortName": "CRE",
+              "reputation": 62,
+              "stadiumCapacity": 20000
+            },
+            {
+              "name": "Real Ostiga",
+              "shortName": "OST",
+              "reputation": 61,
+              "stadiumCapacity": 19500
+            },
+            {
+              "name": "Dunford Rovers",
+              "shortName": "DUN",
+              "reputation": 60,
+              "stadiumCapacity": 18500
+            },
+            {
+              "name": "Westerholm IF",
+              "shortName": "WES",
+              "reputation": 58,
+              "stadiumCapacity": 17500
+            },
+            {
+              "name": "Union Sarrac",
+              "shortName": "SRC",
+              "reputation": 57,
+              "stadiumCapacity": 17000
+            },
+            {
+              "name": "Graywater FC",
+              "shortName": "GRA",
+              "reputation": 56,
+              "stadiumCapacity": 16000
+            },
+            {
+              "name": "Atletico Belmar",
+              "shortName": "BEL",
+              "reputation": 55,
+              "stadiumCapacity": 15500
+            },
+            {
+              "name": "Thornbury Albion",
+              "shortName": "THO",
+              "reputation": 53,
+              "stadiumCapacity": 14500
+            },
+            {
+              "name": "Kaltenau SV",
+              "shortName": "KAL",
+              "reputation": 52,
+              "stadiumCapacity": 13500
+            },
+            {
+              "name": "Norbridge County",
+              "shortName": "NBR",
+              "reputation": 51,
+              "stadiumCapacity": 13000
+            },
+            {
+              "name": "Olimpia Vastra",
+              "shortName": "OLV",
+              "reputation": 50,
+              "stadiumCapacity": 12000
+            },
+            {
+              "name": "Ravensby BK",
+              "shortName": "RAV",
+              "reputation": 49,
+              "stadiumCapacity": 11500
+            },
+            {
+              "name": "Pellworth Town",
+              "shortName": "PEL",
+              "reputation": 47,
+              "stadiumCapacity": 10500
+            },
+            {
+              "name": "Deportivo Lusena",
+              "shortName": "LUS",
+              "reputation": 46,
+              "stadiumCapacity": 10000
+            },
+            {
+              "name": "Ashgrove United",
+              "shortName": "AGR",
+              "reputation": 45,
+              "stadiumCapacity": 9000
+            }
+          ]
         },
         {
-          "name": "Real Valmera",
-          "shortName": "VAL",
-          "reputation": 85,
-          "stadiumCapacity": 55000
-        },
-        {
-          "name": "Olimpia Kastel",
-          "shortName": "KAS",
-          "reputation": 83,
-          "stadiumCapacity": 51000
-        },
-        {
-          "name": "Brackenfield City",
-          "shortName": "BRC",
-          "reputation": 81,
-          "stadiumCapacity": 48000
-        },
-        {
-          "name": "Sporting Talavena",
-          "shortName": "TAL",
-          "reputation": 79,
-          "stadiumCapacity": 45000
-        },
-        {
-          "name": "Eisenberg SV",
-          "shortName": "EIS",
-          "reputation": 78,
-          "stadiumCapacity": 42000
-        },
-        {
-          "name": "Marlow Athletic",
-          "shortName": "MAR",
-          "reputation": 76,
-          "stadiumCapacity": 38000
-        },
-        {
-          "name": "Riverton Rovers",
-          "shortName": "RIV",
-          "reputation": 74,
-          "stadiumCapacity": 35000
-        },
-        {
-          "name": "Deportivo Sarena",
-          "shortName": "SAR",
-          "reputation": 72,
-          "stadiumCapacity": 33000
-        },
-        {
-          "name": "Hollowbrook FC",
-          "shortName": "HOL",
-          "reputation": 71,
-          "stadiumCapacity": 31000
-        },
-        {
-          "name": "Vallenstad IF",
-          "shortName": "VAS",
-          "reputation": 69,
-          "stadiumCapacity": 29000
-        },
-        {
-          "name": "Ardenne Metz",
-          "shortName": "ARD",
-          "reputation": 67,
-          "stadiumCapacity": 27000
-        },
-        {
-          "name": "Kingsmere Town",
-          "shortName": "KIN",
-          "reputation": 65,
-          "stadiumCapacity": 25000
-        },
-        {
-          "name": "Porto Alvena",
-          "shortName": "ALV",
-          "reputation": 64,
-          "stadiumCapacity": 23000
-        },
-        {
-          "name": "Drachen Werder",
-          "shortName": "DRA",
-          "reputation": 62,
-          "stadiumCapacity": 21000
-        },
-        {
-          "name": "Stonegate Albion",
-          "shortName": "STO",
-          "reputation": 60,
-          "stadiumCapacity": 19000
-        },
-        {
-          "name": "Fjordheim BK",
-          "shortName": "FJO",
-          "reputation": 58,
-          "stadiumCapacity": 17000
-        },
-        {
-          "name": "Castellan Nova",
-          "shortName": "CAS",
-          "reputation": 57,
-          "stadiumCapacity": 15000
-        },
-        {
-          "name": "Whitmore Park",
-          "shortName": "WHI",
-          "reputation": 55,
-          "stadiumCapacity": 13000
+          "id": "ard-3",
+          "name": "Второй дивизион",
+          "promote": 2,
+          "relegate": 0,
+          "playoff": true,
+          "clubs": [
+            {
+              "name": "Millbrook FC",
+              "shortName": "MIL",
+              "reputation": 52,
+              "stadiumCapacity": 11000
+            },
+            {
+              "name": "Saltney Town",
+              "shortName": "SAL",
+              "reputation": 51,
+              "stadiumCapacity": 10500
+            },
+            {
+              "name": "Corvo Athletic",
+              "shortName": "COR",
+              "reputation": 50,
+              "stadiumCapacity": 10500
+            },
+            {
+              "name": "FC Tarvik",
+              "shortName": "TAR",
+              "reputation": 49,
+              "stadiumCapacity": 10000
+            },
+            {
+              "name": "Hexley Rovers",
+              "shortName": "HEX",
+              "reputation": 48,
+              "stadiumCapacity": 9500
+            },
+            {
+              "name": "Penrose City",
+              "shortName": "PEN",
+              "reputation": 47,
+              "stadiumCapacity": 9500
+            },
+            {
+              "name": "Brookfell United",
+              "shortName": "BRK",
+              "reputation": 46,
+              "stadiumCapacity": 9000
+            },
+            {
+              "name": "Sporting Almera",
+              "shortName": "ALM",
+              "reputation": 45,
+              "stadiumCapacity": 8500
+            },
+            {
+              "name": "Gorsedale FC",
+              "shortName": "GOR",
+              "reputation": 44,
+              "stadiumCapacity": 8000
+            },
+            {
+              "name": "Ivel Town",
+              "shortName": "IVE",
+              "reputation": 43,
+              "stadiumCapacity": 8000
+            },
+            {
+              "name": "Lowmarsh Albion",
+              "shortName": "LOW",
+              "reputation": 42,
+              "stadiumCapacity": 7500
+            },
+            {
+              "name": "Quarry Bank FC",
+              "shortName": "QUA",
+              "reputation": 41,
+              "stadiumCapacity": 7000
+            },
+            {
+              "name": "Redcastle United",
+              "shortName": "RED",
+              "reputation": 39,
+              "stadiumCapacity": 7000
+            },
+            {
+              "name": "Selmer Park",
+              "shortName": "SEL",
+              "reputation": 38,
+              "stadiumCapacity": 6500
+            },
+            {
+              "name": "Tidewell Rovers",
+              "shortName": "TID",
+              "reputation": 37,
+              "stadiumCapacity": 6000
+            },
+            {
+              "name": "Uxley Athletic",
+              "shortName": "UXL",
+              "reputation": 36,
+              "stadiumCapacity": 6000
+            },
+            {
+              "name": "Vintra BK",
+              "shortName": "VIN",
+              "reputation": 35,
+              "stadiumCapacity": 5500
+            },
+            {
+              "name": "Wraxall Town",
+              "shortName": "WRA",
+              "reputation": 34,
+              "stadiumCapacity": 5000
+            },
+            {
+              "name": "Yarrow FC",
+              "shortName": "YAR",
+              "reputation": 33,
+              "stadiumCapacity": 4500
+            },
+            {
+              "name": "Zelvia SC",
+              "shortName": "ZEL",
+              "reputation": 32,
+              "stadiumCapacity": 4500
+            },
+            {
+              "name": "Ambrose United",
+              "shortName": "AMB",
+              "reputation": 31,
+              "stadiumCapacity": 4000
+            },
+            {
+              "name": "Byford City",
+              "shortName": "BYF",
+              "reputation": 30,
+              "stadiumCapacity": 3500
+            },
+            {
+              "name": "Cinderford Vale",
+              "shortName": "CIN",
+              "reputation": 29,
+              "stadiumCapacity": 3500
+            },
+            {
+              "name": "Dornoch Athletic",
+              "shortName": "DOR",
+              "reputation": 28,
+              "stadiumCapacity": 3000
+            }
+          ]
         }
       ]
     },
     {
-      "id": "ard-2",
-      "name": "Первый дивизион",
-      "promote": 2,
-      "relegate": 3,
-      "playoff": true,
-      "clubs": [
+      "id": "ostmark",
+      "name": "Остмарк",
+      "coefficients": [
+        6.4,
+        6.1,
+        5.8,
+        6.6,
+        6.2
+      ],
+      "divisions": [
         {
-          "name": "Bramley Town",
-          "shortName": "BRA",
-          "reputation": 68,
-          "stadiumCapacity": 24000
+          "id": "ostmark-1",
+          "name": "Оберлига Остмарка",
+          "promote": 0,
+          "relegate": 3,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "FC Hagenbach",
+              "shortName": "HAG",
+              "reputation": 87,
+              "stadiumCapacity": 62500
+            },
+            {
+              "name": "SV Kirchau",
+              "shortName": "KIR",
+              "reputation": 86,
+              "stadiumCapacity": 61000
+            },
+            {
+              "name": "TSV Steinstadt",
+              "shortName": "STE",
+              "reputation": 85,
+              "stadiumCapacity": 59500
+            },
+            {
+              "name": "SC Eisenfeld",
+              "shortName": "EIE",
+              "reputation": 84,
+              "stadiumCapacity": 58000
+            },
+            {
+              "name": "SpVgg Rosenhausen",
+              "shortName": "ROS",
+              "reputation": 83,
+              "stadiumCapacity": 57000
+            },
+            {
+              "name": "VfL Hohendorf",
+              "shortName": "HOH",
+              "reputation": 82,
+              "stadiumCapacity": 55500
+            },
+            {
+              "name": "1. FC Hagenburg",
+              "shortName": "HAE",
+              "reputation": 80,
+              "stadiumCapacity": 53000
+            },
+            {
+              "name": "Union Rosendorf",
+              "shortName": "ROE",
+              "reputation": 79,
+              "stadiumCapacity": 51500
+            },
+            {
+              "name": "FC Falkenau",
+              "shortName": "FAL",
+              "reputation": 78,
+              "stadiumCapacity": 50500
+            },
+            {
+              "name": "SV Neudorf",
+              "shortName": "NEU",
+              "reputation": 77,
+              "stadiumCapacity": 49000
+            },
+            {
+              "name": "TSV Hohenheim",
+              "shortName": "HOE",
+              "reputation": 76,
+              "stadiumCapacity": 48000
+            },
+            {
+              "name": "SC Oberbach",
+              "shortName": "OBE",
+              "reputation": 75,
+              "stadiumCapacity": 47000
+            },
+            {
+              "name": "SpVgg Neuhausen",
+              "shortName": "NEH",
+              "reputation": 73,
+              "stadiumCapacity": 44500
+            },
+            {
+              "name": "VfL Schwarzhausen",
+              "shortName": "SCH",
+              "reputation": 72,
+              "stadiumCapacity": 43000
+            },
+            {
+              "name": "1. FC Brunnhausen",
+              "shortName": "BRU",
+              "reputation": 71,
+              "stadiumCapacity": 42000
+            },
+            {
+              "name": "Union Unterau",
+              "shortName": "UNT",
+              "reputation": 70,
+              "stadiumCapacity": 41000
+            },
+            {
+              "name": "FC Neubach",
+              "shortName": "NEB",
+              "reputation": 69,
+              "stadiumCapacity": 40000
+            },
+            {
+              "name": "SV Altfeld",
+              "shortName": "ALT",
+              "reputation": 67,
+              "stadiumCapacity": 37500
+            }
+          ]
         },
         {
-          "name": "Kestwick United",
-          "shortName": "KEW",
-          "reputation": 67,
-          "stadiumCapacity": 23000
-        },
-        {
-          "name": "FC Lindhaven",
-          "shortName": "LIN",
-          "reputation": 66,
-          "stadiumCapacity": 22500
-        },
-        {
-          "name": "Sporting Varona",
-          "shortName": "VAR",
-          "reputation": 64,
-          "stadiumCapacity": 21500
-        },
-        {
-          "name": "Halden Athletic",
-          "shortName": "HAL",
-          "reputation": 63,
-          "stadiumCapacity": 21000
-        },
-        {
-          "name": "Crestmoor City",
-          "shortName": "CRE",
-          "reputation": 62,
-          "stadiumCapacity": 20000
-        },
-        {
-          "name": "Real Ostiga",
-          "shortName": "OST",
-          "reputation": 61,
-          "stadiumCapacity": 19500
-        },
-        {
-          "name": "Dunford Rovers",
-          "shortName": "DUN",
-          "reputation": 60,
-          "stadiumCapacity": 18500
-        },
-        {
-          "name": "Westerholm IF",
-          "shortName": "WES",
-          "reputation": 58,
-          "stadiumCapacity": 17500
-        },
-        {
-          "name": "Union Sarrac",
-          "shortName": "SRC",
-          "reputation": 57,
-          "stadiumCapacity": 17000
-        },
-        {
-          "name": "Graywater FC",
-          "shortName": "GRA",
-          "reputation": 56,
-          "stadiumCapacity": 16000
-        },
-        {
-          "name": "Atletico Belmar",
-          "shortName": "BEL",
-          "reputation": 55,
-          "stadiumCapacity": 15500
-        },
-        {
-          "name": "Thornbury Albion",
-          "shortName": "THO",
-          "reputation": 53,
-          "stadiumCapacity": 14500
-        },
-        {
-          "name": "Kaltenau SV",
-          "shortName": "KAL",
-          "reputation": 52,
-          "stadiumCapacity": 13500
-        },
-        {
-          "name": "Norbridge County",
-          "shortName": "NBR",
-          "reputation": 51,
-          "stadiumCapacity": 13000
-        },
-        {
-          "name": "Olimpia Vastra",
-          "shortName": "OLV",
-          "reputation": 50,
-          "stadiumCapacity": 12000
-        },
-        {
-          "name": "Ravensby BK",
-          "shortName": "RAV",
-          "reputation": 49,
-          "stadiumCapacity": 11500
-        },
-        {
-          "name": "Pellworth Town",
-          "shortName": "PEL",
-          "reputation": 47,
-          "stadiumCapacity": 10500
-        },
-        {
-          "name": "Deportivo Lusena",
-          "shortName": "LUS",
-          "reputation": 46,
-          "stadiumCapacity": 10000
-        },
-        {
-          "name": "Ashgrove United",
-          "shortName": "AGR",
-          "reputation": 45,
-          "stadiumCapacity": 9000
+          "id": "ostmark-2",
+          "name": "Регионаллига Остмарка",
+          "promote": 2,
+          "relegate": 0,
+          "playoff": true,
+          "clubs": [
+            {
+              "name": "TSV Falkendorf",
+              "shortName": "FAK",
+              "reputation": 74,
+              "stadiumCapacity": 45500
+            },
+            {
+              "name": "SC Hohenfeld",
+              "shortName": "HON",
+              "reputation": 73,
+              "stadiumCapacity": 44500
+            },
+            {
+              "name": "SpVgg Brunnbach",
+              "shortName": "BRN",
+              "reputation": 72,
+              "stadiumCapacity": 43000
+            },
+            {
+              "name": "VfL Falkenbach",
+              "shortName": "FAE",
+              "reputation": 71,
+              "stadiumCapacity": 42000
+            },
+            {
+              "name": "1. FC Unterhausen",
+              "shortName": "UNE",
+              "reputation": 70,
+              "stadiumCapacity": 41000
+            },
+            {
+              "name": "Union Rotheim",
+              "shortName": "ROT",
+              "reputation": 69,
+              "stadiumCapacity": 40000
+            },
+            {
+              "name": "FC Unterfeld",
+              "shortName": "UNR",
+              "reputation": 67,
+              "stadiumCapacity": 37500
+            },
+            {
+              "name": "SV Altbach",
+              "shortName": "ALB",
+              "reputation": 66,
+              "stadiumCapacity": 36500
+            },
+            {
+              "name": "TSV Neuheim",
+              "shortName": "NEE",
+              "reputation": 65,
+              "stadiumCapacity": 35500
+            },
+            {
+              "name": "SC Hoheningen",
+              "shortName": "HOI",
+              "reputation": 64,
+              "stadiumCapacity": 34500
+            },
+            {
+              "name": "SpVgg Unterbach",
+              "shortName": "UNB",
+              "reputation": 63,
+              "stadiumCapacity": 33500
+            },
+            {
+              "name": "VfL Schwarzfeld",
+              "shortName": "SCW",
+              "reputation": 62,
+              "stadiumCapacity": 32500
+            },
+            {
+              "name": "1. FC Kirchingen",
+              "shortName": "KIC",
+              "reputation": 60,
+              "stadiumCapacity": 30500
+            },
+            {
+              "name": "Union Waldheim",
+              "shortName": "WAL",
+              "reputation": 59,
+              "stadiumCapacity": 29500
+            },
+            {
+              "name": "FC Oberingen",
+              "shortName": "OBR",
+              "reputation": 58,
+              "stadiumCapacity": 28500
+            },
+            {
+              "name": "SV Schwarzstadt",
+              "shortName": "SCA",
+              "reputation": 57,
+              "stadiumCapacity": 27500
+            },
+            {
+              "name": "TSV Hagenfeld",
+              "shortName": "HAN",
+              "reputation": 56,
+              "stadiumCapacity": 27000
+            },
+            {
+              "name": "SC Hagenau",
+              "shortName": "HAA",
+              "reputation": 54,
+              "stadiumCapacity": 25000
+            }
+          ]
         }
       ]
     },
     {
-      "id": "ard-3",
-      "name": "Второй дивизион",
-      "promote": 2,
-      "relegate": 0,
-      "playoff": true,
-      "clubs": [
+      "id": "valkaria",
+      "name": "Валькария",
+      "coefficients": [
+        6.0,
+        6.5,
+        6.3,
+        5.7,
+        6.1
+      ],
+      "divisions": [
         {
-          "name": "Millbrook FC",
-          "shortName": "MIL",
-          "reputation": 52,
-          "stadiumCapacity": 11000
+          "id": "valkaria-1",
+          "name": "Ла Примера Валькарии",
+          "promote": 0,
+          "relegate": 3,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "Real Loredo",
+              "shortName": "LOR",
+              "reputation": 86,
+              "stadiumCapacity": 61000
+            },
+            {
+              "name": "Atlético Palares",
+              "shortName": "PAL",
+              "reputation": 85,
+              "stadiumCapacity": 59500
+            },
+            {
+              "name": "Deportivo Neriña",
+              "shortName": "NER",
+              "reputation": 84,
+              "stadiumCapacity": 58000
+            },
+            {
+              "name": "CD Almosa",
+              "shortName": "ALO",
+              "reputation": 83,
+              "stadiumCapacity": 57000
+            },
+            {
+              "name": "UD Casera",
+              "shortName": "CAE",
+              "reputation": 82,
+              "stadiumCapacity": 55500
+            },
+            {
+              "name": "Racing Gualosa",
+              "shortName": "GUA",
+              "reputation": 81,
+              "stadiumCapacity": 54000
+            },
+            {
+              "name": "Corilla CF",
+              "shortName": "COI",
+              "reputation": 79,
+              "stadiumCapacity": 51500
+            },
+            {
+              "name": "Sporting Monosa",
+              "shortName": "MON",
+              "reputation": 78,
+              "stadiumCapacity": 50500
+            },
+            {
+              "name": "Real Lorena",
+              "shortName": "LOE",
+              "reputation": 77,
+              "stadiumCapacity": 49000
+            },
+            {
+              "name": "Atlético Paliña",
+              "shortName": "PAI",
+              "reputation": 76,
+              "stadiumCapacity": 48000
+            },
+            {
+              "name": "Deportivo Santiña",
+              "shortName": "SAN",
+              "reputation": 75,
+              "stadiumCapacity": 47000
+            },
+            {
+              "name": "CD Torosa",
+              "shortName": "TOR",
+              "reputation": 74,
+              "stadiumCapacity": 45500
+            },
+            {
+              "name": "UD Nerera",
+              "shortName": "NEA",
+              "reputation": 72,
+              "stadiumCapacity": 43000
+            },
+            {
+              "name": "Racing Serares",
+              "shortName": "SER",
+              "reputation": 71,
+              "stadiumCapacity": 42000
+            },
+            {
+              "name": "Valedo CF",
+              "shortName": "VAE",
+              "reputation": 70,
+              "stadiumCapacity": 41000
+            },
+            {
+              "name": "Sporting Escedo",
+              "shortName": "ESC",
+              "reputation": 69,
+              "stadiumCapacity": 40000
+            },
+            {
+              "name": "Real Serera",
+              "shortName": "SEE",
+              "reputation": 68,
+              "stadiumCapacity": 38500
+            },
+            {
+              "name": "Atlético Lorera",
+              "shortName": "LOA",
+              "reputation": 66,
+              "stadiumCapacity": 36500
+            }
+          ]
         },
         {
-          "name": "Saltney Town",
-          "shortName": "SAL",
-          "reputation": 51,
-          "stadiumCapacity": 10500
+          "id": "valkaria-2",
+          "name": "Сегунда Валькарии",
+          "promote": 3,
+          "relegate": 0,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "Deportivo Casilla",
+              "shortName": "CAI",
+              "reputation": 73,
+              "stadiumCapacity": 44500
+            },
+            {
+              "name": "CD Gualada",
+              "shortName": "GUL",
+              "reputation": 72,
+              "stadiumCapacity": 43000
+            },
+            {
+              "name": "UD Borena",
+              "shortName": "BOR",
+              "reputation": 71,
+              "stadiumCapacity": 42000
+            },
+            {
+              "name": "Racing Ribera",
+              "shortName": "RIB",
+              "reputation": 70,
+              "stadiumCapacity": 41000
+            },
+            {
+              "name": "Monedo CF",
+              "shortName": "MOE",
+              "reputation": 69,
+              "stadiumCapacity": 40000
+            },
+            {
+              "name": "Sporting Lorana",
+              "shortName": "LON",
+              "reputation": 68,
+              "stadiumCapacity": 38500
+            },
+            {
+              "name": "Real Almilla",
+              "shortName": "ALI",
+              "reputation": 66,
+              "stadiumCapacity": 36500
+            },
+            {
+              "name": "Atlético Corada",
+              "shortName": "COA",
+              "reputation": 65,
+              "stadiumCapacity": 35500
+            },
+            {
+              "name": "Deportivo Valena",
+              "shortName": "VAN",
+              "reputation": 64,
+              "stadiumCapacity": 34500
+            },
+            {
+              "name": "CD Gualana",
+              "shortName": "GUN",
+              "reputation": 63,
+              "stadiumCapacity": 33500
+            },
+            {
+              "name": "UD Santedo",
+              "shortName": "SAT",
+              "reputation": 62,
+              "stadiumCapacity": 32500
+            },
+            {
+              "name": "Racing Torares",
+              "shortName": "TOA",
+              "reputation": 61,
+              "stadiumCapacity": 31500
+            },
+            {
+              "name": "Almena CF",
+              "shortName": "ALE",
+              "reputation": 59,
+              "stadiumCapacity": 29500
+            },
+            {
+              "name": "Sporting Santilla",
+              "shortName": "SAI",
+              "reputation": 58,
+              "stadiumCapacity": 28500
+            },
+            {
+              "name": "Real Almera",
+              "shortName": "ALR",
+              "reputation": 57,
+              "stadiumCapacity": 27500
+            },
+            {
+              "name": "Atlético Boredo",
+              "shortName": "BOE",
+              "reputation": 56,
+              "stadiumCapacity": 27000
+            },
+            {
+              "name": "Deportivo Nerares",
+              "shortName": "NES",
+              "reputation": 55,
+              "stadiumCapacity": 26000
+            },
+            {
+              "name": "CD Borana",
+              "shortName": "BOA",
+              "reputation": 53,
+              "stadiumCapacity": 24000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tessalia",
+      "name": "Тессалия",
+      "coefficients": [
+        5.6,
+        5.2,
+        5.9,
+        5.4,
+        5.5
+      ],
+      "divisions": [
+        {
+          "id": "tessalia-1",
+          "name": "Серия Тессалии",
+          "promote": 0,
+          "relegate": 3,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "AC Orzone",
+              "shortName": "ORZ",
+              "reputation": 84,
+              "stadiumCapacity": 58000
+            },
+            {
+              "name": "US Vigello",
+              "shortName": "VIG",
+              "reputation": 83,
+              "stadiumCapacity": 57000
+            },
+            {
+              "name": "Monano Calcio",
+              "shortName": "MOA",
+              "reputation": 82,
+              "stadiumCapacity": 55500
+            },
+            {
+              "name": "AS Spoona",
+              "shortName": "SPO",
+              "reputation": 81,
+              "stadiumCapacity": 54000
+            },
+            {
+              "name": "Virtus Calona",
+              "shortName": "CAL",
+              "reputation": 80,
+              "stadiumCapacity": 53000
+            },
+            {
+              "name": "Pro Vigate",
+              "shortName": "VIA",
+              "reputation": 79,
+              "stadiumCapacity": 51500
+            },
+            {
+              "name": "SS Monate",
+              "shortName": "MOT",
+              "reputation": 77,
+              "stadiumCapacity": 49000
+            },
+            {
+              "name": "Polisportiva Sarona",
+              "shortName": "SAO",
+              "reputation": 76,
+              "stadiumCapacity": 48000
+            },
+            {
+              "name": "AC Treiglio",
+              "shortName": "TRE",
+              "reputation": 75,
+              "stadiumCapacity": 47000
+            },
+            {
+              "name": "US Rossezza",
+              "shortName": "ROZ",
+              "reputation": 74,
+              "stadiumCapacity": 45500
+            },
+            {
+              "name": "Monona Calcio",
+              "shortName": "MOO",
+              "reputation": 73,
+              "stadiumCapacity": 44500
+            },
+            {
+              "name": "AS Levezza",
+              "shortName": "LEV",
+              "reputation": 72,
+              "stadiumCapacity": 43000
+            },
+            {
+              "name": "Virtus Vigezza",
+              "shortName": "VIE",
+              "reputation": 70,
+              "stadiumCapacity": 41000
+            },
+            {
+              "name": "Pro Lanera",
+              "shortName": "LAN",
+              "reputation": 69,
+              "stadiumCapacity": 40000
+            },
+            {
+              "name": "SS Moniglio",
+              "shortName": "MOI",
+              "reputation": 68,
+              "stadiumCapacity": 38500
+            },
+            {
+              "name": "Polisportiva Beliglio",
+              "shortName": "BEI",
+              "reputation": 67,
+              "stadiumCapacity": 37500
+            },
+            {
+              "name": "AC Orzezza",
+              "shortName": "ORE",
+              "reputation": 66,
+              "stadiumCapacity": 36500
+            },
+            {
+              "name": "US Fiorera",
+              "shortName": "FIO",
+              "reputation": 64,
+              "stadiumCapacity": 34500
+            }
+          ]
         },
         {
-          "name": "Corvo Athletic",
-          "shortName": "COR",
-          "reputation": 50,
-          "stadiumCapacity": 10500
+          "id": "tessalia-2",
+          "name": "Серия Б Тессалии",
+          "promote": 2,
+          "relegate": 0,
+          "playoff": true,
+          "clubs": [
+            {
+              "name": "Sarino Calcio",
+              "shortName": "SRI",
+              "reputation": 71,
+              "stadiumCapacity": 42000
+            },
+            {
+              "name": "AS Verano",
+              "shortName": "VER",
+              "reputation": 70,
+              "stadiumCapacity": 41000
+            },
+            {
+              "name": "Virtus Monone",
+              "shortName": "MNO",
+              "reputation": 69,
+              "stadiumCapacity": 40000
+            },
+            {
+              "name": "Pro Verate",
+              "shortName": "VEA",
+              "reputation": 68,
+              "stadiumCapacity": 38500
+            },
+            {
+              "name": "SS Treano",
+              "shortName": "TRA",
+              "reputation": 67,
+              "stadiumCapacity": 37500
+            },
+            {
+              "name": "Polisportiva Fiorino",
+              "shortName": "FIR",
+              "reputation": 66,
+              "stadiumCapacity": 36500
+            },
+            {
+              "name": "AC Praino",
+              "shortName": "PRA",
+              "reputation": 64,
+              "stadiumCapacity": 34500
+            },
+            {
+              "name": "US Ardate",
+              "shortName": "ARA",
+              "reputation": 63,
+              "stadiumCapacity": 33500
+            },
+            {
+              "name": "Vigino Calcio",
+              "shortName": "VII",
+              "reputation": 62,
+              "stadiumCapacity": 32500
+            },
+            {
+              "name": "AS Spoiglio",
+              "shortName": "SPI",
+              "reputation": 61,
+              "stadiumCapacity": 31500
+            },
+            {
+              "name": "Virtus Rossona",
+              "shortName": "ROO",
+              "reputation": 60,
+              "stadiumCapacity": 30500
+            },
+            {
+              "name": "Pro Spoano",
+              "shortName": "SPA",
+              "reputation": 59,
+              "stadiumCapacity": 29500
+            },
+            {
+              "name": "SS Levone",
+              "shortName": "LEO",
+              "reputation": 57,
+              "stadiumCapacity": 27500
+            },
+            {
+              "name": "Polisportiva Belano",
+              "shortName": "BEA",
+              "reputation": 56,
+              "stadiumCapacity": 27000
+            },
+            {
+              "name": "AC Lanona",
+              "shortName": "LAO",
+              "reputation": 55,
+              "stadiumCapacity": 26000
+            },
+            {
+              "name": "US Sarello",
+              "shortName": "SAE",
+              "reputation": 54,
+              "stadiumCapacity": 25000
+            },
+            {
+              "name": "Praate Calcio",
+              "shortName": "PRT",
+              "reputation": 53,
+              "stadiumCapacity": 24000
+            },
+            {
+              "name": "AS Belona",
+              "shortName": "BEO",
+              "reputation": 51,
+              "stadiumCapacity": 22500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "norlandia",
+      "name": "Норландия",
+      "coefficients": [
+        4.3,
+        4.0,
+        4.6,
+        3.9,
+        4.4
+      ],
+      "divisions": [
+        {
+          "id": "norlandia-1",
+          "name": "Премьер-лига Норландии",
+          "promote": 0,
+          "relegate": 3,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "Ostheim IF",
+              "shortName": "OSH",
+              "reputation": 80,
+              "stadiumCapacity": 53000
+            },
+            {
+              "name": "Fjellfors FK",
+              "shortName": "FJE",
+              "reputation": 79,
+              "stadiumCapacity": 51500
+            },
+            {
+              "name": "Solnes BK",
+              "shortName": "SOL",
+              "reputation": 78,
+              "stadiumCapacity": 50500
+            },
+            {
+              "name": "IK Storfors",
+              "shortName": "STR",
+              "reputation": 77,
+              "stadiumCapacity": 49000
+            },
+            {
+              "name": "Storholm SK",
+              "shortName": "STH",
+              "reputation": 76,
+              "stadiumCapacity": 48000
+            },
+            {
+              "name": "FF Vestfors",
+              "shortName": "VES",
+              "reputation": 75,
+              "stadiumCapacity": 47000
+            },
+            {
+              "name": "Modal IL",
+              "shortName": "MOD",
+              "reputation": 73,
+              "stadiumCapacity": 44500
+            },
+            {
+              "name": "Kamraterna Vestheim",
+              "shortName": "VET",
+              "reputation": 72,
+              "stadiumCapacity": 43000
+            },
+            {
+              "name": "Elvnes IF",
+              "shortName": "ELV",
+              "reputation": 71,
+              "stadiumCapacity": 42000
+            },
+            {
+              "name": "Havheim FK",
+              "shortName": "HAV",
+              "reputation": 70,
+              "stadiumCapacity": 41000
+            },
+            {
+              "name": "Lysvik BK",
+              "shortName": "LYS",
+              "reputation": 69,
+              "stadiumCapacity": 40000
+            },
+            {
+              "name": "IK Kvaldal",
+              "shortName": "KVA",
+              "reputation": 68,
+              "stadiumCapacity": 38500
+            },
+            {
+              "name": "Mosund SK",
+              "shortName": "MOS",
+              "reputation": 66,
+              "stadiumCapacity": 36500
+            },
+            {
+              "name": "FF Kvalheim",
+              "shortName": "KVL",
+              "reputation": 65,
+              "stadiumCapacity": 35500
+            },
+            {
+              "name": "Solstrand IL",
+              "shortName": "SOS",
+              "reputation": 64,
+              "stadiumCapacity": 34500
+            },
+            {
+              "name": "Kamraterna Ostnes",
+              "shortName": "OSN",
+              "reputation": 63,
+              "stadiumCapacity": 33500
+            },
+            {
+              "name": "Elvsund IF",
+              "shortName": "ELS",
+              "reputation": 62,
+              "stadiumCapacity": 32500
+            },
+            {
+              "name": "Askvik FK",
+              "shortName": "ASK",
+              "reputation": 60,
+              "stadiumCapacity": 30500
+            }
+          ]
         },
         {
-          "name": "FC Tarvik",
-          "shortName": "TAR",
-          "reputation": 49,
-          "stadiumCapacity": 10000
+          "id": "norlandia-2",
+          "name": "Первая лига Норландии",
+          "promote": 3,
+          "relegate": 0,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "Fjellholm BK",
+              "shortName": "FJL",
+              "reputation": 67,
+              "stadiumCapacity": 37500
+            },
+            {
+              "name": "IK Lindvik",
+              "shortName": "LID",
+              "reputation": 66,
+              "stadiumCapacity": 36500
+            },
+            {
+              "name": "Bergstrand SK",
+              "shortName": "BER",
+              "reputation": 65,
+              "stadiumCapacity": 35500
+            },
+            {
+              "name": "FF Storheim",
+              "shortName": "STI",
+              "reputation": 64,
+              "stadiumCapacity": 34500
+            },
+            {
+              "name": "Askstrand IL",
+              "shortName": "ASS",
+              "reputation": 63,
+              "stadiumCapacity": 33500
+            },
+            {
+              "name": "Kamraterna Vestvik",
+              "shortName": "VEV",
+              "reputation": 62,
+              "stadiumCapacity": 32500
+            },
+            {
+              "name": "Stornes IF",
+              "shortName": "STN",
+              "reputation": 60,
+              "stadiumCapacity": 30500
+            },
+            {
+              "name": "Elvdal FK",
+              "shortName": "ELD",
+              "reputation": 59,
+              "stadiumCapacity": 29500
+            },
+            {
+              "name": "Isvik BK",
+              "shortName": "ISV",
+              "reputation": 58,
+              "stadiumCapacity": 28500
+            },
+            {
+              "name": "IK Bergholm",
+              "shortName": "BEG",
+              "reputation": 57,
+              "stadiumCapacity": 27500
+            },
+            {
+              "name": "Lindheim SK",
+              "shortName": "LIH",
+              "reputation": 56,
+              "stadiumCapacity": 27000
+            },
+            {
+              "name": "FF Ostholm",
+              "shortName": "OSO",
+              "reputation": 55,
+              "stadiumCapacity": 26000
+            },
+            {
+              "name": "Granstrand IL",
+              "shortName": "GRN",
+              "reputation": 53,
+              "stadiumCapacity": 24000
+            },
+            {
+              "name": "Kamraterna Solsund",
+              "shortName": "SOU",
+              "reputation": 52,
+              "stadiumCapacity": 23500
+            },
+            {
+              "name": "Asksund IF",
+              "shortName": "ASU",
+              "reputation": 51,
+              "stadiumCapacity": 22500
+            },
+            {
+              "name": "Kvalsund FK",
+              "shortName": "KVS",
+              "reputation": 50,
+              "stadiumCapacity": 22000
+            },
+            {
+              "name": "Bergfors BK",
+              "shortName": "BEF",
+              "reputation": 49,
+              "stadiumCapacity": 21000
+            },
+            {
+              "name": "IK Askdal",
+              "shortName": "ASD",
+              "reputation": 47,
+              "stadiumCapacity": 19500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "velmira",
+      "name": "Вельмира",
+      "coefficients": [
+        3.1,
+        3.5,
+        2.9,
+        3.4,
+        3.2
+      ],
+      "divisions": [
+        {
+          "id": "velmira-1",
+          "name": "Суперлига Вельмиры",
+          "promote": 0,
+          "relegate": 3,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "FK Staraica",
+              "shortName": "STA",
+              "reputation": 76,
+              "stadiumCapacity": 48000
+            },
+            {
+              "name": "NK Zlatgrad",
+              "shortName": "ZLA",
+              "reputation": 75,
+              "stadiumCapacity": 47000
+            },
+            {
+              "name": "Rudar Krasjak",
+              "shortName": "KRA",
+              "reputation": 74,
+              "stadiumCapacity": 45500
+            },
+            {
+              "name": "Metalac Novoevo",
+              "shortName": "NOV",
+              "reputation": 73,
+              "stadiumCapacity": 44500
+            },
+            {
+              "name": "Sloga Lesac",
+              "shortName": "LES",
+              "reputation": 72,
+              "stadiumCapacity": 43000
+            },
+            {
+              "name": "Jedinstvo Sokevo",
+              "shortName": "SOK",
+              "reputation": 71,
+              "stadiumCapacity": 42000
+            },
+            {
+              "name": "Polet Borovo",
+              "shortName": "BOO",
+              "reputation": 69,
+              "stadiumCapacity": 40000
+            },
+            {
+              "name": "Mladost Milsko",
+              "shortName": "MIS",
+              "reputation": 68,
+              "stadiumCapacity": 38500
+            },
+            {
+              "name": "FK Sokac",
+              "shortName": "SOA",
+              "reputation": 67,
+              "stadiumCapacity": 37500
+            },
+            {
+              "name": "NK Tvrovo",
+              "shortName": "TVR",
+              "reputation": 66,
+              "stadiumCapacity": 36500
+            },
+            {
+              "name": "Rudar Lesevo",
+              "shortName": "LEE",
+              "reputation": 65,
+              "stadiumCapacity": 35500
+            },
+            {
+              "name": "Metalac Borino",
+              "shortName": "BOI",
+              "reputation": 64,
+              "stadiumCapacity": 34500
+            },
+            {
+              "name": "Sloga Lesjak",
+              "shortName": "LEJ",
+              "reputation": 62,
+              "stadiumCapacity": 32500
+            },
+            {
+              "name": "Jedinstvo Gorevo",
+              "shortName": "GOE",
+              "reputation": 61,
+              "stadiumCapacity": 31500
+            },
+            {
+              "name": "Polet Belsko",
+              "shortName": "BES",
+              "reputation": 60,
+              "stadiumCapacity": 30500
+            },
+            {
+              "name": "Mladost Dubovo",
+              "shortName": "DUB",
+              "reputation": 59,
+              "stadiumCapacity": 29500
+            },
+            {
+              "name": "FK Sokica",
+              "shortName": "SOI",
+              "reputation": 58,
+              "stadiumCapacity": 28500
+            },
+            {
+              "name": "NK Milgrad",
+              "shortName": "MIG",
+              "reputation": 56,
+              "stadiumCapacity": 27000
+            }
+          ]
         },
         {
-          "name": "Hexley Rovers",
-          "shortName": "HEX",
-          "reputation": 48,
-          "stadiumCapacity": 9500
-        },
-        {
-          "name": "Penrose City",
-          "shortName": "PEN",
-          "reputation": 47,
-          "stadiumCapacity": 9500
-        },
-        {
-          "name": "Brookfell United",
-          "shortName": "BRK",
-          "reputation": 46,
-          "stadiumCapacity": 9000
-        },
-        {
-          "name": "Sporting Almera",
-          "shortName": "ALM",
-          "reputation": 45,
-          "stadiumCapacity": 8500
-        },
-        {
-          "name": "Gorsedale FC",
-          "shortName": "GOR",
-          "reputation": 44,
-          "stadiumCapacity": 8000
-        },
-        {
-          "name": "Ivel Town",
-          "shortName": "IVE",
-          "reputation": 43,
-          "stadiumCapacity": 8000
-        },
-        {
-          "name": "Lowmarsh Albion",
-          "shortName": "LOW",
-          "reputation": 42,
-          "stadiumCapacity": 7500
-        },
-        {
-          "name": "Quarry Bank FC",
-          "shortName": "QUA",
-          "reputation": 41,
-          "stadiumCapacity": 7000
-        },
-        {
-          "name": "Redcastle United",
-          "shortName": "RED",
-          "reputation": 39,
-          "stadiumCapacity": 7000
-        },
-        {
-          "name": "Selmer Park",
-          "shortName": "SEL",
-          "reputation": 38,
-          "stadiumCapacity": 6500
-        },
-        {
-          "name": "Tidewell Rovers",
-          "shortName": "TID",
-          "reputation": 37,
-          "stadiumCapacity": 6000
-        },
-        {
-          "name": "Uxley Athletic",
-          "shortName": "UXL",
-          "reputation": 36,
-          "stadiumCapacity": 6000
-        },
-        {
-          "name": "Vintra BK",
-          "shortName": "VIN",
-          "reputation": 35,
-          "stadiumCapacity": 5500
-        },
-        {
-          "name": "Wraxall Town",
-          "shortName": "WRA",
-          "reputation": 34,
-          "stadiumCapacity": 5000
-        },
-        {
-          "name": "Yarrow FC",
-          "shortName": "YAR",
-          "reputation": 33,
-          "stadiumCapacity": 4500
-        },
-        {
-          "name": "Zelvia SC",
-          "shortName": "ZEL",
-          "reputation": 32,
-          "stadiumCapacity": 4500
-        },
-        {
-          "name": "Ambrose United",
-          "shortName": "AMB",
-          "reputation": 31,
-          "stadiumCapacity": 4000
-        },
-        {
-          "name": "Byford City",
-          "shortName": "BYF",
-          "reputation": 30,
-          "stadiumCapacity": 3500
-        },
-        {
-          "name": "Cinderford Vale",
-          "shortName": "CIN",
-          "reputation": 29,
-          "stadiumCapacity": 3500
-        },
-        {
-          "name": "Dornoch Athletic",
-          "shortName": "DOR",
-          "reputation": 28,
-          "stadiumCapacity": 3000
+          "id": "velmira-2",
+          "name": "Первая лига Вельмиры",
+          "promote": 2,
+          "relegate": 0,
+          "playoff": true,
+          "clubs": [
+            {
+              "name": "Rudar Zlatica",
+              "shortName": "ZLT",
+              "reputation": 63,
+              "stadiumCapacity": 33500
+            },
+            {
+              "name": "Metalac Milevo",
+              "shortName": "MIE",
+              "reputation": 62,
+              "stadiumCapacity": 32500
+            },
+            {
+              "name": "Sloga Krasovo",
+              "shortName": "KRS",
+              "reputation": 61,
+              "stadiumCapacity": 31500
+            },
+            {
+              "name": "Jedinstvo Staragrad",
+              "shortName": "STG",
+              "reputation": 60,
+              "stadiumCapacity": 30500
+            },
+            {
+              "name": "Polet Lesik",
+              "shortName": "LEI",
+              "reputation": 59,
+              "stadiumCapacity": 29500
+            },
+            {
+              "name": "Mladost Lessko",
+              "shortName": "LEK",
+              "reputation": 58,
+              "stadiumCapacity": 28500
+            },
+            {
+              "name": "FK Borgrad",
+              "shortName": "BOG",
+              "reputation": 56,
+              "stadiumCapacity": 27000
+            },
+            {
+              "name": "NK Velevo",
+              "shortName": "VEL",
+              "reputation": 55,
+              "stadiumCapacity": 26000
+            },
+            {
+              "name": "Rudar Tvrica",
+              "shortName": "TVI",
+              "reputation": 54,
+              "stadiumCapacity": 25000
+            },
+            {
+              "name": "Metalac Radica",
+              "shortName": "RAD",
+              "reputation": 53,
+              "stadiumCapacity": 24000
+            },
+            {
+              "name": "Sloga Staraovo",
+              "shortName": "STV",
+              "reputation": 52,
+              "stadiumCapacity": 23500
+            },
+            {
+              "name": "Jedinstvo Velsko",
+              "shortName": "VEK",
+              "reputation": 51,
+              "stadiumCapacity": 22500
+            },
+            {
+              "name": "Polet Velino",
+              "shortName": "VEI",
+              "reputation": 49,
+              "stadiumCapacity": 21000
+            },
+            {
+              "name": "Mladost Krasica",
+              "shortName": "KRI",
+              "reputation": 48,
+              "stadiumCapacity": 20000
+            },
+            {
+              "name": "FK Jassko",
+              "shortName": "JAS",
+              "reputation": 47,
+              "stadiumCapacity": 19500
+            },
+            {
+              "name": "NK Velac",
+              "shortName": "VEC",
+              "reputation": 46,
+              "stadiumCapacity": 18500
+            },
+            {
+              "name": "Rudar Novoac",
+              "shortName": "NOO",
+              "reputation": 45,
+              "stadiumCapacity": 18000
+            },
+            {
+              "name": "Metalac Dubac",
+              "shortName": "DUA",
+              "reputation": 43,
+              "stadiumCapacity": 16500
+            }
+          ]
         }
       ]
     }

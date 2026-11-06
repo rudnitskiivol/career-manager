@@ -90,12 +90,15 @@ export function playoffLetters(
   clubId: ClubId,
   day: number,
 ): LetterDraft[] {
-  const known = new Map(before.map((fixture) => [fixture.id, fixture]));
+  const own = after.filter(
+    (fixture) => isPlayoffFixture(fixture) && (fixture.homeId === clubId || fixture.awayId === clubId),
+  );
+  if (own.length === 0) {
+    return [];
+  }
+  const known = new Map(before.filter(isPlayoffFixture).map((fixture) => [fixture.id, fixture]));
   const drafts: LetterDraft[] = [];
-  for (const fixture of after) {
-    if (!isPlayoffFixture(fixture) || (fixture.homeId !== clubId && fixture.awayId !== clubId)) {
-      continue;
-    }
+  for (const fixture of own) {
     const opponent = fixture.homeId === clubId ? fixture.awayId : fixture.homeId;
     const previous = known.get(fixture.id);
     if (previous === undefined) {

@@ -15,6 +15,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: process.env.CI !== undefined,
   retries: 0,
+  // Мир из шести стран: тесты, которые играют сезон целиком, под параллельной
+  // нагрузкой не укладываются в 30 с по умолчанию.
+  timeout: 60_000,
   reporter: [['list']],
   use: {
     baseURL,

@@ -54,7 +54,7 @@ describe('readLeaguePack', () => {
 
   it('отвергает не-zip, архив без league.json и битый JSON', () => {
     expect(() => readLeaguePack(strToU8('не архив'))).toThrow(/не является zip/);
-    expect(() => readLeaguePack(zip({ 'readme.txt': strToU8('x') }))).toThrow(/нет country\.json или league\.json/);
+    expect(() => readLeaguePack(zip({ 'readme.txt': strToU8('x') }))).toThrow(/нет world.json, country.json или league.json/);
     expect(() => readLeaguePack(zip({ 'league.json': strToU8('{') }))).toThrow(
       /league\.json не является корректным JSON/,
     );
@@ -172,6 +172,51 @@ describe('storedPacks', () => {
     const packs = storedPacks(memoryStorage());
     await expect(packs.write({ id: '../evil', league: {}, logos: {} })).rejects.toThrow(
       /Недопустимое имя/,
+    );
+  });
+});
+
+describe('readLeaguePack: мир из нескольких стран (v3)', () => {
+  const world = JSON.parse(readFileSync('data/packs/example-world/world.json', 'utf8')) as {
+    countries: { coefficients?: number[] }[];
+  };
+
+  it('world.json грузится: страны, стартовые коэффициенты, названия еврокубков, состав в клубе страны', () => {
+    const pack = readLeaguePack(
+      zip({
+        'my-world/world.json': json(world),
+        'my-world/squads/BHO.json': json([{ name: 'Erik Stolz', position: 'GK' }]),
+        'my-world/logos/HBT.svg': SVG,
+      }),
+    );
+    const dataset = parseLeagueDataset(pack.league);
+    expect(dataset.countries?.map((country) => country.id)).toEqual(['coast', 'mountain']);
+    expect(dataset.countries?.[0]?.coefficientMilli).toEqual([5500, 6250, 4750]);
+    expect(dataset.europe).toEqual({ main: 'Кубок двух морей', second: 'Трофей перевалов' });
+    expect(dataset.clubs.find((club) => club.shortName === 'BHO')?.players).toEqual([
+      { name: 'Erik Stolz', position: 'GK' },
+    ]);
+    expect(Object.keys(pack.logos)).toEqual(['hbt']);
+    // Разобранная форма читается обратно в себя: так датасет лежит в сейве.
+    expect(parseLeagueDataset(JSON.parse(JSON.stringify(dataset)))).toEqual(dataset);
+  });
+
+  it('повтор id страны, дивизион с id из другой страны и плохой коэффициент — ошибки', () => {
+    const twin = { ...world, countries: world.countries.map((country) => ({ ...country, id: 'coast' })) };
+    expect(() => parseLeagueDataset(readLeaguePack(zip({ 'world.json': json(twin) })).league)).toThrow(
+      /стран с одинаковыми id/,
+    );
+    const clash = JSON.parse(JSON.stringify(world)) as { countries: { divisions: { id: string }[] }[] };
+    clash.countries[1]!.divisions[0]!.id = 'coast-1';
+    expect(() => parseLeagueDataset(clash)).toThrow(/дивизионов с одинаковыми id даже в разных странах/);
+    const bad = { ...world, countries: world.countries.map((country, index) => (index === 0 ? { ...country, coefficients: [-1] } : country)) };
+    expect(() => parseLeagueDataset(bad)).toThrow(/countries\[0\]\.coefficients\[0\]/);
+  });
+
+  it('world.json вместе с country.json — ошибка', () => {
+    const country = JSON.parse(readFileSync('data/packs/example-country/country.json', 'utf8')) as unknown;
+    expect(() => readLeaguePack(zip({ 'world.json': json(world), 'country.json': json(country) }))).toThrow(
+      /одновременно world\.json и country\.json/,
     );
   });
 });

@@ -109,6 +109,6 @@ test('удаление выбранного пакета возвращает в
   await row.getByRole('button', { name: 'Точно удалить' }).click();
   await expect(row).toHaveCount(0);
   await expect(page.getByTestId('league-note')).toHaveText('Пакет example удалён');
-  await expect(leagues.getByRole('row', { name: /Ардения/ })).toContainText('Выбрана');
+  await expect(leagues.getByRole('row', { name: /Континент/ })).toContainText('Выбрана');
   await expect(page.getByRole('table', { name: 'Клубы лиги' }).getByRole('row')).toHaveCount(21);
 });

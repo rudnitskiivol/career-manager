@@ -1,7 +1,8 @@
 /**
- * Пирамида: карьера во втором дивизионе встроенной страны. При seed и
- * тренере по умолчанию Crestmoor City заканчивает сезон шестым и выигрывает
- * плей-офф — тест проходит сезон и проверяет повышение на экранах.
+ * Пирамида: карьера во втором дивизионе Ардении. При seed и тренере по
+ * умолчанию Bramley Town выигрывает дивизион и поднимается напрямую — тест
+ * проходит сезон и проверяет повышение на экранах. Если смена движка или
+ * баланса сдвинет этот исход, клуб выбирается заново.
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
@@ -32,16 +33,16 @@ test('сезон во втором дивизионе заканчивается
   await divisions.getByRole('button', { name: 'Первый дивизион' }).click();
   const clubs = page.getByRole('table', { name: 'Клубы лиги' });
   await expect(clubs.getByRole('row')).toHaveCount(21);
-  const crestmoor = clubs.getByRole('row').filter({ hasText: 'Crestmoor City' });
-  await expect(crestmoor).toContainText('место не ниже 8');
-  await crestmoor.getByRole('button', { name: 'Выбрать' }).click();
-  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Crestmoor City · Первый дивизион');
+  const bramley = clubs.getByRole('row').filter({ hasText: 'Bramley Town' });
+  await expect(bramley).toContainText(/повышение|плей-офф/);
+  await bramley.getByRole('button', { name: 'Выбрать' }).click();
+  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Bramley Town · Первый дивизион');
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();
   await expect(onboarding).toBeHidden();
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Crestmoor City');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bramley Town');
   await expect(page.getByText(/ · Первый дивизион · сезон тур 1 из 38/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Кубок лиги' })).toBeVisible();
 
@@ -50,31 +51,27 @@ test('сезон во втором дивизионе заканчивается
 
   await open(page, 'Таблица');
   const table = page.getByRole('table', { name: 'Таблица лиги' });
-  await expect(table.getByRole('row').nth(6)).toContainText('Crestmoor City');
+  await expect(table.getByRole('row').nth(1)).toContainText('Bramley Town');
   await expect(page.getByRole('list', { name: 'Зоны таблицы' })).toHaveText(/повышение.*плей-офф.*вылет/s);
-  // Плей-офф: два полуфинала и финал, клуб прошёл оба раунда.
+  // Плей-офф дивизиона: два полуфинала и финал, у каждой пары победитель.
   const playoff = page.getByRole('table', { name: 'Матчи плей-офф' });
   await expect(playoff.getByRole('row')).toHaveCount(4);
-  await expect(playoff.getByRole('row').filter({ hasText: 'финал' }).last()).toContainText(/CRE$/);
+  await expect(playoff.getByRole('row').filter({ hasText: 'финал' }).last()).not.toContainText('—');
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/table-division.png`, fullPage: true });
 
   await divisions.getByRole('button', { name: 'Высший дивизион' }).click();
   await expect(page.getByText('Высший дивизион · сыграно туров: 38 из 38')).toBeVisible();
   await expect(page.getByRole('table', { name: 'Матчи плей-офф' })).toHaveCount(0);
 
-  // Календарь подписывает матчи плей-офф наравне с турами.
-  await open(page, 'Календарь');
-  await expect(page.locator('[aria-label*="матч, Плей-офф · финал"]')).toHaveCount(1);
-  await expect(page.getByText('плей-офф ·').first()).toBeVisible();
-
   await open(page, 'Сезон');
   await page.getByRole('button', { name: 'Начать новый сезон' }).click();
   await expect(page.getByText('сезон 2 · тур 1 из 38')).toBeVisible();
   const moves = page.getByRole('table', { name: 'Переходы между дивизионами' });
-  // Три вниз из высшего и первого, по три наверх из первого и второго.
-  await expect(moves.getByRole('row')).toHaveCount(13);
-  await expect(moves.getByRole('row').filter({ hasText: 'Crestmoor City' })).toContainText(
-    'Первый дивизионВысший дивизионповышение через плей-офф',
+  // Ардения: по три вниз из высшего и первого, по три наверх из первого и
+  // второго; у пяти стран из двух дивизионов — по три в каждую сторону.
+  await expect(moves.getByRole('row')).toHaveCount(1 + 12 + 5 * 6);
+  await expect(moves.getByRole('row').filter({ hasText: 'Bramley Town' })).toContainText(
+    'Первый дивизионВысший дивизионповышение',
   );
   const history = page.getByRole('table', { name: 'Итоги сезонов' });
   await expect(history.getByRole('row').nth(1)).toContainText('повышение');

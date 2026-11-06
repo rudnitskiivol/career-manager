@@ -1,0 +1,255 @@
+{
+  "id": "example-world",
+  "name": "Прибрежный мир",
+  "europe": {
+    "main": "Кубок двух морей",
+    "second": "Трофей перевалов"
+  },
+  "countries": [
+    {
+      "id": "coast",
+      "name": "Прибрежная страна",
+      "coefficients": [
+        5.5,
+        6.25,
+        4.75
+      ],
+      "divisions": [
+        {
+          "id": "coast-1",
+          "name": "Прибрежная лига",
+          "promote": 0,
+          "relegate": 2,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "Harbour Town",
+              "shortName": "HBT",
+              "reputation": 82,
+              "stadiumCapacity": 41000
+            },
+            {
+              "name": "Atletico Mirandel",
+              "shortName": "MIR",
+              "reputation": 78,
+              "stadiumCapacity": 36000
+            },
+            {
+              "name": "Kestrel Rovers",
+              "shortName": "KES",
+              "reputation": 74,
+              "stadiumCapacity": 32000
+            },
+            {
+              "name": "Union Belvoir",
+              "shortName": "BEL",
+              "reputation": 70,
+              "stadiumCapacity": 28000
+            },
+            {
+              "name": "Sporting Larrow",
+              "shortName": "LAR",
+              "reputation": 66,
+              "stadiumCapacity": 24000
+            },
+            {
+              "name": "FC Vosshafen",
+              "shortName": "VOS",
+              "reputation": 62,
+              "stadiumCapacity": 21000
+            },
+            {
+              "name": "Ravenmoor Athletic",
+              "shortName": "RAV",
+              "reputation": 58,
+              "stadiumCapacity": 18000
+            },
+            {
+              "name": "Calder Vale",
+              "shortName": "CAL",
+              "reputation": 54,
+              "stadiumCapacity": 15000
+            }
+          ]
+        },
+        {
+          "id": "coast-2",
+          "name": "Прибрежный дивизион",
+          "promote": 1,
+          "relegate": 0,
+          "playoff": true,
+          "clubs": [
+            {
+              "name": "Saltmarsh Town",
+              "shortName": "SMT",
+              "reputation": 56,
+              "stadiumCapacity": 12000
+            },
+            {
+              "name": "Orrin Rovers",
+              "shortName": "ORR",
+              "reputation": 54,
+              "stadiumCapacity": 11000
+            },
+            {
+              "name": "Brightwater FC",
+              "shortName": "BWF",
+              "reputation": 52,
+              "stadiumCapacity": 10000
+            },
+            {
+              "name": "Kelso Athletic",
+              "shortName": "KEL",
+              "reputation": 50,
+              "stadiumCapacity": 9500
+            },
+            {
+              "name": "Union Portis",
+              "shortName": "POR",
+              "reputation": 48,
+              "stadiumCapacity": 9000
+            },
+            {
+              "name": "Fenwick City",
+              "shortName": "FEN",
+              "reputation": 46,
+              "stadiumCapacity": 8000
+            },
+            {
+              "name": "Atletico Marsa",
+              "shortName": "MRS",
+              "reputation": 44,
+              "stadiumCapacity": 7000
+            },
+            {
+              "name": "Glenbrook FC",
+              "shortName": "GLB",
+              "reputation": 42,
+              "stadiumCapacity": 6000
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mountain",
+      "name": "Горная страна",
+      "coefficients": [
+        3.5,
+        4.0,
+        3.25
+      ],
+      "divisions": [
+        {
+          "id": "mountain-1",
+          "name": "Горная лига",
+          "promote": 0,
+          "relegate": 0,
+          "playoff": false,
+          "clubs": [
+            {
+              "name": "Bergen Hollow FC",
+              "shortName": "BHO",
+              "reputation": 80,
+              "stadiumCapacity": 32000
+            },
+            {
+              "name": "Alpine Rangers",
+              "shortName": "ALP",
+              "reputation": 77,
+              "stadiumCapacity": 31250
+            },
+            {
+              "name": "Cragmoor Athletic",
+              "shortName": "CRA",
+              "reputation": 74,
+              "stadiumCapacity": 30500
+            },
+            {
+              "name": "Highpass United",
+              "shortName": "HIP",
+              "reputation": 71,
+              "stadiumCapacity": 29750
+            },
+            {
+              "name": "Stonefield Rovers",
+              "shortName": "STF",
+              "reputation": 68,
+              "stadiumCapacity": 29000
+            },
+            {
+              "name": "Glacier City",
+              "shortName": "GLC",
+              "reputation": 65,
+              "stadiumCapacity": 28250
+            },
+            {
+              "name": "Ridgeway Town",
+              "shortName": "RDW",
+              "reputation": 62,
+              "stadiumCapacity": 27500
+            },
+            {
+              "name": "Summit Wanderers",
+              "shortName": "SUW",
+              "reputation": 59,
+              "stadiumCapacity": 26750
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "firstNames": [
+    "Alvar",
+    "Benno",
+    "Cyril",
+    "Dario",
+    "Elio",
+    "Ferran",
+    "Gustav",
+    "Hakon",
+    "Ilya",
+    "Jaro",
+    "Kalle",
+    "Lauri",
+    "Mattis",
+    "Nils",
+    "Otto",
+    "Piet",
+    "Quentin",
+    "Rasmus",
+    "Sven",
+    "Tomas",
+    "Ulrik",
+    "Viktor",
+    "Wim",
+    "Yannick"
+  ],
+  "lastNames": [
+    "Aalto",
+    "Brandt",
+    "Castell",
+    "Dahl",
+    "Eriksen",
+    "Falk",
+    "Grau",
+    "Holm",
+    "Ibsen",
+    "Jansen",
+    "Kivi",
+    "Lund",
+    "Moreau",
+    "Nyberg",
+    "Ortega",
+    "Pohl",
+    "Quist",
+    "Rask",
+    "Sandvik",
+    "Torres",
+    "Ulm",
+    "Varga",
+    "Wester",
+    "Zeller"
+  ]
+}

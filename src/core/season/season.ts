@@ -48,6 +48,7 @@ import type { CupKind, CupState } from './cup.ts';
 import { scheduleSeason } from './calendar.ts';
 import type { EuropeState } from '../europe/season.ts';
 import { europeEntryEarnings, europeFinished, startEurope } from '../europe/season.ts';
+import type { CountryCoefficient } from '../europe/places.ts';
 import { payEarnings, withEuropeGoal } from '../europe/rewards.ts';
 import { keeperOf, shootout } from './cup.ts';
 import { isPlayoffFixture, newPlayoffFixtures, playoffCompetitionId, playoffLetters } from './playoffs.ts';
@@ -108,6 +109,7 @@ export function createSeason(
   managedClubId?: ClubId,
   seasonNo = 1,
   manager?: Partial<Manager>,
+  coefficients: readonly CountryCoefficient[] = [],
 ): SeasonState {
   const base = withDivisionBudgets('countries' in source ? source : worldOfLeague(source));
   checkWorld(base);
@@ -117,7 +119,7 @@ export function createSeason(
     throw new Error('В лиге нет клубов');
   }
   const { fixtures, cups } = scheduleSeason(base, rng, seasonNo);
-  const europe = startEurope(base, seasonNo, rng, []);
+  const europe = startEurope(base, seasonNo, rng, coefficients);
   const clubId = managedClubId ?? first.id;
   const career = startCareer(base, clubId, seasonNo, manager);
   const world: World =
