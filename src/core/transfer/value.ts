@@ -3,7 +3,7 @@
  * одинаковый состав даёт одинаковую цену, поэтому торг воспроизводим.
  */
 import type { Club, ClubId, League, Player, Position, World } from '../model/types.ts';
-import { divisionOf } from '../world/world.ts';
+import { clubPrestige, countryOf, divisionOf } from '../world/world.ts';
 import { clampInt } from '../model/rating.ts';
 import { squadStrength } from '../model/generate.ts';
 
@@ -100,7 +100,9 @@ function tierOf(league: League, clubId: ClubId): number {
 /**
  * Согласен ли игрок перейти: вниз по пирамиде он идёт только в клуб, репутация
  * которого не сильно ниже нынешнего. Молодые соглашаются на аренду вниз ради
- * игровой практики. Внутри одного дивизиона ограничения нет.
+ * игровой практики. Внутри одного дивизиона ограничения нет. Между странами
+ * сравнивается вес клубов с учётом силы страны (`clubPrestige`) по тому же
+ * правилу.
  */
 export function willJoin(
   league: League,
@@ -109,11 +111,16 @@ export function willJoin(
   player: Player,
   kind: 'buy' | 'loan',
 ): boolean {
-  if (tierOf(league, buyer.id) <= tierOf(league, seller.id)) {
+  const world = 'countries' in league ? (league as World) : undefined;
+  const abroad = world !== undefined && countryOf(world, buyer.id).id !== countryOf(world, seller.id).id;
+  if (!abroad && tierOf(league, buyer.id) <= tierOf(league, seller.id)) {
     return true;
   }
   if (kind === 'loan' && player.age <= STEP_DOWN_LOAN_AGE) {
     return true;
+  }
+  if (abroad) {
+    return clubPrestige(world, buyer.id) + STEP_DOWN_GAP >= clubPrestige(world, seller.id);
   }
   return buyer.reputation + STEP_DOWN_GAP >= seller.reputation;
 }

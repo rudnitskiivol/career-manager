@@ -46,9 +46,7 @@ export function divisionOf(world: World, clubId: ClubId): Division {
 
 /** Страна, в которой играет клуб. */
 export function countryOf(world: World, clubId: ClubId): Country {
-  const found = world.countries.find((country) =>
-    country.divisions.some((division) => division.clubIds.includes(clubId)),
-  );
+  const found = countryIndex(world).get(clubId);
   if (found === undefined) {
     throw new Error(`Клуб ${clubId} не играет ни в одной стране`);
   }
@@ -62,6 +60,64 @@ export function countryOf(world: World, clubId: ClubId): Country {
 export function countryClubIds(world: World, country: Country): ClubId[] {
   const members = new Set(country.divisions.flatMap((division) => division.clubIds));
   return world.clubs.filter((club) => members.has(club.id)).map((club) => club.id);
+}
+
+/** Репутация страны: средняя репутация клубов её высшего дивизиона. */
+export function countryReputation(world: World, country: Country): number {
+  const top = country.divisions[0];
+  if (top === undefined || top.clubIds.length === 0) {
+    return 0;
+  }
+  const clubs = divisionClubs(world, top);
+  return Math.trunc(clubs.reduce((sum, club) => sum + club.reputation, 0) / clubs.length);
+}
+
+// Вес клубов считается по миру один раз: мир неизменяем, а рынок спрашивает
+// вес на каждой проверке перехода.
+const prestigeCache = new WeakMap<World, ReadonlyMap<ClubId, number>>();
+
+/**
+ * Вес клуба для игроков и тренеров из других стран: репутация клуба плюс
+ * половина разницы между репутацией его страны и средней по миру. В мире из
+ * одной страны это просто репутация клуба.
+ */
+export function clubPrestige(world: World, clubId: ClubId): number {
+  let weights = prestigeCache.get(world);
+  if (weights === undefined) {
+    const countries = world.countries.map((country) => ({ country, reputation: countryReputation(world, country) }));
+    const average = Math.trunc(countries.reduce((sum, one) => sum + one.reputation, 0) / countries.length);
+    const shift = new Map<ClubId, number>();
+    for (const { country, reputation } of countries) {
+      for (const division of country.divisions) {
+        for (const id of division.clubIds) {
+          shift.set(id, world.countries.length < 2 ? 0 : Math.trunc((reputation - average) / 2));
+        }
+      }
+    }
+    weights = new Map(world.clubs.map((club) => [club.id, club.reputation + (shift.get(club.id) ?? 0)]));
+    prestigeCache.set(world, weights);
+  }
+  const weight = weights.get(clubId);
+  if (weight === undefined) {
+    throw new Error(`Клуб ${clubId} вне мира`);
+  }
+  return weight;
+}
+
+const countryCache = new WeakMap<readonly Country[], ReadonlyMap<ClubId, Country>>();
+
+/** Страна клуба по кэшу на список стран: он меняется только в межсезонье. */
+function countryIndex(world: World): ReadonlyMap<ClubId, Country> {
+  let index = countryCache.get(world.countries);
+  if (index === undefined) {
+    index = new Map(
+      world.countries.flatMap((country) =>
+        country.divisions.flatMap((division) => division.clubIds.map((id) => [id, country] as const)),
+      ),
+    );
+    countryCache.set(world.countries, index);
+  }
+  return index;
 }
 
 /** Клубы дивизиона в порядке его списка. */

@@ -21,6 +21,8 @@ export const TRUST_ROUND_MAX = 3;
 export const TRUST_OBJECTIVE_BONUS = 10;
 /** Доверие за каждое место отклонения от задачи. */
 export const TRUST_PER_PLACE = 3;
+/** Плюс-минус за задачу в еврокубке. */
+export const TRUST_EUROPE = 5;
 /** Предел изменения доверия за сезон. */
 export const TRUST_SEASON_MAX = 30;
 

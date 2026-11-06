@@ -47,7 +47,8 @@ import type { PressConference } from './press.ts';
 import type { CupKind, CupState } from './cup.ts';
 import { scheduleSeason } from './calendar.ts';
 import type { EuropeState } from '../europe/season.ts';
-import { europeFinished, startEurope } from '../europe/season.ts';
+import { europeEntryEarnings, europeFinished, startEurope } from '../europe/season.ts';
+import { payEarnings, withEuropeGoal } from '../europe/rewards.ts';
 import { keeperOf, shootout } from './cup.ts';
 import { isPlayoffFixture, newPlayoffFixtures, playoffCompetitionId, playoffLetters } from './playoffs.ts';
 import { settlePledges } from './pledges.ts';
@@ -129,7 +130,7 @@ export function createSeason(
           ),
         };
   const season: SeasonState = {
-    world,
+    world: payEarnings(world, europeEntryEarnings(europe)),
     fixtures,
     nextRound: 1,
     date: seasonStartDay(seasonNo),
@@ -139,7 +140,7 @@ export function createSeason(
     transfer: EMPTY_TRANSFER_STATE,
     seasonNo,
     history: [],
-    career,
+    career: withEuropeGoal(career, europe),
     mail: EMPTY_MAIL,
     requests: [],
     pledges: [],

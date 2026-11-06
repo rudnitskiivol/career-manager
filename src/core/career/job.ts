@@ -4,7 +4,7 @@
  * клубов выбираются PRNG, поэтому карьера воспроизводима по одному seed.
  */
 import type { Club, ClubId, World } from '../model/types.ts';
-import { divisionOf, peersOf } from '../world/world.ts';
+import { clubPrestige, divisionOf, peersOf } from '../world/world.ts';
 import type { DivisionMoveKind } from '../offseason/summary.ts';
 import { clampInt } from '../model/rating.ts';
 import type { Rng } from '../random/rng.ts';
@@ -12,7 +12,7 @@ import { shuffle } from '../random/rng.ts';
 import type { Manager } from './manager.ts';
 import { normalizeManager } from './manager.ts';
 import { objectiveMet, targetPlace } from './objective.ts';
-import { seasonTrustDelta, withTrust } from './trust.ts';
+import { seasonTrustDelta, TRUST_EUROPE, withTrust } from './trust.ts';
 import type { CareerEvent, CareerState, JobOffer } from './types.ts';
 import {
   jobOfferId,
@@ -91,20 +91,22 @@ export function boardFires(trust: number, met: boolean): boolean {
 }
 
 /**
- * Клубы, готовые взять тренера: репутация клуба не слишком высока для него.
- * `minReputation` отсекает клубы не лучше текущего при переманивании.
+ * Клубы, готовые взять тренера: вес клуба не слишком высок для него.
+ * `minReputation` отсекает клубы не лучше текущего при переманивании. Вес —
+ * репутация клуба, а в мире из нескольких стран — с поправкой на силу страны.
  */
 export function jobCandidates(
   clubs: readonly Club[],
   reputation: number,
   excludeClubId: ClubId,
   minReputation = 0,
+  weight: (club: Club) => number = (club) => club.reputation,
 ): Club[] {
   return clubs.filter(
     (club) =>
       club.id !== excludeClubId &&
-      club.reputation > minReputation &&
-      club.reputation <= reputation + HIRE_REPUTATION_GAP,
+      weight(club) > minReputation &&
+      weight(club) <= reputation + HIRE_REPUTATION_GAP,
   );
 }
 
@@ -117,7 +119,10 @@ export function jobOffers(
   excludeClubId: ClubId,
   minReputation = 0,
 ): JobOffer[] {
-  const candidates = jobCandidates(world.clubs, career.reputation, excludeClubId, minReputation);
+  const prestige = new Map(world.clubs.map((club) => [club.id, clubPrestige(world, club.id)]));
+  const candidates = jobCandidates(world.clubs, career.reputation, excludeClubId, minReputation, (club) =>
+    prestige.get(club.id) as number,
+  );
   const chosen = shuffle(rng, candidates).slice(0, MAX_JOB_OFFERS);
   chosen.sort((a, b) => (a.reputation === b.reputation ? (a.name < b.name ? -1 : 1) : b.reputation - a.reputation));
   return chosen.map((club, index) => ({
@@ -141,13 +146,19 @@ export function settleCareer(
   seasonNo: number,
   rng: Rng,
   move?: DivisionMoveKind,
+  europeMet?: boolean,
 ): CareerState {
   if (!career.employed) {
     return career;
   }
   const objective = career.objective;
-  const met = objectiveMet(objective.targetPlace, place);
-  const trust = withTrust(career.trust, seasonTrustDelta(place, objective.targetPlace));
+  // Задача в еврокубке — часть сезонной: провал в ней проваливает и сезон.
+  const met = objectiveMet(objective.targetPlace, place) && europeMet !== false;
+  const trust = withTrust(
+    career.trust,
+    seasonTrustDelta(place, objective.targetPlace) +
+      (europeMet === undefined ? 0 : europeMet ? TRUST_EUROPE : -TRUST_EUROPE),
+  );
   const gap = objective.targetPlace - place;
   // Повышение и вылет говорят о тренере больше, чем место в таблице.
   const reputation = clampInt(
@@ -177,7 +188,7 @@ export function settleCareer(
     offers = jobOffers(settled, world, seasonNo, rng, objective.clubId);
   } else if (gap >= POACH_GAP && own !== undefined) {
     // Переманивают только клубы сильнее нынешнего: иначе предложение бессмысленно.
-    offers = jobOffers(settled, world, seasonNo, rng, objective.clubId, own.reputation);
+    offers = jobOffers(settled, world, seasonNo, rng, objective.clubId, clubPrestige(world, own.id));
   }
   return {
     ...settled,

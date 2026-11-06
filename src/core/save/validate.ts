@@ -593,6 +593,9 @@ function readObjective(value: unknown, path: string): CareerObjective {
     seasonNo: readInt(source.seasonNo, `${path}.seasonNo`),
     clubId: readString(source.clubId, `${path}.clubId`),
     targetPlace: readInt(source.targetPlace, `${path}.targetPlace`),
+    ...(source.europeStage === undefined
+      ? {}
+      : { europeStage: readEnum<KnockoutStage>(source.europeStage, KNOCKOUT_STAGES, `${path}.europeStage`) }),
   };
 }
 

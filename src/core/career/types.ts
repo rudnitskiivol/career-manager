@@ -4,6 +4,7 @@
  * Текст для игрока собирает интерфейс: здесь только коды событий.
  */
 import type { ClubId } from '../model/types.ts';
+import type { KnockoutStage } from '../europe/knockout.ts';
 import type { Manager } from './manager.ts';
 
 export const TRUST_MIN = 0;
@@ -45,6 +46,8 @@ export interface CareerObjective {
   readonly seasonNo: number;
   readonly clubId: ClubId;
   readonly targetPlace: number;
+  /** Стадия еврокубка, до которой нужно дойти; без еврокубка задачи в нём нет. */
+  readonly europeStage?: KnockoutStage;
 }
 
 export interface JobOffer {

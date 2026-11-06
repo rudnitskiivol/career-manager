@@ -12,7 +12,9 @@ import { clubsByReputation } from '../career/objective.ts';
 import { keeperOf, shootout } from '../season/cup.ts';
 import { divisionClubs } from '../world/world.ts';
 import type { EuroKind } from './calendar.ts';
-import { euroDates, hasEurope } from './calendar.ts';
+import { EURO_KINDS, euroDates, hasEurope } from './calendar.ts';
+import type { Earnings } from './rewards.ts';
+import { dayEarnings, entryEarnings } from './rewards.ts';
 import type { EuroCup } from './knockout.ts';
 import { advanceEuroCup, createEuroCup, isDecidingLeg, tieLegs, tieWinner } from './knockout.ts';
 import type { CountryCoefficient } from './places.ts';
@@ -81,6 +83,22 @@ export interface EuroDay {
   readonly reports: readonly MatchReport[];
   /** Сыгранные сегодня матчи с итогом. */
   readonly played: readonly Fixture[];
+  /** Призовые за день: матчи, новые стадии и титул. */
+  readonly earnings: Earnings;
+}
+
+/** Призовые за выход в оба турнира: начисляются при жеребьёвке. */
+export function europeEntryEarnings(europe: EuropeState | undefined): Earnings {
+  const earned = new Map<ClubId, number>();
+  for (const kind of EURO_KINDS) {
+    const cup = europe?.[kind];
+    if (cup !== undefined) {
+      for (const [clubId, amount] of entryEarnings(kind, cup)) {
+        earned.set(clubId, (earned.get(clubId) ?? 0) + amount);
+      }
+    }
+  }
+  return earned;
 }
 
 function playCup(cup: EuroCup, clubs: ReadonlyMap<ClubId, Club>, day: number, rng: Rng, managedClubId: ClubId) {
@@ -128,7 +146,7 @@ export function playEuroDay(
   managedClubId: ClubId,
 ): EuroDay {
   if (europe === undefined) {
-    return { europe, reports: [], played: [] };
+    return { europe, reports: [], played: [], earnings: new Map() };
   }
   const clubs = new Map(league.clubs.map((club) => [club.id, club]));
   const main = europe.main === undefined ? undefined : playCup(europe.main, clubs, day, rng, managedClubId);
@@ -141,5 +159,19 @@ export function playEuroDay(
     },
     reports: [...(main?.reports ?? []), ...(second?.reports ?? [])],
     played: [...(main?.played ?? []), ...(second?.played ?? [])],
+    earnings: merged([
+      europe.main === undefined || main === undefined ? new Map() : dayEarnings('main', europe.main, main.cup),
+      europe.second === undefined || second === undefined ? new Map() : dayEarnings('second', europe.second, second.cup),
+    ]),
   };
+}
+
+function merged(parts: readonly Earnings[]): Earnings {
+  const total = new Map<ClubId, number>();
+  for (const part of parts) {
+    for (const [clubId, amount] of part) {
+      total.set(clubId, (total.get(clubId) ?? 0) + amount);
+    }
+  }
+  return total;
 }

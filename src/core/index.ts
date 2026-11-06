@@ -51,8 +51,10 @@ export type {
 export {
   allDivisions,
   checkWorld,
+  clubPrestige,
   countryClubIds,
   countryOf,
+  countryReputation,
   divisionClubs,
   divisionOf,
   moveClubs,
@@ -74,8 +76,22 @@ export {
   euroQuotas,
   nextCoefficients,
 } from './europe/places.ts';
+export type { Earnings } from './europe/rewards.ts';
+export {
+  deepestStage,
+  dayEarnings,
+  entryEarnings,
+  EURO_PRIZES,
+  EURO_REPUTATION_CAP,
+  EURO_REPUTATION_TIES,
+  euroReputation,
+  europeGoal,
+  europeGoalMet,
+  payEarnings,
+  withEuropeGoal,
+} from './europe/rewards.ts';
 export type { EuroDay, EuropeState } from './europe/season.ts';
-export { euroCupId, europeCups, europeFinished, playEuroDay, startEurope } from './europe/season.ts';
+export { euroCupId, europeCups, europeEntryEarnings, europeFinished, playEuroDay, startEurope } from './europe/season.ts';
 export type { EuroCup, EuroDates, EuroFormat, KnockoutStage } from './europe/knockout.ts';
 export {
   advanceEuroCup,

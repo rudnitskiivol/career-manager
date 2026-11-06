@@ -28,7 +28,8 @@ import { applyMoves, divisionMoves, playoffMatches } from './playoff.ts';
 import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
 import { seasonEndDay, seasonStartDay } from '../time/date.ts';
 import { scheduleSeason } from '../season/calendar.ts';
-import { europeCups, startEurope } from '../europe/season.ts';
+import { europeCups, europeEntryEarnings, startEurope } from '../europe/season.ts';
+import { euroReputation, europeGoalMet, payEarnings, withEuropeGoal } from '../europe/rewards.ts';
 import { nextCoefficients } from '../europe/places.ts';
 import type { LetterDraft } from '../season/mail.ts';
 import {
@@ -209,6 +210,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   const departures: Departure[] = [];
   let recruits = 0;
 
+  const europeBonus = euroReputation(state.europe, state.world.clubs);
   const clubs = returned.clubs.map((club) => {
     const settled = settleSquad(club, seasonNo, minutes, rng);
     departures.push(...settled.departures);
@@ -216,19 +218,30 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     recruits += squad.length - settled.squad.length;
     const move = moves.find((one) => one.clubId === club.id);
     const reputation = clampInt(
-      nextReputation(club, movers.up, movers.down) + (move === undefined ? 0 : MOVE_REPUTATION[move.kind]),
+      nextReputation(club, movers.up, movers.down) +
+        (move === undefined ? 0 : MOVE_REPUTATION[move.kind]) +
+        (europeBonus.get(club.id) ?? 0),
       1,
       100,
     );
     return nextClub(club, squad, reputation, tiers.get(club.id) ?? 1);
   });
 
-  const world: World = { ...returned, clubs };
+  const settledWorld: World = { ...returned, clubs };
   const managedPlace = tablePosition(table, state.managedClubId);
   const cupWinnerId = clubCup(state, 'cup')?.winnerId;
   // Задача нового сезона считается по репутациям после межсезонья и новому дивизиону.
   const managedMove = moves.find((move) => move.clubId === state.managedClubId);
-  const career = settleCareer(state.career, world, managedPlace, seasonNo, rng, managedMove?.kind);
+  const goal = state.career.objective.europeStage;
+  const settled = settleCareer(
+    state.career,
+    settledWorld,
+    managedPlace,
+    seasonNo,
+    rng,
+    managedMove?.kind,
+    goal === undefined ? undefined : europeGoalMet(state.europe, state.career.objective.clubId, goal),
+  );
   const summary: SeasonSummary = {
     seasonNo: state.seasonNo,
     championClubId: champion.clubId,
@@ -247,7 +260,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   };
 
   // Календарь и жребии кубков — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.
-  const { fixtures, cups } = scheduleSeason(world, rng, seasonNo);
+  const { fixtures, cups } = scheduleSeason(settledWorld, rng, seasonNo);
   // Путёвки — по местам высших дивизионов в сезоне, который кончился, до переходов.
   const standings = new Map(
     state.world.countries.map((country) => {
@@ -256,13 +269,16 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     }),
   );
   const europe = startEurope(
-    world,
+    settledWorld,
     seasonNo,
     rng,
-    nextCoefficients(world, state.europe?.coefficients ?? [], europeCups(state.europe)),
+    nextCoefficients(settledWorld, state.europe?.coefficients ?? [], europeCups(state.europe)),
     standings,
     state.europe?.main?.winnerId,
   );
+  // Призовые за выход — в бюджет нового сезона, задача в еврокубке — к задаче сезона.
+  const world = payEarnings(settledWorld, europeEntryEarnings(europe));
+  const career = withEuropeGoal(settled, europe);
   const next: SeasonState = {
     world,
     fixtures,

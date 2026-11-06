@@ -17,6 +17,7 @@ import type { CupDay, CupKind } from './cup.ts';
 import { cupLetters, playCupDay } from './cup.ts';
 import { domesticAvoid } from '../europe/calendar.ts';
 import { playEuroDay } from '../europe/season.ts';
+import { payEarnings } from '../europe/rewards.ts';
 import { playoffLetters } from './playoffs.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
 import { ignoredRequests, newRequest } from './pledges.ts';
@@ -99,7 +100,10 @@ export function advanceDay(state: SeasonState): DayStep {
   const dated: SeasonState = {
     ...state,
     date,
-    world: applyMatchFitness(market.world, [...cupDays.flatMap((day) => day.reports), ...euroDay.reports]),
+    world: payEarnings(
+      applyMatchFitness(market.world, [...cupDays.flatMap((day) => day.reports), ...euroDay.reports]),
+      euroDay.earnings,
+    ),
     transfer: market.transfer,
     cups: cupDays.map((day) => day.cup),
     ...(euroDay.europe === undefined ? {} : { europe: euroDay.europe }),

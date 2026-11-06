@@ -11,11 +11,13 @@ import { cupRoundDates } from '../season/cup.ts';
 import { playRound, playSeason } from '../season/day.ts';
 import type { SeasonState } from '../season/season.ts';
 import { createSeason } from '../season/season.ts';
+import { divisionTransferBudget, transferBudget } from '../model/generate.ts';
 import { seasonEndDay, seasonStartDay, THURSDAY, WEDNESDAY, weekday } from '../time/date.ts';
 import { twoCountryDataset, twoCountryWorld } from '../world/testing.ts';
 import { euroBlockedDays, euroDates } from './calendar.ts';
 import { stageTies } from './knockout.ts';
 import { europeCups } from './season.ts';
+import { EURO_PRIZES } from './rewards.ts';
 
 const world = twoCountryWorld(5);
 const managed = world.countries[1]!.divisions[0]!.clubIds[0]!;
@@ -113,6 +115,37 @@ describe('еврокубки за 10 сезонов', () => {
         }
       }
     }
+  });
+
+  it('калибровка: репутация и бюджеты за 10 сезонов не уходят вразнос', () => {
+    const topReputation = (season: SeasonState, index: number) => {
+      const ids = new Set(season.world.countries[index]!.divisions[0]!.clubIds);
+      const clubs = season.world.clubs.filter((club) => ids.has(club.id));
+      return clubs.reduce((sum, club) => sum + club.reputation, 0) / clubs.length;
+    };
+    for (const index of [0, 1]) {
+      expect(Math.abs(topReputation(seasons.at(-1)!, index) - topReputation(seasons[0]!, index))).toBeLessThan(4);
+    }
+    for (const season of seasons) {
+      expect(Math.max(...season.world.clubs.map((club) => club.reputation))).toBeLessThanOrEqual(95);
+      for (const club of season.world.clubs) {
+        expect(club.budget.transfer).toBeGreaterThanOrEqual(0);
+        // Бюджет по репутации 100 плюс призовые победителя главного кубка с запасом.
+        expect(club.budget.transfer).toBeLessThan(transferBudget(100) + 60_000_000);
+      }
+    }
+  });
+
+  it('призовые за выход приходят при жеребьёвке, задача в еврокубке — к задаче сезона', () => {
+    const start = createSeason(world, 5, managed);
+    const entrants = new Set(start.europe!.main!.entrants.map((entrant) => entrant.clubId));
+    const topClubs = start.world.countries.map((country) => country.divisions[0]!.clubIds).flat();
+    for (const id of topClubs) {
+      const club = start.world.clubs.find((one) => one.id === id)!;
+      const base = divisionTransferBudget(club.reputation, 1);
+      expect(club.budget.transfer - base, id).toBe(entrants.has(id) ? EURO_PRIZES.main.entry : start.europe!.second!.entrants.some((one) => one.clubId === id) ? EURO_PRIZES.second.entry : 0);
+    }
+    expect(start.career.objective.europeStage).toBeDefined();
   });
 
   it('детерминированы по seed, сейв с еврокубками читается обратно', () => {
