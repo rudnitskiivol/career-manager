@@ -1277,3 +1277,9 @@ button.calendar__cell:hover {
   height: 1em;
   padding-left: 0;
 }
+
+.section__subtitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-md);
+  line-height: 1.2;
+}

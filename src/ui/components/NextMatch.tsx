@@ -1,9 +1,9 @@
 /**
  * Плитка следующего матча в хабе: эмблемы «против», турнир и дата, а под ней
- * полоса ближайших семи дней с отметками туров, плей-офф и кубков — как календарь над
+ * полоса ближайших семи дней с отметками туров, плей-офф, кубков и еврокубков — как календарь над
  * кнопкой «Продолжить» в консольном карьерном режиме.
  */
-import type { Club, ClubId, SeasonState } from '@core/index';
+import type { Club, ClubId, EuropeNames, SeasonState } from '@core/index';
 import { calendarDate, weekday } from '@core/index';
 import { crestStyle } from '../crest.ts';
 import { dayMonth, WEEKDAY_SHORT } from '../format.ts';
@@ -19,6 +19,7 @@ const DAY_LABELS: Record<CompetitionKind | 'none', string> = {
   playoff: 'Плей-офф',
   cup: 'Кубок',
   'league-cup': 'К. лиги',
+  euro: 'Европа',
 };
 
 function dayMark(kind: CompetitionKind | undefined): string {
@@ -35,9 +36,17 @@ function Side({ club, note }: { readonly club: Club | undefined; readonly note: 
   );
 }
 
-export function NextMatch({ season, clubId }: { readonly season: SeasonState; readonly clubId: ClubId }): React.JSX.Element {
+export function NextMatch({
+  season,
+  clubId,
+  europe,
+}: {
+  readonly season: SeasonState;
+  readonly clubId: ClubId;
+  readonly europe: EuropeNames;
+}): React.JSX.Element {
   const clubs = season.world.clubs;
-  const matches = clubMatches(season, clubId);
+  const matches = clubMatches(season, clubId, europe);
   const match = matches.find((one) => one.result === undefined);
   const home = clubs.find((club) => club.id === match?.homeId);
   const away = clubs.find((club) => club.id === match?.awayId);

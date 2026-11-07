@@ -159,3 +159,29 @@ describe('еврокубки за 10 сезонов', () => {
     expect(parseSave(serializeSave(save))).toEqual(save);
   });
 });
+
+describe('письма о еврокубках', () => {
+  it('по письму на каждый матч клуба и на каждую новую пару плей-офф', () => {
+    for (const season of seasons) {
+      const clubId = season.managedClubId;
+      const own = europeCups(season.europe).flatMap((cup) =>
+        cup.fixtures.filter((fixture) => fixture.homeId === clubId || fixture.awayId === clubId).map((fixture) => ({ cup, fixture })),
+      );
+      // Почта копится за всю карьеру: берутся письма этого сезона.
+      const letters = season.mail.letters.filter(
+        (letter) =>
+          letter.day >= seasonStartDay(season.seasonNo) && (letter.kind === 'euro-result' || letter.kind === 'euro-draw'),
+      );
+      const results = letters.filter((letter) => letter.kind === 'euro-result').map((letter) => letter.fixtureId);
+      expect(results.sort()).toEqual(own.map((one) => one.fixture.id).sort());
+      // Пары, что известны со жребия в начале сезона (этап лиги или первая
+      // стадия турнира без него), писем не дают — только последующие стадии.
+      const draws = letters.filter((letter) => letter.kind === 'euro-draw').map((letter) => letter.fixtureId);
+      const knockout = own.filter(
+        (one) => one.fixture.competitionId !== one.cup.fixtures[0]!.competitionId && one.fixture.round === 1,
+      );
+      expect(draws.sort()).toEqual(knockout.map((one) => one.fixture.id).sort());
+    }
+    expect(seasons.some((season) => season.mail.letters.some((letter) => letter.kind === 'euro-draw'))).toBe(true);
+  });
+});

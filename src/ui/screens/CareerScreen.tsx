@@ -1,6 +1,14 @@
 /** Совет: задача на сезон, доверие, лента решений и предложения работы. */
 import type { CareerEvent, Club, JobOffer, ManagerStyle } from '@core/index';
-import { divisionOf, managedDivision, MANAGER_STYLES, seasonTable, tablePosition, TRUST_MAX } from '@core/index';
+import {
+  divisionOf,
+  europeGoalMet,
+  managedDivision,
+  MANAGER_STYLES,
+  seasonTable,
+  tablePosition,
+  TRUST_MAX,
+} from '@core/index';
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
 import {
@@ -15,6 +23,7 @@ import {
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
+import { clubEuroCup, euroNames, STAGE_LABELS } from '../europe.ts';
 
 interface EventRow extends CareerEvent {
   readonly no: number;
@@ -96,6 +105,12 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
   ];
 
   const objective = objectiveText(career.objective.targetPlace, managedDivision(season));
+  const euroStage = career.objective.europeStage;
+  const euroCup = clubEuroCup(season.europe, clubId);
+  const euroGoal =
+    euroStage === undefined || euroCup === undefined
+      ? undefined
+      : `${euroNames(game.dataset)[euroCup.kind]}: ${euroStage === 'playoff' ? 'выйти в плей-офф' : `дойти до стадии «${STAGE_LABELS[euroStage]}»`}`;
   const defaultNote = career.employed
     ? `Задача сезона: ${objective}`
     : 'Выберите клуб из предложений работы';
@@ -163,6 +178,16 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
               </Badge>
             }
           />
+          {euroGoal !== undefined && euroStage !== undefined && (
+            <Stat
+              label={euroGoal}
+              value={
+                <Badge tone={europeGoalMet(season.europe, clubId, euroStage) ? 'win' : 'neutral'}>
+                  {europeGoalMet(season.europe, clubId, euroStage) ? 'выполнено' : 'пока нет'}
+                </Badge>
+              }
+            />
+          )}
         </Tile>
       </div>
 

@@ -27,6 +27,7 @@ import type { ClubLike } from '../components/Crest.tsx';
 import { ClubName, Crest } from '../components/Crest.tsx';
 import type { ClubMatch } from '../competitions.ts';
 import { clubMatches } from '../competitions.ts';
+import { euroNames } from '../europe.ts';
 
 interface Month {
   readonly year: number;
@@ -80,7 +81,7 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
   }, [currentRound]);
 
   const names = new Map(season.world.clubs.map((club) => [club.id, club]));
-  const own = new Map(clubMatches(season, clubId).map((match) => [match.date, match]));
+  const own = new Map(clubMatches(season, clubId, euroNames(game.dataset)).map((match) => [match.date, match]));
   const month = fromIndex(Math.min(Math.max(shown, first), last));
   const inSeason = (day: number) =>
     day >= seasonStartDay(season.seasonNo) && day <= seasonEndDay(season.seasonNo);

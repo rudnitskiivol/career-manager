@@ -8,6 +8,7 @@ import { isAwaitingReply, MAIL_CATEGORIES, mailCategory, unreadCount } from '@co
 import { Badge, Button, ScreenHeader } from '../components/index.tsx';
 import { dayMonth } from '../format.ts';
 import { CATEGORY_LABELS, letterStatus, letterText } from '../mail.ts';
+import { euroNames } from '../europe.ts';
 import type { GameApi } from '../state/game.ts';
 
 type Filter = MailCategory | 'all';
@@ -79,7 +80,7 @@ export function MailScreen({ game }: { readonly game: GameApi }): React.JSX.Elem
                   <span className="mail__meta">
                     {dayMonth(letter.day)} · {CATEGORY_LABELS[mailCategory(letter.kind)]}
                   </span>
-                  <span className="mail__subject">{letterText(letter, season).subject}</span>
+                  <span className="mail__subject">{letterText(letter, season, euroNames(game.dataset)).subject}</span>
                   <LetterStatus letter={letter} />
                 </button>
               </li>
@@ -115,7 +116,7 @@ function LetterView({
   readonly letter: Letter;
   readonly game: GameApi;
 }): React.JSX.Element {
-  const { subject, body } = letterText(letter, game.season);
+  const { subject, body } = letterText(letter, game.season, euroNames(game.dataset));
   const offerId = letter.offerId;
   const canReply = isAwaitingReply(letter) && offerId !== undefined;
   const job = letter.kind === 'job-offer';

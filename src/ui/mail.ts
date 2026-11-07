@@ -2,8 +2,19 @@
  * Тексты писем. Ядро хранит в письме коды и ссылки, здесь из них собираются
  * тема и текст: клуб и матч берутся из сезона, имя игрока — из самого письма.
  */
-import type { CupState, Letter, MailCategory, SeasonState } from '@core/index';
-import { allDivisions, isAwaitingReply, PLEDGE_ROUNDS, PLEDGE_STARTS } from '@core/index';
+import type { CupState, EuropeNames, Letter, MailCategory, SeasonState } from '@core/index';
+import {
+  allDivisions,
+  euroFormat,
+  isAwaitingReply,
+  isDecidingLeg,
+  PLEDGE_ROUNDS,
+  PLEDGE_STARTS,
+  tieLegs,
+  tieWinner,
+} from '@core/index';
+import type { EuroMatch } from './europe.ts';
+import { bracketStage, DEFAULT_EURO_NAMES, euroMatches, euroStageLabel, euroZone, STAGE_LABELS } from './europe.ts';
 import {
   careerEventLabel,
   dayMonth,
@@ -28,7 +39,7 @@ export interface LetterText {
 
 const WINDOW_NAMES = { summer: 'летнее', winter: 'зимнее', closed: 'трансферное' } as const;
 
-export function letterText(letter: Letter, season: SeasonState): LetterText {
+export function letterText(letter: Letter, season: SeasonState, europe: EuropeNames = DEFAULT_EURO_NAMES): LetterText {
   const club = (id: string | undefined) =>
     season.world.clubs.find((one) => one.id === id)?.name ?? id ?? '';
   const player = letter.playerName ?? letter.playerId ?? '';
@@ -132,6 +143,32 @@ export function letterText(letter: Letter, season: SeasonState): LetterText {
         body: `Соперник в кубке — ${club(letter.clubId)}${tie === undefined ? '' : `, ${dayMonth(tie.date)}`}.`,
       };
     }
+    case 'euro-result': {
+      const match = euroMatchOf(season, letter.fixtureId);
+      if (match === undefined) {
+        return { subject: `Еврокубок: матч с ${club(letter.clubId)}`, body: 'Матч прошлого сезона.' };
+      }
+      const { kind, cup, fixture } = match;
+      const name = europe[kind];
+      const line = `${club(fixture.homeId)} — ${club(fixture.awayId)} ${score(fixture.result)}${
+        fixture.penalties === undefined ? '' : ` (пен. ${fixture.penalties.home}:${fixture.penalties.away})`
+      }`;
+      return {
+        subject: `${name}: ${line}`,
+        body: `${capitalized(euroStageLabel(cup, fixture))}: ${line}. ${euroOutcome(match, season.managedClubId)}`.trim(),
+      };
+    }
+    case 'euro-draw': {
+      const match = euroMatchOf(season, letter.fixtureId);
+      const name = match === undefined ? 'Еврокубок' : europe[match.kind];
+      const stage = match === undefined ? 'следующая стадия' : euroStageLabel(match.cup, match.fixture).replace(/, первый матч$/, '');
+      return {
+        subject: `${name}: соперник — ${club(letter.clubId)}`,
+        body: `${capitalized(stage)}: соперник — ${club(letter.clubId)}${
+          match === undefined ? '' : `, первый матч ${dayMonth(match.fixture.date)}`
+        }.`,
+      };
+    }
     case 'match-result': {
       const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
       const line =
@@ -224,4 +261,31 @@ export function letterStatus(letter: Letter): string | undefined {
 /** Кубок, в котором сыграна пара письма: у каждой страны свои кубки. */
 function cupOfTie(season: SeasonState, tieId: string | undefined): CupState | undefined {
   return season.cups.find((cup) => cup.ties.some((tie) => tie.id === tieId));
+}
+
+function euroMatchOf(season: SeasonState, fixtureId: string | undefined): EuroMatch | undefined {
+  return euroMatches(season.europe).find((match) => match.fixture.id === fixtureId);
+}
+
+/** Что матч значит для клуба: итог пары, этапа лиги или ничего особого. */
+function euroOutcome({ cup, fixture }: EuroMatch, clubId: string): string {
+  if (isDecidingLeg(cup, fixture)) {
+    const winner = tieWinner(tieLegs(cup, fixture));
+    if (fixture.neutral === true) {
+      return winner === clubId ? 'Трофей наш!' : 'Финал проигран.';
+    }
+    return winner === clubId ? 'Клуб проходит дальше.' : 'Клуб выбывает из турнира.';
+  }
+  // Последний тур этапа лиги: посев уже известен, и место решает судьбу клуба.
+  const position = fixture.competitionId === cup.id ? (cup.seeds?.indexOf(clubId) ?? -1) + 1 : 0;
+  if (position === 0 || !euroFormat(cup.entrants.length).leaguePhase) {
+    return '';
+  }
+  const zone = euroZone(cup, position);
+  const verdict = zone === 'direct' ? `клуб выходит сразу в ${STAGE_LABELS[bracketStage(cup)]}` : zone === 'playoff' ? 'клуб сыграет в стыках' : 'клуб выбывает';
+  return `Этап лиги окончен: ${position}-е место, ${verdict}.`;
+}
+
+function capitalized(text: string): string {
+  return `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
 }

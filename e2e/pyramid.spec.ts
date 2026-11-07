@@ -36,7 +36,7 @@ test('сезон во втором дивизионе заканчивается
   const bramley = clubs.getByRole('row').filter({ hasText: 'Bramley Town' });
   await expect(bramley).toContainText(/повышение|плей-офф/);
   await bramley.getByRole('button', { name: 'Выбрать' }).click();
-  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Bramley Town · Первый дивизион');
+  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Bramley Town · Первый дивизион · Ардения');
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();

@@ -27,7 +27,8 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
  * `player-departed` (ушёл в межсезонье), `player-request` — просьба о месте в
  * составе, `pledge-kept` и `pledge-broken` — обещание выполнено или нарушено. Лига: `match-result` — матч клуба,
  * `season-summary` — итоги сезона, `cup-result` и `cup-draw` — матч кубка и
- * жребий следующего раунда. Совет: `objective-set` — задача на сезон,
+ * жребий следующего раунда, `euro-result` и `euro-draw` — матч еврокубка и
+ * пара новой стадии. Совет: `objective-set` — задача на сезон,
  * `career-event` — назначение, предупреждение, увольнение, итог задачи,
  * `job-offer` — предложение работы, `press-conference` — пресса ждёт ответа
  * после матча.
@@ -47,6 +48,8 @@ export const MAIL_KINDS = [
   'match-result',
   'cup-result',
   'cup-draw',
+  'euro-result',
+  'euro-draw',
   'season-summary',
   'division-move',
   'playoff-draw',
@@ -74,6 +77,8 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'match-result': 'league',
   'cup-result': 'league',
   'cup-draw': 'league',
+  'euro-result': 'league',
+  'euro-draw': 'league',
   'season-summary': 'league',
   'division-move': 'league',
   'playoff-draw': 'league',

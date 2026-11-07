@@ -1,5 +1,5 @@
 /**
- * Создание карьеры: лига, тренер, дивизион и клуб. Клубы дивизиона идут по
+ * Создание карьеры: лига, тренер, страна, дивизион и клуб. Клубы дивизиона идут по
  * убыванию репутации, у каждого видно задачу совета и её сложность — выбор
  * клуба и есть выбор сложности.
  */
@@ -8,6 +8,7 @@ import type { Club, ManagerAvatar, ManagerNationality, ManagerStyle } from '@cor
 import {
   allDivisions,
   clubsByReputation,
+  countryOf,
   DEFAULT_MANAGER,
   divisionClubs,
   divisionOf,
@@ -35,7 +36,7 @@ import type { GameApi } from '../state/game.ts';
 import { BUILTIN_DATASET } from '../state/game.ts';
 import type { LeaguesApi } from '../state/leagues.ts';
 import { ClubName } from '../components/Crest.tsx';
-import { DivisionTabs } from '../components/DivisionTabs.tsx';
+import { CountryTabs, DivisionTabs } from '../components/DivisionTabs.tsx';
 
 interface LeagueRow {
   readonly id: string;
@@ -67,11 +68,20 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
   const [chosenClub, setClubId] = useState(ordered[0]?.id ?? '');
   // После смены лиги прежний выбор указывает в пустоту: берётся сильнейший клуб высшего дивизиона.
   const clubId = clubs.some((club) => club.id === chosenClub) ? chosenClub : (ordered[0]?.id ?? '');
+  const [chosenCountry, setCountryId] = useState<string | undefined>(undefined);
   const [chosenDivision, setDivisionId] = useState<string | undefined>(undefined);
-  // Пока дивизион не выбран вручную, показывается дивизион выбранного клуба.
+  // Пока страна и дивизион не выбраны вручную, показываются страна и дивизион
+  // выбранного клуба; в другой стране — её высший дивизион.
+  const clubCountry = clubId === '' ? world.countries[0] : countryOf(world, clubId);
+  const shownCountry = world.countries.find((country) => country.id === chosenCountry) ?? clubCountry;
+  const countryDivisions = shownCountry?.divisions ?? divisions;
   const shownDivision =
-    divisions.find((division) => division.id === chosenDivision) ??
-    (clubId === '' ? divisions[0] : divisionOf(world, clubId));
+    countryDivisions.find((division) => division.id === chosenDivision) ??
+    (clubId !== '' && shownCountry === clubCountry ? divisionOf(world, clubId) : countryDivisions[0]);
+  const chooseCountry = (id: string) => {
+    setCountryId(id);
+    setDivisionId(undefined);
+  };
   const shownClubs = shownDivision === undefined ? [] : clubsByReputation(divisionClubs(world, shownDivision));
 
   const chooseBuiltin = () => game.chooseLeague(BUILTIN_DATASET);
@@ -297,10 +307,13 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
 
       <Section title="Клуб">
         <p className="screen-header__note" data-testid="club-note">
-          {`Ваш клуб: ${clubs.find((club) => club.id === clubId)?.name ?? '—'} · ${clubId === '' ? '' : divisionOf(world, clubId).name}`}
+          {`Ваш клуб: ${clubs.find((club) => club.id === clubId)?.name ?? '—'} · ${clubId === '' ? '' : divisionOf(world, clubId).name}${
+            world.countries.length > 1 && clubCountry !== undefined ? ` · ${clubCountry.name}` : ''
+          }`}
         </p>
+        <CountryTabs countries={world.countries} value={shownCountry?.id ?? ''} onChange={chooseCountry} />
         <DivisionTabs
-          divisions={divisions}
+          divisions={countryDivisions}
           value={shownDivision?.id ?? ''}
           onChange={setDivisionId}
         />

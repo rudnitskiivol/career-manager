@@ -1,13 +1,14 @@
 /**
  * Матчи клуба во всех турнирах одним списком: тур дивизиона, плей-офф, кубок
- * страны и кубок лиги. Календарь, плитка следующего матча и хаб подписывают
+ * страны, кубок лиги и еврокубки. Календарь, плитка следующего матча и хаб подписывают
  * турнир одинаково.
  */
-import type { ClubId, CupState, Division, MatchResult, PenaltyScore, SeasonState, World } from '@core/index';
+import type { ClubId, CupState, Division, EuropeNames, MatchResult, PenaltyScore, SeasonState, World } from '@core/index';
 import { allDivisions, clubCup, cupRounds, isPlayoffFixture, managedDivision, PLAYOFF_PLACES } from '@core/index';
 import { cupRoundLabel } from './format.ts';
+import { DEFAULT_EURO_NAMES, euroMatches, euroShort, euroStageLabel } from './europe.ts';
 
-export type CompetitionKind = 'league' | 'playoff' | 'cup' | 'league-cup';
+export type CompetitionKind = 'league' | 'playoff' | 'cup' | 'league-cup' | 'euro';
 
 export interface ClubMatch {
   readonly id: string;
@@ -56,8 +57,8 @@ function cupMatches(cup: CupState | undefined, clubId: ClubId): ClubMatch[] {
     });
 }
 
-/** Все матчи клуба в сезоне по дате. */
-export function clubMatches(season: SeasonState, clubId: ClubId): ClubMatch[] {
+/** Все матчи клуба в сезоне по дате; `names` — названия еврокубков мира. */
+export function clubMatches(season: SeasonState, clubId: ClubId, names: EuropeNames = DEFAULT_EURO_NAMES): ClubMatch[] {
   const league: ClubMatch[] = season.fixtures
     .filter((fixture) => fixture.homeId === clubId || fixture.awayId === clubId)
     .map((fixture) => {
@@ -70,14 +71,29 @@ export function clubMatches(season: SeasonState, clubId: ClubId): ClubMatch[] {
         short: playoff ? 'плей-офф' : '',
       };
     });
-  return [...league, ...cupMatches(clubCup(season, 'cup', clubId), clubId), ...cupMatches(clubCup(season, 'league-cup', clubId), clubId)].sort(
-    (a, b) => a.date - b.date,
-  );
+  const euro: ClubMatch[] = euroMatches(season.europe)
+    .filter(({ fixture }) => fixture.homeId === clubId || fixture.awayId === clubId)
+    .map(({ kind, cup, fixture }) => ({
+      ...fixture,
+      kind: 'euro',
+      title: `${names[kind]} · ${euroStageLabel(cup, fixture)}`,
+      short: euroShort(names[kind]),
+    }));
+  return [
+    ...league,
+    ...cupMatches(clubCup(season, 'cup', clubId), clubId),
+    ...cupMatches(clubCup(season, 'league-cup', clubId), clubId),
+    ...euro,
+  ].sort((a, b) => a.date - b.date);
 }
 
 /** Ближайший несыгранный матч клуба в любом турнире. */
-export function nextClubMatch(season: SeasonState, clubId: ClubId): ClubMatch | undefined {
-  return clubMatches(season, clubId).find((match) => match.result === undefined);
+export function nextClubMatch(
+  season: SeasonState,
+  clubId: ClubId,
+  names: EuropeNames = DEFAULT_EURO_NAMES,
+): ClubMatch | undefined {
+  return clubMatches(season, clubId, names).find((match) => match.result === undefined);
 }
 
 export type TableZone = 'promote' | 'playoff' | 'relegate' | 'none';

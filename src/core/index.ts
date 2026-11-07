@@ -91,7 +91,7 @@ export {
   withEuropeGoal,
 } from './europe/rewards.ts';
 export type { EuroDay, EuropeState } from './europe/season.ts';
-export { euroCupId, europeCups, europeEntryEarnings, europeFinished, playEuroDay, startEurope } from './europe/season.ts';
+export { euroCupId, europeCups, euroLetters, europeEntryEarnings, europeFinished, playEuroDay, startEurope } from './europe/season.ts';
 export type { EuroCup, EuroDates, EuroFormat, KnockoutStage } from './europe/knockout.ts';
 export {
   advanceEuroCup,

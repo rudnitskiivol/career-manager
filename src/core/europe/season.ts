@@ -11,6 +11,7 @@ import { simulateQuickMatch } from '../match/quick.ts';
 import { clubsByReputation } from '../career/objective.ts';
 import { keeperOf, shootout } from '../season/cup.ts';
 import { divisionClubs } from '../world/world.ts';
+import type { LetterDraft } from '../season/mail.ts';
 import type { EuroKind } from './calendar.ts';
 import { EURO_KINDS, euroDates, hasEurope } from './calendar.ts';
 import type { Earnings } from './rewards.ts';
@@ -174,4 +175,37 @@ function merged(parts: readonly Earnings[]): Earnings {
     }
   }
   return total;
+}
+
+/**
+ * Письма клубу тренера о еврокубках за день: итог каждого его матча и пара
+ * новой стадии, как только она известна. Текст собирает интерфейс по матчу.
+ */
+export function euroLetters(
+  before: EuropeState | undefined,
+  after: EuropeState | undefined,
+  clubId: ClubId,
+  day: number,
+): LetterDraft[] {
+  const drafts: LetterDraft[] = [];
+  for (const kind of EURO_KINDS) {
+    const was = before?.[kind];
+    const now = after?.[kind];
+    if (was === undefined || now === undefined) continue;
+    const old = new Map(was.fixtures.map((fixture) => [fixture.id, fixture]));
+    const own = now.fixtures.filter((fixture) => fixture.homeId === clubId || fixture.awayId === clubId);
+    for (const fixture of own) {
+      const rival = fixture.homeId === clubId ? fixture.awayId : fixture.homeId;
+      const previous = old.get(fixture.id);
+      if (previous !== undefined && previous.result === undefined && fixture.result !== undefined) {
+        drafts.push({ day, kind: 'euro-result', fixtureId: fixture.id, clubId: rival });
+      }
+    }
+    for (const fixture of own) {
+      if (!old.has(fixture.id) && fixture.round === 1) {
+        drafts.push({ day, kind: 'euro-draw', fixtureId: fixture.id, clubId: fixture.homeId === clubId ? fixture.awayId : fixture.homeId });
+      }
+    }
+  }
+  return drafts;
 }

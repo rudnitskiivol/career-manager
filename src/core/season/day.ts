@@ -16,7 +16,7 @@ import { applyMatchFitness, recoveredFitness } from './fitness.ts';
 import type { CupDay, CupKind } from './cup.ts';
 import { cupLetters, playCupDay } from './cup.ts';
 import { domesticAvoid } from '../europe/calendar.ts';
-import { playEuroDay } from '../europe/season.ts';
+import { euroLetters, playEuroDay } from '../europe/season.ts';
 import { payEarnings } from '../europe/rewards.ts';
 import { playoffLetters } from './playoffs.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
@@ -131,6 +131,7 @@ export function advanceDay(state: SeasonState): DayStep {
     ...lettersOf('cup'),
     ...playoffLetters(state.fixtures, pressed.season.fixtures, state.managedClubId, date),
     ...lettersOf('league-cup'),
+    ...euroLetters(state.europe, euroDay.europe, state.managedClubId, date),
     ...asked.drafts,
     ...pressed.drafts,
   ];

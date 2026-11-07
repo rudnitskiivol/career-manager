@@ -1,7 +1,8 @@
 /** Хаб: следующий матч, последний результат, место в таблице, состояние сезона. */
-import type { Club, CupState } from '@core/index';
+import type { Club, CupState, EuroCup, EuroKind, EuropeNames } from '@core/index';
 import {
   atSeasonEnd,
+  euroAlive,
   clubCup,
   cupRounds,
   nextCupTie,
@@ -33,6 +34,7 @@ import {
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { ClubName, Crest } from '../components/Crest.tsx';
+import { clubEuroCup, euroLeagueTable, euroNames, euroStageLabel } from '../europe.ts';
 
 export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
@@ -54,6 +56,8 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
   const cup = clubCup(season, 'cup');
   const leagueCup = clubCup(season, 'league-cup');
+  const europe = euroNames(game.dataset);
+  const euro = clubEuroCup(season.europe, clubId);
   const lastBest = last?.ratings?.find((one) => one.playerId === last.playerOfMatch);
   // Уволенный тренер не ведёт матчи: сезон продолжается только после назначения.
   const idle = !season.career.employed;
@@ -110,7 +114,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
         </p>
       )}
 
-      <NextMatch season={season} clubId={clubId} />
+      <NextMatch season={season} clubId={clubId} europe={europe} />
 
       {briefing !== undefined && (
         <Briefing
@@ -162,6 +166,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
         {leagueCup !== undefined && leagueCup.entrants > 0 && (
           <CupTile title="Кубок лиги" cup={leagueCup} clubId={clubId} clubs={clubs} />
         )}
+        {euro !== undefined && <EuroTile names={europe} kind={euro.kind} cup={euro.cup} clubId={clubId} clubs={clubs} />}
 
         <Tile title="Таблица">
           <Stat big label="Место" value={`${tablePosition(table, clubId)} из ${managedDivision(season).clubIds.length}`} />
@@ -227,6 +232,45 @@ function CupTile({
           value="—"
         />
       )}
+    </Tile>
+  );
+}
+
+/** Плитка еврокубка: место в этапе лиги, ближайший матч или итог клуба. */
+function EuroTile({
+  names,
+  kind,
+  cup,
+  clubId,
+  clubs,
+}: {
+  readonly names: EuropeNames;
+  readonly kind: EuroKind;
+  readonly cup: EuroCup;
+  readonly clubId: string;
+  readonly clubs: readonly Club[];
+}): React.JSX.Element {
+  const find = (id: string | undefined) => clubs.find((one) => one.id === id);
+  const next = cup.fixtures.find(
+    (fixture) => fixture.result === undefined && (fixture.homeId === clubId || fixture.awayId === clubId),
+  );
+  const table = cup.seeds === undefined ? euroLeagueTable(cup, clubs) : [];
+  const position = table.findIndex((row) => row.clubId === clubId) + 1;
+  const venue = (fixture: NonNullable<typeof next>) =>
+    fixture.neutral === true ? 'нейтральное поле' : fixture.homeId === clubId ? 'дома' : 'в гостях';
+  return (
+    <Tile title={names[kind]}>
+      {cup.winnerId !== undefined ? (
+        <Stat big label="Обладатель" value={<ClubName club={find(cup.winnerId)} />} />
+      ) : next !== undefined ? (
+        <>
+          <Stat label={`${euroStageLabel(cup, next)} · ${dayMonth(next.date)}`} value={venue(next)} />
+          <Stat big label="Соперник" value={<ClubName club={find(next.homeId === clubId ? next.awayId : next.homeId)} />} />
+        </>
+      ) : (
+        <Stat label={euroAlive(cup).includes(clubId) ? 'Ждём жребия' : 'Клуб выбыл'} value="—" />
+      )}
+      {position > 0 && <Stat label="Этап лиги" value={`${position} место из ${table.length}`} />}
     </Tile>
   );
 }
