@@ -14,11 +14,13 @@ import { seasonStartDay } from '../time/date.ts';
 import type { SeasonState } from '../season/season.ts';
 import type { LiveSnapshot } from '../season/live.ts';
 import { nationStream, pickNationality } from '../model/nations.ts';
+import type { TraitCandidate } from '../model/traits.ts';
+import { pickTraits, traitStream } from '../model/traits.ts';
 import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 19;
+export const SAVE_VERSION = 20;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -380,6 +382,25 @@ function addNationalities(data: SaveData): SaveData {
   return { ...data, season: { ...season, world: { ...world, clubs } } };
 }
 
+/**
+ * Версия 19 не знала черт: игрокам они выбираются тем же правилом, что у
+ * генератора, — по позиции, атрибутам и возрасту, из потока от seed сейва.
+ */
+function addTraits(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const world = readObject(season.world, 'сейв.game.season.world');
+  const rng = traitStream(typeof data.seed === 'number' ? data.seed : 0);
+  const clubs = (Array.isArray(world.clubs) ? world.clubs : []).map((value) => {
+    const club = readObject(value, 'сейв.game.season.world.clubs[]');
+    const squad = (Array.isArray(club.squad) ? club.squad : []).map((item) => {
+      const player = readObject(item, 'сейв.game.season.world.clubs[].squad[]');
+      return { ...player, traits: pickTraits(rng, player as unknown as TraitCandidate) };
+    });
+    return { ...club, squad };
+  });
+  return { ...data, season: { ...season, world: { ...world, clubs } } };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -399,6 +420,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addCupKinds,
   addCountryCups,
   addNationalities,
+  addTraits,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */

@@ -296,7 +296,11 @@ describe('миграции', () => {
     root.version = 7;
     toV14(root);
     transferDaysToRounds(root);
-    expect(parseSave(canonicalJson(root))).toEqual(game);
+    // Игроки успели перейти между клубами: миграция раздаёт черты в порядке
+    // составов, поэтому черты у них другие, а всё остальное — прежнее.
+    const loaded = parseSave(canonicalJson(root));
+    expect(withoutTraits(loaded)).toEqual(withoutTraits(game));
+    expect(loaded.season.world.clubs.every((club) => club.squad.every((player) => player.traits.length <= 3))).toBe(true);
   });
 
   it('сейв версии 8 получает пустую почту', () => {
@@ -481,4 +485,16 @@ function toV14(root: unknown): void {
 
 function parseJsonVersion(text: string): number {
   return (JSON.parse(text) as { version: number }).version;
+}
+
+/** Сейв без черт игроков: для сравнения, когда миграция раздаёт черты заново. */
+function withoutTraits(game: SaveGame): unknown {
+  const world = game.season.world;
+  return {
+    ...game,
+    season: {
+      ...game.season,
+      world: { ...world, clubs: world.clubs.map((club) => ({ ...club, squad: club.squad.map((player) => ({ ...player, traits: [] })) })) },
+    },
+  };
 }

@@ -15,6 +15,7 @@ import type { Club, ClubId, Fixture, MatchEvent, Player, Position } from '../mod
 import { ratingWithFitness } from '../tactics/rating.ts';
 import { ratingsStrength } from './strength.ts';
 import { expectedGoals } from './simulate.ts';
+import { assistWeight, cardWeight, drainPerMinute, injuryWeight, scorerWeight } from '../model/traits.ts';
 import type { FixtureReport, MatchReport, MatchSide, PlayerMatchStats } from './minutes.ts';
 import {
   ASSIST_CHANCE,
@@ -66,8 +67,7 @@ type Incident =
 const INCIDENT_ORDER: Readonly<Record<Incident['kind'], number>> = { sub: 0, goal: 1, card: 2, injury: 3 };
 
 function fitnessAt(player: Player, minute: number): number {
-  const spent = BASE_DRAIN_100 - Math.trunc(player.attributes.physical / 5);
-  return Math.max(player.fitness - Math.trunc((spent * minute) / 100), 0);
+  return Math.max(player.fitness - Math.trunc((drainPerMinute(player, BASE_DRAIN_100) * minute) / 100), 0);
 }
 
 function makeSide(side: MatchSide): QuickSide {
@@ -175,7 +175,11 @@ function tacticalSub(side: QuickSide, minute: number): MatchEvent[] {
 }
 
 function playGoal(side: QuickSide, minute: number, rng: Rng): MatchEvent[] {
-  const scorerSlot = pickSlot(rng, side, (stint) => SHOT_ROLE[stint.position] * stint.player.attributes.shooting);
+  // Реализации удара здесь нет: «Бомбардир» и «Мастер реакции» сказываются
+  // только на авторе гола — сам счёт уже разыгран по xG.
+  const scorerSlot = pickSlot(rng, side, (stint) =>
+    scorerWeight(stint.player, SHOT_ROLE[stint.position] * stint.player.attributes.shooting),
+  );
   if (scorerSlot === undefined) {
     return [];
   }
@@ -184,7 +188,7 @@ function playGoal(side: QuickSide, minute: number, rng: Rng): MatchEvent[] {
   let assistId: string | undefined;
   if (rng.nextInt(1, 10_000) <= ASSIST_CHANCE) {
     const assistSlot = pickSlot(rng, side, (stint) =>
-      stint === scorer ? 0 : ASSIST_ROLE[stint.position] * stint.player.attributes.passing,
+      stint === scorer ? 0 : assistWeight(stint.player, ASSIST_ROLE[stint.position] * stint.player.attributes.passing),
     );
     if (assistSlot !== undefined) {
       const assistant = side.onPitch[assistSlot] as Stint;
@@ -207,7 +211,7 @@ function playGoal(side: QuickSide, minute: number, rng: Rng): MatchEvent[] {
 
 function playCard(side: QuickSide, minute: number, rng: Rng): MatchEvent[] {
   const slot = pickSlot(rng, side, (stint) => {
-    const weight = CARD_ROLE[stint.position] * 100;
+    const weight = cardWeight(stint.player, CARD_ROLE[stint.position] * 100);
     return stint.yellows >= 1 ? Math.trunc((weight * CARD_REPEAT_PCT) / 100) : weight;
   });
   if (slot === undefined) {
@@ -225,7 +229,7 @@ function playCard(side: QuickSide, minute: number, rng: Rng): MatchEvent[] {
 }
 
 function playInjury(side: QuickSide, minute: number, rng: Rng): MatchEvent[] {
-  const slot = pickSlot(rng, side, () => 1);
+  const slot = pickSlot(rng, side, (stint) => injuryWeight(stint.player, 100));
   if (slot === undefined) {
     return [];
   }

@@ -2,6 +2,7 @@
  * Доменные модели. Все числовые величины — целые: атрибуты 1..99,
  * фитнес и мораль 0..100, деньги в евро, форма −5..+5.
  */
+import type { Trait } from './traits.ts';
 
 export type PlayerId = string;
 export type ClubId = string;
@@ -44,6 +45,8 @@ export interface Player {
   readonly name: string;
   /** Нация игрока: id из наций датасета или, без них, id страны. */
   readonly nationality: string;
+  /** Черты на всю карьеру, по порядку списка TRAITS; 0–3 штуки. */
+  readonly traits: readonly Trait[];
   readonly age: number;
   readonly position: Position;
   readonly altPositions: readonly Position[];

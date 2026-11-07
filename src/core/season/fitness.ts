@@ -10,6 +10,7 @@ import type { Club, League, Player, PlayerId } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
 import type { MatchReport } from '../match/minutes.ts';
 import { BASE_DRAIN_100 } from '../match/minutes.ts';
+import { drainPerMinute } from '../model/traits.ts';
 
 /** Сколько пунктов фитнеса возвращает день отдыха при полном фитнесе. */
 export const RECOVERY_DAILY_BASE = 4;
@@ -18,8 +19,7 @@ export const RECOVERY_DAILY_DEFICIT_SHARE = 29;
 
 /** Потеря фитнеса за проведённые минуты. */
 export function matchDrain(player: Player, minutes: number): number {
-  const perMinute = BASE_DRAIN_100 - Math.trunc(player.attributes.physical / 5);
-  return Math.trunc((minutes * perMinute) / 100);
+  return Math.trunc((minutes * drainPerMinute(player, BASE_DRAIN_100)) / 100);
 }
 
 /** Фитнес сразу после матча. */

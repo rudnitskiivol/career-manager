@@ -7,6 +7,8 @@ import type { LeagueDataset } from '../data/dataset.ts';
 import type { Club, ClubId, League, Player, PlayerId, World } from '../model/types.ts';
 import { allDivisions, countryOf } from '../world/world.ts';
 import { clubHomeNations, nationIds, nationStream, pickNationality } from '../model/nations.ts';
+import type { Trait } from '../model/traits.ts';
+import { pickTraits, traitStream } from '../model/traits.ts';
 import { clampInt } from '../model/rating.ts';
 import {
   divisionTransferBudget,
@@ -124,13 +126,15 @@ function refill(
   dataset: LeagueDataset,
   rng: Rng,
   nationality: () => string,
+  traitsOf: (player: Player) => Trait[],
 ): Player[] {
   const result = [...squad];
   for (const [position, quota] of SQUAD_QUOTAS) {
     let have = result.filter((player) => player.position === position).length;
     while (have < quota) {
       const id = `${club.id}-s${seasonNo}-${String(result.length + 1).padStart(2, '0')}`;
-      result.push(generateYouth(rng, dataset, names, id, position, club.reputation, seasonNo, nationality()));
+      const youth = generateYouth(rng, dataset, names, id, position, club.reputation, seasonNo, nationality());
+      result.push({ ...youth, traits: traitsOf(youth) });
       have += 1;
     }
   }
@@ -215,6 +219,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   const europeBonus = euroReputation(state.europe, state.world.clubs);
   // Нации молодёжи — из своего потока: межсезонье остальным не сдвигается.
   const nationRng = nationStream(state.rngState);
+  const traitRng = traitStream(state.rngState);
   const homes = clubHomeNations(dataset);
   const nations = nationIds(dataset);
   const clubs = returned.clubs.map((club) => {
@@ -223,6 +228,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     const home = homes.get(club.id) ?? countryOf(returned, club.id).id;
     const squad = refill(club, settled.squad, seasonNo, names, dataset, rng, () =>
       pickNationality(nationRng, home, nations),
+    (player) => pickTraits(traitRng, player),
     );
     recruits += squad.length - settled.squad.length;
     const move = moves.find((one) => one.clubId === club.id);

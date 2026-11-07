@@ -8,6 +8,14 @@ import { ATTRIBUTE_KEYS } from '../model/types.ts';
 import type { Rng } from '../random/rng.ts';
 import { clampInt, computeOverall, POSITION_WEIGHTS } from '../model/rating.ts';
 import { marketValue } from '../model/generate.ts';
+import {
+  EARLY_DECLINE_AGE,
+  EARLY_GROWTH_BONUS,
+  EARLY_PEAK_AGE,
+  hasTrait,
+  LATE_DECLINE_AGE,
+  LATE_PEAK_AGE,
+} from '../model/traits.ts';
 
 /** Возраст, до которого игрок ещё способен расти. */
 export const PEAK_AGE = 27;
@@ -39,6 +47,18 @@ export const TRAINING_FOCUS_ATTRIBUTES: Readonly<Record<TrainingFocusId, readonl
   recovery: [],
 };
 
+/** Возраст, до которого растёт именно этот игрок: черты развития сдвигают пик. */
+export function peakAge(player: Pick<Player, 'traits'>): number {
+  if (hasTrait(player, 'early-bloomer')) return EARLY_PEAK_AGE;
+  return hasTrait(player, 'late-bloomer') ? LATE_PEAK_AGE : PEAK_AGE;
+}
+
+/** Возраст начала спада этого игрока. */
+export function declineAge(player: Pick<Player, 'traits'>): number {
+  if (hasTrait(player, 'early-bloomer')) return EARLY_DECLINE_AGE;
+  return hasTrait(player, 'late-bloomer') ? LATE_DECLINE_AGE : DECLINE_AGE;
+}
+
 /** Доля игрового времени в процентах, 0..100. */
 export function playtimePct(minutes: number): number {
   return clampInt(Math.trunc((minutes * 100) / FULL_SEASON_MINUTES), 0, 100);
@@ -53,14 +73,15 @@ function growth(player: Player, minutes: number): number {
   if (headroom <= 0) {
     return 0;
   }
-  const youth = player.age <= 21 ? 2 : 1;
+  const youth = (player.age <= 21 ? (hasTrait(player, 'late-bloomer') ? 1 : 2) : 1) +
+    (hasTrait(player, 'early-bloomer') && player.age <= 22 ? EARLY_GROWTH_BONUS : 0);
   const fromMinutes = Math.trunc((headroom * playtimePct(minutes)) / 100);
   return Math.min(Math.trunc((fromMinutes + youth) / 2) + youth, headroom, MAX_GROWTH);
 }
 
 /** Спад силы: тем сильнее, чем дальше возраст ушёл от DECLINE_AGE. */
 function decline(player: Player): number {
-  const years = player.age - DECLINE_AGE + 1;
+  const years = player.age - declineAge(player) + 1;
   return Math.min(years, MAX_DECLINE);
 }
 
@@ -70,10 +91,10 @@ function decline(player: Player): number {
  */
 export function overallDelta(player: Player, minutes: number, rng: Rng): number {
   const noise = rng.nextInt(-1, 1);
-  if (player.age >= DECLINE_AGE) {
+  if (player.age >= declineAge(player)) {
     return -clampInt(decline(player) + noise, 0, MAX_DECLINE);
   }
-  if (player.age > PEAK_AGE) {
+  if (player.age > peakAge(player)) {
     return noise;
   }
   return clampInt(growth(player, minutes) + noise, 0, MAX_GROWTH);

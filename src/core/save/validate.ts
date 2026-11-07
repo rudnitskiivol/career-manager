@@ -39,6 +39,8 @@ import type { EuroCup, KnockoutStage } from '../europe/knockout.ts';
 import { KNOCKOUT_STAGES } from '../europe/knockout.ts';
 import type { EuropeState } from '../europe/season.ts';
 import { CUP_KINDS } from '../season/cup.ts';
+import type { Trait } from '../model/traits.ts';
+import { MAX_TRAITS, TRAITS } from '../model/traits.ts';
 import type { TransferWindow } from '../transfer/window.ts';
 import { TRANSFER_WINDOWS } from '../transfer/window.ts';
 import type {
@@ -131,6 +133,15 @@ function readAttributes(value: unknown, path: string): Attributes {
   return result as unknown as Attributes;
 }
 
+/** Черты игрока: известные, без повторов, не больше трёх, по порядку списка. */
+function readTraits(value: unknown, path: string): Trait[] {
+  const traits = readArray(value, path).map((item, index) => readEnum<Trait>(item, TRAITS, `${path}[${index}]`));
+  if (traits.length > MAX_TRAITS || new Set(traits).size !== traits.length) {
+    fail(path, `до ${MAX_TRAITS} разных черт`);
+  }
+  return TRAITS.filter((trait) => traits.includes(trait));
+}
+
 function readPlayer(value: unknown, path: string): Player {
   const source = readObject(value, path);
   const loan = source.loan;
@@ -148,6 +159,7 @@ function readPlayer(value: unknown, path: string): Player {
     id: readString(source.id, `${path}.id`),
     name: readString(source.name, `${path}.name`),
     nationality: readString(source.nationality, `${path}.nationality`),
+    traits: readTraits(source.traits, `${path}.traits`),
     age: readInt(source.age, `${path}.age`),
     position: readEnum<Position>(source.position, POSITIONS, `${path}.position`),
     altPositions: readArray(source.altPositions, `${path}.altPositions`).map((item, index) =>

@@ -10,6 +10,7 @@ import { matchOutcome } from '../career/trust.ts';
 import type { RoundOutcome } from '../career/trust.ts';
 import type { MatchReport } from '../match/minutes.ts';
 import { minutesByPlayer } from './fitness.ts';
+import { hasTrait, LEADER_LOSS_CUSHION } from '../model/traits.ts';
 
 export const MORALE_MIN = 0;
 export const MORALE_MAX = 100;
@@ -56,15 +57,21 @@ export function applyMatchMorale<T extends League>(
       return club;
     }
     const core = corePlayers(club);
+    // Лидер, сыгравший в матче, смягчает поражение для всей команды.
+    const led = club.squad.some(
+      (player) => hasTrait(player, 'leader') && (minutes.get(player.id) ?? 0) >= PLAYED_MINUTES,
+    );
+    const outcomeDelta =
+      outcome === 'loss' && led ? OUTCOME_MORALE.loss + LEADER_LOSS_CUSHION : OUTCOME_MORALE[outcome];
     return {
       ...club,
       squad: club.squad.map((player) => {
         const played = minutes.get(player.id) ?? 0;
         const available = player.injuryDaysLeft === 0 && player.suspendedMatches === 0;
-        let delta = OUTCOME_MORALE[outcome] + Math.trunc((MORALE_CALM - player.morale) / MORALE_PULL);
+        let delta = outcomeDelta + Math.trunc((MORALE_CALM - player.morale) / MORALE_PULL);
         if (played >= PLAYED_MINUTES) {
           delta += PLAYED_BONUS;
-        } else if (played === 0 && available && core.has(player.id)) {
+        } else if (played === 0 && available && core.has(player.id) && !hasTrait(player, 'professional')) {
           delta -= BENCHED_PENALTY;
         }
         const morale = clampInt(player.morale + delta, MORALE_MIN, MORALE_MAX);

@@ -24,6 +24,7 @@ import { ratingWithFitness } from '../tactics/rating.ts';
 import type { TeamStrength } from './strength.ts';
 import { lineupRatings, ratingsStrength } from './strength.ts';
 import { expectedGoals } from './simulate.ts';
+import { assistWeight, cardWeight, conversionBonus, drainPerMinute, injuryWeight } from '../model/traits.ts';
 
 export const MINUTES_PER_MATCH = 90;
 /** Ударов на гол: задаёт и число ударов в матче, и базовую реализацию. */
@@ -205,7 +206,7 @@ function cardCumulative(side: SideState): number[] {
   for (let i = 0; i < side.slots.length; i += 1) {
     if (!side.outOfPlay[i]) {
       const position = side.formation.slots[i] as Position;
-      const weight = CARD_ROLE[position] * 100;
+      const weight = cardWeight(side.slots[i] as Player, CARD_ROLE[position] * 100);
       total += (side.yellows[i] as number) >= 1 ? Math.trunc((weight * CARD_REPEAT_PCT) / 100) : weight;
     }
     result.push(total);
@@ -215,7 +216,7 @@ function cardCumulative(side: SideState): number[] {
 
 function refreshWeights(side: SideState): void {
   side.shotCumulative = cumulativeOf(side, SHOT_ROLE, (player) => player.attributes.shooting);
-  side.assistCumulative = cumulativeOf(side, ASSIST_ROLE, (player) => player.attributes.passing);
+  side.assistCumulative = cumulativeOf(side, ASSIST_ROLE, (player) => assistWeight(player, player.attributes.passing));
 }
 
 function refreshRatings(side: SideState): void {
@@ -245,8 +246,7 @@ function refreshChances(home: SideState, away: SideState): void {
 function drain(side: SideState): void {
   for (let i = 0; i < side.slots.length; i += 1) {
     const player = side.slots[i] as Player;
-    const spent = BASE_DRAIN_100 - Math.trunc(player.attributes.physical / 5);
-    side.fitness100[i] = Math.max((side.fitness100[i] as number) - spent, 0);
+    side.fitness100[i] = Math.max((side.fitness100[i] as number) - drainPerMinute(player, BASE_DRAIN_100), 0);
   }
 }
 
@@ -453,7 +453,7 @@ function rollInjury(side: SideState, minute: number, rng: Rng): MatchEvent[] {
   if (rng.nextInt(1, 10_000) > side.injuryChance) {
     return [];
   }
-  const cumulative = cumulativeOf(side, INJURY_ROLE, () => 1);
+  const cumulative = cumulativeOf(side, INJURY_ROLE, (player) => injuryWeight(player, 100));
   const total = cumulative[cumulative.length - 1] as number;
   if (total <= 0) {
     return [];
@@ -555,7 +555,9 @@ function attack(match: RunningMatch, home: boolean, rng: Rng): void {
 
   const keeper = opponent.slots[0] as Player;
   const conversion = clampInt(
-    BASE_CONVERSION + (shooter.attributes.shooting - keeper.attributes.goalkeeping) * FINISH_EDGE,
+    BASE_CONVERSION +
+      (shooter.attributes.shooting - keeper.attributes.goalkeeping) * FINISH_EDGE +
+      conversionBonus(shooter, keeper),
     MIN_CONVERSION,
     MAX_CONVERSION,
   );

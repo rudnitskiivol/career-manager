@@ -30,6 +30,25 @@ export type {
 } from './data/dataset.ts';
 export { datasetCoefficients, filledSquadSize, FLAG_PATTERNS, parseLeagueDataset, worldOfDataset } from './data/dataset.ts';
 export { clubHomeNations, HOME_NATION_PCT, namePools, nationIds } from './model/nations.ts';
+export type { Trait } from './model/traits.ts';
+export {
+  COMPOSED_CARD_PCT,
+  EARLY_DECLINE_AGE,
+  EARLY_PEAK_AGE,
+  FINISHER_CONVERSION,
+  FRAGILE_INJURY_PCT,
+  hasTrait,
+  HOTHEAD_CARD_PCT,
+  IRON_INJURY_PCT,
+  LATE_DECLINE_AGE,
+  LATE_PEAK_AGE,
+  LEADER_LOSS_CUSHION,
+  MAX_TRAITS,
+  PLAYMAKER_ASSIST_PCT,
+  SHOT_STOPPER_CONVERSION,
+  TIRELESS_DRAIN_PCT,
+  TRAITS,
+} from './model/traits.ts';
 
 export type {
   AttributeKey,
@@ -503,12 +522,14 @@ export {
 } from './offseason/summary.ts';
 export {
   DECLINE_AGE,
+  declineAge,
   developPlayer,
   FULL_SEASON_MINUTES,
   MAX_DECLINE,
   MAX_GROWTH,
   overallDelta,
   PEAK_AGE,
+  peakAge,
   playtimePct,
   PRESEASON_MORALE,
   TRAINING_FOCUS_ATTRIBUTES,

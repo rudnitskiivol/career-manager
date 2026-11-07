@@ -21,11 +21,23 @@ export function toV17(root: unknown): void {
 
 /** Сейв текущей версии в форме версии 18: у игроков нет национальности. */
 export function toV18(root: unknown): void {
+  toV19(root);
   const world = (root as { game: { season: { world: { clubs: { squad: Record<string, unknown>[] }[] } } } }).game.season
     .world;
   for (const club of world.clubs) {
     for (const player of club.squad) {
       delete player.nationality;
+    }
+  }
+}
+
+/** Сейв текущей версии в форме версии 19: у игроков нет черт. */
+export function toV19(root: unknown): void {
+  const world = (root as { game: { season: { world: { clubs: { squad: Record<string, unknown>[] }[] } } } }).game.season
+    .world;
+  for (const club of world.clubs) {
+    for (const player of club.squad) {
+      delete player.traits;
     }
   }
 }

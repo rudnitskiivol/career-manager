@@ -147,6 +147,7 @@ describe('generateLeague: игроки пакета', () => {
         squad: club.squad.map((player) => {
           const copy: { -readonly [Key in keyof typeof player]?: (typeof player)[Key] } = { ...player };
           delete copy.nationality;
+          delete copy.traits;
           return copy;
         }),
       })),
