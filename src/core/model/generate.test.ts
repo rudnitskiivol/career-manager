@@ -138,9 +138,21 @@ function withPlayers(players: readonly PlayerSeed[], clubIndex = 0): LeagueDatas
 
 describe('generateLeague: игроки пакета', () => {
   it('встроенная лига без составов генерируется как раньше', () => {
-    // Отпечатки сняты с генератора до появления игроков пакета.
-    expect(fingerprint(generateLeague(dataset, 1))).toBe('73cd3786');
-    expect(fingerprint(generateLeague(dataset, 12345))).toBe('1a4b0223');
+    // Отпечатки сняты с генератора до появления игроков пакета и наций: нация
+    // берётся из своего потока PRNG и остальной генерации не сдвигает.
+    const withoutNations = (league: League) => ({
+      ...league,
+      clubs: league.clubs.map((club) => ({
+        ...club,
+        squad: club.squad.map((player) => {
+          const copy: { -readonly [Key in keyof typeof player]?: (typeof player)[Key] } = { ...player };
+          delete copy.nationality;
+          return copy;
+        }),
+      })),
+    });
+    expect(fingerprint(withoutNations(generateLeague(dataset, 1)))).toBe('73cd3786');
+    expect(fingerprint(withoutNations(generateLeague(dataset, 12345)))).toBe('1a4b0223');
   });
 
   it('берёт заданные поля как есть и достраивает квоты', () => {

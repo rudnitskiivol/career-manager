@@ -59,11 +59,33 @@ export interface DivisionSeed {
   readonly clubShortNames: readonly string[];
 }
 
+/** Узоры процедурного флага: полосы, скандинавский крест, диагональ. */
+export const FLAG_PATTERNS = ['horizontal', 'vertical', 'nordic', 'diagonal'] as const;
+
+export type FlagPattern = (typeof FLAG_PATTERNS)[number];
+
+/**
+ * Нация: код, название, флаг и пулы имён её игроков. Цвета флага ядро не
+ * читает — они лежат в данных, чтобы интерфейс нарисовал флаг.
+ */
+export interface NationSeed {
+  readonly id: string;
+  readonly name: string;
+  /** Два-три цвета `#rrggbb` по порядку узора. */
+  readonly colors: readonly string[];
+  readonly pattern: FlagPattern;
+  /** Пулы имён нации; отсутствуют — берутся общие пулы датасета. */
+  readonly firstNames?: readonly string[];
+  readonly lastNames?: readonly string[];
+}
+
 /** Страна формата v3: пирамида и стартовый коэффициент. */
 export interface CountrySeed {
   readonly id: string;
   readonly name: string;
   readonly divisions: readonly DivisionSeed[];
+  /** Нация по умолчанию для игроков клубов страны; отсутствует — нация с id страны. */
+  readonly nation?: string;
   /** Очки страны за прошлые сезоны в тысячных, старые первыми, не больше пяти. */
   readonly coefficientMilli?: readonly number[];
 }
@@ -84,6 +106,8 @@ export interface LeagueDataset {
   /** Страны формата v3 — вместо `divisions`. */
   readonly countries?: readonly CountrySeed[];
   readonly europe?: EuropeNames;
+  /** Нации игроков; отсутствуют — нация игрока совпадает со страной. */
+  readonly nations?: readonly NationSeed[];
   readonly firstNames: readonly string[];
   readonly lastNames: readonly string[];
 }
@@ -331,6 +355,7 @@ function asCountries(value: unknown): { countries: CountrySeed[]; clubs: ClubSee
       id: asNonEmptyString(raw.id, `${at}.id`),
       name: asNonEmptyString(raw.name, `${at}.name`),
       divisions: own.divisions,
+      ...(raw.nation === undefined ? {} : { nation: asNonEmptyString(raw.nation, `${at}.nation`) }),
       ...(raw.coefficients === undefined
         ? {}
         : { coefficientMilli: asCoefficients(raw.coefficients, `${at}.coefficients`, false) }),
@@ -354,12 +379,57 @@ function asLinkedCountries(value: unknown, clubs: readonly ClubSeed[]): CountryS
         id: asNonEmptyString(raw.id, `${at}.id`),
         name: asNonEmptyString(raw.name, `${at}.name`),
         divisions: asLinkedDivisions(raw.divisions, clubs, `${at}.divisions`),
+        ...(raw.nation === undefined ? {} : { nation: asNonEmptyString(raw.nation, `${at}.nation`) }),
         ...(raw.coefficientMilli === undefined
           ? {}
           : { coefficientMilli: asCoefficients(raw.coefficientMilli, `${at}.coefficientMilli`, true) }),
       };
     }),
   );
+}
+
+const NATION_POOL_MIN = 10;
+
+function asNations(value: unknown): NationSeed[] {
+  if (!Array.isArray(value) || value.length === 0) {
+    fail('nations', 'должно быть непустым массивом наций');
+  }
+  const nations = value.map((item, index): NationSeed => {
+    const at = `nations[${index}]`;
+    const raw = asRecord(item, at);
+    if (!Array.isArray(raw.colors) || raw.colors.length < 2 || raw.colors.length > 3) {
+      fail(`${at}.colors`, 'должно быть массивом из 2–3 цветов');
+    }
+    const colors = raw.colors.map((color, colorIndex) => {
+      if (typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color)) {
+        fail(`${at}.colors[${colorIndex}]`, 'должно быть цветом вида #rrggbb');
+      }
+      return color.toLowerCase();
+    });
+    if (!(FLAG_PATTERNS as readonly unknown[]).includes(raw.pattern)) {
+      fail(`${at}.pattern`, `должно быть одним из узоров ${FLAG_PATTERNS.join(', ')}`);
+    }
+    if ((raw.firstNames === undefined) !== (raw.lastNames === undefined)) {
+      fail(at, 'должно задавать firstNames и lastNames вместе или не задавать их');
+    }
+    return {
+      id: asNonEmptyString(raw.id, `${at}.id`),
+      name: asNonEmptyString(raw.name, `${at}.name`),
+      colors,
+      pattern: raw.pattern as FlagPattern,
+      ...(raw.firstNames === undefined
+        ? {}
+        : {
+            firstNames: asStringPool(raw.firstNames, `${at}.firstNames`, NATION_POOL_MIN),
+            lastNames: asStringPool(raw.lastNames, `${at}.lastNames`, NATION_POOL_MIN),
+          }),
+    };
+  });
+  const ids = nations.map((nation) => nation.id);
+  if (new Set(ids).size !== ids.length) {
+    fail('nations', 'не должно содержать наций с одинаковыми id');
+  }
+  return nations;
 }
 
 function asEuropeNames(value: unknown): EuropeNames {
@@ -464,7 +534,19 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
     ...(v3 === undefined ? {} : { countries: v3.countries }),
     ...(linkedCountries === undefined ? {} : { countries: linkedCountries }),
     ...(root.europe === undefined ? {} : { europe: asEuropeNames(root.europe) }),
+    ...(root.nations === undefined ? {} : { nations: asNations(root.nations) }),
   };
+  if (dataset.nations !== undefined) {
+    const known = new Set(dataset.nations.map((nation) => nation.id));
+    (dataset.countries ?? []).forEach((country, index) => {
+      const nation = country.nation ?? country.id;
+      if (!known.has(nation)) {
+        fail(`countries[${index}].nation`, `должно ссылаться на нацию из nations, а «${nation}» там нет`);
+      }
+    });
+  } else if (dataset.countries?.some((country) => country.nation !== undefined) === true) {
+    fail('countries', 'задают nation, но списка nations нет');
+  }
   if (dataset.divisions !== undefined || dataset.countries !== undefined) {
     // Баланс пирамиды проверяет та же функция, что и мир сезона: правила одни.
     try {

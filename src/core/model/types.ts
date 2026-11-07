@@ -42,6 +42,8 @@ export interface Loan {
 export interface Player {
   readonly id: PlayerId;
   readonly name: string;
+  /** Нация игрока: id из наций датасета или, без них, id страны. */
+  readonly nationality: string;
   readonly age: number;
   readonly position: Position;
   readonly altPositions: readonly Position[];

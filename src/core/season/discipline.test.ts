@@ -12,6 +12,7 @@ function player(id: string, overrides: Partial<Player> = {}): Player {
   return {
     id,
     name: id,
+    nationality: 'xx',
     age: 25,
     position: 'CM',
     altPositions: [],

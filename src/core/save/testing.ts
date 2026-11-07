@@ -5,6 +5,7 @@
  * поля, без страны.
  */
 export function toV17(root: unknown): void {
+  toV18(root);
   const season = (root as { game: { season: Record<string, unknown> } }).game.season;
   const [cup, leagueCup] = (season.cups as Record<string, unknown>[]).map((one) => {
     const old = { ...one };
@@ -16,4 +17,15 @@ export function toV17(root: unknown): void {
     season.leagueCup = leagueCup;
   }
   delete season.cups;
+}
+
+/** Сейв текущей версии в форме версии 18: у игроков нет национальности. */
+export function toV18(root: unknown): void {
+  const world = (root as { game: { season: { world: { clubs: { squad: Record<string, unknown>[] }[] } } } }).game.season
+    .world;
+  for (const club of world.clubs) {
+    for (const player of club.squad) {
+      delete player.nationality;
+    }
+  }
 }

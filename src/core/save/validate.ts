@@ -147,6 +147,7 @@ function readPlayer(value: unknown, path: string): Player {
         }),
     id: readString(source.id, `${path}.id`),
     name: readString(source.name, `${path}.name`),
+    nationality: readString(source.nationality, `${path}.nationality`),
     age: readInt(source.age, `${path}.age`),
     position: readEnum<Position>(source.position, POSITIONS, `${path}.position`),
     altPositions: readArray(source.altPositions, `${path}.altPositions`).map((item, index) =>

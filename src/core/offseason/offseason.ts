@@ -5,7 +5,8 @@
  */
 import type { LeagueDataset } from '../data/dataset.ts';
 import type { Club, ClubId, League, Player, PlayerId, World } from '../model/types.ts';
-import { allDivisions } from '../world/world.ts';
+import { allDivisions, countryOf } from '../world/world.ts';
+import { clubHomeNations, nationIds, nationStream, pickNationality } from '../model/nations.ts';
 import { clampInt } from '../model/rating.ts';
 import {
   divisionTransferBudget,
@@ -122,13 +123,14 @@ function refill(
   names: Set<string>,
   dataset: LeagueDataset,
   rng: Rng,
+  nationality: () => string,
 ): Player[] {
   const result = [...squad];
   for (const [position, quota] of SQUAD_QUOTAS) {
     let have = result.filter((player) => player.position === position).length;
     while (have < quota) {
       const id = `${club.id}-s${seasonNo}-${String(result.length + 1).padStart(2, '0')}`;
-      result.push(generateYouth(rng, dataset, names, id, position, club.reputation, seasonNo));
+      result.push(generateYouth(rng, dataset, names, id, position, club.reputation, seasonNo, nationality()));
       have += 1;
     }
   }
@@ -211,10 +213,17 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   let recruits = 0;
 
   const europeBonus = euroReputation(state.europe, state.world.clubs);
+  // Нации молодёжи — из своего потока: межсезонье остальным не сдвигается.
+  const nationRng = nationStream(state.rngState);
+  const homes = clubHomeNations(dataset);
+  const nations = nationIds(dataset);
   const clubs = returned.clubs.map((club) => {
     const settled = settleSquad(club, seasonNo, minutes, rng);
     departures.push(...settled.departures);
-    const squad = refill(club, settled.squad, seasonNo, names, dataset, rng);
+    const home = homes.get(club.id) ?? countryOf(returned, club.id).id;
+    const squad = refill(club, settled.squad, seasonNo, names, dataset, rng, () =>
+      pickNationality(nationRng, home, nations),
+    );
     recruits += squad.length - settled.squad.length;
     const move = moves.find((one) => one.clubId === club.id);
     const reputation = clampInt(

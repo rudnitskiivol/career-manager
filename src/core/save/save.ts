@@ -13,11 +13,12 @@ import { roundCount } from '../league/schedule.ts';
 import { seasonStartDay } from '../time/date.ts';
 import type { SeasonState } from '../season/season.ts';
 import type { LiveSnapshot } from '../season/live.ts';
+import { nationStream, pickNationality } from '../model/nations.ts';
 import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 18;
+export const SAVE_VERSION = 19;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -345,6 +346,40 @@ function addCountryCups(data: SaveData): SaveData {
   return { ...data, season: { ...season, cups } };
 }
 
+/**
+ * Версия 18 не знала национальностей. Нации в её датасетах не задавались,
+ * поэтому нация игрока — страна мира: своя страна клуба с той же долей, что
+ * у генератора, остальные — из других стран. Поток PRNG — от seed сейва.
+ */
+function addNationalities(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const world = readObject(season.world, 'сейв.game.season.world');
+  const countries = (Array.isArray(world.countries) ? world.countries : []).map((value) =>
+    readObject(value, 'сейв.game.season.world.countries[]'),
+  );
+  const ids = countries.map((country) => String(country.id));
+  const homes = new Map<unknown, string>();
+  for (const country of countries) {
+    for (const division of Array.isArray(country.divisions) ? country.divisions : []) {
+      const clubIds = readObject(division, 'сейв.game.season.world.countries[].divisions[]').clubIds;
+      for (const clubId of Array.isArray(clubIds) ? clubIds : []) {
+        homes.set(clubId, String(country.id));
+      }
+    }
+  }
+  const rng = nationStream(typeof data.seed === 'number' ? data.seed : 0);
+  const clubs = (Array.isArray(world.clubs) ? world.clubs : []).map((value) => {
+    const club = readObject(value, 'сейв.game.season.world.clubs[]');
+    const home = homes.get(club.id) ?? ids[0] ?? '';
+    const squad = (Array.isArray(club.squad) ? club.squad : []).map((player) => ({
+      ...readObject(player, 'сейв.game.season.world.clubs[].squad[]'),
+      nationality: pickNationality(rng, home, ids),
+    }));
+    return { ...club, squad };
+  });
+  return { ...data, season: { ...season, world: { ...world, clubs } } };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -363,6 +398,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addDivisionMoves,
   addCupKinds,
   addCountryCups,
+  addNationalities,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */

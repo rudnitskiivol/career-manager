@@ -10,6 +10,7 @@ import { autoTactics } from '../tactics/lineup.ts';
 import { bestPositions, clampInt, computeOverall, POSITION_WEIGHTS } from './rating.ts';
 import type { Attributes, AttributeKey, Club, League, Player, Position } from './types.ts';
 import { ATTRIBUTE_KEYS } from './types.ts';
+import { clubHomeNations, namePools, nationIds, nationStream, pickNationality } from './nations.ts';
 
 /** Позиционные квоты состава: ровно 25 игроков. */
 export const SQUAD_QUOTAS: readonly (readonly [Position, number])[] = [
@@ -98,10 +99,14 @@ export function weeklyWage(value: number, overall: number): number {
   return Math.max(Math.trunc(raw / 500) * 500, 1500);
 }
 
-/** Уникальное в пределах лиги имя игрока. */
-function generateName(rng: Rng, dataset: LeagueDataset, used: Set<string>): string {
+/**
+ * Уникальное в пределах лиги имя игрока из пулов его нации. Броски основного
+ * PRNG те же при любом размере пула: нации не сдвигают генерацию атрибутов.
+ */
+function generateName(rng: Rng, dataset: LeagueDataset, nationality: string, used: Set<string>): string {
+  const { firstNames, lastNames } = namePools(dataset, nationality);
   for (let attempt = 0; attempt < 100; attempt += 1) {
-    const name = `${pick(rng, dataset.firstNames)} ${pick(rng, dataset.lastNames)}`;
+    const name = `${pick(rng, firstNames)} ${pick(rng, lastNames)}`;
     if (!used.has(name)) {
       used.add(name);
       return name;
@@ -109,7 +114,7 @@ function generateName(rng: Rng, dataset: LeagueDataset, used: Set<string>): stri
   }
   // Запасной вариант с двойной фамилией: гарантирует завершение при узких пулах.
   for (let attempt = 0; attempt < 1000; attempt += 1) {
-    const name = `${pick(rng, dataset.firstNames)} ${pick(rng, dataset.lastNames)}-${pick(rng, dataset.lastNames)}`;
+    const name = `${pick(rng, firstNames)} ${pick(rng, lastNames)}-${pick(rng, lastNames)}`;
     if (!used.has(name)) {
       used.add(name);
       return name;
@@ -165,6 +170,7 @@ function makePlayer(
   currentSeason: number,
   age: number,
   penalty: number,
+  nationality: string,
 ): Player {
   const target = clampInt(targetOverall(rng, reputation) - penalty, 30, 95);
   const attributes = generateAttributes(rng, position, target);
@@ -178,7 +184,8 @@ function makePlayer(
 
   return {
     id,
-    name: generateName(rng, dataset, used),
+    name: generateName(rng, dataset, nationality, used),
+    nationality,
     age,
     position,
     altPositions,
@@ -232,6 +239,7 @@ function seededPlayer(
   id: string,
   reputation: number,
   currentSeason: number,
+  nationality: string,
 ): Player {
   const age = seed.age ?? generateAge(rng);
   let attributes: Attributes;
@@ -259,6 +267,7 @@ function seededPlayer(
   return {
     id,
     name: seed.name,
+    nationality,
     age,
     position: seed.position,
     altPositions,
@@ -284,9 +293,10 @@ function generatePlayer(
   position: Position,
   reputation: number,
   currentSeason: number,
+  nationality: string,
 ): Player {
   const age = generateAge(rng);
-  return makePlayer(rng, dataset, used, id, position, reputation, currentSeason, age, 0);
+  return makePlayer(rng, dataset, used, id, position, reputation, currentSeason, age, 0, nationality);
 }
 
 /** Молодой игрок для доукомплектования состава в межсезонье. */
@@ -298,6 +308,7 @@ export function generateYouth(
   position: Position,
   reputation: number,
   currentSeason: number,
+  nationality: string,
 ): Player {
   const age = rng.nextInt(YOUTH_AGE_MIN, YOUTH_AGE_MAX);
   return makePlayer(
@@ -310,7 +321,15 @@ export function generateYouth(
     currentSeason,
     age,
     YOUTH_PENALTY,
+    nationality,
   );
+}
+
+/** Нации для генерации: свой поток PRNG, нация каждого клуба и все нации мира. */
+interface NationDraw {
+  readonly rng: Rng;
+  readonly homes: ReadonlyMap<string, string>;
+  readonly ids: readonly string[];
 }
 
 function generateClub(
@@ -319,20 +338,23 @@ function generateClub(
   used: Set<string>,
   index: number,
   currentSeason: number,
+  nations: NationDraw,
 ): Club {
   const seed = dataset.clubs[index] as LeagueDataset['clubs'][number];
   const id = seed.shortName.toLowerCase();
+  const home = nations.homes.get(id) ?? dataset.id;
+  const nationality = () => pickNationality(nations.rng, home, nations.ids);
   const squad: Player[] = [];
   const nextId = () => `${id}-${String(squad.length + 1).padStart(2, '0')}`;
   for (const player of seed.players ?? []) {
-    squad.push(seededPlayer(rng, player, nextId(), seed.reputation, currentSeason));
+    squad.push(seededPlayer(rng, player, nextId(), seed.reputation, currentSeason, nationality()));
   }
   // Квоты достраиваются только недостающими: лишние игроки пакета остаются в составе.
   for (const [position, count] of SQUAD_QUOTAS) {
     const seeded = squad.filter((player) => player.position === position).length;
     for (let i = seeded; i < count; i += 1) {
       squad.push(
-        generatePlayer(rng, dataset, used, nextId(), position, seed.reputation, currentSeason),
+        generatePlayer(rng, dataset, used, nextId(), position, seed.reputation, currentSeason, nationality()),
       );
     }
   }
@@ -358,9 +380,10 @@ export function generateLeague(dataset: LeagueDataset, seed: number, currentSeas
   const used = new Set<string>(
     dataset.clubs.flatMap((club) => (club.players ?? []).map((player) => player.name)),
   );
+  const nations: NationDraw = { rng: nationStream(seed), homes: clubHomeNations(dataset), ids: nationIds(dataset) };
   const clubs: Club[] = [];
   for (let index = 0; index < dataset.clubs.length; index += 1) {
-    clubs.push(generateClub(rng, dataset, used, index, currentSeason));
+    clubs.push(generateClub(rng, dataset, used, index, currentSeason, nations));
   }
   return { id: dataset.id, name: dataset.name, clubs };
 }
