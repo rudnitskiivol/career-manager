@@ -656,8 +656,10 @@ test('сезон проходится главной кнопкой дня, ни
     'просрочено',
   );
   await page.getByRole('group', { name: 'Категории' }).getByRole('button', { name: /^Лига/ }).click();
-  // Матчей чемпионата — 38; письма кубка в той же категории считаются отдельно.
-  await expect(letters.getByRole('button').filter({ hasNotText: /[Кк]уб(ок|ка)/ })).toHaveCount(38);
+  // Матчей чемпионата — 38; письма кубков и еврокубка в той же категории считаются отдельно.
+  const cups = /[Кк]уб(ок|ка)|Лига Континента/;
+  await expect(letters.getByRole('button').filter({ hasNotText: cups })).toHaveCount(38);
+  expect(await letters.getByRole('button').filter({ hasText: /Лига Континента/ }).count()).toBeGreaterThan(0);
   expect(await letters.getByRole('button').filter({ hasText: /[Кк]уб(ок|ка)/ }).count()).toBeGreaterThan(0);
   await shot(page, info, 'mail-season');
 });
