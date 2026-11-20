@@ -1,12 +1,13 @@
 /**
  * Экран игрока поверх раздела: карточка, атрибуты, сезон, контракт и оценки
  * последних матчей. Открывается по имени игрока из состава, матча и предматча.
+ * Номер игрока своего клуба меняется здесь же.
  */
 import type { Club, Player, SeasonState } from '@core/index';
 import { ATTRIBUTE_KEYS, averageRating } from '@core/index';
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { ClubName } from './Crest.tsx';
-import { Flag, Portrait, useFlag } from './Identity.tsx';
+import { Flag, Portrait, ShirtNumber, useFlag } from './Identity.tsx';
 import {
   ATTRIBUTE_LABELS,
   dayMonth,
@@ -16,6 +17,8 @@ import {
   ratingText,
   ratingTone,
   signed,
+  TRAIT_EFFECTS,
+  TRAIT_LABELS,
 } from '../format.ts';
 
 /** Сколько последних оценок показывает экран. */
@@ -24,6 +27,8 @@ const RECENT_RATINGS = 5;
 export interface PlayerPanelProps {
   readonly season: SeasonState;
   readonly playerId: string;
+  /** Смена номера; только для игрока клуба тренера. */
+  readonly onNumber?: (number: number) => void;
   readonly onClose: () => void;
 }
 
@@ -43,6 +48,7 @@ export function PlayerCard({ player, club }: { readonly player: Player; readonly
       <div className="player-card__rating">
         <span className="player-card__overall">{player.overall}</span>
         <span className="player-card__position">{positionLabel(player.position)}</span>
+        <ShirtNumber number={player.number} />
       </div>
       <Portrait player={player} club={club} size={72} />
       <div className="player-card__body">
@@ -61,7 +67,7 @@ export function PlayerCard({ player, club }: { readonly player: Player; readonly
   );
 }
 
-export function PlayerPanel({ season, playerId, onClose }: PlayerPanelProps): React.JSX.Element | null {
+export function PlayerPanel({ season, playerId, onNumber, onClose }: PlayerPanelProps): React.JSX.Element | null {
   const found = find(season.world.clubs, playerId);
   if (found === undefined) {
     return null;
@@ -77,6 +83,8 @@ export function PlayerPanel({ season, playerId, onClose }: PlayerPanelProps): Re
     })
     .slice(-RECENT_RATINGS)
     .reverse();
+  const own = club.id === season.managedClubId && onNumber !== undefined;
+  const holders = new Map(club.squad.map((one) => [one.number, one.name]));
   const status =
     player.injuryDaysLeft > 0
       ? `травма, ${player.injuryDaysLeft} ${plural(player.injuryDaysLeft, 'день', 'дня', 'дней')}`
@@ -111,6 +119,38 @@ export function PlayerPanel({ season, playerId, onClose }: PlayerPanelProps): Re
             <Stat label="Голы · передачи" value={`${stats?.goals ?? 0} · ${stats?.assists ?? 0}`} />
             <Stat label="Средняя оценка" value={average === undefined ? '—' : ratingText(average)} />
             <Stat label="Состояние" value={status} />
+          </Tile>
+          <Tile title="Черты">
+            {player.traits.length === 0 ? (
+              <p className="empty">Особых черт нет</p>
+            ) : (
+              <ul className="player-panel__traits" data-testid="player-traits">
+                {player.traits.map((trait) => (
+                  <li key={trait} data-trait={trait}>
+                    <b>{TRAIT_LABELS[trait]}</b> — {TRAIT_EFFECTS[trait]}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {own && (
+              <label className="field">
+                <span className="field__label">Номер</span>
+                <select
+                  className="field__control"
+                  value={player.number}
+                  onChange={(event) => onNumber(Number(event.target.value))}
+                >
+                  {Array.from({ length: 99 }, (_, index) => index + 1).map((number) => {
+                    const holder = number === player.number ? undefined : holders.get(number);
+                    return (
+                      <option key={number} value={number}>
+                        {holder === undefined ? number : `${number} · обмен с ${holder}`}
+                      </option>
+                    );
+                  })}
+                </select>
+              </label>
+            )}
           </Tile>
           <Tile title="Контракт">
             <Stat label="Стоимость" value={money(player.value)} />

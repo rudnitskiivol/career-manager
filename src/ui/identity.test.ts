@@ -19,7 +19,9 @@ describe('флаги', () => {
   });
 
   it('нация без записи получает детерминированный флаг с названием страны', () => {
-    const legacy = nationFlags({ ...dataset, nations: undefined }, world);
+    const withoutNations = { ...dataset };
+    delete withoutNations.nations;
+    const legacy = nationFlags(withoutNations, world);
     const country = world.countries[0]!;
     expect(legacy.get(country.id)).toEqual(fallbackFlag(country.id, country.name));
     expect(fallbackFlag('x')).toEqual(fallbackFlag('x'));

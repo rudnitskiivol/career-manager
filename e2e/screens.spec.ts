@@ -317,6 +317,34 @@ test('экран игрока открывается из состава и ма
   await expect(panel).toBeHidden();
 });
 
+test('номера и черты видны, номер меняется на экране игрока', async ({ page }, info) => {
+  const panel = page.getByTestId('player-panel');
+  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await open(page, 'Матч');
+  await expect(page.locator('.shirt-number').first()).toHaveText(/^\d+$/);
+
+  await open(page, 'Состав');
+  await expect(page.locator('.pitch .shirt-number[data-number="1"]')).toBeVisible();
+  const table = page.getByRole('table', { name: /^Состав клуба / });
+  const links = table.locator('.player-link');
+  // Черты есть не у каждого: ищем первого игрока с ними.
+  let name = '';
+  for (let i = 0; i < (await links.count()); i += 1) {
+    name = await links.nth(i).innerText();
+    await links.nth(i).click();
+    if (await panel.getByTestId('player-traits').isVisible()) break;
+    await page.keyboard.press('Escape');
+  }
+  const trait = panel.getByTestId('player-traits').getByRole('listitem').first();
+  await expect(trait).toContainText(' — ');
+
+  await panel.getByRole('combobox', { name: 'Номер' }).selectOption('77');
+  await expect(panel.locator('.player-card .shirt-number')).toHaveText('77');
+  await shot(page, info, 'player-number');
+  await page.keyboard.press('Escape');
+  await expect(table.getByRole('row').filter({ hasText: name }).locator('.shirt-number').first()).toHaveText('77');
+});
+
 test('перестановка в слоте и автосостав меняют силу линий', async ({ page }, info) => {
   await open(page, 'Состав');
   const attack = page.getByText('Атака').locator('..').getByText(/^\d+$/);

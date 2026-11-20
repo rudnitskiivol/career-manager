@@ -16,6 +16,7 @@ import type {
   OfferVerdict,
   PlayerId,
   StopReason,
+  Trait,
   TrainingFocusId,
   TransferKind,
   TransferWindow,
@@ -96,6 +97,43 @@ export function playerNameMap(clubs: readonly Club[]): Map<PlayerId, string> {
     clubs.flatMap((club) => club.squad.map((player) => [player.id, player.name] as const)),
   );
 }
+
+/** Номера игроков всех клубов по id — для ленты матча. */
+export function playerNumberMap(clubs: readonly Club[]): Map<PlayerId, number> {
+  return new Map(
+    clubs.flatMap((club) => club.squad.map((player) => [player.id, player.number] as const)),
+  );
+}
+
+export const TRAIT_LABELS: Record<Trait, string> = {
+  finisher: 'Бомбардир',
+  playmaker: 'Плеймейкер',
+  'shot-stopper': 'Мастер реакции',
+  hothead: 'Горячая голова',
+  composed: 'Хладнокровный',
+  fragile: 'Хрупкий',
+  iron: 'Железный',
+  tireless: 'Неутомимый',
+  leader: 'Лидер',
+  professional: 'Профессионал',
+  'early-bloomer': 'Раннее развитие',
+  'late-bloomer': 'Позднее развитие',
+};
+
+export const TRAIT_EFFECTS: Record<Trait, string> = {
+  finisher: 'чаще забивает: реализация удара +2,5 п. п.',
+  playmaker: 'чаще отдаёт голевую передачу',
+  'shot-stopper': 'реализация ударов по нему −2 п. п.',
+  hothead: 'чаще получает карточки',
+  composed: 'реже получает карточки',
+  fragile: 'чаще травмируется',
+  iron: 'реже травмируется',
+  tireless: 'устаёт за матч на четверть меньше',
+  leader: 'если сыграл, поражение меньше бьёт по морали команды',
+  professional: 'не теряет мораль на скамейке',
+  'early-bloomer': 'быстрее растёт в юности, раньше пик и спад',
+  'late-bloomer': 'позже пик и спад',
+};
 
 export const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {
   pace: 'Скорость',

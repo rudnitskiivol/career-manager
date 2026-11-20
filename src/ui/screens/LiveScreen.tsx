@@ -16,8 +16,9 @@ import {
 } from '@core/index';
 import type { BadgeTone, Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
-import { matchEventLabel, playerNameMap, positionLabel } from '../format.ts';
+import { matchEventLabel, playerNameMap, playerNumberMap, positionLabel } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { ShirtNumber } from '../components/Identity.tsx';
 
 /** Минута матча в реальном времени при однократной скорости. */
 const MINUTE_MS = 1000;
@@ -58,6 +59,7 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
   const clubs = game.season.world.clubs;
   const names = new Map(clubs.map((club) => [club.id, club.name]));
   const players = playerNameMap(clubs);
+  const numbers = playerNumberMap(clubs);
   const slots = liveSlots(live);
   const bench = liveBench(live);
   const subsLeft = liveSubsLeft(live);
@@ -65,7 +67,17 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
 
   const slotColumns: readonly Column<PitchSlot>[] = [
     { key: 'pos', title: 'Слот', render: (slot) => positionLabel(slot.position) },
-    { key: 'name', title: 'Игрок', text: true, render: (slot) => slot.player.name },
+    {
+      key: 'name',
+      title: 'Игрок',
+      text: true,
+      render: (slot) => (
+        <>
+          <ShirtNumber number={slot.player.number} />
+          {slot.player.name}
+        </>
+      ),
+    },
     { key: 'rating', title: 'В слоте', render: (slot) => slot.rating },
     { key: 'fitness', title: 'Готовность', render: (slot) => `${slot.fitness}%` },
     { key: 'goals', title: 'Голы', render: (slot) => slot.goals },
@@ -121,7 +133,12 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
       key: 'player',
       title: 'Игрок',
       text: true,
-      render: (event) => players.get(event.playerId) ?? event.playerId,
+      render: (event) => (
+        <>
+          <ShirtNumber number={numbers.get(event.playerId)} />
+          {players.get(event.playerId) ?? event.playerId}
+        </>
+      ),
     },
   ];
 

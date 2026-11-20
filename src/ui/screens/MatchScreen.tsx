@@ -9,6 +9,7 @@ import {
   OUTCOME_LABELS,
   outcomeFor,
   playerNameMap,
+  playerNumberMap,
   positionLabel,
   ratingText,
   ratingTone,
@@ -17,6 +18,7 @@ import {
 import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
 import { PlayerLink } from '../components/PlayerLink.tsx';
+import { ShirtNumber } from '../components/Identity.tsx';
 
 const EVENT_TONE: Record<MatchEventKind, BadgeTone> = {
   goal: 'win',
@@ -38,6 +40,7 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
 
   const names = new Map(season.world.clubs.map((club) => [club.id, club.name]));
   const players = playerNameMap(season.world.clubs);
+  const numbers = playerNumberMap(season.world.clubs);
   const fixture = played[Math.min(index, played.length - 1)];
 
   if (fixture === undefined) {
@@ -75,7 +78,12 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
       key: 'player',
       title: 'Игрок',
       text: true,
-      render: (event) => players.get(event.playerId) ?? event.playerId,
+      render: (event) => (
+        <>
+          <ShirtNumber number={numbers.get(event.playerId)} />
+          {players.get(event.playerId) ?? event.playerId}
+        </>
+      ),
     },
     {
       key: 'second',

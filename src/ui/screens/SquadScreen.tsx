@@ -17,6 +17,7 @@ import { moraleTone, money, positionLabel, ratingText, signed } from '../format.
 import { slotPoints } from '../pitch.ts';
 import type { GameApi } from '../state/game.ts';
 import { PlayerLink } from '../components/PlayerLink.tsx';
+import { ShirtNumber } from '../components/Identity.tsx';
 
 interface Slot {
   readonly index: number;
@@ -55,6 +56,7 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         return bench.has(player.id) ? <Badge tone="draw">зап.</Badge> : '';
       },
     },
+    { key: 'number', title: '№', render: (player) => <ShirtNumber number={player.number} /> },
     { key: 'pos', title: 'Поз.', render: (player) => positionLabel(player.position) },
     {
       key: 'name',
@@ -152,7 +154,10 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
               style={{ left: `${point.x}%`, top: `${point.y}%` }}
               data-offposition={slot.player.position !== slot.position}
             >
-              <span className="pitch__position">{positionLabel(slot.position)}</span>
+              <span className="pitch__position">
+                <ShirtNumber number={slot.player.number} />
+                {positionLabel(slot.position)}
+              </span>
               <select
                 className="pitch__select"
                 aria-label={`Слот ${slot.index + 1}: ${positionLabel(slot.position)}`}

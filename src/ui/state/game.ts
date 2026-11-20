@@ -56,6 +56,7 @@ import {
   serializeSave,
   setClubTactics,
   setManagerStyle,
+  setShirtNumber,
   setTrainingFocus as setClubTrainingFocus,
   startLiveRound,
 } from '@core/index';
@@ -144,6 +145,8 @@ export interface GameApi extends Game {
   readonly continueCareer: () => void;
   /** Сменить стиль тренера: формация и акцент тренировок пересобираются. */
   readonly changeStyle: (style: ManagerStyle) => void;
+  /** Номер игрока своего клуба; занятый номер переходит обменом. */
+  readonly changeNumber: (playerId: string, number: number) => void;
   /** Отметить письмо прочитанным. */
   readonly readLetter: (id: string) => void;
   readonly readAllMail: () => void;
@@ -320,6 +323,10 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
 
   const changeStyle = useCallback((style: ManagerStyle) => {
     setGame((current) => ({ ...current, season: setManagerStyle(current.season, style) }));
+  }, []);
+
+  const changeNumber = useCallback((playerId: string, number: number) => {
+    setGame((current) => ({ ...current, season: setShirtNumber(current.season, playerId, number) }));
   }, []);
 
   const readLetter = useCallback((id: string) => {
@@ -624,6 +631,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       beginCareer,
       continueCareer,
       changeStyle,
+      changeNumber,
       readLetter,
       readAllMail,
       continueDay,
@@ -669,6 +677,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       beginCareer,
       continueCareer,
       changeStyle,
+      changeNumber,
       readLetter,
       readAllMail,
       continueDay,

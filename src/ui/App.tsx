@@ -187,7 +187,12 @@ export function App(): React.JSX.Element {
       {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
       {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
       {game.viewedPlayer !== undefined && (
-        <PlayerPanel season={game.season} playerId={game.viewedPlayer} onClose={game.closePlayer} />
+        <PlayerPanel
+          season={game.season}
+          playerId={game.viewedPlayer}
+          onNumber={(number) => game.changeNumber(game.viewedPlayer as string, number)}
+          onClose={game.closePlayer}
+        />
       )}
       {panel === 'pause' && (
         <PauseMenu game={game} onSettings={toggleSettings} onHelp={toggleHelp} onClose={closePanel} />

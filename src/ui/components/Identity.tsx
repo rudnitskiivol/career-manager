@@ -59,6 +59,18 @@ export function Flag({
   );
 }
 
+/** Номер на футболке рядом с именем: в составе, на поле и в ленте. */
+export function ShirtNumber({ number }: { readonly number: number | undefined }): React.JSX.Element | null {
+  if (number === undefined || number === 0) {
+    return null;
+  }
+  return (
+    <span className="shirt-number" title={`Номер ${number}`} data-number={number}>
+      {number}
+    </span>
+  );
+}
+
 const portraitCache = new Map<string, string>();
 
 export function Portrait({
