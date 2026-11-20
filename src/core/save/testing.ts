@@ -33,11 +33,23 @@ export function toV18(root: unknown): void {
 
 /** Сейв текущей версии в форме версии 19: у игроков нет черт. */
 export function toV19(root: unknown): void {
+  toV20(root);
   const world = (root as { game: { season: { world: { clubs: { squad: Record<string, unknown>[] }[] } } } }).game.season
     .world;
   for (const club of world.clubs) {
     for (const player of club.squad) {
       delete player.traits;
+    }
+  }
+}
+
+/** Сейв текущей версии в форме версии 20: у игроков нет номеров. */
+export function toV20(root: unknown): void {
+  const world = (root as { game: { season: { world: { clubs: { squad: Record<string, unknown>[] }[] } } } }).game.season
+    .world;
+  for (const club of world.clubs) {
+    for (const player of club.squad) {
+      delete player.number;
     }
   }
 }

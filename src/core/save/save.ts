@@ -5,7 +5,7 @@
  */
 import type { LeagueDataset } from '../data/dataset.ts';
 import { parseLeagueDataset } from '../data/dataset.ts';
-import type { ClubId } from '../model/types.ts';
+import type { Club, ClubId } from '../model/types.ts';
 import { MANAGER_REPUTATION_START, TRUST_START } from '../career/types.ts';
 import { DEFAULT_MANAGER } from '../career/manager.ts';
 import { roundDates } from '../league/dates.ts';
@@ -16,11 +16,13 @@ import type { LiveSnapshot } from '../season/live.ts';
 import { nationStream, pickNationality } from '../model/nations.ts';
 import type { TraitCandidate } from '../model/traits.ts';
 import { pickTraits, traitStream } from '../model/traits.ts';
+import { numberSquad } from '../model/numbers.ts';
+import { formationById } from '../tactics/formations.ts';
 import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 20;
+export const SAVE_VERSION = 21;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -401,6 +403,21 @@ function addTraits(data: SaveData): SaveData {
   return { ...data, season: { ...season, world: { ...world, clubs } } };
 }
 
+/**
+ * Версия 20 не знала номеров: каждый клуб раздаёт их как генератор — основа
+ * по позициям слотов своей тактики, остальные от 12.
+ */
+function addNumbers(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  const world = readObject(season.world, 'сейв.game.season.world');
+  const clubs = (Array.isArray(world.clubs) ? world.clubs : []).map((value) => {
+    const club = readObject(value, 'сейв.game.season.world.clubs[]') as unknown as Club;
+    const squad = club.squad.map((player) => ({ ...player, number: 0 }));
+    return { ...club, squad: numberSquad(squad, club.tactics.lineup, formationById(club.tactics.formation).slots) };
+  });
+  return { ...data, season: { ...season, world: { ...world, clubs } } };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -421,6 +438,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addCountryCups,
   addNationalities,
   addTraits,
+  addNumbers,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */

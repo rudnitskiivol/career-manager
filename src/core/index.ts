@@ -30,6 +30,7 @@ export type {
 } from './data/dataset.ts';
 export { datasetCoefficients, filledSquadSize, FLAG_PATTERNS, parseLeagueDataset, worldOfDataset } from './data/dataset.ts';
 export { clubHomeNations, HOME_NATION_PCT, namePools, nationIds } from './model/nations.ts';
+export { isValidNumber, NUMBER_MAX, NUMBER_MIN, numbersValid } from './model/numbers.ts';
 export type { Trait } from './model/traits.ts';
 export {
   COMPOSED_CARD_PCT,
@@ -310,6 +311,7 @@ export {
   divisionTable,
   setClubTactics,
   setManagerStyle,
+  setShirtNumber,
   setTrainingFocus,
 } from './season/season.ts';
 export type {

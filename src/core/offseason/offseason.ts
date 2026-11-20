@@ -8,6 +8,7 @@ import type { Club, ClubId, League, Player, PlayerId, World } from '../model/typ
 import { allDivisions, countryOf } from '../world/world.ts';
 import { clubHomeNations, nationIds, nationStream, pickNationality } from '../model/nations.ts';
 import type { Trait } from '../model/traits.ts';
+import { joinAll, joinSquad } from '../model/numbers.ts';
 import { pickTraits, traitStream } from '../model/traits.ts';
 import { clampInt } from '../model/rating.ts';
 import {
@@ -69,7 +70,10 @@ function returnLoans<T extends League>(league: T): T {
     ...league,
     clubs: league.clubs.map((club) => ({
       ...club,
-      squad: [...club.squad.filter((player) => player.loan === undefined), ...(back.get(club.id) ?? [])],
+      squad: joinAll(
+        club.squad.filter((player) => player.loan === undefined),
+        back.get(club.id) ?? [],
+      ),
     })),
   };
 }
@@ -134,7 +138,7 @@ function refill(
     while (have < quota) {
       const id = `${club.id}-s${seasonNo}-${String(result.length + 1).padStart(2, '0')}`;
       const youth = generateYouth(rng, dataset, names, id, position, club.reputation, seasonNo, nationality());
-      result.push({ ...youth, traits: traitsOf(youth) });
+      result.push(joinSquad(result, { ...youth, traits: traitsOf(youth) }));
       have += 1;
     }
   }

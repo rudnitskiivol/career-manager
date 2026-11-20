@@ -5,13 +5,14 @@
 import type { LeagueDataset, PlayerSeed } from '../data/dataset.ts';
 import type { Rng } from '../random/rng.ts';
 import { createRng, pick } from '../random/rng.ts';
-import { DEFAULT_FORMATION } from '../tactics/formations.ts';
+import { DEFAULT_FORMATION, formationById } from '../tactics/formations.ts';
 import { autoTactics } from '../tactics/lineup.ts';
 import { bestPositions, clampInt, computeOverall, POSITION_WEIGHTS } from './rating.ts';
 import type { Attributes, AttributeKey, Club, League, Player, Position } from './types.ts';
 import { ATTRIBUTE_KEYS } from './types.ts';
 import { clubHomeNations, namePools, nationIds, nationStream, pickNationality } from './nations.ts';
 import { pickTraits, traitStream } from './traits.ts';
+import { numberSquad } from './numbers.ts';
 
 /** Позиционные квоты состава: ровно 25 игроков. */
 export const SQUAD_QUOTAS: readonly (readonly [Position, number])[] = [
@@ -188,6 +189,8 @@ function makePlayer(
     name: generateName(rng, dataset, nationality, used),
     nationality,
     traits: [],
+    // Номер раздаёт клуб, когда состав собран.
+    number: 0,
     age,
     position,
     altPositions,
@@ -271,6 +274,7 @@ function seededPlayer(
     name: seed.name,
     nationality,
     traits: [],
+    number: 0,
     age,
     position: seed.position,
     altPositions,
@@ -366,15 +370,16 @@ function generateClub(
   }
 
   const payroll = squad.reduce((sum, player) => sum + player.contract.wage, 0);
+  const tactics = autoTactics(squad, DEFAULT_FORMATION);
   return {
     id,
-    tactics: autoTactics(squad, DEFAULT_FORMATION),
+    tactics,
     name: seed.name,
     shortName: seed.shortName,
     reputation: seed.reputation,
     budget: { transfer: transferBudget(seed.reputation), wage: wageBudget(payroll) },
     stadiumCapacity: seed.stadiumCapacity,
-    squad,
+    squad: numberSquad(squad, tactics.lineup, formationById(DEFAULT_FORMATION).slots),
     trainingFocus: 'balanced',
   };
 }

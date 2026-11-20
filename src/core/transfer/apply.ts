@@ -5,6 +5,7 @@
  */
 import type { Club, League, Player } from '../model/types.ts';
 import { autoTactics } from '../tactics/lineup.ts';
+import { joinSquad } from '../model/numbers.ts';
 import type { TransferDeal } from './types.ts';
 
 /** Клуб без игрока: тактика пересобирается, если он был в составе или на скамейке. */
@@ -52,7 +53,7 @@ export function applyDeal<T extends League>(league: T, deal: TransferDeal): T {
   };
   const bought: Club = {
     ...buyer,
-    squad: [...buyer.squad, joinedPlayer(player, deal)],
+    squad: [...buyer.squad, joinSquad(buyer.squad, joinedPlayer(player, deal))],
     budget: {
       transfer: buyer.budget.transfer - deal.fee,
       wage: buyer.budget.wage - deal.wage,

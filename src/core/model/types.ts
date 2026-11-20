@@ -47,6 +47,8 @@ export interface Player {
   readonly nationality: string;
   /** Черты на всю карьеру, по порядку списка TRAITS; 0–3 штуки. */
   readonly traits: readonly Trait[];
+  /** Номер 1–99, уникальный в клубе. */
+  readonly number: number;
   readonly age: number;
   readonly position: Position;
   readonly altPositions: readonly Position[];

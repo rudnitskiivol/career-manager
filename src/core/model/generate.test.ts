@@ -148,6 +148,7 @@ describe('generateLeague: игроки пакета', () => {
           const copy: { -readonly [Key in keyof typeof player]?: (typeof player)[Key] } = { ...player };
           delete copy.nationality;
           delete copy.traits;
+          delete copy.number;
           return copy;
         }),
       })),

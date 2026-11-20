@@ -10,10 +10,12 @@ import type {
   Fixture,
   FixtureId,
   League,
+  PlayerId,
   Tactics,
   TrainingFocusId,
   World,
 } from '../model/types.ts';
+import { withNumber } from '../model/numbers.ts';
 import { allDivisions, checkWorld, countryOf, divisionClubs, divisionOf, worldOfLeague } from '../world/world.ts';
 import { divisionTransferBudget } from '../model/generate.ts';
 import type { Rng } from '../random/rng.ts';
@@ -438,6 +440,22 @@ export function setTrainingFocus(
       ...state.world,
       clubs: state.world.clubs.map((club) =>
         club.id === clubId ? { ...club, trainingFocus } : club,
+      ),
+    },
+  };
+}
+
+/**
+ * Сезон, где игрок клуба тренера взял номер `number`; занятый номер переходит
+ * обменом к его прежнему владельцу.
+ */
+export function setShirtNumber(state: SeasonState, playerId: PlayerId, number: number): SeasonState {
+  return {
+    ...state,
+    world: {
+      ...state.world,
+      clubs: state.world.clubs.map((club) =>
+        club.id === state.managedClubId ? withNumber(club, playerId, number) : club,
       ),
     },
   };

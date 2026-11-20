@@ -41,6 +41,7 @@ import type { EuropeState } from '../europe/season.ts';
 import { CUP_KINDS } from '../season/cup.ts';
 import type { Trait } from '../model/traits.ts';
 import { MAX_TRAITS, TRAITS } from '../model/traits.ts';
+import { numbersValid } from '../model/numbers.ts';
 import type { TransferWindow } from '../transfer/window.ts';
 import { TRANSFER_WINDOWS } from '../transfer/window.ts';
 import type {
@@ -160,6 +161,7 @@ function readPlayer(value: unknown, path: string): Player {
     name: readString(source.name, `${path}.name`),
     nationality: readString(source.nationality, `${path}.nationality`),
     traits: readTraits(source.traits, `${path}.traits`),
+    number: readInt(source.number, `${path}.number`),
     age: readInt(source.age, `${path}.age`),
     position: readEnum<Position>(source.position, POSITIONS, `${path}.position`),
     altPositions: readArray(source.altPositions, `${path}.altPositions`).map((item, index) =>
@@ -197,6 +199,10 @@ function readTactics(value: unknown, path: string): Tactics {
 function readClub(value: unknown, path: string): Club {
   const source = readObject(value, path);
   const budget = readObject(source.budget, `${path}.budget`);
+  const squad = readArray(source.squad, `${path}.squad`).map((item, index) => readPlayer(item, `${path}.squad[${index}]`));
+  if (!numbersValid({ squad })) {
+    fail(`${path}.squad`, 'номера игроков 1–99 без повторов');
+  }
   return {
     id: readString(source.id, `${path}.id`),
     name: readString(source.name, `${path}.name`),
@@ -207,9 +213,7 @@ function readClub(value: unknown, path: string): Club {
       wage: readInt(budget.wage, `${path}.budget.wage`),
     },
     stadiumCapacity: readInt(source.stadiumCapacity, `${path}.stadiumCapacity`),
-    squad: readArray(source.squad, `${path}.squad`).map((item, index) =>
-      readPlayer(item, `${path}.squad[${index}]`),
-    ),
+    squad,
     tactics: readTactics(source.tactics, `${path}.tactics`),
     trainingFocus: readEnum<TrainingFocusId>(
       source.trainingFocus,
