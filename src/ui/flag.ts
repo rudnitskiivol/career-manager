@@ -59,6 +59,15 @@ export function flagSvg(style: FlagStyle): string {
           ? `<rect x="9.5" width="2" height="20" fill="${c}"/><rect y="9" width="30" height="2" fill="${c}"/>`
           : '');
       break;
+    case 'cross':
+      // Прямой крест по центру; третий цвет — узкая кайма креста.
+      body =
+        `<rect width="30" height="20" fill="${a}"/>` +
+        (style.colors.length === 3
+          ? `<rect x="12" width="6" height="20" fill="${c}"/><rect y="7" width="30" height="6" fill="${c}"/>`
+          : '') +
+        `<rect x="13" width="4" height="20" fill="${b}"/><rect y="8" width="30" height="4" fill="${b}"/>`;
+      break;
     case 'diagonal':
       body =
         `<rect width="30" height="20" fill="${a}"/><path d="M0 20 L30 0 L30 20 Z" fill="${b}"/>` +

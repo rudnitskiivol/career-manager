@@ -1,5 +1,5 @@
 /**
- * Еврокубки: карьера в Ashford United — сильнейшем клубе Ардении, он играет в
+ * Еврокубки: карьера в Ashford United — сильнейшем клубе Англии, он играет в
  * главном еврокубке. При seed и тренере по умолчанию клуб проходит этап лиги
  * (место не ниже 24-го) и играет в плей-офф. Тест видит турнир в хабе, на
  * экране «Таблица» до и после этапа лиги, рейтинг стран и письмо об итоге
@@ -30,13 +30,13 @@ test.beforeEach(async ({ page }) => {
 test('клуб проходит этап лиги еврокубка', async ({ page }, info) => {
   test.setTimeout(120_000);
   await page.getByRole('button', { name: 'Новая карьера' }).click();
-  // Страны переключают дивизионы: у Валькарии свои два, Ардения — по умолчанию.
+  // Страны переключают дивизионы: у Испании свои два, Англия — по умолчанию.
   const countries = page.getByRole('group', { name: 'Страны' });
   await expect(countries.getByRole('button')).toHaveCount(6);
-  await countries.getByRole('button', { name: 'Валькария' }).click();
+  await countries.getByRole('button', { name: 'Испания' }).click();
   await expect(page.getByRole('group', { name: 'Дивизионы' }).getByRole('button')).toHaveCount(2);
   await expect(page.getByRole('table', { name: 'Клубы лиги' }).getByRole('row')).toHaveCount(19);
-  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Ashford United · Высший дивизион · Ардения');
+  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Ashford United · Высший дивизион · Англия');
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();

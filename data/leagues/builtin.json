@@ -8,13 +8,12 @@
   "nations": [
     {
       "id": "ardenia",
-      "name": "Ардения",
+      "name": "Англия",
       "colors": [
-        "#1f4e9c",
-        "#f5f5f5",
-        "#c8102e"
+        "#ffffff",
+        "#ce1124"
       ],
-      "pattern": "horizontal",
+      "pattern": "cross",
       "firstNames": [
         "Adam",
         "Alfie",
@@ -102,10 +101,11 @@
     },
     {
       "id": "ostmark",
-      "name": "Остмарк",
+      "name": "Германия",
       "colors": [
-        "#2d2d2d",
-        "#e2b13c"
+        "#000000",
+        "#dd0000",
+        "#ffce00"
       ],
       "pattern": "horizontal",
       "firstNames": [
@@ -175,13 +175,13 @@
     },
     {
       "id": "valkaria",
-      "name": "Валькария",
+      "name": "Испания",
       "colors": [
-        "#b3202a",
-        "#f2c230",
-        "#b3202a"
+        "#aa151b",
+        "#f1bf00",
+        "#aa151b"
       ],
-      "pattern": "vertical",
+      "pattern": "horizontal",
       "firstNames": [
         "Adrián",
         "Álvaro",
@@ -249,12 +249,13 @@
     },
     {
       "id": "tessalia",
-      "name": "Тессалия",
+      "name": "Италия",
       "colors": [
-        "#1e7a46",
-        "#f5f5f5"
+        "#009246",
+        "#ffffff",
+        "#ce2b37"
       ],
-      "pattern": "diagonal",
+      "pattern": "vertical",
       "firstNames": [
         "Alessandro",
         "Andrea",
@@ -322,10 +323,11 @@
     },
     {
       "id": "norlandia",
-      "name": "Норландия",
+      "name": "Норвегия",
       "colors": [
-        "#1b5fa8",
-        "#f2d024"
+        "#ba0c2f",
+        "#ffffff",
+        "#00205b"
       ],
       "pattern": "nordic",
       "firstNames": [
@@ -395,11 +397,11 @@
     },
     {
       "id": "velmira",
-      "name": "Вельмира",
+      "name": "Сербия",
       "colors": [
-        "#c62828",
-        "#1c3f8a",
-        "#f5f5f5"
+        "#c6363c",
+        "#0c4076",
+        "#ffffff"
       ],
       "pattern": "horizontal",
       "firstNames": [
@@ -469,10 +471,10 @@
     },
     {
       "id": "lusaria",
-      "name": "Лузария",
+      "name": "Португалия",
       "colors": [
-        "#0f6e3c",
-        "#d12a2a"
+        "#046a38",
+        "#da291c"
       ],
       "pattern": "vertical",
       "firstNames": [
@@ -532,11 +534,11 @@
     },
     {
       "id": "mirelia",
-      "name": "Мирелия",
+      "name": "Франция",
       "colors": [
-        "#24408e",
-        "#f5f5f5",
-        "#2a9d8f"
+        "#002654",
+        "#ffffff",
+        "#ce1126"
       ],
       "pattern": "vertical",
       "firstNames": [
@@ -596,10 +598,10 @@
     },
     {
       "id": "karpenia",
-      "name": "Карпения",
+      "name": "Польша",
       "colors": [
-        "#f5f5f5",
-        "#8b1e3f"
+        "#ffffff",
+        "#dc143c"
       ],
       "pattern": "horizontal",
       "firstNames": [
@@ -659,12 +661,13 @@
     },
     {
       "id": "vandria",
-      "name": "Вандрия",
+      "name": "Нидерланды",
       "colors": [
-        "#e8742a",
-        "#f5f5f5"
+        "#ae1c28",
+        "#ffffff",
+        "#21468b"
       ],
-      "pattern": "nordic",
+      "pattern": "horizontal",
       "firstNames": [
         "Bas",
         "Bram",
@@ -724,7 +727,7 @@
   "countries": [
     {
       "id": "ardenia",
-      "name": "Ардения",
+      "name": "Англия",
       "coefficients": [
         12.4,
         11.8,
@@ -1148,7 +1151,7 @@
     },
     {
       "id": "ostmark",
-      "name": "Остмарк",
+      "name": "Германия",
       "coefficients": [
         12.8,
         12.2,
@@ -1159,7 +1162,7 @@
       "divisions": [
         {
           "id": "ostmark-1",
-          "name": "Оберлига Остмарка",
+          "name": "Высший дивизион Германии",
           "promote": 0,
           "relegate": 3,
           "playoff": false,
@@ -1276,7 +1279,7 @@
         },
         {
           "id": "ostmark-2",
-          "name": "Регионаллига Остмарка",
+          "name": "Первый дивизион Германии",
           "promote": 2,
           "relegate": 0,
           "playoff": true,
@@ -1395,7 +1398,7 @@
     },
     {
       "id": "valkaria",
-      "name": "Валькария",
+      "name": "Испания",
       "coefficients": [
         12,
         13,
@@ -1406,7 +1409,7 @@
       "divisions": [
         {
           "id": "valkaria-1",
-          "name": "Ла Примера Валькарии",
+          "name": "Высший дивизион Испании",
           "promote": 0,
           "relegate": 3,
           "playoff": false,
@@ -1523,7 +1526,7 @@
         },
         {
           "id": "valkaria-2",
-          "name": "Сегунда Валькарии",
+          "name": "Первый дивизион Испании",
           "promote": 3,
           "relegate": 0,
           "playoff": false,
@@ -1642,7 +1645,7 @@
     },
     {
       "id": "tessalia",
-      "name": "Тессалия",
+      "name": "Италия",
       "coefficients": [
         11.2,
         10.4,
@@ -1653,7 +1656,7 @@
       "divisions": [
         {
           "id": "tessalia-1",
-          "name": "Серия Тессалии",
+          "name": "Высший дивизион Италии",
           "promote": 0,
           "relegate": 3,
           "playoff": false,
@@ -1770,7 +1773,7 @@
         },
         {
           "id": "tessalia-2",
-          "name": "Серия Б Тессалии",
+          "name": "Первый дивизион Италии",
           "promote": 2,
           "relegate": 0,
           "playoff": true,
@@ -1889,7 +1892,7 @@
     },
     {
       "id": "norlandia",
-      "name": "Норландия",
+      "name": "Норвегия",
       "coefficients": [
         8.6,
         8,
@@ -1900,7 +1903,7 @@
       "divisions": [
         {
           "id": "norlandia-1",
-          "name": "Премьер-лига Норландии",
+          "name": "Высший дивизион Норвегии",
           "promote": 0,
           "relegate": 3,
           "playoff": false,
@@ -2017,7 +2020,7 @@
         },
         {
           "id": "norlandia-2",
-          "name": "Первая лига Норландии",
+          "name": "Первый дивизион Норвегии",
           "promote": 3,
           "relegate": 0,
           "playoff": false,
@@ -2136,7 +2139,7 @@
     },
     {
       "id": "velmira",
-      "name": "Вельмира",
+      "name": "Сербия",
       "coefficients": [
         6.2,
         7,
@@ -2147,7 +2150,7 @@
       "divisions": [
         {
           "id": "velmira-1",
-          "name": "Суперлига Вельмиры",
+          "name": "Высший дивизион Сербии",
           "promote": 0,
           "relegate": 3,
           "playoff": false,
@@ -2264,7 +2267,7 @@
         },
         {
           "id": "velmira-2",
-          "name": "Первая лига Вельмиры",
+          "name": "Первый дивизион Сербии",
           "promote": 2,
           "relegate": 0,
           "playoff": true,

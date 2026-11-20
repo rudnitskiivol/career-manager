@@ -1,5 +1,5 @@
 /**
- * Встроенный мир «Континент»: Ардения из трёх дивизионов (20 / 20 / 24) и пять
+ * Встроенный мир «Континент»: Англия из трёх дивизионов (20 / 20 / 24) и пять
  * стран по два дивизиона из 18 клубов, стартовые коэффициенты и названия
  * еврокубков. Сезон всего мира и сейв укладываются в бюджеты итерации 23.
  */
@@ -19,7 +19,7 @@ const coefficients = datasetCoefficients(dataset);
 
 /**
  * Бюджеты мира из шести стран. Время сезона меряется относительно сезона одной
- * Ардении в том же процессе: тесты идут параллельно, и абсолютное время
+ * Англии в том же процессе: тесты идут параллельно, и абсолютное время
  * плавает втрое, а отношение — нет (сейчас ~3,3 при 244 клубах против 64).
  * Абсолютный потолок ловит только катастрофу.
  */
@@ -36,7 +36,7 @@ function cpuMs(run: () => unknown): number {
 }
 
 describe('встроенный мир', () => {
-  it('шесть стран: Ардения 20 / 20 / 24, остальные по 18 / 18; пирамиды сбалансированы', () => {
+  it('шесть стран: Англия 20 / 20 / 24, остальные по 18 / 18; пирамиды сбалансированы', () => {
     expect(world.countries.map((country) => country.divisions.map((division) => division.clubIds.length))).toEqual([
       [20, 20, 24],
       [18, 18],
@@ -64,7 +64,7 @@ describe('встроенный мир', () => {
     expect(countryReputation(world, ranking[0]!)).toBeGreaterThan(countryReputation(world, ranking.at(-1)!));
   });
 
-  it('карьера по умолчанию — в сильнейшем клубе Ардении, еврокубки полные', () => {
+  it('карьера по умолчанию — в сильнейшем клубе Англии, еврокубки полные', () => {
     const season = createSeason(world, 2026, undefined, 1, undefined, coefficients);
     expect(managedDivision(season).tier).toBe(1);
     expect(season.managedClubId).toBe('ash');
@@ -87,7 +87,7 @@ describe('встроенный мир', () => {
     expect(() => parseLeagueDataset(mixed)).toThrow(/либо divisions, либо countries/);
   });
 
-  it('сезон мира — не дороже пяти сезонов одной Ардении, сейв в середине сезона — не больше 5 МБ', () => {
+  it('сезон мира — не дороже пяти сезонов одной Англии, сейв в середине сезона — не больше 5 МБ', () => {
     const ardenia = world.countries[0]!;
     const members = new Set(ardenia.divisions.flatMap((division) => division.clubIds));
     const alone = { ...world, countries: [ardenia], clubs: world.clubs.filter((club) => members.has(club.id)) };

@@ -1,5 +1,5 @@
 /**
- * Пирамида: карьера во втором дивизионе Ардении. При seed и тренере по
+ * Пирамида: карьера во втором дивизионе Англии. При seed и тренере по
  * умолчанию FC Lindhaven занимает третье место и выигрывает плей-офф — тест
  * проходит сезон и проверяет повышение на экранах. Если смена движка или
  * баланса сдвинет этот исход, клуб выбирается заново.
@@ -36,7 +36,7 @@ test('сезон во втором дивизионе заканчивается
   const lindhaven = clubs.getByRole('row').filter({ hasText: 'FC Lindhaven' });
   await expect(lindhaven).toContainText(/повышение|плей-офф/);
   await lindhaven.getByRole('button', { name: 'Выбрать' }).click();
-  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: FC Lindhaven · Первый дивизион · Ардения');
+  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: FC Lindhaven · Первый дивизион · Англия');
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();
@@ -67,7 +67,7 @@ test('сезон во втором дивизионе заканчивается
   await page.getByRole('button', { name: 'Начать новый сезон' }).click();
   await expect(page.getByText('сезон 2 · тур 1 из 38')).toBeVisible();
   const moves = page.getByRole('table', { name: 'Переходы между дивизионами' });
-  // Ардения: по три вниз из высшего и первого, по три наверх из первого и
+  // Англия: по три вниз из высшего и первого, по три наверх из первого и
   // второго; у пяти стран из двух дивизионов — по три в каждую сторону.
   await expect(moves.getByRole('row')).toHaveCount(1 + 12 + 5 * 6);
   await expect(moves.getByRole('row').filter({ hasText: 'FC Lindhaven' })).toContainText(
