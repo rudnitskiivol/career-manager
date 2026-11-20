@@ -76,7 +76,16 @@ test('пример пакета загружается, карьера идёт 
     await page.getByTestId('more-menu').getByRole('button', { name: 'Состав' }).click();
   }
   await expect(page.getByText('Mikael Strand').filter({ visible: true }).first()).toBeVisible();
+  // Фото из пакета — у двух игроков, остальные с процедурными портретами; флаг — у каждого.
+  const table = page.locator('table').filter({ hasText: 'Mikael Strand' }).first();
+  await expect(table.locator('img.portrait--photo')).toHaveCount(2);
+  await expect(table.locator('img.flag').first()).toBeVisible();
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/league-pack-squad.png`, fullPage: true });
+
+  await page.getByRole('button', { name: 'Mikael Strand' }).filter({ visible: true }).first().click();
+  const panel = page.getByTestId('player-panel');
+  await expect(panel.getByRole('img', { name: 'Портрет: Mikael Strand' })).toHaveAttribute('src', /^data:image\/png/);
+  await expect(panel.getByTestId('player-nation')).toContainText('Прибрежная лига');
 });
 
 test('пакет с ошибкой не загружается и показывает путь к полю', async ({ page }) => {

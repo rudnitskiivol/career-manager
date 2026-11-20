@@ -94,6 +94,9 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   const positions = new Map(
     season.world.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.position] as const)),
   );
+  const nationalities = new Map(
+    season.world.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.nationality] as const)),
+  );
   const ratings = fixture.ratings ?? [];
   const best = ratings.find((one) => one.playerId === fixture.playerOfMatch);
   const ratingColumns: readonly Column<PlayerRating>[] = [
@@ -105,6 +108,7 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         <>
           <PlayerLink
             name={players.get(one.playerId) ?? one.playerId}
+            nationality={nationalities.get(one.playerId)}
             onOpen={() => game.openPlayer(one.playerId)}
           />
           {one.playerId === fixture.playerOfMatch && <> ★</>}

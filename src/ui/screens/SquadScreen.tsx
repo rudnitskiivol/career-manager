@@ -60,7 +60,14 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
       key: 'name',
       title: 'Игрок',
       text: true,
-      render: (player) => <PlayerLink name={player.name} onOpen={() => game.openPlayer(player.id)} />,
+      render: (player) => (
+        <PlayerLink
+          name={player.name}
+          nationality={player.nationality}
+          face={{ id: player.id, club }}
+          onOpen={() => game.openPlayer(player.id)}
+        />
+      ),
     },
     {
       key: 'status',

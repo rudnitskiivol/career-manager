@@ -49,21 +49,21 @@ export interface LeaguesApi {
   readonly open: (id: string) => Promise<LeagueDataset | undefined>;
 }
 
-const NO_LOGOS: Readonly<Record<string, string>> = {};
+/** Картинки пакета: эмблемы по id клуба и фото по id игрока. */
+export interface LeagueArt {
+  readonly logos: Readonly<Record<string, string>>;
+  readonly photos: Readonly<Record<string, string>>;
+}
+
+const NO_ART: LeagueArt = { logos: {}, photos: {} };
 
 /**
- * Эмблемы лиги по id клуба. Встроенной лиге и лиге удалённого пакета достаются
- * пустые: тогда везде рисуются процедурные эмблемы. `packs` — повод перечитать
- * после загрузки или удаления пакета.
+ * Эмблемы и фото лиги. Встроенной лиге и лиге удалённого пакета достаются
+ * пустые: тогда везде рисуются процедурные эмблемы и портреты. `packs` —
+ * повод перечитать после загрузки или удаления пакета.
  */
-export function useLeagueLogos(
-  leagueId: string,
-  packs: readonly LeaguePackInfo[],
-): Readonly<Record<string, string>> {
-  const [logos, setLogos] = useState<{ id: string; logos: Readonly<Record<string, string>> }>({
-    id: '',
-    logos: NO_LOGOS,
-  });
+export function useLeagueArt(leagueId: string, packs: readonly LeaguePackInfo[]): LeagueArt {
+  const [art, setArt] = useState<{ id: string; art: LeagueArt }>({ id: '', art: NO_ART });
   const stored = packs.some((pack) => pack.id === leagueId);
 
   useEffect(() => {
@@ -75,19 +75,19 @@ export function useLeagueLogos(
       .leagues.read(leagueId)
       .then((pack) => {
         if (alive) {
-          setLogos({ id: leagueId, logos: pack?.logos ?? NO_LOGOS });
+          setArt({ id: leagueId, art: pack === null ? NO_ART : { logos: pack.logos, photos: pack.photos } });
         }
       })
       .catch(() => {
-        // Без эмблем игра идёт дальше: ошибку чтения покажет список пакетов.
+        // Без картинок игра идёт дальше: ошибку чтения покажет список пакетов.
       });
     return () => {
       alive = false;
     };
   }, [leagueId, stored, packs]);
 
-  // Пока новая лига читается, эмблемы прежней не показываются.
-  return stored && logos.id === leagueId ? logos.logos : NO_LOGOS;
+  // Пока новая лига читается, картинки прежней не показываются.
+  return stored && art.id === leagueId ? art.art : NO_ART;
 }
 
 export function useLeagues(): LeaguesApi {

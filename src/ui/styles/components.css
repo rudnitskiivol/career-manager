@@ -747,6 +747,42 @@ button.calendar__cell:hover {
   object-fit: contain;
 }
 
+/** Флаг нации и портрет игрока. */
+.flag {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  border-radius: 1px;
+}
+
+.portrait {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  border-radius: var(--radius-2);
+  background: var(--color-surface-2);
+}
+
+/* Фото из пакета бывает не квадратным: обрезается по центру, а не сплющивается. */
+.portrait--photo {
+  object-fit: cover;
+}
+
+/** Имя игрока с флагом и портретом в строках. */
+.player-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.player-card__nation {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-sm);
+}
+
 /** Имя клуба с эмблемой: в таблицах, плитках и заголовках. */
 .club-name {
   display: inline-flex;

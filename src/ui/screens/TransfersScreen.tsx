@@ -30,6 +30,7 @@ import {
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
+import { PlayerName } from '../components/PlayerLink.tsx';
 
 /** Сколько целей показывать: список рынка длинный, глазу нужен обзор. */
 const MARKET_ROWS = 20;
@@ -85,7 +86,12 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
 
   const marketColumns: readonly Column<MarketEntry>[] = [
     { key: 'pos', title: 'Поз.', render: (entry) => positionLabel(entry.player.position) },
-    { key: 'name', title: 'Игрок', text: true, render: (entry) => entry.player.name },
+    {
+      key: 'name',
+      title: 'Игрок',
+      text: true,
+      render: (entry) => <PlayerName name={entry.player.name} nationality={entry.player.nationality} />,
+    },
     { key: 'club', title: 'Клуб', text: true, render: (entry) => entry.clubShortName },
     { key: 'age', title: 'Возраст', render: (entry) => entry.player.age },
     { key: 'overall', title: 'OVR', render: (entry) => entry.player.overall },

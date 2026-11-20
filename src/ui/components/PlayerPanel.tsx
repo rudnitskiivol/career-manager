@@ -6,6 +6,7 @@ import type { Club, Player, SeasonState } from '@core/index';
 import { ATTRIBUTE_KEYS, averageRating } from '@core/index';
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { ClubName } from './Crest.tsx';
+import { Flag, Portrait, useFlag } from './Identity.tsx';
 import {
   ATTRIBUTE_LABELS,
   dayMonth,
@@ -36,15 +37,21 @@ function find(clubs: readonly Club[], playerId: string): { club: Club; player: P
 
 /** Карточка игрока: позиция, сила, имя и состояние — как в карьерном режиме. */
 export function PlayerCard({ player, club }: { readonly player: Player; readonly club: Club }): React.JSX.Element {
+  const nation = useFlag(player.nationality);
   return (
     <div className="player-card">
       <div className="player-card__rating">
         <span className="player-card__overall">{player.overall}</span>
         <span className="player-card__position">{positionLabel(player.position)}</span>
       </div>
+      <Portrait player={player} club={club} size={72} />
       <div className="player-card__body">
         <h2 className="player-card__name">{player.name}</h2>
         <ClubName club={club} />
+        <span className="player-card__nation" data-testid="player-nation">
+          <Flag nationality={player.nationality} size={14} />
+          {nation.name}
+        </span>
         <span className="player-card__meta">
           {player.age} {plural(player.age, 'год', 'года', 'лет')} · потенциал {player.potential} ·
           форма {signed(player.form)} · готовность {player.fitness}%

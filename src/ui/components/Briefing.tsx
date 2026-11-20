@@ -26,6 +26,11 @@ function names(clubs: readonly Club[]): (id: PlayerId) => string {
   return (id) => map.get(id) ?? id;
 }
 
+function nations(clubs: readonly Club[]): (id: PlayerId) => string | undefined {
+  const map = new Map(clubs.flatMap((club) => club.squad.map((player) => [player.id, player.nationality] as const)));
+  return (id) => map.get(id);
+}
+
 const signedForm = (value: number) => (value > 0 ? `+${value}` : String(value));
 
 function Side({
@@ -33,12 +38,14 @@ function Side({
   club,
   side,
   nameOf,
+  nationOf,
   onPlayer,
 }: {
   readonly title: string;
   readonly club: Club | undefined;
   readonly side: SideBriefing;
   readonly nameOf: (id: PlayerId) => string;
+  readonly nationOf: (id: PlayerId) => string | undefined;
   readonly onPlayer: (playerId: PlayerId) => void;
 }): React.JSX.Element {
   const absences: Entry[] = side.absences.map((one) => ({
@@ -49,7 +56,7 @@ function Side({
         : `дисквалификация, ${one.value} ${plural(one.value, 'матч', 'матча', 'матчей')}`,
   }));
   const list = (title: string, items: readonly Entry[], empty?: string) => (
-    <BriefingList title={title} items={items} empty={empty} nameOf={nameOf} onPlayer={onPlayer} />
+    <BriefingList title={title} items={items} empty={empty} nameOf={nameOf} nationOf={nationOf} onPlayer={onPlayer} />
   );
   return (
     <Tile title={title}>
@@ -108,12 +115,14 @@ function BriefingList({
   items,
   empty,
   nameOf,
+  nationOf,
   onPlayer,
 }: {
   readonly title: string;
   readonly items: readonly Entry[];
   readonly empty: string | undefined;
   readonly nameOf: (id: PlayerId) => string;
+  readonly nationOf: (id: PlayerId) => string | undefined;
   readonly onPlayer: (playerId: PlayerId) => void;
 }): React.JSX.Element | null {
   if (items.length === 0 && empty === undefined) {
@@ -128,7 +137,11 @@ function BriefingList({
         <ul>
           {items.map((item) => (
             <li key={item.playerId}>
-              <PlayerLink name={nameOf(item.playerId)} onOpen={() => onPlayer(item.playerId)} /> —{' '}
+              <PlayerLink
+                name={nameOf(item.playerId)}
+                nationality={nationOf(item.playerId)}
+                onOpen={() => onPlayer(item.playerId)}
+              /> —{' '}
               {item.note}
             </li>
           ))}
@@ -140,6 +153,7 @@ function BriefingList({
 
 export function Briefing({ briefing, clubs, onSquad, onPlayer }: BriefingProps): React.JSX.Element {
   const nameOf = names(clubs);
+  const nationOf = nations(clubs);
   const clubName = (id: string) => clubs.find((club) => club.id === id)?.name ?? id;
   const opponent = clubName(briefing.opponent.clubId);
   return (
@@ -162,14 +176,14 @@ export function Briefing({ briefing, clubs, onSquad, onPlayer }: BriefingProps):
           title="Ваш клуб"
           club={clubs.find((club) => club.id === briefing.own.clubId)}
           side={briefing.own}
-          nameOf={nameOf}
+          nameOf={nameOf} nationOf={nationOf}
           onPlayer={onPlayer}
         />
         <Side
           title="Соперник"
           club={clubs.find((club) => club.id === briefing.opponent.clubId)}
           side={briefing.opponent}
-          nameOf={nameOf}
+          nameOf={nameOf} nationOf={nationOf}
           onPlayer={onPlayer}
         />
       </div>

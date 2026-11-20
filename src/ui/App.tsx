@@ -22,7 +22,9 @@ import { TransfersScreen } from './screens/TransfersScreen.tsx';
 import { uiActions } from './state/actions.ts';
 import type { ScreenId } from './state/game.ts';
 import { useGame } from './state/game.ts';
-import { useLeagueLogos, useLeagues } from './state/leagues.ts';
+import { useLeagueArt, useLeagues } from './state/leagues.ts';
+import { PlayerArtContext } from './components/Identity.tsx';
+import { nationFlags } from './flag.ts';
 import { LogosContext } from './components/Crest.tsx';
 import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
@@ -47,9 +49,14 @@ export function App(): React.JSX.Element {
   const settings = useSettings();
   const game = useGame(settings.tempo);
   const leagues = useLeagues();
-  const logos = useLeagueLogos(game.season.world.id, leagues.packs);
+  const art = useLeagueArt(game.season.world.id, leagues.packs);
+  const countries = game.season.world.countries;
+  const flags = useMemo(() => nationFlags(game.dataset, { countries }), [game.dataset, countries]);
+  const playerArt = useMemo(() => ({ flags, photos: art.photos }), [flags, art.photos]);
   const withLogos = (shell: React.JSX.Element) => (
-    <LogosContext.Provider value={logos}>{shell}</LogosContext.Provider>
+    <LogosContext.Provider value={art.logos}>
+      <PlayerArtContext.Provider value={playerArt}>{shell}</PlayerArtContext.Provider>
+    </LogosContext.Provider>
   );
   const [panel, setPanel] = useState<PanelId>('none');
   const club = game.season.world.clubs.find((item) => item.id === game.clubId);
