@@ -31,7 +31,7 @@ export function importLeaguePack(zip: Uint8Array): ImportedPack {
     throw new Error(`Пакет лиги: id «${dataset.id}» занят встроенной лигой`);
   }
   // Ключи эмблем — shortName в нижнем регистре, он же id клуба в лиге.
-  return { dataset, stored: { id: dataset.id, league: raw.league, logos: raw.logos } };
+  return { dataset, stored: { id: dataset.id, league: raw.league, logos: raw.logos, photos: raw.photos } };
 }
 
 function errorText(error: unknown): string {

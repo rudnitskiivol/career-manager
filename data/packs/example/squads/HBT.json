@@ -7,12 +7,18 @@
     "overall": 84,
     "potential": 86,
     "wage": 95000,
-    "contractSeasons": 3
+    "contractSeasons": 3,
+    "traits": ["finisher", "leader"],
+    "number": 9,
+    "photo": "strand.png"
   },
   {
     "name": "Jonas Lindqvist",
     "position": "CM",
     "age": 24,
+    "traits": ["playmaker"],
+    "number": 8,
+    "photo": "lindqvist.jpg",
     "attributes": {
       "pace": 72,
       "shooting": 70,
@@ -23,7 +29,7 @@
       "goalkeeping": 12
     }
   },
-  { "name": "Aron Vestby", "position": "GK", "age": 31, "overall": 79 },
+  { "name": "Aron Vestby", "position": "GK", "age": 31, "overall": 79, "traits": ["shot-stopper"], "number": 1 },
   { "name": "Tobias Rehn", "position": "CB" },
-  { "name": "Lucas Ferreira", "position": "RW", "age": 19, "overall": 68, "potential": 84 }
+  { "name": "Lucas Ferreira", "position": "RW", "age": 19, "overall": 68, "potential": 84, "traits": ["early-bloomer"] }
 ]

@@ -61,6 +61,11 @@ const CONFLICTS: readonly (readonly [Trait, Trait])[] = [
   ['early-bloomer', 'late-bloomer'],
 ];
 
+/** Первая несовместимая пара среди черт, если есть. */
+export function traitsConflict(traits: readonly Trait[]): readonly [Trait, Trait] | undefined {
+  return CONFLICTS.find(([a, b]) => traits.includes(a) && traits.includes(b));
+}
+
 export function hasTrait(player: Pick<Player, 'traits'>, trait: Trait): boolean {
   return player.traits.includes(trait);
 }

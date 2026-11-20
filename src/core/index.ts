@@ -202,6 +202,7 @@ export {
   generateYouth,
   marketValue,
   SQUAD_QUOTAS,
+  seedPlayerId,
   SQUAD_SIZE,
   squadStrength,
   transferBudget,

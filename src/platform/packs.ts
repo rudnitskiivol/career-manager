@@ -1,10 +1,11 @@
 /**
  * Пакет пользовательской лиги: zip с world.json (несколько стран), country.json
  * (страна с дивизионами) или league.json (одна лига), необязательными составами и
- * эмблемами. Здесь только распаковка и раскладка файлов; правила датасета
+ * эмблемами и фото игроков. Здесь только распаковка и раскладка файлов; правила датасета
  * проверяет ядро (`parseLeagueDataset`), а интерфейс решает, что с ним делать.
  */
 import { unzipSync } from 'fflate';
+import { seedPlayerId } from '@core/index';
 import type { IStorage } from './types.ts';
 
 /** Предел размера самого zip. */
@@ -13,6 +14,7 @@ export const PACK_MAX_ZIP_BYTES = 20 * 1024 * 1024;
 export const PACK_MAX_UNPACKED_BYTES = 50 * 1024 * 1024;
 export const PACK_MAX_FILES = 500;
 export const PACK_MAX_LOGO_BYTES = 512 * 1024;
+export const PACK_MAX_PHOTO_BYTES = 256 * 1024;
 
 /** Разобранный пакет: главный файл с подставленными составами и эмблемы по shortName. */
 export interface RawLeaguePack {
@@ -20,13 +22,16 @@ export interface RawLeaguePack {
   readonly league: unknown;
   /** data:-URL эмблем по shortName клуба в нижнем регистре. */
   readonly logos: Readonly<Record<string, string>>;
+  /** data:-URL фото по id игрока; поле `photo` из игроков пакета убрано — ядро о фото не знает. */
+  readonly photos: Readonly<Record<string, string>>;
 }
 
-/** Пакет в хранилище: проверенный ядром датасет и эмблемы по id клуба. */
+/** Пакет в хранилище: проверенный ядром датасет, эмблемы по id клуба и фото по id игрока. */
 export interface StoredLeaguePack {
   readonly id: string;
   readonly league: unknown;
   readonly logos: Readonly<Record<string, string>>;
+  readonly photos: Readonly<Record<string, string>>;
 }
 
 export interface LeaguePackInfo {
@@ -94,6 +99,21 @@ function logoUrl(bytes: Uint8Array, path: string, extension: 'png' | 'svg'): str
     fail(`${path} не является SVG-файлом`);
   }
   return `data:image/svg+xml;base64,${base64(bytes)}`;
+}
+
+const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
+
+function photoUrl(bytes: Uint8Array, path: string): string {
+  if (bytes.length > PACK_MAX_PHOTO_BYTES) {
+    fail(`${path} больше ${PACK_MAX_PHOTO_BYTES / 1024} КБ`);
+  }
+  if (PNG_SIGNATURE.every((value, index) => bytes[index] === value)) {
+    return `data:image/png;base64,${base64(bytes)}`;
+  }
+  if (JPEG_SIGNATURE.every((value, index) => bytes[index] === value)) {
+    return `data:image/jpeg;base64,${base64(bytes)}`;
+  }
+  fail(`${path} не является PNG- или JPEG-файлом`);
 }
 
 /** Главный файл пакета: страна с дивизионами (v2) или одна лига (v1). */
@@ -224,6 +244,7 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
 
   const players = new Map<object, unknown>();
   const logos: Record<string, string> = {};
+  const photoFiles = new Map<string, Uint8Array>();
   for (const [fullPath, bytes] of Object.entries(files)) {
     if (!fullPath.startsWith(root)) {
       fail(`${fullPath} лежит вне папки пакета`);
@@ -251,10 +272,65 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
       logos[key] = logoUrl(bytes, path, (logo[2] as string).toLowerCase() as 'png' | 'svg');
       continue;
     }
-    fail(`неизвестный файл ${path}; ожидаются ${main}, squads/<shortName>.json, logos/<shortName>.png|svg`);
+    const photo = /^photos\/([^/]+\.(?:png|jpe?g))$/i.exec(path);
+    if (photo !== null) {
+      photoFiles.set((photo[1] as string).toLowerCase(), bytes);
+      continue;
+    }
+    fail(
+      `неизвестный файл ${path}; ожидаются ${main}, squads/<shortName>.json, logos/<shortName>.png|svg, photos/<файл>.png|jpg`,
+    );
   }
 
-  return { league: withPlayers(data, players), logos };
+  const photos = takePhotos(byShort, players, photoFiles);
+  return { league: withPlayers(data, players), logos, photos };
+}
+
+/**
+ * Фото игроков: поле `photo` ссылается на файл в photos/. Поле из игрока
+ * убирается, а фото ложится по id, который генератор даст игроку пакета.
+ */
+function takePhotos(
+  byShort: ReadonlyMap<string, Record<string, unknown>>,
+  players: Map<object, unknown>,
+  files: ReadonlyMap<string, Uint8Array>,
+): Record<string, string> {
+  const photos: Record<string, string> = {};
+  const used = new Set<string>();
+  for (const club of byShort.values()) {
+    const squad = players.get(club) ?? club.players;
+    if (!Array.isArray(squad) || !squad.some((player) => asRecordOrEmpty(player).photo !== undefined)) {
+      continue;
+    }
+    const shortName = club.shortName as string;
+    const stripped = squad.map((item: unknown, index) => {
+      const player = asRecordOrEmpty(item);
+      if (player.photo === undefined) {
+        return item;
+      }
+      const at = `${shortName}.players[${index}].photo`;
+      if (typeof player.photo !== 'string' || player.photo === '') {
+        fail(`${at} должно быть именем файла из photos/`);
+      }
+      const name = player.photo.replace(/^photos\//i, '').toLowerCase();
+      const bytes = files.get(name);
+      if (bytes === undefined) {
+        fail(`${at}: в архиве нет файла photos/${player.photo.replace(/^photos\//i, '')}`);
+      }
+      photos[seedPlayerId(shortName, index)] = photoUrl(bytes, `photos/${name}`);
+      used.add(name);
+      const rest: Record<string, unknown> = { ...player };
+      delete rest.photo;
+      return rest;
+    });
+    players.set(club, stripped);
+  }
+  for (const name of files.keys()) {
+    if (!used.has(name)) {
+      fail(`photos/${name} не указан ни у одного игрока в поле photo`);
+    }
+  }
+  return photos;
 }
 
 function packName(league: unknown, id: string): { name: string; clubCount: number } {
@@ -277,8 +353,12 @@ export function storedPacks(store: IStorage): ILeaguePacks {
     if (text === null) {
       return null;
     }
-    const parsed = JSON.parse(text) as { league?: unknown; logos?: Record<string, string> };
-    return { id, league: parsed.league, logos: parsed.logos ?? {} };
+    const parsed = JSON.parse(text) as {
+      league?: unknown;
+      logos?: Record<string, string>;
+      photos?: Record<string, string>;
+    };
+    return { id, league: parsed.league, logos: parsed.logos ?? {}, photos: parsed.photos ?? {} };
   };
   return {
     list: async () => {
@@ -293,7 +373,8 @@ export function storedPacks(store: IStorage): ILeaguePacks {
       return infos;
     },
     read,
-    write: (pack) => store.write(pack.id, JSON.stringify({ league: pack.league, logos: pack.logos })),
+    write: (pack) =>
+      store.write(pack.id, JSON.stringify({ league: pack.league, logos: pack.logos, photos: pack.photos })),
     remove: (id) => store.remove(id),
   };
 }

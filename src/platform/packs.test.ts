@@ -1,12 +1,13 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import datasetJson from '../../data/leagues/default.json';
-import { parseLeagueDataset } from '@core/index';
-import { PACK_MAX_LOGO_BYTES, readLeaguePack, storedPacks } from './packs.ts';
+import { generateLeague, parseLeagueDataset } from '@core/index';
+import { PACK_MAX_LOGO_BYTES, PACK_MAX_PHOTO_BYTES, readLeaguePack, storedPacks } from './packs.ts';
 import { memoryStorage } from './storage.ts';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const SVG = strToU8('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>');
 
 const league = { ...datasetJson, id: 'custom', name: 'Своя лига' };
@@ -106,6 +107,80 @@ describe('readLeaguePack', () => {
   });
 });
 
+describe('readLeaguePack: фото игроков', () => {
+  it('фото ложатся по id игрока, поле photo из игроков убирается', () => {
+    const inline = {
+      ...league,
+      clubs: league.clubs.map((club, index) =>
+        index === 1 ? { ...club, players: [{ name: 'Inline Keeper', position: 'GK', photo: 'photos/Keeper.PNG' }] } : club,
+      ),
+    };
+    const pack = readLeaguePack(
+      zip({
+        'league.json': json(inline),
+        'squads/ASH.json': json([
+          { name: 'Ivan Petrov', position: 'ST', photo: 'ivan.jpg' },
+          { name: 'No Photo', position: 'CB' },
+          { name: 'Oleg Sidorov', position: 'GK', photo: 'oleg.png' },
+        ]),
+        'photos/ivan.jpg': JPEG,
+        'photos/oleg.png': PNG,
+        'photos/keeper.png': PNG,
+      }),
+    );
+    expect(Object.keys(pack.photos).sort()).toEqual(['ash-01', 'ash-03', 'nor-01']);
+    expect(pack.photos['ash-01']).toMatch(/^data:image\/jpeg;base64,/);
+    expect(pack.photos['ash-03']).toMatch(/^data:image\/png;base64,/);
+    const dataset = parseLeagueDataset(pack.league);
+    expect(dataset.clubs[0]!.players!.map((player) => Object.keys(player))).toEqual([
+      ['name', 'position'],
+      ['name', 'position'],
+      ['name', 'position'],
+    ]);
+    expect(dataset.clubs[1]!.players).toEqual([{ name: 'Inline Keeper', position: 'GK' }]);
+  });
+
+  it('нет файла, лишний файл, не картинка и слишком большое фото — ошибки', () => {
+    const squad = (photo: unknown) => json([{ name: 'Ivan Petrov', position: 'ST', photo }]);
+    expect(() => readLeaguePack(zip({ 'league.json': json(league), 'squads/ASH.json': squad('x.png') }))).toThrow(
+      /ASH\.players\[0\]\.photo: в архиве нет файла photos\/x\.png/,
+    );
+    expect(() => readLeaguePack(zip({ 'league.json': json(league), 'photos/x.png': PNG }))).toThrow(
+      /photos\/x\.png не указан ни у одного игрока/,
+    );
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(league), 'squads/ASH.json': squad(5), 'photos/x.png': PNG })),
+    ).toThrow(/photo должно быть именем файла/);
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(league), 'squads/ASH.json': squad('x.png'), 'photos/x.png': SVG })),
+    ).toThrow(/не является PNG- или JPEG-файлом/);
+    const huge = new Uint8Array(PACK_MAX_PHOTO_BYTES + 1);
+    huge.set(PNG);
+    expect(() =>
+      readLeaguePack(zip({ 'league.json': json(league), 'squads/ASH.json': squad('x.png'), 'photos/x.png': huge })),
+    ).toThrow(/больше 256 КБ/);
+    expect(() => readLeaguePack(zip({ 'league.json': json(league), 'photos/x.gif': PNG }))).toThrow(/неизвестный файл/);
+  });
+
+  it('пример data/packs/example грузится с фото, чертами и номерами', () => {
+    const files: Record<string, Uint8Array> = {};
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const path = `${dir}/${name}`;
+        if (statSync(path).isDirectory()) walk(path);
+        else files[path.slice('data/packs/example/'.length)] = readFileSync(path);
+      }
+    };
+    walk('data/packs/example');
+    const pack = readLeaguePack(zip(files));
+    expect(Object.keys(pack.photos).sort()).toEqual(['hbt-01', 'hbt-02']);
+    const dataset = parseLeagueDataset(pack.league);
+    const hbt = generateLeague(dataset, 7).clubs.find((club) => club.id === 'hbt')!;
+    expect(hbt.squad[0]).toMatchObject({ name: 'Mikael Strand', number: 9, traits: ['finisher', 'leader'] });
+    expect(hbt.squad[2]).toMatchObject({ name: 'Aron Vestby', number: 1, traits: ['shot-stopper'] });
+  });
+});
+
 describe('readLeaguePack: страна с дивизионами (v2)', () => {
   const country = JSON.parse(readFileSync('data/packs/example-country/country.json', 'utf8')) as {
     divisions: { clubs: unknown[] }[];
@@ -144,7 +219,7 @@ describe('readLeaguePack: страна с дивизионами (v2)', () => {
   it('в списке пакетов число клубов — по всем дивизионам', async () => {
     const packs = storedPacks(memoryStorage());
     const raw = readLeaguePack(zip({ 'country.json': json(country) }));
-    await packs.write({ id: 'example-country', league: raw.league, logos: raw.logos });
+    await packs.write({ id: 'example-country', league: raw.league, logos: raw.logos, photos: raw.photos });
     expect((await packs.list())[0]).toMatchObject({ name: 'Прибрежная страна', clubCount: 16 });
   });
 });
@@ -153,7 +228,7 @@ describe('storedPacks', () => {
   it('пишет, перечисляет, читает и удаляет пакеты', async () => {
     const packs = storedPacks(memoryStorage());
     const raw = readLeaguePack(zip({ 'league.json': json(league), 'logos/ASH.png': PNG }));
-    await packs.write({ id: 'custom', league: raw.league, logos: raw.logos });
+    await packs.write({ id: 'custom', league: raw.league, logos: raw.logos, photos: raw.photos });
 
     const list = await packs.list();
     expect(list).toHaveLength(1);
@@ -170,7 +245,7 @@ describe('storedPacks', () => {
 
   it('не даёт записать пакет с id, опасным для пути файла', async () => {
     const packs = storedPacks(memoryStorage());
-    await expect(packs.write({ id: '../evil', league: {}, logos: {} })).rejects.toThrow(
+    await expect(packs.write({ id: '../evil', league: {}, logos: {}, photos: {} })).rejects.toThrow(
       /Недопустимое имя/,
     );
   });

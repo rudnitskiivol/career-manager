@@ -4,7 +4,8 @@ import type { LeagueDataset, PlayerSeed } from '../data/dataset.ts';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague, SQUAD_QUOTAS, SQUAD_SIZE, squadStrength } from './generate.ts';
 import { computeOverall, POSITION_WEIGHTS } from './rating.ts';
-import type { AttributeKey, League } from './types.ts';
+import { numbersValid } from './numbers.ts';
+import type { AttributeKey, League, Player } from './types.ts';
 import { ATTRIBUTE_KEYS, POSITIONS } from './types.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
@@ -189,6 +190,24 @@ describe('generateLeague: игроки пакета', () => {
 
     const names = allPlayers(generated).map((player) => player.name);
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('нация, черты и номер из пакета берутся как есть и не сдвигают остальных', () => {
+    const plain = generateLeague(withPlayers([{ name: 'Ivan Petrov', position: 'ST' }, { name: 'Oleg Sidorov', position: 'GK' }]), 42);
+    const given = generateLeague(
+      withPlayers([
+        { name: 'Ivan Petrov', position: 'ST', nationality: dataset.id, traits: ['finisher', 'leader'], number: 23 },
+        { name: 'Oleg Sidorov', position: 'GK', number: 30 },
+      ]),
+      42,
+    );
+    const [ivan, oleg] = given.clubs[0]!.squad as [Player, Player];
+    expect(ivan).toMatchObject({ nationality: dataset.id, traits: ['finisher', 'leader'], number: 23 });
+    expect(oleg.number).toBe(30);
+    expect(numbersValid(given.clubs[0]!)).toBe(true);
+    // Другие клубы и остальные поля — те же, что без полей пакета.
+    expect(given.clubs.slice(1)).toEqual(plain.clubs.slice(1));
+    expect({ ...ivan, traits: [], number: 0 }).toEqual({ ...plain.clubs[0]!.squad[0]!, traits: [], number: 0 });
   });
 
   it('при заданных атрибутах сила вычисляется из них', () => {

@@ -8,7 +8,7 @@ import { createRng, pick } from '../random/rng.ts';
 import { DEFAULT_FORMATION, formationById } from '../tactics/formations.ts';
 import { autoTactics } from '../tactics/lineup.ts';
 import { bestPositions, clampInt, computeOverall, POSITION_WEIGHTS } from './rating.ts';
-import type { Attributes, AttributeKey, Club, League, Player, Position } from './types.ts';
+import type { Attributes, AttributeKey, Club, League, Player, PlayerId, Position } from './types.ts';
 import { ATTRIBUTE_KEYS } from './types.ts';
 import { clubHomeNations, namePools, nationIds, nationStream, pickNationality } from './nations.ts';
 import { pickTraits, traitStream } from './traits.ts';
@@ -272,9 +272,9 @@ function seededPlayer(
   return {
     id,
     name: seed.name,
-    nationality,
+    nationality: seed.nationality ?? nationality,
     traits: [],
-    number: 0,
+    number: seed.number ?? 0,
     age,
     position: seed.position,
     altPositions,
@@ -332,6 +332,14 @@ export function generateYouth(
   );
 }
 
+/**
+ * id игрока клуба по его месту в составе генератора: игроки пакета идут
+ * первыми, поэтому `index` — их номер в `players` пакета.
+ */
+export function seedPlayerId(shortName: string, index: number): PlayerId {
+  return `${shortName.toLowerCase()}-${String(index + 1).padStart(2, '0')}`;
+}
+
 /** Нации для генерации: свой поток PRNG, нация каждого клуба и все нации мира. */
 interface NationDraw {
   readonly rng: Rng;
@@ -355,9 +363,11 @@ function generateClub(
   const nationality = () => pickNationality(nations.rng, home, nations.ids);
   const withTraits = (player: Player): Player => ({ ...player, traits: pickTraits(nations.traitRng, player) });
   const squad: Player[] = [];
-  const nextId = () => `${id}-${String(squad.length + 1).padStart(2, '0')}`;
+  const nextId = () => seedPlayerId(seed.shortName, squad.length);
   for (const player of seed.players ?? []) {
-    squad.push(withTraits(seededPlayer(rng, player, nextId(), seed.reputation, currentSeason, nationality())));
+    // Бросок нации и черт делается и у заданных пакетом: так поля пакета не сдвигают соседей.
+    const made = withTraits(seededPlayer(rng, player, nextId(), seed.reputation, currentSeason, nationality()));
+    squad.push(player.traits === undefined ? made : { ...made, traits: [...player.traits] });
   }
   // Квоты достраиваются только недостающими: лишние игроки пакета остаются в составе.
   for (const [position, count] of SQUAD_QUOTAS) {

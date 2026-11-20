@@ -9,6 +9,10 @@ import { ATTRIBUTE_KEYS, POSITIONS } from '../model/types.ts';
 import { MAX_SQUAD_SIZE } from '../transfer/value.ts';
 import type { CountryCoefficient } from '../europe/places.ts';
 import { COEFFICIENT_SEASONS } from '../europe/places.ts';
+import type { Trait } from '../model/traits.ts';
+import { MAX_TRAITS, TRAITS, traitsConflict } from '../model/traits.ts';
+import { isValidNumber, NUMBER_MAX, NUMBER_MIN } from '../model/numbers.ts';
+import { nationIds } from '../model/nations.ts';
 
 /** Размер состава после того, как генератор достроит квоты позиций. */
 export function filledSquadSize(players: readonly PlayerSeed[]): number {
@@ -37,6 +41,11 @@ export interface PlayerSeed {
   readonly wage?: number;
   /** Сколько сезонов осталось по контракту, включая текущий. */
   readonly contractSeasons?: number;
+  /** id нации из `nations`; без списка наций — id страны. */
+  readonly nationality?: string;
+  readonly traits?: readonly Trait[];
+  /** Номер в клубе 1–99, без повторов внутри клуба. */
+  readonly number?: number;
 }
 
 export interface ClubSeed {
@@ -179,6 +188,9 @@ const PLAYER_FIELDS = [
   'potential',
   'wage',
   'contractSeasons',
+  'nationality',
+  'traits',
+  'number',
 ] as const;
 
 function asPlayerSeed(value: unknown, path: string): PlayerSeed {
@@ -216,6 +228,31 @@ function asPlayerSeed(value: unknown, path: string): PlayerSeed {
     fail(`${path}.potential`, 'не должно быть ниже overall');
   }
 
+  let traits: Trait[] | undefined;
+  if (raw.traits !== undefined) {
+    if (!Array.isArray(raw.traits) || raw.traits.length > MAX_TRAITS) {
+      fail(`${path}.traits`, `должно быть массивом не длиннее ${MAX_TRAITS} черт`);
+    }
+    raw.traits.forEach((trait, index) => {
+      if (!(TRAITS as readonly unknown[]).includes(trait)) {
+        fail(`${path}.traits[${index}]`, `должно быть одной из черт ${TRAITS.join(', ')}`);
+      }
+    });
+    const given = raw.traits as Trait[];
+    if (new Set(given).size !== given.length) {
+      fail(`${path}.traits`, 'не должно повторяться');
+    }
+    const conflict = traitsConflict(given);
+    if (conflict !== undefined) {
+      fail(`${path}.traits`, `не может сочетать ${conflict[0]} и ${conflict[1]}`);
+    }
+    // Порядок — как в списке черт, как у сгенерированных игроков.
+    traits = TRAITS.filter((trait) => given.includes(trait));
+  }
+  if (raw.number !== undefined && !isValidNumber(raw.number as number)) {
+    fail(`${path}.number`, `должно быть целым числом от ${NUMBER_MIN} до ${NUMBER_MAX}`);
+  }
+
   // Необязательные поля в объект не попадают вовсе: так сейв остаётся каноничным.
   return {
     name: asNonEmptyString(raw.name, `${path}.name`),
@@ -233,6 +270,11 @@ function asPlayerSeed(value: unknown, path: string): PlayerSeed {
     ...(raw.contractSeasons === undefined
       ? {}
       : { contractSeasons: asIntInRange(raw.contractSeasons, `${path}.contractSeasons`, 1, 6) }),
+    ...(raw.nationality === undefined
+      ? {}
+      : { nationality: asNonEmptyString(raw.nationality, `${path}.nationality`) }),
+    ...(traits === undefined ? {} : { traits }),
+    ...(raw.number === undefined ? {} : { number: raw.number as number }),
   };
 }
 
@@ -241,6 +283,10 @@ function asPlayerSeeds(value: unknown, path: string): PlayerSeed[] {
     fail(path, 'должно быть массивом игроков');
   }
   const players = value.map((item, index) => asPlayerSeed(item, `${path}[${index}]`));
+  const numbers = players.flatMap((player) => (player.number === undefined ? [] : [player.number]));
+  if (new Set(numbers).size !== numbers.length) {
+    fail(path, 'не должно содержать игроков с одинаковыми number');
+  }
   // Иначе клуб начнёт с составом, в который по трансферным правилам нельзя никого купить.
   const size = filledSquadSize(players);
   if (size > MAX_SQUAD_SIZE) {
@@ -547,6 +593,7 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
   } else if (dataset.countries?.some((country) => country.nation !== undefined) === true) {
     fail('countries', 'задают nation, но списка nations нет');
   }
+  checkPlayerNations(dataset);
   if (dataset.divisions !== undefined || dataset.countries !== undefined) {
     // Баланс пирамиды проверяет та же функция, что и мир сезона: правила одни.
     try {
@@ -559,6 +606,21 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
     }
   }
   return dataset;
+}
+
+/** Нации игроков пакета есть среди наций мира. */
+function checkPlayerNations(dataset: LeagueDataset): void {
+  const known = new Set(nationIds(dataset));
+  dataset.clubs.forEach((club) => {
+    (club.players ?? []).forEach((player, index) => {
+      if (player.nationality !== undefined && !known.has(player.nationality)) {
+        fail(
+          `${club.shortName}.players[${index}].nationality`,
+          `должно ссылаться на нацию мира (${[...known].join(', ')}), а «${player.nationality}» нет`,
+        );
+      }
+    });
+  });
 }
 
 /**

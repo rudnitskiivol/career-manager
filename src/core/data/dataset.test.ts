@@ -124,6 +124,47 @@ describe('parseLeagueDataset: игроки пакета', () => {
     expect(() => parseLeagueDataset(raw)).toThrow(/clubs\[5\]\.players\[0\]\.name/);
   });
 
+  it('разбирает нацию, черты и номер; черты — в порядке списка', () => {
+    const dataset = parseLeagueDataset(
+      withPlayers([{ name: 'A B', position: 'ST', nationality: datasetJson.id, traits: ['leader', 'finisher'], number: 9 }]),
+    );
+    expect(dataset.clubs[0]!.players).toEqual([
+      { name: 'A B', position: 'ST', nationality: datasetJson.id, traits: ['finisher', 'leader'], number: 9 },
+    ]);
+  });
+
+  it('отвергает неизвестную нацию, черту, несовместимые черты и плохой номер', () => {
+    const one = (extra: Record<string, unknown>) => () =>
+      parseLeagueDataset(withPlayers([{ name: 'A B', position: 'ST', ...extra }]));
+    expect(one({ nationality: 'atlantis' })).toThrow(/players\[0\]\.nationality.*«atlantis»/);
+    expect(one({ traits: ['wizard'] })).toThrow(/traits\[0\]/);
+    expect(one({ traits: ['finisher', 'finisher'] })).toThrow(/не должно повторяться/);
+    expect(one({ traits: ['fragile', 'iron'] })).toThrow(/fragile и iron/);
+    expect(one({ traits: ['finisher', 'leader', 'composed', 'tireless'] })).toThrow(/не длиннее 3/);
+    expect(one({ number: 0 })).toThrow(/number/);
+    expect(one({ number: 100 })).toThrow(/number/);
+    expect(one({ number: 7.5 })).toThrow(/number/);
+    expect(one({ photo: 'a.png' })).toThrow(/players\[0\]\.photo/);
+    expect(() =>
+      parseLeagueDataset(
+        withPlayers([
+          { name: 'A B', position: 'ST', number: 9 },
+          { name: 'C D', position: 'CB', number: 9 },
+        ]),
+      ),
+    ).toThrow(/одинаковыми number/);
+  });
+
+  it('нация игрока проверяется по списку nations, если он есть', () => {
+    const raw = withPlayers([{ name: 'A B', position: 'ST', nationality: 'isle' }]);
+    expect(() => parseLeagueDataset(raw)).toThrow(/nationality/);
+    raw.nations = [
+      { id: datasetJson.id, name: 'Своя', colors: ['#000000', '#ffffff'], pattern: 'vertical' },
+      { id: 'isle', name: 'Остров', colors: ['#00ff00', '#ffffff'], pattern: 'nordic' },
+    ];
+    expect(parseLeagueDataset(raw).clubs[0]!.players![0]!.nationality).toBe('isle');
+  });
+
   it('отвергает состав, который после достройки квот больше MAX_SQUAD_SIZE', () => {
     // Квота нападающих — 2, поэтому 8 нападающих дают 25 − 2 + 8 = 31.
     const strikers = Array.from({ length: 8 }, (_, i) => ({ name: `Striker ${i}`, position: 'ST' }));

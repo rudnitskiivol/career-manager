@@ -63,18 +63,26 @@ export function joinAll(squad: readonly Player[], newcomers: readonly Player[]):
 }
 
 /**
- * Номера нового состава: основа по позициям слотов `lineupSlots` (id игрока →
- * позиция), остальные — свободные от 12, вратари запаса первыми.
+ * Номера нового состава: основа по позициям слотов `slots`, остальные —
+ * свободные от 12, вратари запаса первыми. Игрок с уже заданным номером
+ * (из пакета) его сохраняет.
  */
 export function numberSquad(squad: readonly Player[], lineup: readonly PlayerId[], slots: readonly Position[]): Player[] {
   const numbers = new Map<PlayerId, number>();
   const taken = new Set<number>();
+  for (const player of squad) {
+    if (isValidNumber(player.number)) {
+      numbers.set(player.id, player.number);
+      taken.add(player.number);
+    }
+  }
   const give = (id: PlayerId, preferred: readonly number[]) => {
     const number = firstFree(taken, preferred);
     numbers.set(id, number);
     taken.add(number);
   };
   lineup.forEach((id, index) => {
+    if (numbers.has(id)) return;
     // Основа — в 1–11: классический номер позиции или любой свободный из них.
     give(id, [...(CLASSIC[slots[index] as Position] ?? []), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });

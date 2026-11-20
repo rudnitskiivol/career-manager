@@ -278,7 +278,7 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
       <Section title="Лига">
         <p className="screen-header__note" data-testid="league-note">
           {leagues.note === ''
-            ? 'Своя лига загружается zip-пакетом: league.json, необязательные папки squads/ и logos/'
+            ? 'Своя лига загружается zip-пакетом: league.json, необязательные папки squads/, logos/ и photos/'
             : leagues.note}
         </p>
         <span className="screen-header__actions">
