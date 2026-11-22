@@ -24,6 +24,7 @@ npm run e2e               # Playwright (нужен собранный/подня
 npm run build             # typecheck + vite build → dist/renderer
 npm run squad -- [shortName] [seed]   # консольный вывод состава клуба
 npm run season -- [seed]              # консольный прогон сезона
+npm run pack:fc -- --players FC26.csv  # личный инструмент: пакет лиги из базы EA FC (tools/fc-pack)
 ```
 
 Один тест: `npx vitest run путь/до/файла.test.ts` (или `-t "название"` для фильтра по имени).

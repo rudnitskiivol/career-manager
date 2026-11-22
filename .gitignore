@@ -9,3 +9,5 @@ coverage/
 artifacts/
 playwright-report/
 test-results/
+# Пакеты, собранные из чужих баз (tools/fc-pack): только локально.
+packs-local/
