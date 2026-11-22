@@ -68,6 +68,13 @@ export function flagSvg(style: FlagStyle): string {
           : '') +
         `<rect x="13" width="4" height="20" fill="${b}"/><rect y="8" width="30" height="4" fill="${b}"/>`;
       break;
+    case 'disc':
+      // Круг по центру; третий цвет — кольцо вокруг круга.
+      body =
+        `<rect width="30" height="20" fill="${a}"/>` +
+        (style.colors.length === 3 ? `<circle cx="15" cy="10" r="7" fill="${c}"/>` : '') +
+        `<circle cx="15" cy="10" r="5.5" fill="${b}"/>`;
+      break;
     case 'diagonal':
       body =
         `<rect width="30" height="20" fill="${a}"/><path d="M0 20 L30 0 L30 20 Z" fill="${b}"/>` +

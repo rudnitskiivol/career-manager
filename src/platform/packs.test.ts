@@ -3,7 +3,7 @@ import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import datasetJson from '../../data/leagues/default.json';
 import { generateLeague, parseLeagueDataset } from '@core/index';
-import { PACK_MAX_LOGO_BYTES, PACK_MAX_PHOTO_BYTES, readLeaguePack, storedPacks } from './packs.ts';
+import { PACK_MAX_LOGO_BYTES, PACK_MAX_PHOTO_BYTES, PACK_MAX_UNPACKED_BYTES, readLeaguePack, storedPacks } from './packs.ts';
 import { memoryStorage } from './storage.ts';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
@@ -100,8 +100,8 @@ describe('readLeaguePack', () => {
   });
 
   it('отвергает архив, распакованный объём которого слишком велик', () => {
-    // 60 МБ нулей сжимаются в десятки килобайт — так выглядит zip-бомба.
-    const bomb = zip({ 'league.json': json(league), 'squads/ASH.json': new Uint8Array(60 * 1024 * 1024) });
+    // Сотни мегабайт нулей сжимаются до мегабайта — так выглядит zip-бомба.
+    const bomb = zip({ 'league.json': json(league), 'squads/ASH.json': new Uint8Array(PACK_MAX_UNPACKED_BYTES + 1) });
     expect(bomb.length).toBeLessThan(1024 * 1024);
     expect(() => readLeaguePack(bomb)).toThrow(/МБ данных/);
   });

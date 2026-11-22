@@ -69,7 +69,7 @@ export interface DivisionSeed {
 }
 
 /** Узоры процедурного флага: полосы, скандинавский крест, диагональ. */
-export const FLAG_PATTERNS = ['horizontal', 'vertical', 'nordic', 'diagonal', 'cross'] as const;
+export const FLAG_PATTERNS = ['horizontal', 'vertical', 'nordic', 'diagonal', 'cross', 'disc'] as const;
 
 export type FlagPattern = (typeof FLAG_PATTERNS)[number];
 

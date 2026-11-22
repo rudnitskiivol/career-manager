@@ -36,11 +36,17 @@ export interface ConvertOptions {
   readonly europe: { readonly main: string; readonly second: string };
   /** Год окончания текущего сезона: контракт до него — последний сезон. */
   readonly seasonEndYear: number;
+  /** id игроков EA, для которых есть фото: игроку пишется `photo: <id>.jpg`. */
+  readonly photoIds?: ReadonlySet<string>;
 }
 
 export interface ConvertResult {
   readonly world: Record<string, unknown>;
   readonly report: readonly string[];
+  /** id команды EA по shortName клуба — для эмблем. */
+  readonly teamIds: ReadonlyMap<string, string>;
+  /** Фото пакета: имя файла в photos/ → id игрока EA. */
+  readonly photos: ReadonlyMap<string, string>;
 }
 
 const POSITION_MAP: Readonly<Record<string, Position>> = {
@@ -343,6 +349,8 @@ export function convert(rows: readonly Row[], names: ReadonlyMap<string, RealNam
     return squad;
   };
 
+  const photos = new Map<string, string>();
+  const clubTeam = new Map<object, string>();
   const pending: { name: string; reputation: number; shortName?: string }[] = [];
   const takenNames = new Set<string>();
   const nationsUsed = new Set<string>();
@@ -390,16 +398,21 @@ export function convert(rows: readonly Row[], names: ReadonlyMap<string, RealNam
             const { number, ...withoutNumber } = seed;
             const unique = number !== undefined && !numbers.has(number);
             if (unique) numbers.add(number);
-            return { ...withoutNumber, name, ...(unique ? { number } : {}) };
+            const id = row.player_id ?? '';
+            const photo = options.photoIds?.has(id) === true ? `${id}.jpg` : undefined;
+            if (photo !== undefined) photos.set(photo, id);
+            return { ...withoutNumber, name, ...(unique ? { number } : {}), ...(photo === undefined ? {} : { photo }) };
           });
           players += squad.length;
           const reputation = reputationOf(kept.map((one) => one.overall));
-          return {
+          const club = {
             name: clubName,
             reputation,
             stadiumCapacity: capacityOf(reputation),
             players: squad,
           };
+          clubTeam.set(club, clubRows[0]?.club_team_id ?? '');
+          return club;
         })
         .sort((a, b) => b.reputation - a.reputation || a.name.localeCompare(b.name));
       report.push(`${rule.id}: ${leagueName} — ${clubSeeds.length} клубов`);
@@ -427,6 +440,7 @@ export function convert(rows: readonly Row[], names: ReadonlyMap<string, RealNam
   for (const club of [...pending].sort((a, b) => b.reputation - a.reputation || a.name.localeCompare(b.name))) {
     club.shortName = shortNameFor(club.name, takenShort, shared);
   }
+  const teamIds = new Map(pending.map((club) => [club.shortName as string, clubTeam.get(club) ?? '']));
 
   const allFirst = new Set<string>();
   const allLast = new Set<string>();
@@ -458,5 +472,7 @@ export function convert(rows: readonly Row[], names: ReadonlyMap<string, RealNam
       lastNames: [...allLast].sort(),
     },
     report,
+    teamIds,
+    photos,
   };
 }

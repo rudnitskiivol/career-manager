@@ -8,11 +8,14 @@ import { unzipSync } from 'fflate';
 import { seedPlayerId } from '@core/index';
 import type { IStorage } from './types.ts';
 
-/** Предел размера самого zip. */
-export const PACK_MAX_ZIP_BYTES = 20 * 1024 * 1024;
+/**
+ * Предел размера самого zip. Пакет мира с фото всех игроков — около 9000
+ * снимков по 4–5 КБ, поэтому пределы рассчитаны на десятки мегабайт.
+ */
+export const PACK_MAX_ZIP_BYTES = 100 * 1024 * 1024;
 /** Предел распакованного объёма: защищает от zip-бомбы. */
-export const PACK_MAX_UNPACKED_BYTES = 50 * 1024 * 1024;
-export const PACK_MAX_FILES = 500;
+export const PACK_MAX_UNPACKED_BYTES = 200 * 1024 * 1024;
+export const PACK_MAX_FILES = 20_000;
 export const PACK_MAX_LOGO_BYTES = 512 * 1024;
 export const PACK_MAX_PHOTO_BYTES = 256 * 1024;
 

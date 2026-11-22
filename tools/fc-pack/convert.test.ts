@@ -6,6 +6,7 @@ import { readLeaguePack } from '../../src/platform/packs.ts';
 import type { RealName, Row } from './convert.ts';
 import { convert, fitAttributes, shortNameFor, traitsOf } from './convert.ts';
 import { parseCsv } from './csv.ts';
+import { idFromFileName } from './images.ts';
 
 /** Вымышленные строки в формате sofifa: реальные базы в репозиторий не кладутся. */
 const SOFIFA_POSITIONS = ['GK', 'GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'LB', 'LB', 'RB', 'RB', 'CDM', 'CDM', 'CM', 'CM', 'CM', 'CAM, CM', 'CAM', 'CAM', 'LM', 'LW', 'RM', 'RW', 'ST', 'CF'];
@@ -118,6 +119,20 @@ describe('пакет из базы EA FC', () => {
     expect(world.nations).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'netherlands', name: 'Нидерланды' })]));
   });
 
+  it('фото — у игроков с картинкой, id команд EA — по shortName', () => {
+    const withPhotos = convert(rows, names, { ...options, photoIds: new Set(['104', '301', '999']) });
+    expect([...withPhotos.photos]).toEqual([
+      ['104.jpg', '104'],
+      ['301.jpg', '301'],
+    ]);
+    const ajax = (withPhotos.world.countries as { divisions: { clubs: { name: string; shortName: string; players: { name: string; photo?: string }[] }[] }[] }[])
+      .flatMap((country) => country.divisions.flatMap((division) => division.clubs))
+      .find((club) => club.name === 'Ajax')!;
+    expect(ajax.players.find((player) => player.name === 'Virgil Example')?.photo).toBe('104.jpg');
+    expect(ajax.players.filter((player) => player.photo !== undefined)).toHaveLength(1);
+    expect(withPhotos.teamIds.get(ajax.shortName)).toBe('1');
+  });
+
   it('одинаковый вход — одинаковый пакет', () => {
     expect(JSON.stringify(convert(rows, names, options).world)).toBe(json);
   });
@@ -156,6 +171,13 @@ describe('части конвертера', () => {
     expect(traitsOf({ ...base, player_traits: 'Incisive Pass' }, 'CM')).toEqual(['playmaker']);
     expect(traitsOf({ ...base, player_traits: 'Far Reach, Deflector' }, 'GK')).toEqual(['shot-stopper']);
     expect(traitsOf({ ...base, player_traits: 'Bruiser' }, 'CB')).toBeUndefined();
+  });
+
+  it('id картинки из имени файла игры', () => {
+    expect(idFromFileName('p209331.png')).toBe('209331');
+    expect(idFromFileName('l9.png')).toBe('9');
+    expect(idFromFileName('crest_256_l0010.png')).toBe('10');
+    expect(idFromFileName('face.png')).toBeUndefined();
   });
 
   it('CSV с кавычками, запятыми и BOM', () => {

@@ -26,6 +26,7 @@ const h = (colors: readonly string[]): Omit<NationStyle, 'name'> => ({ colors, p
 const v = (colors: readonly string[]): Omit<NationStyle, 'name'> => ({ colors, pattern: 'vertical' });
 const n = (colors: readonly string[]): Omit<NationStyle, 'name'> => ({ colors, pattern: 'nordic' });
 const x = (colors: readonly string[]): Omit<NationStyle, 'name'> => ({ colors, pattern: 'cross' });
+const o = (colors: readonly string[]): Omit<NationStyle, 'name'> => ({ colors, pattern: 'disc' });
 const d = (colors: readonly string[]): Omit<NationStyle, 'name'> => ({ colors, pattern: 'diagonal' });
 
 const TABLE: Record<string, readonly [string, Omit<NationStyle, 'name'>]> = {
@@ -71,7 +72,7 @@ const TABLE: Record<string, readonly [string, Omit<NationStyle, 'name'>]> = {
   Venezuela: ['Венесуэла', h(['#ffcc00', '#00247d', '#cf142b'])],
   Peru: ['Перу', v(['#d91023', W, '#d91023'])],
   Greece: ['Греция', n(['#0d5eaf', W])],
-  Japan: ['Япония', x([W, '#bc002d'])],
+  Japan: ['Япония', o([W, '#bc002d'])],
   Ukraine: ['Украина', h(['#0057b7', '#ffd700'])],
   Czechia: ['Чехия', d([W, '#d7141a', '#11457e'])],
   Canada: ['Канада', v(['#d80621', W, '#d80621'])],
@@ -95,7 +96,7 @@ const TABLE: Record<string, readonly [string, Omit<NationStyle, 'name'>]> = {
   Gambia: ['Гамбия', h(['#ce1126', '#0c1c8c', '#3a7728'])],
   Guinea: ['Гвинея', v(['#ce1126', '#fcd116', '#009460'])],
   Georgia: ['Грузия', x([W, '#ff0000'])],
-  Tunisia: ['Тунис', x(['#e70013', W])],
+  Tunisia: ['Тунис', o(['#e70013', '#e70013', W])],
   Suriname: ['Суринам', h(['#377e3f', '#b40a2d', '#377e3f'])],
   Angola: ['Ангола', h(['#cc092f', BLACK])],
   Qatar: ['Катар', v([W, '#8a1538'])],
@@ -108,7 +109,7 @@ const TABLE: Record<string, readonly [string, Omit<NationStyle, 'name'>]> = {
   Israel: ['Израиль', h(['#0038b8', W, '#0038b8'])],
   Togo: ['Того', h(['#006a4e', '#ffce00', '#006a4e'])],
   Russia: ['Россия', h([W, BLUE, RED])],
-  'North Macedonia': ['Северная Македония', x(['#d20000', '#ffe600'])],
+  'North Macedonia': ['Северная Македония', o(['#d20000', '#ffe600'])],
   'Sierra Leone': ['Сьерра-Леоне', h(['#1eb53a', W, '#0072c6'])],
   Zimbabwe: ['Зимбабве', h(['#006400', '#ffd200', '#d40000'])],
   'South Africa': ['ЮАР', d(['#007a4d', '#ffb612', '#de3831'])],

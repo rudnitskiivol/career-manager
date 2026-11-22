@@ -2,26 +2,35 @@
  * Сборка пакета лиги из базы EA FC (sofifa CSV):
  *
  *   npm run pack:fc -- --players FC26.csv [--names ea_fc26_players.csv]
+ *     [--faces папка-мини-лиц] [--crests папка-эмблем]
  *     [--countries england,germany,...] [--out packs-local/fc26]
  *     [--id fc26] [--name "EA FC 26"] [--season-end 2026]
  *
  * Пишет папку пакета и zip рядом с ней, затем проверяет пакет тем же
  * разбором, что и игра, и генерирует из него мир.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { zipSync, strToU8 } from 'fflate';
+import { strToU8, zipSync } from 'fflate';
 import { generateLeague, parseLeagueDataset } from '../../src/core/index.ts';
 import type { RealName } from './convert.ts';
 import { convert } from './convert.ts';
 import { parseCsv } from './csv.ts';
+import { imagesById, shrinkImages } from './images.ts';
 import { COUNTRIES, DEFAULT_COUNTRIES } from './leagues.ts';
+
+/** Фото в игре — до 72 px, эмблемы — до 64 px: запас на экраны высокой плотности. */
+const FACE_SIZE = 96;
+const CREST_SIZE = 128;
+const PORTRAIT_BACKGROUND = '#2a3340';
 
 const { values } = parseArgs({
   options: {
     players: { type: 'string' },
     names: { type: 'string' },
+    faces: { type: 'string' },
+    crests: { type: 'string' },
     countries: { type: 'string', default: DEFAULT_COUNTRIES.join(',') },
     out: { type: 'string', default: 'packs-local/fc26' },
     id: { type: 'string', default: 'fc26' },
@@ -50,28 +59,73 @@ if (values.names !== undefined) {
   }
 }
 
-const { world, report } = convert(rows, names, {
+const faceFiles = values.faces === undefined ? new Map<string, string>() : imagesById(values.faces);
+const crestFiles = values.crests === undefined ? new Map<string, string>() : imagesById(values.crests);
+const options = {
   id: values.id,
   name: values.name,
   countries: values.countries.split(',').map((one) => one.trim()).filter((one) => one !== ''),
   europe: { main: values['europe-main'], second: values['europe-second'] },
   seasonEndYear: Number.parseInt(values['season-end'], 10),
-});
+};
 
-// Проверка как при загрузке в игру: разбор датасета и генерация мира.
-const dataset = parseLeagueDataset(world);
-const league = generateLeague(dataset, 1);
+// Сначала — какие фото вообще есть: битые файлы потом выпадут из пакета.
+const firstPass = convert(rows, names, { ...options, photoIds: new Set(faceFiles.keys()) });
+const faces = await shrinkImages(
+  [...firstPass.photos].map(([file, id]) => ({ key: file, path: faceFiles.get(id) as string })),
+  { size: FACE_SIZE, type: 'image/jpeg', quality: 0.8, background: PORTRAIT_BACKGROUND },
+);
+const { world, report, teamIds } =
+  faces.failed.length === 0
+    ? firstPass
+    : convert(rows, names, {
+        ...options,
+        photoIds: new Set([...faces.images.keys()].map((file) => file.replace(/\.jpg$/, ''))),
+      });
+const crests = await shrinkImages(
+  [...teamIds].flatMap(([short, team]) => {
+    const path = crestFiles.get(team);
+    return path === undefined ? [] : [{ key: short, path }];
+  }),
+  { size: CREST_SIZE, type: 'image/png' },
+);
+
+// Проверка как при загрузке в игру: поле photo оболочка убирает до разбора.
+const withoutPhotos = JSON.parse(JSON.stringify(world, (key, value: unknown) => (key === 'photo' ? undefined : value)));
+const league = generateLeague(parseLeagueDataset(withoutPhotos), 1);
+
+const files: Record<string, Uint8Array> = {};
+const json = `${JSON.stringify(world, null, 2)}\n`;
+files['world.json'] = strToU8(json);
+for (const [file, bytes] of faces.images) files[`photos/${file}`] = bytes;
+for (const [short, bytes] of crests.images) files[`logos/${short}.png`] = bytes;
 
 const out = resolve(values.out);
-mkdirSync(out, { recursive: true });
-const json = `${JSON.stringify(world, null, 2)}\n`;
-writeFileSync(resolve(out, 'world.json'), json);
-const zip = zipSync({ 'world.json': strToU8(json) }, { level: 9 });
+rmSync(out, { recursive: true, force: true });
+for (const [path, bytes] of Object.entries(files)) {
+  const target = resolve(out, path);
+  mkdirSync(resolve(target, '..'), { recursive: true });
+  writeFileSync(target, bytes);
+}
+// Картинки уже сжаты: zip их не пережимает.
+const zip = zipSync(
+  Object.fromEntries(
+    Object.entries(files).map(([path, bytes]) => [path, [bytes, { level: path.endsWith('.json') ? 9 : 0 }] as const]),
+  ),
+);
 const zipPath = `${out}.zip`;
-mkdirSync(dirname(zipPath), { recursive: true });
 writeFileSync(zipPath, zip);
 
+const playerCount = league.clubs.reduce((sum, club) => sum + club.squad.length, 0);
 for (const line of report) console.log(line);
 console.log(`клубов в мире: ${league.clubs.length}`);
+if (values.faces !== undefined) {
+  console.log(`фото: ${faces.images.size} из ${playerCount} игроков, не прочитано файлов: ${faces.failed.length}`);
+}
+if (values.crests !== undefined) {
+  const missing = [...teamIds.keys()].filter((short) => !crests.images.has(short));
+  console.log(`эмблемы: ${crests.images.size} из ${teamIds.size} клубов, не прочитано файлов: ${crests.failed.length}`);
+  if (missing.length > 0) console.log(`  без эмблемы: ${missing.join(' ')}`);
+}
 console.log(`пакет: ${out}`);
-console.log(`архив: ${zipPath} (${(zip.length / 1024 / 1024).toFixed(1)} МБ, лимит игры 20 МБ)`);
+console.log(`архив: ${zipPath} (${(zip.length / 1024 / 1024).toFixed(1)} МБ, лимит игры 100 МБ)`);
