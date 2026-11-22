@@ -10,10 +10,11 @@ import type { Club, ClubId, Fixture, FormationId, PlayerId } from '../model/type
 import type { TeamStrength } from '../match/strength.ts';
 import { teamStrength } from '../match/strength.ts';
 import { resolveLineup } from '../tactics/lineup.ts';
-import { computeTable, tablePosition } from '../league/table.ts';
+import { tablePosition } from '../league/table.ts';
+import { divisionOf } from '../world/world.ts';
 import { toMatchDay } from './day.ts';
 import type { SeasonState } from './season.ts';
-import { nextFixtureFor } from './season.ts';
+import { divisionTable, nextFixtureFor } from './season.ts';
 import { topScorers } from './stats.ts';
 
 /** Фитнес ниже этого в стартовом составе — повод подумать о ротации. */
@@ -64,7 +65,9 @@ export interface MatchBriefing {
 }
 
 function sideOf(state: SeasonState, club: Club): SideBriefing {
-  const table = computeTable(state.world.clubs, state.fixtures);
+  // Место и очки — в своём дивизионе: в мире из нескольких стран общая
+  // таблица всех клубов дала бы место среди сотен клубов и очки за кубки.
+  const table = divisionTable(state.world, state.fixtures, divisionOf(state.world, club.id));
   const row = table.find((one) => one.clubId === club.id);
   const recent = state.fixtures
     .filter(

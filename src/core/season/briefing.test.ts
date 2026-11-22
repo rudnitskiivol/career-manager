@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import builtinJson from '../../../data/leagues/builtin.json';
 import datasetJson from '../../../data/leagues/default.json';
-import { parseLeagueDataset } from '../data/dataset.ts';
+import { datasetCoefficients, parseLeagueDataset, worldOfDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import type { Club, Player } from '../model/types.ts';
 import { resolveLineup } from '../tactics/lineup.ts';
 import { matchBriefing, RECENT_MATCHES, TIRED_FITNESS } from './briefing.ts';
 import { advanceDay, playRound, playSeason, toMatchDay } from './day.ts';
 import type { SeasonState } from './season.ts';
-import { createSeason, isMatchDay, nextFixtureFor, playMatchDay } from './season.ts';
+import { createSeason, divisionTable, isMatchDay, nextFixtureFor, playMatchDay } from './season.ts';
+import { divisionOf } from '../world/world.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
@@ -115,3 +117,20 @@ function ownClubById(id: string): Club {
   const state = afterRounds(10);
   return toMatchDay(state).world.clubs.find((club) => club.id === id) as Club;
 }
+
+describe('matchBriefing в мире из нескольких стран', () => {
+  it('место и очки — в таблице своего дивизиона, а не среди всех клубов мира', () => {
+    const builtin = parseLeagueDataset(builtinJson);
+    const world = worldOfDataset(builtin, generateLeague(builtin, 2026));
+    let state = createSeason(world, 2026, undefined, 1, undefined, datasetCoefficients(builtin));
+    for (let round = 0; round < 3; round += 1) state = playRound(state);
+    const briefing = matchBriefing(state)!;
+    for (const side of [briefing.own, briefing.opponent]) {
+      const division = divisionOf(state.world, side.clubId);
+      const table = divisionTable(state.world, state.fixtures, division);
+      expect(side.place).toBeLessThanOrEqual(division.clubIds.length);
+      expect(side.place).toBe(table.findIndex((row) => row.clubId === side.clubId) + 1);
+      expect(side.points).toBe(table.find((row) => row.clubId === side.clubId)!.points);
+    }
+  });
+});

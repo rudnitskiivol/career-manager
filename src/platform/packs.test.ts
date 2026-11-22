@@ -222,6 +222,20 @@ describe('readLeaguePack: страна с дивизионами (v2)', () => {
     await packs.write({ id: 'example-country', league: raw.league, logos: raw.logos, photos: raw.photos });
     expect((await packs.list())[0]).toMatchObject({ name: 'Прибрежная страна', clubCount: 16 });
   });
+
+  it('у мира из нескольких стран число клубов — по дивизионам всех стран', async () => {
+    const packs = storedPacks(memoryStorage());
+    const world = {
+      id: 'two-countries',
+      name: 'Два берега',
+      countries: [
+        { id: 'a', name: 'А', divisions: country.divisions },
+        { id: 'b', name: 'Б', divisions: country.divisions },
+      ],
+    };
+    await packs.write({ id: 'two-countries', league: world, logos: {}, photos: {} });
+    expect((await packs.list())[0]).toMatchObject({ name: 'Два берега', clubCount: 32 });
+  });
 });
 
 describe('storedPacks', () => {

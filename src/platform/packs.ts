@@ -335,7 +335,15 @@ function takePhotos(
 
 function packName(league: unknown, id: string): { name: string; clubCount: number } {
   const record = asRecordOrEmpty(league);
-  const divisions = Array.isArray(record.divisions) ? record.divisions : [];
+  // Дивизионы страны (country.json) или всех стран мира (world.json).
+  const countries = Array.isArray(record.countries) ? record.countries : [];
+  const divisions = [
+    ...(Array.isArray(record.divisions) ? record.divisions : []),
+    ...countries.flatMap((country) => {
+      const own = asRecordOrEmpty(country).divisions;
+      return Array.isArray(own) ? own : [];
+    }),
+  ];
   const divisionClubs = divisions.reduce((sum: number, division) => {
     const clubs = asRecordOrEmpty(division).clubs;
     return sum + (Array.isArray(clubs) ? clubs.length : 0);
