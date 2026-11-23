@@ -8,7 +8,8 @@ import { parseSave, serializeSave } from '../save/save.ts';
 import { toV24 } from '../save/testing.ts';
 import { setManagedClub } from '../season/board.ts';
 import { advanceDay, playRound, playSeason } from '../season/day.ts';
-import { fireNetworkScout, hireNetworkScout, playerEstimate, scoutPlayer } from '../season/network.ts';
+import { entryEstimate, fireNetworkScout, hireNetworkScout, playerEstimate, scoutedSearch, scoutPlayer } from '../season/network.ts';
+import { searchMarket } from '../transfer/market.ts';
 import type { SeasonState } from '../season/season.ts';
 import { createSeason } from '../season/season.ts';
 import {
@@ -20,6 +21,7 @@ import {
   estimateOf,
   FULL_KNOWLEDGE,
   marketScoutFee,
+  midpoint,
   MAX_MARKET_SCOUTS,
   OVERALL_RANGE,
   POTENTIAL_RANGE,
@@ -182,5 +184,30 @@ describe('межсезонье, смена клуба, сейв', () => {
     toV24(root);
     root.version = 24;
     expect(parseSave(JSON.stringify(root)).season.scouting).toEqual(EMPTY_SCOUTING);
+  });
+});
+
+describe('поиск по оценке', () => {
+  it('фильтр силы и сортировка идут по середине оценки, а не по истине', () => {
+    const floor = 75;
+    const found = scoutedSearch(fresh, { minOverall: floor, sort: 'overall' });
+    expect(found.length).toBeGreaterThan(0);
+    const mids = found.map((entry) => midpoint(entryEstimate(fresh, entry).overall));
+    expect(mids.every((mid) => mid >= floor)).toBe(true);
+    for (let index = 1; index < mids.length; index += 1) {
+      expect(mids[index]).toBeLessThanOrEqual(mids[index - 1] as number);
+    }
+    // Истина и оценка расходятся: часть сильных по истине поиск тренера не находит, и наоборот.
+    const truth = new Set(searchMarket(fresh.world, own, { minOverall: floor }).map((entry) => entry.player.id));
+    const seen = new Set(found.map((entry) => entry.player.id));
+    expect([...truth].some((id) => !seen.has(id)) || [...seen].some((id) => !truth.has(id))).toBe(true);
+  });
+
+  it('после отчёта скаута игрок ищется по точной силе', () => {
+    const reported = advance(scouted(5), 5);
+    const exact = scoutedSearch(reported, { minOverall: foreigner.overall, maxAge: foreigner.age, minAge: foreigner.age });
+    expect(exact.some((entry) => entry.player.id === foreigner.id)).toBe(true);
+    const above = scoutedSearch(reported, { minOverall: foreigner.overall + 1 });
+    expect(above.some((entry) => entry.player.id === foreigner.id)).toBe(false);
   });
 });

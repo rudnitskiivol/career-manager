@@ -5,7 +5,9 @@
 import type { LeagueDataset } from '../data/dataset.ts';
 import type { Club, Player, PlayerId } from '../model/types.ts';
 import type { Estimate, ScoutingError } from '../scouting/scouting.ts';
-import { assignScout, estimateOf, fireMarketScout, hireMarketScout, knowledgeOf } from '../scouting/scouting.ts';
+import { assignScout, estimateOf, fireMarketScout, hireMarketScout, knowledgeOf, midpoint } from '../scouting/scouting.ts';
+import type { MarketEntry, MarketFilter } from '../transfer/market.ts';
+import { searchMarket } from '../transfer/market.ts';
 import type { SeasonState } from './season.ts';
 
 export interface NetworkOutcome {
@@ -75,4 +77,25 @@ export function scoutPlayer(state: SeasonState, scoutId: string, playerId: Playe
   }
   const result = assignScout(state.scouting, scoutId, playerId);
   return result.ok ? { season: { ...state, scouting: result.value } } : { season: state, error: result.error };
+}
+
+/** Оценка игрока рынка: знание по клубу-владельцу из записи рынка. */
+export function entryEstimate(state: SeasonState, entry: MarketEntry): Estimate {
+  const pct = knowledgeOf(state.world, state.managedClubId, state.scouting, entry.player.id, entry.clubId);
+  return estimateOf(entry.player, pct);
+}
+
+/** Поиск тренера: фильтры силы и потенциала и сортировка — по середине оценки. */
+export function scoutedSearch(state: SeasonState, filter: MarketFilter = {}): MarketEntry[] {
+  // Сортировка спрашивает оценку на каждом сравнении: считается она один раз.
+  const seen = new Map<string, { overall: number; potential: number }>();
+  return searchMarket(state.world, state.managedClubId, filter, (entry) => {
+    let view = seen.get(entry.player.id);
+    if (view === undefined) {
+      const estimate = entryEstimate(state, entry);
+      view = { overall: midpoint(estimate.overall), potential: midpoint(estimate.potential) };
+      seen.set(entry.player.id, view);
+    }
+    return view;
+  });
 }

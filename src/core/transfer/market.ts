@@ -123,14 +123,19 @@ function countryOfClub(league: League, clubId: ClubId): string | undefined {
   )?.id;
 }
 
+/** Что покупатель видит о силе и потенциале игрока; по умолчанию — истина. */
+export type MarketView = (entry: MarketEntry) => { readonly overall: number; readonly potential: number };
+
+const TRUE_VIEW: MarketView = (entry) => entry.player;
+
 /** Сортировка поиска; при равенстве — общий порядок рынка, поэтому выдача устойчива. */
-function compareBy(sort: MarketSort): (a: MarketEntry, b: MarketEntry) => number {
+function compareBy(sort: MarketSort, view: MarketView): (a: MarketEntry, b: MarketEntry) => number {
   const key = (entry: MarketEntry): number => {
     switch (sort) {
       case 'overall':
-        return -entry.player.overall;
+        return -view(entry).overall;
       case 'potential':
-        return -entry.player.potential;
+        return -view(entry).potential;
       case 'price':
         return entry.price;
       case 'age':
@@ -140,17 +145,26 @@ function compareBy(sort: MarketSort): (a: MarketEntry, b: MarketEntry) => number
   return (a, b) => key(a) - key(b) || compareEntries(a, b);
 }
 
-/** Поиск по рынку для покупателя `buyerId`. */
-export function searchMarket(league: League, buyerId: ClubId, filter: MarketFilter = {}): MarketEntry[] {
+/**
+ * Поиск по рынку для покупателя `buyerId`. Сила и потенциал в фильтрах и
+ * сортировке берутся из `view` — тренер ищет по тому, что знает.
+ */
+export function searchMarket(
+  league: League,
+  buyerId: ClubId,
+  filter: MarketFilter = {},
+  view: MarketView = TRUE_VIEW,
+): MarketEntry[] {
   const buyer = league.clubs.find((club) => club.id === buyerId);
   const result = marketEntries(league, buyerId).filter((entry) => {
     const { player } = entry;
+    const seen = filter.minOverall === undefined && filter.minPotential === undefined ? player : view(entry);
     return (
       (filter.position === undefined || player.position === filter.position) &&
       (filter.minAge === undefined || player.age >= filter.minAge) &&
       (filter.maxAge === undefined || player.age <= filter.maxAge) &&
-      (filter.minOverall === undefined || player.overall >= filter.minOverall) &&
-      (filter.minPotential === undefined || player.potential >= filter.minPotential) &&
+      (filter.minOverall === undefined || seen.overall >= filter.minOverall) &&
+      (filter.minPotential === undefined || seen.potential >= filter.minPotential) &&
       (filter.maxPrice === undefined || entry.price <= filter.maxPrice) &&
       (filter.nationality === undefined || player.nationality === filter.nationality) &&
       (filter.countryId === undefined || countryOfClub(league, entry.clubId) === filter.countryId) &&
@@ -158,5 +172,5 @@ export function searchMarket(league: League, buyerId: ClubId, filter: MarketFilt
         (buyer !== undefined && entry.price <= buyer.budget.transfer && entry.wage <= buyer.budget.wage))
     );
   });
-  return filter.sort === undefined ? result : result.sort(compareBy(filter.sort));
+  return filter.sort === undefined ? result : result.sort(compareBy(filter.sort, view));
 }
