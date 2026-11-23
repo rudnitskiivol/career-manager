@@ -7,7 +7,7 @@
  * без нативных библиотек обработки изображений.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { basename, extname, join, relative } from 'node:path';
 import { decodeDds } from './dds.ts';
 
 const IMAGE = new Set(['.png', '.jpg', '.jpeg', '.webp', '.dds']);
@@ -24,10 +24,12 @@ export function idFromFileName(name: string): string | undefined {
 
 /**
  * Картинки папки по id. Из нескольких файлов на один id берётся лучший:
- * эмблема из папки «light», затем без «dark»; мини-лицо `p<id>` раньше
- * крупного `n<id>` — оно меньше и быстрее читается.
+ * сначала из основных папок, а не из вложенных особых наборов (`LaLiga/light`
+ * — монохромные эмблемы для трансляций); затем нужного варианта — «light»
+ * (для светлого фона, полноцветный) или «dark» (для тёмного); мини-лицо
+ * `p<id>` раньше крупного `n<id>` — оно меньше и быстрее читается.
  */
-export function imagesById(dir: string): Map<string, string> {
+export function imagesById(dir: string, variant: 'light' | 'dark' = 'light'): Map<string, string> {
   const files: string[] = [];
   const walk = (current: string) => {
     for (const name of readdirSync(current)) {
@@ -37,8 +39,12 @@ export function imagesById(dir: string): Map<string, string> {
     }
   };
   walk(dir);
+  const other = variant === 'light' ? 'dark' : 'light';
+  const depth = (path: string) => relative(dir, path).split(/[\\/]/).length;
   const rank = (path: string) =>
-    (/[\\/]light[\\/]/i.test(path) ? 0 : /dark/i.test(path) ? 4 : 2) + (/^p\d/i.test(basename(path)) ? 0 : 1);
+    depth(path) * 10 +
+    (new RegExp(`[\\\\/]${variant}[\\\\/]`, 'i').test(path) ? 0 : new RegExp(other, 'i').test(path) ? 4 : 2) +
+    (/^p\d/i.test(basename(path)) ? 0 : 1);
   files.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   const byId = new Map<string, string>();
   for (const path of files) {
@@ -66,10 +72,16 @@ export interface ShrinkOptions {
 export async function shrinkImages(
   jobs: readonly ShrinkJob[],
   options: ShrinkOptions,
-): Promise<{ readonly images: Map<string, Uint8Array>; readonly failed: string[] }> {
+): Promise<{
+  readonly images: Map<string, Uint8Array>;
+  readonly failed: string[];
+  /** Средняя яркость непрозрачных пикселей результата, 0..255. */
+  readonly luminance: Map<string, number>;
+}> {
   const images = new Map<string, Uint8Array>();
   const failed: string[] = [];
-  if (jobs.length === 0) return { images, failed };
+  const luminance = new Map<string, number>();
+  if (jobs.length === 0) return { images, failed, luminance };
   const { chromium } = await import('@playwright/test');
   const browser = await chromium.launch();
   try {
@@ -91,7 +103,7 @@ export async function shrinkImages(
       });
       const results = await page.evaluate(
         async ({ items, opts }) => {
-          const out: { key: string; data: string | null }[] = [];
+          const out: { key: string; data: string | null; luminance: number }[] = [];
           for (const item of items) {
             try {
               const bytes = Uint8Array.from(atob(item.data), (char) => char.charCodeAt(0));
@@ -110,15 +122,23 @@ export async function shrinkImages(
                 context.fillRect(0, 0, width, height);
               }
               context.drawImage(bitmap, 0, 0, width, height);
+              const pixels = context.getImageData(0, 0, width, height).data;
+              let sum = 0;
+              let opaque = 0;
+              for (let index = 0; index < pixels.length; index += 4) {
+                if ((pixels[index + 3] as number) < 128) continue;
+                sum += 0.3 * (pixels[index] as number) + 0.59 * (pixels[index + 1] as number) + 0.11 * (pixels[index + 2] as number);
+                opaque += 1;
+              }
               const blob = await canvas.convertToBlob(
                 opts.quality === undefined ? { type: opts.type } : { type: opts.type, quality: opts.quality },
               );
               const buffer = new Uint8Array(await blob.arrayBuffer());
               let binary = '';
               for (const byte of buffer) binary += String.fromCharCode(byte);
-              out.push({ key: item.key, data: btoa(binary) });
+              out.push({ key: item.key, data: btoa(binary), luminance: opaque === 0 ? 0 : sum / opaque });
             } catch {
-              out.push({ key: item.key, data: null });
+              out.push({ key: item.key, data: null, luminance: 0 });
             }
           }
           return out;
@@ -127,11 +147,14 @@ export async function shrinkImages(
       );
       for (const result of results) {
         if (result.data === null) failed.push(result.key);
-        else images.set(result.key, new Uint8Array(Buffer.from(result.data, 'base64')));
+        else {
+          images.set(result.key, new Uint8Array(Buffer.from(result.data, 'base64')));
+          luminance.set(result.key, result.luminance);
+        }
       }
     }
   } finally {
     await browser.close();
   }
-  return { images, failed };
+  return { images, failed, luminance };
 }

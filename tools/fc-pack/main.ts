@@ -60,7 +60,8 @@ if (values.names !== undefined) {
 }
 
 const faceFiles = values.faces === undefined ? new Map<string, string>() : imagesById(values.faces);
-const crestFiles = values.crests === undefined ? new Map<string, string>() : imagesById(values.crests);
+const crestFiles = values.crests === undefined ? new Map<string, string>() : imagesById(values.crests, 'light');
+const darkCrestFiles = values.crests === undefined ? new Map<string, string>() : imagesById(values.crests, 'dark');
 const options = {
   id: values.id,
   name: values.name,
@@ -82,13 +83,29 @@ const { world, report, teamIds } =
         ...options,
         photoIds: new Set([...faces.images.keys()].map((file) => file.replace(/\.jpg$/, ''))),
       });
-const crests = await shrinkImages(
-  [...teamIds].flatMap(([short, team]) => {
-    const path = crestFiles.get(team);
-    return path === undefined ? [] : [{ key: short, path }];
-  }),
-  { size: CREST_SIZE, type: 'image/png' },
-);
+// Эмблемы «light» полноцветные, но нарисованы для светлого фона: слишком
+// тёмную (тёмно-синий «Наполи») на тёмном интерфейсе не видно — тогда берётся
+// вариант для тёмного фона.
+const MIN_CREST_LUMINANCE = 60;
+const crestJobs = [...teamIds].flatMap(([short, team]) => {
+  const light = crestFiles.get(team);
+  const dark = darkCrestFiles.get(team);
+  return [
+    ...(light === undefined ? [] : [{ key: short, path: light }]),
+    ...(dark === undefined || dark === light ? [] : [{ key: `${short}:dark`, path: dark }]),
+  ];
+});
+const shrunkCrests = await shrinkImages(crestJobs, { size: CREST_SIZE, type: 'image/png' });
+const crests = { images: new Map<string, Uint8Array>(), failed: shrunkCrests.failed };
+let darkCrests = 0;
+for (const short of teamIds.keys()) {
+  const light = shrunkCrests.images.get(short);
+  const dark = shrunkCrests.images.get(`${short}:dark`);
+  const tooDark = (shrunkCrests.luminance.get(short) ?? 0) < MIN_CREST_LUMINANCE;
+  const chosen = light !== undefined && (!tooDark || dark === undefined) ? light : dark;
+  if (chosen !== undefined) crests.images.set(short, chosen);
+  if (chosen !== undefined && chosen === dark) darkCrests += 1;
+}
 
 // Проверка как при загрузке в игру: поле photo оболочка убирает до разбора.
 const withoutPhotos = JSON.parse(JSON.stringify(world, (key, value: unknown) => (key === 'photo' ? undefined : value)));
@@ -124,7 +141,9 @@ if (values.faces !== undefined) {
 }
 if (values.crests !== undefined) {
   const missing = [...teamIds.keys()].filter((short) => !crests.images.has(short));
-  console.log(`эмблемы: ${crests.images.size} из ${teamIds.size} клубов, не прочитано файлов: ${crests.failed.length}`);
+  console.log(
+    `эмблемы: ${crests.images.size} из ${teamIds.size} клубов (для тёмного фона: ${darkCrests}), не прочитано файлов: ${crests.failed.length}`,
+  );
   if (missing.length > 0) console.log(`  без эмблемы: ${missing.join(' ')}`);
 }
 console.log(`пакет: ${out}`);

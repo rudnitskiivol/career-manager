@@ -6,7 +6,10 @@ import { readLeaguePack } from '../../src/platform/packs.ts';
 import type { RealName, Row } from './convert.ts';
 import { convert, fitAttributes, shortNameFor, traitsOf } from './convert.ts';
 import { parseCsv } from './csv.ts';
-import { idFromFileName } from './images.ts';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { idFromFileName, imagesById } from './images.ts';
 
 /** Вымышленные строки в формате sofifa: реальные базы в репозиторий не кладутся. */
 const SOFIFA_POSITIONS = ['GK', 'GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'LB', 'LB', 'RB', 'RB', 'CDM', 'CDM', 'CM', 'CM', 'CM', 'CAM, CM', 'CAM', 'CAM', 'LM', 'LW', 'RM', 'RW', 'ST', 'CF'];
@@ -178,6 +181,23 @@ describe('части конвертера', () => {
     expect(idFromFileName('l9.png')).toBe('9');
     expect(idFromFileName('crest_256_l0010.png')).toBe('10');
     expect(idFromFileName('face.png')).toBeUndefined();
+  });
+
+  it('выбор файла картинки: основные папки раньше особых наборов, нужный вариант, p<id> раньше n<id>', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'fc-pack-'));
+    try {
+      for (const path of ['crest/LaLiga/light/l243.png', 'crest/light/l243.png', 'crest/dark/l243.png', 'crest/dark/l9.png', 'heads/n5.dds', 'heads/p5.dds']) {
+        mkdirSync(join(dir, path, '..'), { recursive: true });
+        writeFileSync(join(dir, path), '');
+      }
+      const light = imagesById(join(dir, 'crest'), 'light');
+      expect(light.get('243')).toBe(join(dir, 'crest/light/l243.png'));
+      expect(light.get('9')).toBe(join(dir, 'crest/dark/l9.png'));
+      expect(imagesById(join(dir, 'crest'), 'dark').get('243')).toBe(join(dir, 'crest/dark/l243.png'));
+      expect(imagesById(join(dir, 'heads')).get('5')).toBe(join(dir, 'heads/p5.dds'));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('CSV с кавычками, запятыми и BOM', () => {

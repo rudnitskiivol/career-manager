@@ -86,5 +86,28 @@ export const COUNTRIES: readonly CountryRule[] = [
   { id: 'republic-of-ireland', nationality: 'Republic of Ireland', divisions: [top('65')] },
 ];
 
-/** Набор по умолчанию: пять топ-лиг с их пирамидами, Нидерланды и Португалия. */
-export const DEFAULT_COUNTRIES = ['england', 'germany', 'spain', 'italy', 'france', 'netherlands', 'portugal'];
+/**
+ * Набор по умолчанию — все европейские страны базы: пять топ-лиг с их
+ * пирамидами и высшие лиги остальных. Страны других континентов игра
+ * отправила бы в еврокубки, поэтому они только по явному --countries.
+ */
+export const DEFAULT_COUNTRIES = [
+  'england',
+  'germany',
+  'spain',
+  'italy',
+  'france',
+  'netherlands',
+  'portugal',
+  'belgium',
+  'turkiye',
+  'scotland',
+  'austria',
+  'switzerland',
+  'denmark',
+  'norway',
+  'sweden',
+  'poland',
+  'romania',
+  'republic-of-ireland',
+];
