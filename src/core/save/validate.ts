@@ -4,6 +4,8 @@
  * а не при загрузке. Ошибка указывает путь до поля.
  */
 import type { ScoutingState } from '../scouting/scouting.ts';
+import type { DevelopmentState, DevIntensity } from '../development/development.ts';
+import { DEV_INTENSITIES } from '../development/development.ts';
 import type { Talk, TalkStage } from '../transfer/talks.ts';
 import { TALK_STAGES } from '../transfer/talks.ts';
 import type { Contract, SquadRole } from '../model/types.ts';
@@ -12,6 +14,7 @@ import type { DealTerms } from '../transfer/types.ts';
 import type { AcademyState, Prospect, ScoutMission, YouthScout } from '../academy/academy.ts';
 import { PROSPECT_STATUSES, SCOUT_GROUPS } from '../academy/academy.ts';
 import type {
+  AttributeKey,
   Attributes,
   Club,
   Country,
@@ -485,6 +488,7 @@ function readLetter(value: unknown, path: string): Letter {
       readEnum<DepartureReason>(item, DEPARTURE_REASONS, at),
     ),
     ...optional('window', (item, at) => readEnum<TransferWindow>(item, TRANSFER_WINDOWS, at)),
+    ...optional('position', (item, at) => readEnum<Position>(item, POSITIONS, at)),
     ...optional('dueDay', readInt),
     ...optional('resolution', (item, at) =>
       readEnum<MailResolution>(item, MAIL_RESOLUTIONS, at),
@@ -820,6 +824,24 @@ function readScouting(value: unknown, path: string): ScoutingState {
   };
 }
 
+function readDevelopment(value: unknown, path: string): DevelopmentState {
+  const source = readObject(value, path);
+  return {
+    plans: readArray(source.plans, `${path}.plans`).map((item, index) => {
+      const at = `${path}.plans[${index}]`;
+      const plan = readObject(item, at);
+      return {
+        playerId: readString(plan.playerId, `${at}.playerId`),
+        focus: readEnum<AttributeKey>(plan.focus, ATTRIBUTE_KEYS, `${at}.focus`),
+        intensity: readEnum<DevIntensity>(plan.intensity, DEV_INTENSITIES, `${at}.intensity`),
+        xp: readInt(plan.xp, `${at}.xp`),
+        ...(plan.position === undefined ? {} : { position: readEnum<Position>(plan.position, POSITIONS, `${at}.position`) }),
+        retrain: readInt(plan.retrain, `${at}.retrain`),
+      };
+    }),
+  };
+}
+
 function readAcademy(value: unknown, path: string): AcademyState {
   const source = readObject(value, path);
   return {
@@ -874,6 +896,7 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     academy: readAcademy(source.academy, `${path}.academy`),
     shortlist: readIds(source.shortlist, `${path}.shortlist`),
     scouting: readScouting(source.scouting, `${path}.scouting`),
+    development: readDevelopment(source.development, `${path}.development`),
   };
 }
 

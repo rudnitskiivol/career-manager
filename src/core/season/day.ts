@@ -7,7 +7,8 @@
  * Быстрая симуляция `playRound` — это те же шаги дня до дня тура и его матчи,
  * поэтому один и тот же сезон получается при любом способе прохождения.
  */
-import type { Club, League } from '../model/types.ts';
+import type { Club, League, PlayerId } from '../model/types.ts';
+import { developmentDay, recoveryShares } from '../development/development.ts';
 import { createRng } from '../random/rng.ts';
 import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
@@ -46,10 +47,13 @@ export interface DayStep {
 /** Сколько дней «Продолжить» проходит за раз без остановки — защита от вечного цикла. */
 export const MAX_DAYS_PER_CONTINUE = 400;
 
-function restedClub(club: Club): Club {
+function restedClub(club: Club, shares: ReadonlyMap<PlayerId, number>): Club {
   let changed = false;
   const squad = club.squad.map((player) => {
-    const fitness = recoveredFitness(player.fitness);
+    const full = recoveredFitness(player.fitness);
+    // Нагрузка плана развития съедает часть дневного отдыха.
+    const share = shares.get(player.id);
+    const fitness = share === undefined ? full : player.fitness + Math.trunc(((full - player.fitness) * share) / 100);
     const injuryDaysLeft = Math.max(player.injuryDaysLeft - 1, 0);
     if (fitness === player.fitness && injuryDaysLeft === player.injuryDaysLeft) {
       return player;
@@ -60,9 +64,12 @@ function restedClub(club: Club): Club {
   return changed ? { ...club, squad } : club;
 }
 
-/** Лига после дня отдыха: фитнес восстанавливается, травмы заживают на день. */
-export function restDay<T extends League>(league: T): T {
-  return { ...league, clubs: league.clubs.map(restedClub) };
+/**
+ * Лига после дня отдыха: фитнес восстанавливается, травмы заживают на день.
+ * `shares` — доля восстановления игроков с нагрузкой плана развития, проценты.
+ */
+export function restDay<T extends League>(league: T, shares: ReadonlyMap<PlayerId, number> = new Map()): T {
+  return { ...league, clubs: league.clubs.map((club) => restedClub(club, shares)) };
 }
 
 /** Сезон сыгран и дошёл до последнего дня: дальше — межсезонье. */
@@ -86,7 +93,7 @@ export function advanceDay(state: SeasonState): DayStep {
   const rng = createRng(state.rngState);
   // Отдых до рынка: купленный игрок приходит уже отдохнувшим наравне с остальными.
   const market = runMarketDay(
-    restDay(state.world),
+    restDay(state.world, recoveryShares(state.development)),
     state.transfer,
     date,
     rng,
@@ -131,6 +138,8 @@ export function advanceDay(state: SeasonState): DayStep {
   const pressed = afterRound ? newConference(asked.season) : { season: asked.season, drafts: [] };
   const reports = revealReports(pressed.season.academy, date);
   const network = scoutDay(pressed.season.scouting, pressed.season.world, state.managedClubId);
+  const managed = pressed.season.world.clubs.find((club) => club.id === state.managedClubId);
+  const trained = managed === undefined ? undefined : developmentDay(managed.squad, pressed.season.development);
   const owners = new Map(
     network.reports.length === 0
       ? []
@@ -152,9 +161,30 @@ export function advanceDay(state: SeasonState): DayStep {
       playerName: owners.get(playerId)?.player.name ?? playerId,
       clubId: owners.get(playerId)?.club.id ?? '',
     })),
+    ...(trained?.learned ?? []).map(
+      ({ player, position }): LetterDraft => ({
+        day: date,
+        kind: 'dev-position',
+        clubId: state.managedClubId,
+        playerId: player.id,
+        playerName: player.name,
+        position,
+      }),
+    ),
   ];
   const lettered = {
     ...pressed.season,
+    ...(trained === undefined || trained.development === pressed.season.development
+      ? {}
+      : {
+          world: {
+            ...pressed.season.world,
+            clubs: pressed.season.world.clubs.map((club) =>
+              club.id === state.managedClubId ? { ...club, squad: trained.squad } : club,
+            ),
+          },
+          development: trained.development,
+        }),
     academy: reports.academy,
     scouting: network.scouting,
     mail: sendMail(state.mail, drafts),

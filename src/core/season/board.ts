@@ -9,6 +9,7 @@ import { hireAt } from '../career/job.ts';
 import type { JobOffer } from '../career/types.ts';
 import { EMPTY_ACADEMY } from '../academy/academy.ts';
 import { EMPTY_SCOUTING } from '../scouting/scouting.ts';
+import { EMPTY_DEVELOPMENT } from '../development/development.ts';
 import type { SeasonState } from './season.ts';
 import { careerLetters, expireOffers, objectiveLetter, resolveOffer, sendMail } from './mail.ts';
 
@@ -26,6 +27,7 @@ export function setManagedClub(state: SeasonState, clubId: ClubId): SeasonState 
     // Академия и скауты принадлежат клубу, а не тренеру.
     academy: state.managedClubId === clubId ? state.academy : EMPTY_ACADEMY,
     scouting: state.managedClubId === clubId ? state.scouting : EMPTY_SCOUTING,
+    development: state.managedClubId === clubId ? state.development : EMPTY_DEVELOPMENT,
   };
   // Входящие по игрокам прежнего клуба снимаются — их письма просрочены, не потеряны.
   const expired = expireOffers(hired, hired.date);

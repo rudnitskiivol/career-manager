@@ -7,7 +7,7 @@
  * Письма выводятся сравнением состояния до и после шага: подсистемам не нужно
  * знать о почте, а событие не теряется, даже если его породил новый код.
  */
-import type { ClubId, FixtureId, PlayerId } from '../model/types.ts';
+import type { ClubId, FixtureId, PlayerId, Position } from '../model/types.ts';
 import type { CareerEventKind, JobOffer } from '../career/types.ts';
 import type { DepartureReason } from '../offseason/summary.ts';
 import type { TransferOffer } from '../transfer/types.ts';
@@ -34,7 +34,8 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
  * после матча. Академия: `scout-report` — пришёл отчёт скаута (value — сколько
  * найдено), `academy-left` — игрок академии ушёл по возрасту. Трансферы:
  * `release-clause` — ИИ-клуб заплатил отступные и забрал игрока (value — сумма),
- * `scout-player` — скаут рынка закончил отчёт по игроку.
+ * `scout-player` — скаут рынка закончил отчёт по игроку. Развитие:
+ * `dev-position` — игрок освоил позицию по плану (position — какую).
  */
 export const MAIL_KINDS = [
   'offer-received',
@@ -65,6 +66,7 @@ export const MAIL_KINDS = [
   'academy-left',
   'release-clause',
   'scout-player',
+  'dev-position',
 ] as const;
 
 export type MailKind = (typeof MAIL_KINDS)[number];
@@ -98,6 +100,7 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'academy-left': 'squad',
   'release-clause': 'transfers',
   'scout-player': 'transfers',
+  'dev-position': 'squad',
 };
 
 export function mailCategory(kind: MailKind): MailCategory {
@@ -125,6 +128,8 @@ export interface Letter {
   readonly careerEvent?: CareerEventKind;
   readonly departure?: DepartureReason;
   readonly window?: TransferWindow;
+  /** Позиция, о которой письмо: освоенная по плану развития. */
+  readonly position?: Position;
   /** Последний день, когда можно ответить; есть только у писем, ждущих решения. */
   readonly dueDay?: number;
   /** Чем закончилось письмо со сроком; отсутствует, пока ответа нет. */

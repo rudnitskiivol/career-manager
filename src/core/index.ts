@@ -681,3 +681,35 @@ export {
   scoutedSearch,
   scoutPlayer,
 } from './season/network.ts';
+export type {
+  DevChoice,
+  DevDay,
+  DevelopmentState,
+  DevError,
+  DevIntensity,
+  DevPlan,
+  DevResult,
+} from './development/development.ts';
+export {
+  canRetrain,
+  DEV_ERRORS,
+  DEV_INTENSITIES,
+  defaultFocus,
+  developmentDay,
+  EMPTY_DEVELOPMENT,
+  focusOptions,
+  INTENSITY_FACTOR,
+  INTENSITY_RECOVERY_PCT,
+  makeMainPosition,
+  planOf,
+  recoveryShares,
+  RETRAIN_FAR,
+  RETRAIN_NEAR,
+  retrainDaysLeft,
+  retrainNeeded,
+  retrainSpeed,
+  XP_PER_POINT,
+  xpBase,
+} from './development/development.ts';
+export type { TrainingOutcome } from './season/training.ts';
+export { clearDevPlan, setDevPlan, setMainPosition } from './season/training.ts';

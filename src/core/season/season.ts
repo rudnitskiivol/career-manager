@@ -53,6 +53,8 @@ import type { AcademyState } from '../academy/academy.ts';
 import { EMPTY_ACADEMY } from '../academy/academy.ts';
 import type { ScoutingState } from '../scouting/scouting.ts';
 import { EMPTY_SCOUTING } from '../scouting/scouting.ts';
+import type { DevelopmentState } from '../development/development.ts';
+import { EMPTY_DEVELOPMENT } from '../development/development.ts';
 import { europeEntryEarnings, europeFinished, startEurope } from '../europe/season.ts';
 import type { CountryCoefficient } from '../europe/places.ts';
 import { payEarnings, withEuropeGoal } from '../europe/rewards.ts';
@@ -102,6 +104,8 @@ export interface SeasonState {
   readonly shortlist: readonly PlayerId[];
   /** Скаутская сеть: скауты рынка и знание о чужих игроках. */
   readonly scouting: ScoutingState;
+  /** Планы развития игроков клуба тренера. */
+  readonly development: DevelopmentState;
 }
 
 /** Кубок вида `kind` в стране клуба; кубка лиги у страны из одного дивизиона нет. */
@@ -164,6 +168,7 @@ export function createSeason(
     academy: EMPTY_ACADEMY,
     shortlist: [],
     scouting: EMPTY_SCOUTING,
+    development: EMPTY_DEVELOPMENT,
   };
   return {
     ...season,

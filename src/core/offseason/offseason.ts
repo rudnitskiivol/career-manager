@@ -329,6 +329,8 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     // Шортлист — тренера, он переживает межсезонье; ушедшие из мира игроки выпадают.
     shortlist: state.shortlist.filter((id) => world.clubs.some((club) => club.squad.some((one) => one.id === id))),
     scouting: scoutingOffseason(state.scouting),
+    // Планы — тренера и его игроков: опыт и прогресс переучивания сохраняются.
+    development: state.development,
   };
   const mailed = withOffseasonMail(state, next, summary);
   const left = youth.left.map(
