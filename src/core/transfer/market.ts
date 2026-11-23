@@ -3,7 +3,7 @@
  * затем идентификатор, — поэтому выбор ИИ и список в интерфейсе одинаковы
  * при одинаковом состоянии лиги.
  */
-import type { Club, ClubId, League, Player } from '../model/types.ts';
+import type { Club, ClubId, League, Player, Position, World } from '../model/types.ts';
 import { askingPrice, canRelease, loanFee, positionBest, wageDemand, willJoin } from './value.ts';
 
 /** Игрок на рынке вместе с ценой его владельца. */
@@ -87,4 +87,73 @@ export function bestTarget(league: League, buyer: Club): MarketEntry | undefined
     best = entry;
   }
   return best;
+}
+
+export const MARKET_SORTS = ['overall', 'potential', 'price', 'age'] as const;
+
+export type MarketSort = (typeof MARKET_SORTS)[number];
+
+/** Условия поиска; отсутствующее поле не ограничивает. */
+export interface MarketFilter {
+  readonly position?: Position;
+  readonly minAge?: number;
+  readonly maxAge?: number;
+  readonly minOverall?: number;
+  readonly minPotential?: number;
+  /** Предел запроса владельца на покупку. */
+  readonly maxPrice?: number;
+  readonly nationality?: string;
+  /** Страна клуба-владельца; в лиге без стран не ограничивает. */
+  readonly countryId?: string;
+  /** Только те, чья цена и зарплата помещаются в бюджеты покупателя. */
+  readonly affordable?: boolean;
+  readonly sort?: MarketSort;
+}
+
+function countryOfClub(league: League, clubId: ClubId): string | undefined {
+  if (!('countries' in league)) {
+    return undefined;
+  }
+  const world = league as World;
+  return world.countries.find((country) =>
+    country.divisions.some((division) => division.clubIds.includes(clubId)),
+  )?.id;
+}
+
+/** Сортировка поиска; при равенстве — общий порядок рынка, поэтому выдача устойчива. */
+function compareBy(sort: MarketSort): (a: MarketEntry, b: MarketEntry) => number {
+  const key = (entry: MarketEntry): number => {
+    switch (sort) {
+      case 'overall':
+        return -entry.player.overall;
+      case 'potential':
+        return -entry.player.potential;
+      case 'price':
+        return entry.price;
+      case 'age':
+        return entry.player.age;
+    }
+  };
+  return (a, b) => key(a) - key(b) || compareEntries(a, b);
+}
+
+/** Поиск по рынку для покупателя `buyerId`. */
+export function searchMarket(league: League, buyerId: ClubId, filter: MarketFilter = {}): MarketEntry[] {
+  const buyer = league.clubs.find((club) => club.id === buyerId);
+  const result = marketEntries(league, buyerId).filter((entry) => {
+    const { player } = entry;
+    return (
+      (filter.position === undefined || player.position === filter.position) &&
+      (filter.minAge === undefined || player.age >= filter.minAge) &&
+      (filter.maxAge === undefined || player.age <= filter.maxAge) &&
+      (filter.minOverall === undefined || player.overall >= filter.minOverall) &&
+      (filter.minPotential === undefined || player.potential >= filter.minPotential) &&
+      (filter.maxPrice === undefined || entry.price <= filter.maxPrice) &&
+      (filter.nationality === undefined || player.nationality === filter.nationality) &&
+      (filter.countryId === undefined || countryOfClub(league, entry.clubId) === filter.countryId) &&
+      (filter.affordable !== true ||
+        (buyer !== undefined && entry.price <= buyer.budget.transfer && entry.wage <= buyer.budget.wage))
+    );
+  });
+  return filter.sort === undefined ? result : result.sort(compareBy(filter.sort));
 }

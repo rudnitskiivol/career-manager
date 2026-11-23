@@ -96,6 +96,8 @@ export interface SeasonState {
   readonly europe?: EuropeState;
   /** Молодёжная академия и скауты клуба тренера. */
   readonly academy: AcademyState;
+  /** Шортлист тренера: игроки на заметке, в порядке добавления. */
+  readonly shortlist: readonly PlayerId[];
 }
 
 /** Кубок вида `kind` в стране клуба; кубка лиги у страны из одного дивизиона нет. */
@@ -156,6 +158,7 @@ export function createSeason(
     cups,
     ...(europe === undefined ? {} : { europe }),
     academy: EMPTY_ACADEMY,
+    shortlist: [],
   };
   return {
     ...season,

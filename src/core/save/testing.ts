@@ -57,5 +57,11 @@ export function toV20(root: unknown): void {
 
 /** Сейв текущей версии в форме версии 21: академии нет. */
 export function toV21(root: unknown): void {
+  toV22(root);
   delete (root as { game: { season: Record<string, unknown> } }).game.season.academy;
+}
+
+/** Сейв текущей версии в форме версии 22: шортлиста нет. */
+export function toV22(root: unknown): void {
+  delete (root as { game: { season: Record<string, unknown> } }).game.season.shortlist;
 }

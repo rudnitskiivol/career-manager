@@ -119,3 +119,15 @@ export function makeOffer(
     verdict,
   };
 }
+
+/** Добавить игрока в шортлист или убрать из него. */
+export function toggleShortlist(state: SeasonState, playerId: PlayerId): SeasonState {
+  const listed = state.shortlist.includes(playerId);
+  if (!listed && ownerOf(state, playerId) === undefined) {
+    return state;
+  }
+  return {
+    ...state,
+    shortlist: listed ? state.shortlist.filter((id) => id !== playerId) : [...state.shortlist, playerId],
+  };
+}

@@ -792,6 +792,7 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     cups,
     ...(source.europe === undefined ? {} : { europe: readEurope(source.europe, `${path}.europe`, world) }),
     academy: readAcademy(source.academy, `${path}.academy`),
+    shortlist: readIds(source.shortlist, `${path}.shortlist`),
   };
 }
 

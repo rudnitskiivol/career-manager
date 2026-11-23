@@ -325,6 +325,8 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     cups,
     ...(europe === undefined ? {} : { europe }),
     academy: youth.academy,
+    // Шортлист — тренера, он переживает межсезонье; ушедшие из мира игроки выпадают.
+    shortlist: state.shortlist.filter((id) => world.clubs.some((club) => club.squad.some((one) => one.id === id))),
   };
   const mailed = withOffseasonMail(state, next, summary);
   const left = youth.left.map(

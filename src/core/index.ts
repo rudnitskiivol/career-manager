@@ -493,8 +493,8 @@ export {
 } from './transfer/value.ts';
 export { checkOffer, dealOfOffer, HAGGLE_FLOOR_PCT, respondToOffer } from './transfer/offer.ts';
 export { applyDeal } from './transfer/apply.ts';
-export type { MarketEntry } from './transfer/market.ts';
-export { bestTarget, marketEntries, UPGRADE_MARGIN, upgradeGain } from './transfer/market.ts';
+export type { MarketEntry, MarketFilter, MarketSort } from './transfer/market.ts';
+export { bestTarget, MARKET_SORTS, marketEntries, searchMarket, UPGRADE_MARGIN, upgradeGain } from './transfer/market.ts';
 export { AI_BUYERS_PER_WEEK, OFFER_LIFETIME_DAYS, runMarketDay } from './transfer/ai.ts';
 export type { OfferOutcome } from './season/transfers.ts';
 export {
@@ -503,6 +503,7 @@ export {
   makeOffer,
   ownerOf,
   rejectIncoming,
+  toggleShortlist,
 } from './season/transfers.ts';
 export type {
   AwardEntry,
