@@ -11,6 +11,8 @@ const baseURL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
+  // Сервер прогревается один раз до воркеров: см. e2e/warmup.ts.
+  globalSetup: './e2e/warmup.ts',
   outputDir: './artifacts/playwright',
   fullyParallel: true,
   forbidOnly: process.env.CI !== undefined,
