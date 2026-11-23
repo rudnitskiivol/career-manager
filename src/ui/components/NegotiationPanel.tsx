@@ -13,12 +13,13 @@ import {
   expectedRole,
   isBlocked,
   playerDemand,
+  playerEstimate,
   SELL_ON_OPTIONS,
   SQUAD_ROLES,
   talkFor,
   TALK_PATIENCE,
 } from '@core/index';
-import { dayMonth, money, ROLE_LABELS, transferKindLabel } from '../format.ts';
+import { dayMonth, money, moneyRange, ROLE_LABELS, transferKindLabel } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { PlayerCard } from './PlayerPanel.tsx';
@@ -101,6 +102,7 @@ function Steps({
   const blocked = live !== undefined && isBlocked(live, game.season.date);
   const stage = live === undefined || (live.stage === 'failed' && !blocked) ? 'club' : live.stage;
   const ask = clubAsk(kind, player, seller, 0);
+  const estimate = playerEstimate(game.season, player.id);
 
   const [fee, setFee] = useState(live?.counterFee ?? Math.trunc((ask * 85) / 100 / 25_000) * 25_000);
   const [sellOn, setSellOn] = useState<number>(live?.sellOnPct ?? 0);
@@ -116,7 +118,7 @@ function Steps({
 
   return (
     <>
-      <PlayerCard player={player} club={seller} />
+      <PlayerCard player={player} club={seller} estimate={estimate} />
       <p className="screen-header__note">
         {transferKindLabel(kind)} · {seller.name} · шаг {stage === 'player' ? '2 из 2: контракт с игроком' : '1 из 2: сумма с клубом'}
         {!blocked && ` · терпения на ${roundsLeft} ${roundsLeft === 1 ? 'ставку' : 'ставки'}`}
@@ -129,7 +131,7 @@ function Steps({
       {stage === 'club' && !blocked && (
         <div className="grid">
           <Tile title="Предложение клубу">
-            <Stat label="Стоимость игрока" value={money(player.value)} />
+            <Stat label="Стоимость игрока" value={estimate === undefined ? money(player.value) : moneyRange(estimate.value)} />
             {live?.counterFee !== undefined && <Stat label="Встречное клуба" value={money(live.counterFee)} />}
             <MoneyField label="Сумма" value={fee} step={25_000} onChange={setFee} />
             {kind === 'buy' && (

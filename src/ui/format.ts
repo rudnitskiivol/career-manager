@@ -1,5 +1,6 @@
 /** Форматирование чисел и подписей для экранов. */
 import type {
+  Range,
   SquadRole,
   TalkReason,
   TalkReply,
@@ -52,6 +53,16 @@ export function positionLabel(position: string): string {
 }
 
 /** Деньги коротко: 12,5 млн €, 850 тыс. €, 4200 €. */
+/** Оценка скаутской сети: «72–80» или точное число, когда диапазон схлопнулся. */
+export function rangeText(range: Range): string {
+  return range.low === range.high ? String(range.low) : `${range.low}–${range.high}`;
+}
+
+/** Стоимость по оценке: диапазоном, пока игрок не разведан полностью. */
+export function moneyRange(range: Range): string {
+  return range.low === range.high ? money(range.low) : `${money(range.low)} – ${money(range.high)}`;
+}
+
 export function money(euro: number): string {
   if (euro >= 1_000_000) {
     const millions = Math.round(euro / 100_000) / 10;

@@ -3,8 +3,8 @@
  * последних матчей. Открывается по имени игрока из состава, матча и предматча.
  * Номер игрока своего клуба меняется здесь же.
  */
-import type { Club, Player, SeasonState } from '@core/index';
-import { ATTRIBUTE_KEYS, averageRating } from '@core/index';
+import type { Club, Estimate, Player, SeasonState } from '@core/index';
+import { ATTRIBUTE_KEYS, averageRating, FULL_KNOWLEDGE, playerEstimate } from '@core/index';
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { ClubName } from './Crest.tsx';
 import { Flag, Portrait, ShirtNumber, useFlag } from './Identity.tsx';
@@ -12,8 +12,10 @@ import {
   ATTRIBUTE_LABELS,
   dayMonth,
   money,
+  moneyRange,
   plural,
   positionLabel,
+  rangeText,
   ratingText,
   ratingTone,
   signed,
@@ -40,13 +42,28 @@ function find(clubs: readonly Club[], playerId: string): { club: Club; player: P
   return undefined;
 }
 
-/** Карточка игрока: позиция, сила, имя и состояние — как в карьерном режиме. */
-export function PlayerCard({ player, club }: { readonly player: Player; readonly club: Club }): React.JSX.Element {
+/**
+ * Карточка игрока: позиция, сила, имя и состояние — как в карьерном режиме.
+ * С оценкой скаутской сети сила и потенциал показываются диапазонами.
+ */
+export function PlayerCard({
+  player,
+  club,
+  estimate,
+}: {
+  readonly player: Player;
+  readonly club: Club;
+  readonly estimate?: Estimate | undefined;
+}): React.JSX.Element {
   const nation = useFlag(player.nationality);
+  const overall = estimate === undefined ? String(player.overall) : rangeText(estimate.overall);
+  const potential = estimate === undefined ? String(player.potential) : rangeText(estimate.potential);
   return (
     <div className="player-card">
       <div className="player-card__rating">
-        <span className="player-card__overall">{player.overall}</span>
+        <span className="player-card__overall" data-testid="player-overall">
+          {overall}
+        </span>
         <span className="player-card__position">{positionLabel(player.position)}</span>
         <ShirtNumber number={player.number} />
       </div>
@@ -59,7 +76,7 @@ export function PlayerCard({ player, club }: { readonly player: Player; readonly
           {nation.name}
         </span>
         <span className="player-card__meta">
-          {player.age} {plural(player.age, 'год', 'года', 'лет')} · потенциал {player.potential} ·
+          {player.age} {plural(player.age, 'год', 'года', 'лет')} · потенциал {potential} ·
           форма {signed(player.form)} · готовность {player.fitness}%
         </span>
       </div>
@@ -73,6 +90,9 @@ export function PlayerPanel({ season, playerId, onNumber, onClose }: PlayerPanel
     return null;
   }
   const { club, player } = found;
+  // Свой игрок известен точно; чужой — тем, что знает скаутская сеть.
+  const estimate = club.id === season.managedClubId ? undefined : playerEstimate(season, playerId);
+  const hidden = estimate !== undefined && estimate.pct < FULL_KNOWLEDGE;
   const stats = season.playerStats.find((row) => row.playerId === playerId);
   const average = stats === undefined ? undefined : averageRating(stats);
   const clubs = new Map(season.world.clubs.map((one) => [one.id, one]));
@@ -101,10 +121,15 @@ export function PlayerPanel({ season, playerId, onNumber, onClose }: PlayerPanel
         aria-label={`Игрок: ${player.name}`}
         onClick={(event) => event.stopPropagation()}
       >
-        <PlayerCard player={player} club={club} />
+        <PlayerCard player={player} club={club} estimate={estimate} />
         <div className="grid">
           <Tile title="Атрибуты">
-            {ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping' || player.position === 'GK').map((key) => (
+            {hidden && (
+              <p className="empty" data-testid="attributes-hidden">
+                Знание {estimate.pct}%: атрибуты откроет полный отчёт скаута
+              </p>
+            )}
+            {!hidden && ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping' || player.position === 'GK').map((key) => (
               <div key={key} className="attribute">
                 <span className="stat__label">{ATTRIBUTE_LABELS[key]}</span>
                 <span className="attribute__bar" aria-hidden="true">
@@ -153,7 +178,7 @@ export function PlayerPanel({ season, playerId, onNumber, onClose }: PlayerPanel
             )}
           </Tile>
           <Tile title="Контракт">
-            <Stat label="Стоимость" value={money(player.value)} />
+            <Stat label="Стоимость" value={estimate === undefined ? money(player.value) : moneyRange(estimate.value)} />
             <Stat label="Зарплата" value={`${money(player.contract.wage)} / нед.`} />
             <Stat label="До сезона" value={player.contract.untilSeason} />
             <Stat label="Мораль" value={player.morale} />

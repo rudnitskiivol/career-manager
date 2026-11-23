@@ -498,6 +498,44 @@ test('покупка идёт через торг с клубом и контр�
   await shot(page, info, 'transfers');
 });
 
+test('скаут рынка разведывает иностранца: диапазон сменяется точной силой', async ({ page }, info) => {
+  await open(page, 'Трансферы');
+  await page.getByLabel('Уровень — скорость разведки').selectOption({ index: 4 });
+  await page.getByRole('button', { name: 'Нанять скаута рынка' }).click();
+  await expect(page.getByTestId('network-note')).toHaveText('скаут рынка нанят');
+
+  // Заграница без скаута видна вслепую: сила — диапазоном.
+  await page.getByLabel('Страна клуба').selectOption({ index: 2 });
+  const target = page.getByRole('table', { name: 'Результаты поиска' }).getByRole('row').nth(1);
+  const name = await target.getByRole('cell').nth(2).innerText();
+  await expect(target.getByRole('cell').nth(5)).toContainText('–');
+  await target.getByRole('button', { name: 'В шортлист' }).click();
+  await target.getByRole('button', { name: 'Скаут' }).click();
+  await expect(page.getByTestId('network-note')).toHaveText('задание скауту обновлено');
+  await expect(page.getByRole('table', { name: 'Скауты рынка' })).toContainText(name);
+
+  await open(page, 'Хаб');
+  await open(page, 'Почта');
+  const report = page.getByText(`Отчёт скаута: ${name}`);
+  for (let step = 0; step < 20 && !(await report.isVisible()); step += 1) {
+    await open(page, 'Хаб');
+    const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
+    if (await quick.isVisible()) {
+      await quick.click();
+    } else {
+      await page.getByRole('button', { name: 'Продолжить' }).click();
+    }
+    await open(page, 'Почта');
+  }
+  await expect(report.first()).toBeVisible();
+
+  await open(page, 'Трансферы');
+  const listed = page.getByRole('table', { name: 'Шортлист' }).getByRole('row').nth(1);
+  await expect(listed.getByRole('cell').nth(5)).not.toContainText('–');
+  await expect(listed).toContainText('известен');
+  await shot(page, info, 'scouting');
+});
+
 test('скаут находит таланты, игрок подписывается в академию', async ({ page }, info) => {
   await open(page, 'Академия');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Академия');

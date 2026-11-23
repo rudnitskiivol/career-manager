@@ -3,16 +3,35 @@
  * входящие предложения и лента переходов. Сделка идёт через панель переговоров.
  */
 import { useMemo, useState } from 'react';
-import type { Club, MarketEntry, MarketFilter, MarketSort, Player, Position, Talk, TransferDeal, TransferOffer } from '@core/index';
+import type {
+  Club,
+  Estimate,
+  MarketEntry,
+  MarketFilter,
+  MarketScout,
+  MarketSort,
+  Player,
+  Position,
+  Talk,
+  TransferDeal,
+  TransferOffer,
+} from '@core/index';
 import {
   daysLeftInWindow,
+  clubHomeNations,
+  entryEstimate,
+  FULL_KNOWLEDGE,
   isBlocked,
+  MAX_MARKET_SCOUTS,
   MAX_SQUAD_SIZE,
   marketEntries,
+  marketScoutFee,
+  midpoint,
   nationIds,
+  playerEstimate,
+  positionBest,
   POSITIONS,
-  searchMarket,
-  upgradeGain,
+  scoutedSearch,
   windowAt,
 } from '@core/index';
 import type { Column } from '../components/index.tsx';
@@ -28,8 +47,10 @@ import {
 import {
   dayMonth,
   money,
+  moneyRange,
   plural,
   positionLabel,
+  rangeText,
   signed,
   transferKindLabel,
   windowLabel,
@@ -90,6 +111,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   const [affordable, setAffordable] = useState(false);
   const [sort, setSort] = useState<MarketSort>('overall');
   const [rows, setRows] = useState(PAGE_ROWS);
+  const [scoutLevel, setScoutLevel] = useState(3);
   const { season, clubId, dataset } = game;
   const clubs = season.world.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
@@ -113,7 +135,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
     affordable,
     sort,
   };
-  const found = searchMarket(season.world, clubId, filter);
+  const found = scoutedSearch(season, filter);
   const entries = found.slice(0, rows);
   const onMarket = new Map(marketEntries(season.world, clubId).map((entry) => [entry.player.id, entry]));
   const playersById = new Map(
@@ -127,6 +149,43 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   const refine = (set: (value: string) => void) => (value: string) => {
     set(value);
     setRows(PAGE_ROWS);
+  };
+
+  const estimates = new Map<string, Estimate>();
+  const estimateFor = (playerId: string, entry?: MarketEntry): Estimate | undefined => {
+    let estimate = estimates.get(playerId);
+    if (estimate === undefined) {
+      estimate = entry === undefined ? playerEstimate(season, playerId) : entryEstimate(season, entry);
+      if (estimate !== undefined) estimates.set(playerId, estimate);
+    }
+    return estimate;
+  };
+  const scouts = season.scouting.scouts;
+  const scoutOf = new Map(scouts.flatMap((scout) => (scout.playerId === undefined ? [] : [[scout.playerId, scout] as const])));
+  const freeScout = scouts.find((scout) => scout.playerId === undefined);
+  const home = clubHomeNations(dataset).get(club.shortName.toLowerCase()) ?? nations[0] ?? '';
+  const fee = marketScoutFee(scoutLevel);
+
+  // Знание об игроке и кнопка разведки: свободный скаут назначается одним нажатием.
+  const knowledge = (playerId: string, estimate: Estimate | undefined) => {
+    const busy = scoutOf.get(playerId);
+    if (estimate === undefined || estimate.pct >= FULL_KNOWLEDGE) {
+      return <Badge tone="win">известен</Badge>;
+    }
+    if (busy !== undefined) {
+      return <Badge tone="draw">разведка {estimate.pct}%</Badge>;
+    }
+    return (
+      <span className="screen-header__actions">
+        <span>{estimate.pct}%</span>
+        <Button
+          disabled={freeScout === undefined}
+          onClick={() => freeScout !== undefined && game.network({ kind: 'assign', scoutId: freeScout.id, playerId })}
+        >
+          Скаут
+        </Button>
+      </span>
+    );
   };
 
   const star = (playerId: string) => {
@@ -198,10 +257,20 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
     },
     { key: 'club', title: 'Клуб', text: true, render: (entry) => entry.clubShortName },
     { key: 'age', title: 'Возраст', render: (entry) => entry.player.age },
-    { key: 'overall', title: 'OVR', render: (entry) => entry.player.overall },
-    { key: 'potential', title: 'Потенциал', render: (entry) => entry.player.potential },
-    { key: 'gain', title: 'Усиление', render: (entry) => signed(upgradeGain(club, entry.player)) },
-    { key: 'value', title: 'Стоимость', render: (entry) => money(entry.player.value) },
+    { key: 'overall', title: 'OVR', render: (entry) => rangeText((estimateFor(entry.player.id, entry) as Estimate).overall) },
+    {
+      key: 'potential',
+      title: 'Потенциал',
+      render: (entry) => rangeText((estimateFor(entry.player.id, entry) as Estimate).potential),
+    },
+    {
+      key: 'gain',
+      title: 'Усиление',
+      render: (entry) =>
+        signed(midpoint((estimateFor(entry.player.id, entry) as Estimate).overall) - positionBest(club, entry.player.position)),
+    },
+    { key: 'value', title: 'Стоимость', render: (entry) => moneyRange((estimateFor(entry.player.id, entry) as Estimate).value) },
+    { key: 'known', title: 'Знание', text: true, render: (entry) => knowledge(entry.player.id, estimateFor(entry.player.id, entry)) },
     { key: 'wage', title: 'Зарплата', render: (entry) => `${money(entry.player.contract.wage)} / нед.` },
     { key: 'actions', title: 'Действия', text: true, render: (entry) => talkButtons(entry.player.id, true) },
   ];
@@ -217,9 +286,15 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
     },
     { key: 'club', title: 'Клуб', text: true, render: (row) => <ClubName club={row.club} short /> },
     { key: 'age', title: 'Возраст', render: (row) => row.player.age },
-    { key: 'overall', title: 'OVR', render: (row) => row.player.overall },
-    { key: 'potential', title: 'Потенциал', render: (row) => row.player.potential },
-    { key: 'value', title: 'Стоимость', render: (row) => money(row.player.value) },
+    { key: 'overall', title: 'OVR', render: (row) => rangeText((estimateFor(row.player.id) as Estimate).overall) },
+    { key: 'potential', title: 'Потенциал', render: (row) => rangeText((estimateFor(row.player.id) as Estimate).potential) },
+    { key: 'value', title: 'Стоимость', render: (row) => moneyRange((estimateFor(row.player.id) as Estimate).value) },
+    {
+      key: 'known',
+      title: 'Знание',
+      text: true,
+      render: (row) => (row.club.id === clubId ? '—' : knowledge(row.player.id, estimateFor(row.player.id))),
+    },
     {
       key: 'status',
       title: 'Статус',
@@ -238,6 +313,42 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
       title: 'Действия',
       text: true,
       render: (row) => talkButtons(row.player.id, row.club.id !== clubId && onMarket.has(row.player.id)),
+    },
+  ];
+
+  const scoutColumns: readonly Column<MarketScout>[] = [
+    {
+      key: 'name',
+      title: 'Скаут',
+      text: true,
+      render: (scout) => <PlayerName name={scout.name} nationality={scout.nationality} />,
+    },
+    { key: 'level', title: 'Уровень', text: true, render: (scout) => '★'.repeat(scout.level) + '☆'.repeat(5 - scout.level) },
+    {
+      key: 'target',
+      title: 'Задание',
+      text: true,
+      render: (scout) =>
+        scout.playerId === undefined ? (
+          <Badge>свободен</Badge>
+        ) : (
+          <Badge tone="draw">
+            {squadNames.get(scout.playerId) ?? scout.playerId} · {estimateFor(scout.playerId)?.pct ?? 0}%
+          </Badge>
+        ),
+    },
+    {
+      key: 'actions',
+      title: 'Действия',
+      text: true,
+      render: (scout) => (
+        <span className="screen-header__actions">
+          {scout.playerId !== undefined && (
+            <Button onClick={() => game.network({ kind: 'assign', scoutId: scout.id, playerId: undefined })}>Снять</Button>
+          )}
+          <Button onClick={() => game.network({ kind: 'fire', scoutId: scout.id })}>Уволить</Button>
+        </span>
+      ),
     },
   ];
 
@@ -367,6 +478,39 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
           </label>
         </Tile>
       </div>
+
+      <Section title="Скауты рынка">
+        <div className="grid">
+          <Tile title="Нанять скаута рынка">
+            <Choice
+              label="Уровень — скорость разведки"
+              value={String(scoutLevel)}
+              options={[1, 2, 3, 4, 5].map((level) => [String(level), '★'.repeat(level) + '☆'.repeat(5 - level)] as const)}
+              onChange={(value) => setScoutLevel(Number(value))}
+            />
+            <Stat label="Плата" value={money(fee)} />
+            <Button
+              variant="primary"
+              disabled={scouts.length >= MAX_MARKET_SCOUTS || club.budget.transfer < fee}
+              onClick={() => game.network({ kind: 'hire', nationality: home, level: scoutLevel })}
+            >
+              Нанять скаута рынка
+            </Button>
+          </Tile>
+        </div>
+        <p className="screen-header__note" data-testid="network-note">
+          {game.networkNote === ''
+            ? 'Чужие игроки видны оценкой: точнее для своего дивизиона, вслепую — за границей. Скаут уточняет её до отчёта'
+            : game.networkNote}
+        </p>
+        <DataTable
+          caption="Скауты рынка"
+          columns={scoutColumns}
+          items={scouts}
+          rowKey={(scout) => scout.id}
+          emptyNote="Скаутов рынка нет"
+        />
+      </Section>
 
       <p className="screen-header__note" data-testid="transfer-note">
         {game.transferNote === ''

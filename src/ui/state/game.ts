@@ -60,8 +60,11 @@ import {
   setTrainingFocus as setClubTrainingFocus,
   startLiveRound,
 } from '@core/index';
-import type { AcademyError, ContractOffer, MissionMonths, ScoutGroup } from '@core/index';
+import type { AcademyError, ContractOffer, MissionMonths, ScoutGroup, ScoutingError } from '@core/index';
 import {
+  fireNetworkScout,
+  hireNetworkScout,
+  scoutPlayer,
   bidToOwner,
   cancelTalk,
   offerTerms,
@@ -210,6 +213,10 @@ export interface GameApi extends Game {
   /** Ответ на последнюю ставку для показа в панели переговоров. */
   readonly talkNote: string;
   readonly toggleShortlist: (playerId: string) => void;
+  /** Действие со скаутами рынка: найм, назначение, увольнение. */
+  readonly network: (action: NetworkAction) => void;
+  /** Итог последнего действия со скаутами рынка. */
+  readonly networkNote: string;
   /** Действие с академией: скауты, отчёты, игроки академии. */
   readonly youth: (action: YouthAction) => void;
   /** Итог последнего действия с академией для показа в интерфейсе. */
@@ -279,6 +286,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const [youthNote, setYouthNote] = useState('');
   const [negotiation, setNegotiation] = useState<Negotiation | undefined>(undefined);
   const [talkNote, setTalkNote] = useState('');
+  const [networkNote, setNetworkNote] = useState('');
   const [careerNote, setCareerNote] = useState('');
   // Автосейв делается не в обработчике, а в эффекте: обработчик обязан быть
   // чистой заменой состояния, иначе повторный вызов в StrictMode пишет файл дважды.
@@ -653,6 +661,15 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     setNegotiation(undefined);
   }, [negotiation]);
 
+  const network = useCallback((action: NetworkAction) => {
+    const current = latest.current;
+    const outcome = runNetwork(current.season, current.dataset, action);
+    if (outcome.error === undefined) {
+      setGame((value) => ({ ...value, season: runNetwork(value.season, value.dataset, action).season }));
+    }
+    setNetworkNote(outcome.error === undefined ? NETWORK_DONE[action.kind] : NETWORK_ERRORS[outcome.error]);
+  }, []);
+
   const toggleShortlistOf = useCallback((playerId: string) => {
     setGame((current) => ({ ...current, season: toggleShortlist(current.season, playerId) }));
   }, []);
@@ -751,6 +768,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       cancelNegotiation,
       talkNote,
       toggleShortlist: toggleShortlistOf,
+      network,
+      networkNote,
       takeJob,
       declineJob,
       answerRequest,
@@ -807,6 +826,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       cancelNegotiation,
       talkNote,
       toggleShortlistOf,
+      network,
+      networkNote,
       takeJob,
       declineJob,
       answerRequest,
@@ -874,3 +895,33 @@ export interface Negotiation {
   readonly playerId: string;
   readonly kind: TransferKind;
 }
+
+/** Действие тренера со скаутами рынка из интерфейса. */
+export type NetworkAction =
+  | { readonly kind: 'hire'; readonly nationality: string; readonly level: number }
+  | { readonly kind: 'fire'; readonly scoutId: string }
+  | { readonly kind: 'assign'; readonly scoutId: string; readonly playerId: string | undefined };
+
+function runNetwork(season: SeasonState, dataset: LeagueDataset, action: NetworkAction) {
+  switch (action.kind) {
+    case 'hire':
+      return hireNetworkScout(season, dataset, action.nationality, action.level);
+    case 'fire':
+      return fireNetworkScout(season, action.scoutId);
+    case 'assign':
+      return scoutPlayer(season, action.scoutId, action.playerId);
+  }
+}
+
+const NETWORK_DONE: Record<NetworkAction['kind'], string> = {
+  hire: 'скаут рынка нанят',
+  fire: 'скаут рынка уволен',
+  assign: 'задание скауту обновлено',
+};
+
+const NETWORK_ERRORS: Record<ScoutingError, string> = {
+  'scouts-full': 'больше трёх скаутов рынка держать нельзя',
+  budget: 'не хватает трансферного бюджета',
+  unknown: 'игрок или скаут недоступен',
+  'own-player': 'своих игроков разведывать не нужно',
+};
