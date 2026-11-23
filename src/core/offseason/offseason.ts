@@ -28,6 +28,7 @@ import { settleCareer } from '../career/job.ts';
 import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
 import { developPlayer } from './progress.ts';
 import { ACADEMY_MINUTES, academyOffseason, academyStream } from '../academy/academy.ts';
+import { scoutingOffseason } from '../scouting/scouting.ts';
 import type { Departure, DepartureReason, DivisionMoveKind, SeasonSummary } from './summary.ts';
 import { applyMoves, divisionMoves, playoffMatches } from './playoff.ts';
 import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
@@ -327,6 +328,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     academy: youth.academy,
     // Шортлист — тренера, он переживает межсезонье; ушедшие из мира игроки выпадают.
     shortlist: state.shortlist.filter((id) => world.clubs.some((club) => club.squad.some((one) => one.id === id))),
+    scouting: scoutingOffseason(state.scouting),
   };
   const mailed = withOffseasonMail(state, next, summary);
   const left = youth.left.map(

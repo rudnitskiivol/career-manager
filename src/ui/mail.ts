@@ -251,6 +251,11 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         subject: `${player} ушёл по отступным`,
         body: `${club(letter.clubId)} заплатил отступные ${money(value)} — ${player} перешёл, не спрашивая клуб.`,
       };
+    case 'scout-player':
+      return {
+        subject: `Отчёт скаута: ${player}`,
+        body: `Скаут закончил отчёт по игроку ${player} (${club(letter.clubId)}): сила, потенциал и атрибуты теперь известны точно.`,
+      };
     case 'academy-left':
       return {
         subject: `${player} покинул академию`,

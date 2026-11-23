@@ -69,5 +69,11 @@ export function toV22(root: unknown): void {
 
 /** Сейв текущей версии в форме версии 23: переговоров нет. */
 export function toV23(root: unknown): void {
+  toV24(root);
   delete (root as { game: { season: { transfer: Record<string, unknown> } } }).game.season.transfer.talks;
+}
+
+/** Сейв текущей версии в форме версии 24: скаутской сети нет. */
+export function toV24(root: unknown): void {
+  delete (root as { game: { season: Record<string, unknown> } }).game.season.scouting;
 }

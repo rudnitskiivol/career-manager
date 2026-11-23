@@ -19,10 +19,12 @@ import { domesticAvoid } from '../europe/calendar.ts';
 import { euroLetters, playEuroDay } from '../europe/season.ts';
 import { payEarnings } from '../europe/rewards.ts';
 import { playoffLetters } from './playoffs.ts';
+import type { LetterDraft } from './mail.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
 import { ignoredRequests, newRequest } from './pledges.ts';
 import { newConference } from './press.ts';
 import { revealReports } from '../academy/academy.ts';
+import { scoutDay } from '../scouting/scouting.ts';
 import type { PlayedLive, SeasonState } from './season.ts';
 import { isMatchDay, isSeasonFinished, lastRoundDay, playDay, playMatchDay } from './season.ts';
 
@@ -128,6 +130,12 @@ export function advanceDay(state: SeasonState): DayStep {
   const asked = afterRound ? newRequest(moved) : { season: moved, drafts: [] };
   const pressed = afterRound ? newConference(asked.season) : { season: asked.season, drafts: [] };
   const reports = revealReports(pressed.season.academy, date);
+  const network = scoutDay(pressed.season.scouting, pressed.season.world, state.managedClubId);
+  const owners = new Map(
+    network.reports.length === 0
+      ? []
+      : pressed.season.world.clubs.flatMap((club) => club.squad.map((one) => [one.id, { club, player: one }] as const)),
+  );
   const drafts = [
     ...dayLetters(state, pressed.season),
     ...lettersOf('cup'),
@@ -137,8 +145,20 @@ export function advanceDay(state: SeasonState): DayStep {
     ...asked.drafts,
     ...pressed.drafts,
     ...(reports.found > 0 ? [{ day: date, kind: 'scout-report' as const, value: reports.found }] : []),
+    ...network.reports.map((playerId): LetterDraft => ({
+      day: date,
+      kind: 'scout-player' as const,
+      playerId,
+      playerName: owners.get(playerId)?.player.name ?? playerId,
+      clubId: owners.get(playerId)?.club.id ?? '',
+    })),
   ];
-  const lettered = { ...pressed.season, academy: reports.academy, mail: sendMail(state.mail, drafts) };
+  const lettered = {
+    ...pressed.season,
+    academy: reports.academy,
+    scouting: network.scouting,
+    mail: sendMail(state.mail, drafts),
+  };
   const season = ignoredRequests(lettered, expireOffers(lettered, date));
   const stop: StopReason | undefined = drafts.some((draft) => draft.dueDay !== undefined)
     ? 'mail'

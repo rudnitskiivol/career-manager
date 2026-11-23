@@ -645,3 +645,32 @@ export {
   sendYouthScout,
   signYouth,
 } from './season/youth.ts';
+export type {
+  Estimate,
+  Knowledge,
+  MarketScout,
+  Range,
+  ScoutingDay,
+  ScoutingError,
+  ScoutingResult,
+  ScoutingState,
+} from './scouting/scouting.ts';
+export {
+  baseKnowledge,
+  COUNTRY_KNOWLEDGE,
+  dailyGain,
+  DIVISION_KNOWLEDGE,
+  EMPTY_SCOUTING,
+  estimateOf,
+  FULL_KNOWLEDGE,
+  knowledgeOf,
+  MAX_MARKET_SCOUTS,
+  marketScoutFee,
+  midpoint,
+  OVERALL_RANGE,
+  POTENTIAL_RANGE,
+  ratingRange,
+  SCOUTING_ERRORS,
+} from './scouting/scouting.ts';
+export type { NetworkOutcome } from './season/network.ts';
+export { fireNetworkScout, hireNetworkScout, playerEstimate, scoutPlayer } from './season/network.ts';

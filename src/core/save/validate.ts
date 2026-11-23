@@ -3,6 +3,7 @@
  * поле проверяется: иначе битый сейв упадёт где-то в середине симуляции,
  * а не при загрузке. Ошибка указывает путь до поля.
  */
+import type { ScoutingState } from '../scouting/scouting.ts';
 import type { Talk, TalkStage } from '../transfer/talks.ts';
 import { TALK_STAGES } from '../transfer/talks.ts';
 import type { Contract, SquadRole } from '../model/types.ts';
@@ -794,6 +795,31 @@ function readProspect(value: unknown, path: string): Prospect {
   return prospect;
 }
 
+function readScouting(value: unknown, path: string): ScoutingState {
+  const source = readObject(value, path);
+  return {
+    scouts: readArray(source.scouts, `${path}.scouts`).map((item, index) => {
+      const scout = readObject(item, `${path}.scouts[${index}]`);
+      const at = `${path}.scouts[${index}]`;
+      return {
+        id: readString(scout.id, `${at}.id`),
+        name: readString(scout.name, `${at}.name`),
+        nationality: readString(scout.nationality, `${at}.nationality`),
+        level: readInt(scout.level, `${at}.level`),
+        ...(scout.playerId === undefined ? {} : { playerId: readString(scout.playerId, `${at}.playerId`) }),
+      };
+    }),
+    knowledge: readArray(source.knowledge, `${path}.knowledge`).map((item, index) => {
+      const one = readObject(item, `${path}.knowledge[${index}]`);
+      return {
+        playerId: readString(one.playerId, `${path}.knowledge[${index}].playerId`),
+        pct: readInt(one.pct, `${path}.knowledge[${index}].pct`),
+      };
+    }),
+    nextNo: readInt(source.nextNo, `${path}.nextNo`),
+  };
+}
+
 function readAcademy(value: unknown, path: string): AcademyState {
   const source = readObject(value, path);
   return {
@@ -847,6 +873,7 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     ...(source.europe === undefined ? {} : { europe: readEurope(source.europe, `${path}.europe`, world) }),
     academy: readAcademy(source.academy, `${path}.academy`),
     shortlist: readIds(source.shortlist, `${path}.shortlist`),
+    scouting: readScouting(source.scouting, `${path}.scouting`),
   };
 }
 
