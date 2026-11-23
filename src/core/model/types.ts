@@ -28,11 +28,29 @@ export type Attributes = {
   readonly [K in AttributeKey]: number;
 };
 
+/**
+ * Роль в составе, обещанная при подписании: ключевой, основной, ротация,
+ * резерв, перспективный. Меняет запрос зарплаты и обиду на скамейку.
+ */
+export const SQUAD_ROLES = ['crucial', 'important', 'rotation', 'sporadic', 'prospect'] as const;
+
+export type SquadRole = (typeof SQUAD_ROLES)[number];
+
 export interface Contract {
   /** Зарплата в евро в неделю. */
   readonly wage: number;
   /** Номер сезона, в конце которого контракт истекает. */
   readonly untilSeason: number;
+  /** Роль по контракту; отсутствует — игрок живёт по общему правилу морали. */
+  readonly role?: SquadRole;
+  /** Отступные в евро: за эту сумму ИИ-клуб забирает игрока без согласия владельца. */
+  readonly releaseClause?: number;
+}
+
+/** Процент от следующей продажи игрока, который получит прежний клуб. */
+export interface SellOn {
+  readonly clubId: ClubId;
+  readonly pct: number;
 }
 
 export interface Loan {
@@ -74,6 +92,8 @@ export interface Player {
   readonly suspendedMatches: number;
   /** Условия аренды; отсутствует у игрока в собственности клуба. */
   readonly loan?: Loan;
+  /** Доля прежнего клуба от следующей продажи. */
+  readonly sellOn?: SellOn;
 }
 
 export const TRAINING_FOCUS_IDS = ['balanced', 'attacking', 'defending', 'physical', 'recovery'] as const;

@@ -15,6 +15,8 @@ import type {
 import { offerId } from '../transfer/types.ts';
 import { isWindowOpen } from '../transfer/window.ts';
 import { priceOf, wageDemand } from '../transfer/value.ts';
+import type { ContractOffer, Talk, TalkReply } from '../transfer/talks.ts';
+import { bidToClub, isBlocked, newTalk, offerContract } from '../transfer/talks.ts';
 import type { SeasonState } from './season.ts';
 import { resolveOffer } from './mail.ts';
 
@@ -130,4 +132,88 @@ export function toggleShortlist(state: SeasonState, playerId: PlayerId): SeasonS
     ...state,
     shortlist: listed ? state.shortlist.filter((id) => id !== playerId) : [...state.shortlist, playerId],
   };
+}
+
+export interface TalkOutcome {
+  readonly season: SeasonState;
+  readonly reply: TalkReply;
+  readonly talk?: Talk;
+}
+
+function withTalk(state: SeasonState, talk: Talk): SeasonState {
+  const known = state.transfer.talks.some((one) => one.id === talk.id);
+  const talks = known
+    ? state.transfer.talks.map((one) => (one.id === talk.id ? talk : one))
+    : [...state.transfer.talks, talk];
+  return { ...state, transfer: { ...state.transfer, talks } };
+}
+
+/** Переговоры тренера по игроку; undefined — их не было. */
+export function talkFor(state: SeasonState, playerId: PlayerId): Talk | undefined {
+  return state.transfer.talks.find((talk) => talk.playerId === playerId);
+}
+
+/**
+ * Ставка клубу-владельцу. Первая ставка открывает переговоры; ставка другого
+ * вида (аренда вместо покупки) начинает их заново, если они не сорваны.
+ */
+export function bidToOwner(
+  state: SeasonState,
+  playerId: PlayerId,
+  kind: TransferKind,
+  fee: number,
+  sellOnPct: number,
+): TalkOutcome {
+  const sellerId = ownerOf(state, playerId);
+  const seller = state.world.clubs.find((club) => club.id === sellerId);
+  const player = seller?.squad.find((one) => one.id === playerId);
+  if (seller === undefined || player === undefined) {
+    return { season: state, reply: { kind: 'rejected', reason: 'missing' } };
+  }
+  const existing = talkFor(state, playerId);
+  const reuse =
+    existing !== undefined &&
+    existing.fromClubId === seller.id &&
+    (existing.kind === kind || isBlocked(existing, state.date));
+  let current = state;
+  let talk: Talk;
+  if (reuse) {
+    talk = existing;
+  } else {
+    talk = newTalk(`talk-${String(state.transfer.nextOfferNo).padStart(4, '0')}`, kind, player, seller);
+    const talks = state.transfer.talks.filter((one) => one.playerId !== playerId);
+    current = { ...state, transfer: { ...state.transfer, talks, nextOfferNo: state.transfer.nextOfferNo + 1 } };
+  }
+  const step = bidToClub(current.world, talk, current.managedClubId, fee, sellOnPct, current.date);
+  return { season: withTalk(current, step.talk), reply: step.reply, talk: step.talk };
+}
+
+/** Контракт игроку после согласия клуба; согласие игрока исполняет сделку. */
+export function offerTerms(state: SeasonState, talkId: string, terms: ContractOffer): TalkOutcome {
+  const talk = state.transfer.talks.find((one) => one.id === talkId);
+  if (talk === undefined) {
+    return { season: state, reply: { kind: 'rejected', reason: 'missing' } };
+  }
+  const step = offerContract(state.world, talk, state.managedClubId, terms, state.date, state.seasonNo);
+  if (step.deal === undefined) {
+    return { season: withTalk(state, step.talk), reply: step.reply, talk: step.talk };
+  }
+  const talks = state.transfer.talks.filter((one) => one.id !== talkId);
+  return {
+    season: {
+      ...state,
+      world: applyDeal(state.world, step.deal),
+      transfer: { ...state.transfer, talks, deals: [...state.transfer.deals, step.deal] },
+    },
+    reply: step.reply,
+  };
+}
+
+/** Прекратить переговоры; сорванные остаются до конца блокировки. */
+export function cancelTalk(state: SeasonState, talkId: string): SeasonState {
+  const talk = state.transfer.talks.find((one) => one.id === talkId);
+  if (talk === undefined || isBlocked(talk, state.date)) {
+    return state;
+  }
+  return { ...state, transfer: { ...state.transfer, talks: state.transfer.talks.filter((one) => one !== talk) } };
 }

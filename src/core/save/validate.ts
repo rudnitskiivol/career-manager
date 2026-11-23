@@ -3,6 +3,11 @@
  * поле проверяется: иначе битый сейв упадёт где-то в середине симуляции,
  * а не при загрузке. Ошибка указывает путь до поля.
  */
+import type { Talk, TalkStage } from '../transfer/talks.ts';
+import { TALK_STAGES } from '../transfer/talks.ts';
+import type { Contract, SquadRole } from '../model/types.ts';
+import { SQUAD_ROLES } from '../model/types.ts';
+import type { DealTerms } from '../transfer/types.ts';
 import type { AcademyState, Prospect, ScoutMission, YouthScout } from '../academy/academy.ts';
 import { PROSPECT_STATUSES, SCOUT_GROUPS } from '../academy/academy.ts';
 import type {
@@ -145,6 +150,18 @@ function readTraits(value: unknown, path: string): Trait[] {
   return TRAITS.filter((trait) => traits.includes(trait));
 }
 
+function readContract(value: unknown, path: string): Contract {
+  const source = readObject(value, path);
+  return {
+    wage: readInt(source.wage, `${path}.wage`),
+    untilSeason: readInt(source.untilSeason, `${path}.untilSeason`),
+    ...(source.role === undefined ? {} : { role: readEnum<SquadRole>(source.role, SQUAD_ROLES, `${path}.role`) }),
+    ...(source.releaseClause === undefined
+      ? {}
+      : { releaseClause: readInt(source.releaseClause, `${path}.releaseClause`) }),
+  };
+}
+
 function readPlayer(value: unknown, path: string): Player {
   const source = readObject(value, path);
   const loan = source.loan;
@@ -175,13 +192,15 @@ function readPlayer(value: unknown, path: string): Player {
     form: readInt(source.form, `${path}.form`),
     fitness: readInt(source.fitness, `${path}.fitness`),
     morale: readInt(source.morale, `${path}.morale`),
-    contract: {
-      wage: readInt(readObject(source.contract, `${path}.contract`).wage, `${path}.contract.wage`),
-      untilSeason: readInt(
-        readObject(source.contract, `${path}.contract`).untilSeason,
-        `${path}.contract.untilSeason`,
-      ),
-    },
+    contract: readContract(source.contract, `${path}.contract`),
+    ...(source.sellOn === undefined
+      ? {}
+      : {
+          sellOn: {
+            clubId: readString(readObject(source.sellOn, `${path}.sellOn`).clubId, `${path}.sellOn.clubId`),
+            pct: readInt(readObject(source.sellOn, `${path}.sellOn`).pct, `${path}.sellOn.pct`),
+          },
+        }),
     value: readInt(source.value, `${path}.value`),
     injuryDaysLeft: readInt(source.injuryDaysLeft, `${path}.injuryDaysLeft`),
     yellowCards: readInt(source.yellowCards, `${path}.yellowCards`),
@@ -392,6 +411,40 @@ function readDeal(value: unknown, path: string): TransferDeal {
     toClubId: readString(source.toClubId, `${path}.toClubId`),
     fee: readInt(source.fee, `${path}.fee`),
     wage: readInt(source.wage, `${path}.wage`),
+    ...(source.terms === undefined ? {} : { terms: readTerms(source.terms, `${path}.terms`) }),
+  };
+}
+
+function readTerms(value: unknown, path: string): DealTerms {
+  const source = readObject(value, path);
+  return {
+    untilSeason: readInt(source.untilSeason, `${path}.untilSeason`),
+    role: readEnum<SquadRole>(source.role, SQUAD_ROLES, `${path}.role`),
+    ...(source.releaseClause === undefined
+      ? {}
+      : { releaseClause: readInt(source.releaseClause, `${path}.releaseClause`) }),
+    sellOnPct: readInt(source.sellOnPct, `${path}.sellOnPct`),
+    bonus: readInt(source.bonus, `${path}.bonus`),
+  };
+}
+
+function readTalk(value: unknown, path: string): Talk {
+  const source = readObject(value, path);
+  const optional = (key: 'counterFee' | 'counterSellOnPct' | 'agreedFee' | 'blockedUntil' | 'demand') =>
+    source[key] === undefined ? {} : { [key]: readInt(source[key], `${path}.${key}`) };
+  return {
+    id: readString(source.id, `${path}.id`),
+    kind: readEnum<TransferKind>(source.kind, TRANSFER_KINDS, `${path}.kind`),
+    playerId: readString(source.playerId, `${path}.playerId`),
+    fromClubId: readString(source.fromClubId, `${path}.fromClubId`),
+    stage: readEnum<TalkStage>(source.stage, TALK_STAGES, `${path}.stage`),
+    rounds: readInt(source.rounds, `${path}.rounds`),
+    sellOnPct: readInt(source.sellOnPct, `${path}.sellOnPct`),
+    ...optional('counterFee'),
+    ...optional('counterSellOnPct'),
+    ...optional('agreedFee'),
+    ...optional('blockedUntil'),
+    ...optional('demand'),
   };
 }
 
@@ -405,6 +458,7 @@ function readTransferState(value: unknown, path: string): TransferState {
       readDeal(item, `${path}.deals[${index}]`),
     ),
     nextOfferNo: readInt(source.nextOfferNo, `${path}.nextOfferNo`),
+    talks: readArray(source.talks, `${path}.talks`).map((item, index) => readTalk(item, `${path}.talks[${index}]`)),
   };
 }
 

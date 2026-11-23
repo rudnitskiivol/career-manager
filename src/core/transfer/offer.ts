@@ -30,9 +30,10 @@ export function partiesOf(league: League, offer: TransferOffer): OfferParties | 
 
 /**
  * Формальная проверка предложения: окно, бюджеты, лимиты составов.
- * Цена здесь не смотрится — ею занимается respondToOffer.
+ * Цена здесь не смотрится — ею занимается respondToOffer. Без `wages`
+ * зарплата не проверяется: в переговорах тренера её решает контракт.
  */
-export function checkOffer(league: League, offer: TransferOffer): OfferReason {
+export function checkOffer(league: League, offer: TransferOffer, wages = true): OfferReason {
   if (!Number.isInteger(offer.fee) || offer.fee < 0 || !Number.isInteger(offer.wage)) {
     return 'missing';
   }
@@ -46,10 +47,10 @@ export function checkOffer(league: League, offer: TransferOffer): OfferReason {
   if (offer.fee > parties.buyer.budget.transfer) {
     return 'budget';
   }
-  if (offer.wage > parties.buyer.budget.wage) {
+  if (wages && offer.wage > parties.buyer.budget.wage) {
     return 'wage';
   }
-  if (offer.wage < wageDemand(parties.player)) {
+  if (wages && offer.wage < wageDemand(parties.player)) {
     return 'salary';
   }
   if (!canAccept(parties.buyer)) {

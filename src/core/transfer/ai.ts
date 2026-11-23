@@ -55,7 +55,7 @@ export function runMarketDay<T extends League>(
 ): MarketDay<T> {
   const incoming = [...aliveIncoming(transfer.incoming, day)];
   if (!isWindowOpen(day)) {
-    return { world: league, transfer: { ...transfer, incoming } };
+    return { world: league, transfer: { ...transfer, incoming, talks: [] } };
   }
 
   let current = league;
@@ -111,5 +111,5 @@ export function runMarketDay<T extends League>(
     deals.push(deal);
   }
 
-  return { world: current, transfer: { incoming, deals, nextOfferNo: no } };
+  return { world: current, transfer: { ...transfer, incoming, deals, nextOfferNo: no } };
 }

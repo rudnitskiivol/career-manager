@@ -1,9 +1,10 @@
 /**
- * Исполнение сделки. Деньги не создаются и не исчезают: сумма переходит от
- * покупателя к владельцу, зарплата уходит из ведомости одного клуба в ведомость
- * другого. Это свойство проверяется тестом на сходимость бюджетов.
+ * Исполнение сделки. Деньги не создаются: сумма переходит от покупателя к
+ * владельцу, часть — прежнему клубу по проценту от перепродажи; зарплата
+ * уходит из ведомости одного клуба в ведомость другого. Из лиги уходят только
+ * подъёмные — их получает сам игрок. Сходимость проверяется тестом.
  */
-import type { Club, League, Player } from '../model/types.ts';
+import type { Club, Contract, League, Player } from '../model/types.ts';
 import { autoTactics } from '../tactics/lineup.ts';
 import { joinSquad } from '../model/numbers.ts';
 import type { TransferDeal } from './types.ts';
@@ -23,15 +24,41 @@ function releasePlayer(club: Club, player: Player): Club {
   };
 }
 
-/** Игрок в новом клубе: зарплата по сделке, аренда помечается владельцем. */
+/**
+ * Игрок в новом клубе: зарплата по сделке, аренда помечается владельцем.
+ * Покупка начинает контракт заново: роль и отступные — только из условий
+ * сделки, процент от перепродажи — новый или никакого.
+ */
 function joinedPlayer(player: Player, deal: TransferDeal): Player {
-  const contract = { wage: deal.wage, untilSeason: player.contract.untilSeason };
+  const terms = deal.terms;
+  const contract: Contract = {
+    wage: deal.wage,
+    untilSeason: deal.kind === 'buy' && terms !== undefined ? terms.untilSeason : player.contract.untilSeason,
+    ...(terms === undefined ? {} : { role: terms.role }),
+    ...(deal.kind === 'buy' && terms?.releaseClause !== undefined ? { releaseClause: terms.releaseClause } : {}),
+  };
   if (deal.kind === 'loan') {
     return { ...player, contract, loan: { fromClubId: deal.fromClubId } };
   }
-  const owned: Player = { ...player, contract };
+  const owned: Player = {
+    ...player,
+    contract,
+    ...(terms !== undefined && terms.sellOnPct > 0 ? { sellOn: { clubId: deal.fromClubId, pct: terms.sellOnPct } } : {}),
+  };
   delete (owned as { loan?: unknown }).loan;
+  if (terms === undefined || terms.sellOnPct === 0) {
+    delete (owned as { sellOn?: unknown }).sellOn;
+  }
   return owned;
+}
+
+/** Доля прежнего клуба от суммы покупки; продавцу достаётся остальное. */
+export function sellOnShare(player: Player, deal: TransferDeal): number {
+  const sellOn = player.sellOn;
+  if (deal.kind !== 'buy' || sellOn === undefined || sellOn.clubId === deal.fromClubId) {
+    return 0;
+  }
+  return Math.trunc((deal.fee * sellOn.pct) / 100);
 }
 
 /**
@@ -46,19 +73,21 @@ export function applyDeal<T extends League>(league: T, deal: TransferDeal): T {
     return league;
   }
 
+  const share = sellOnShare(player, deal);
   const left = releasePlayer(seller, player);
   const sold: Club = {
     ...left,
-    budget: { ...left.budget, transfer: left.budget.transfer + deal.fee },
+    budget: { ...left.budget, transfer: left.budget.transfer + deal.fee - share },
   };
   const bought: Club = {
     ...buyer,
     squad: [...buyer.squad, joinSquad(buyer.squad, joinedPlayer(player, deal))],
     budget: {
-      transfer: buyer.budget.transfer - deal.fee,
+      transfer: buyer.budget.transfer - deal.fee - (deal.terms?.bonus ?? 0),
       wage: buyer.budget.wage - deal.wage,
     },
   };
+  const earner = player.sellOn?.clubId;
 
   return {
     ...league,
@@ -66,7 +95,15 @@ export function applyDeal<T extends League>(league: T, deal: TransferDeal): T {
       if (club.id === sold.id) {
         return sold;
       }
-      return club.id === bought.id ? bought : club;
+      if (club.id === bought.id) {
+        // Прежний клуб может оказаться и покупателем: доля тогда возвращается ему же.
+        return earner === bought.id && share > 0
+          ? { ...bought, budget: { ...bought.budget, transfer: bought.budget.transfer + share } }
+          : bought;
+      }
+      return club.id === earner && share > 0
+        ? { ...club, budget: { ...club.budget, transfer: club.budget.transfer + share } }
+        : club;
     }),
   };
 }

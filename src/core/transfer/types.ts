@@ -2,7 +2,8 @@
  * Модели трансферного рынка. Предложение — намерение, сделка — уже состоявшийся
  * переход. Причина ответа передаётся кодом: текст для игрока собирает интерфейс.
  */
-import type { ClubId, PlayerId } from '../model/types.ts';
+import type { ClubId, PlayerId, SquadRole } from '../model/types.ts';
+import type { Talk } from './talks.ts';
 
 export const TRANSFER_KINDS = ['buy', 'loan'] as const;
 
@@ -67,6 +68,18 @@ export interface TransferDeal {
   readonly toClubId: ClubId;
   readonly fee: number;
   readonly wage: number;
+  /** Условия контракта по переговорам тренера; у сделок ИИ отсутствуют. */
+  readonly terms?: DealTerms;
+}
+
+export interface DealTerms {
+  readonly untilSeason: number;
+  readonly role: SquadRole;
+  readonly releaseClause?: number;
+  /** Процент от перепродажи в пользу продавца, 0 — без него. */
+  readonly sellOnPct: number;
+  /** Подъёмные игроку: уходят из трансферного бюджета покупателя. */
+  readonly bonus: number;
 }
 
 export interface TransferState {
@@ -76,9 +89,11 @@ export interface TransferState {
   readonly deals: readonly TransferDeal[];
   /** Номер следующего предложения: идентификаторы обязаны быть воспроизводимы. */
   readonly nextOfferNo: number;
+  /** Переговоры тренера; закрытие окна их обрывает. */
+  readonly talks: readonly Talk[];
 }
 
-export const EMPTY_TRANSFER_STATE: TransferState = { incoming: [], deals: [], nextOfferNo: 1 };
+export const EMPTY_TRANSFER_STATE: TransferState = { incoming: [], deals: [], nextOfferNo: 1, talks: [] };
 
 /** Идентификатор предложения по его номеру. */
 export function offerId(no: number): string {

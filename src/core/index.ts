@@ -74,6 +74,8 @@ export type {
   PlayerId,
   PlayerRating,
   Position,
+  SellOn,
+  SquadRole,
   Tactics,
   TrainingFocusId,
   World,
@@ -168,6 +170,7 @@ export {
   FORMATION_IDS,
   MATCH_EVENT_KINDS,
   POSITIONS,
+  SQUAD_ROLES,
   TRAINING_FOCUS_IDS,
 } from './model/types.ts';
 
@@ -496,15 +499,38 @@ export { applyDeal } from './transfer/apply.ts';
 export type { MarketEntry, MarketFilter, MarketSort } from './transfer/market.ts';
 export { bestTarget, MARKET_SORTS, marketEntries, searchMarket, UPGRADE_MARGIN, upgradeGain } from './transfer/market.ts';
 export { AI_BUYERS_PER_WEEK, OFFER_LIFETIME_DAYS, runMarketDay } from './transfer/ai.ts';
-export type { OfferOutcome } from './season/transfers.ts';
+export type { DealTerms } from './transfer/types.ts';
+export type { OfferOutcome, TalkOutcome } from './season/transfers.ts';
 export {
   acceptIncoming,
   incomingOffer,
   makeOffer,
   ownerOf,
+  bidToOwner,
+  cancelTalk,
+  offerTerms,
   rejectIncoming,
+  talkFor,
   toggleShortlist,
 } from './season/transfers.ts';
+export type { ContractOffer, Talk, TalkReason, TalkReply, TalkReplyKind, TalkStage } from './transfer/talks.ts';
+export {
+  acceptsRole,
+  bonusNeeded,
+  BONUS_COVER_PCT,
+  clubAsk,
+  CONTRACT_YEARS_MAX,
+  CONTRACT_YEARS_MIN,
+  expectedRole,
+  isBlocked,
+  playerDemand,
+  PROSPECT_AGE_MAX,
+  ROLE_WAGE_PCT,
+  SELL_ON_OPTIONS,
+  TALK_BLOCK_DAYS,
+  TALK_PATIENCE,
+} from './transfer/talks.ts';
+export { sellOnShare } from './transfer/apply.ts';
 export type {
   AwardEntry,
   Departure,
