@@ -246,6 +246,11 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         subject: `Отчёт скаута: ${value} ${plural(value, 'талант', 'таланта', 'талантов')}`,
         body: `Скаут прислал отчёт о ${value} ${plural(value, 'молодом игроке', 'молодых игроках', 'молодых игроках')}. Решите в разделе «Академия», кого подписать: через 30 дней находки уйдут к другим.`,
       };
+    case 'release-clause':
+      return {
+        subject: `${player} ушёл по отступным`,
+        body: `${club(letter.clubId)} заплатил отступные ${money(value)} — ${player} перешёл, не спрашивая клуб.`,
+      };
     case 'academy-left':
       return {
         subject: `${player} покинул академию`,

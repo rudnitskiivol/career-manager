@@ -11,7 +11,7 @@ import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
 import { applyDeal } from './apply.ts';
 import { bestTarget } from './market.ts';
-import { dealOfOffer, respondToOffer } from './offer.ts';
+import { checkOffer, dealOfOffer, respondToOffer } from './offer.ts';
 import type { TransferDeal, TransferKind, TransferOffer, TransferState } from './types.ts';
 import { offerId } from './types.ts';
 import { isWindowOpen } from './window.ts';
@@ -97,7 +97,17 @@ export function runMarketDay<T extends League>(
     no += 1;
 
     if (target.clubId === managedClubId) {
-      incoming.push(offer);
+      // Отступные клуб тренера не обсуждает: заплатившему игрок уходит сразу.
+      const clause = target.player.contract.releaseClause;
+      const triggered =
+        kind === 'buy' && clause !== undefined && offer.fee >= clause && checkOffer(current, offer) === 'ok';
+      const deal = triggered ? dealOfOffer(current, offer) : undefined;
+      if (deal === undefined) {
+        incoming.push(offer);
+        continue;
+      }
+      current = applyDeal(current, deal);
+      deals.push(deal);
       continue;
     }
     if (respondToOffer(current, offer).status !== 'accepted') {

@@ -8,6 +8,7 @@ import { toV23 } from '../save/testing.ts';
 import type { SeasonState } from '../season/season.ts';
 import { createSeason } from '../season/season.ts';
 import { bidToOwner, cancelTalk, offerTerms, talkFor } from '../season/transfers.ts';
+import { advanceDay, playRound } from '../season/day.ts';
 import { applyDeal } from './apply.ts';
 import type { MarketEntry } from './market.ts';
 import { searchMarket } from './market.ts';
@@ -200,5 +201,37 @@ describe('сейв', () => {
     toV23(root);
     root.version = 23;
     expect(parseSave(JSON.stringify(root)).season.transfer.talks).toEqual([]);
+  });
+});
+
+describe('отступные в рынке ИИ', () => {
+  it('ИИ-клуб платит отступные и забирает игрока без вопроса, приходит письмо', () => {
+    const star = [...buyer.squad].sort((a, b) => b.overall - a.overall)[0] as Player;
+    const clause = star.value;
+    let state: SeasonState = {
+      ...fresh,
+      world: {
+        ...fresh.world,
+        clubs: fresh.world.clubs.map((club) =>
+          club.id !== buyerId
+            ? club
+            : {
+                ...club,
+                squad: club.squad.map((one) =>
+                  one.id === star.id ? { ...one, contract: { ...one.contract, releaseClause: clause } } : one,
+                ),
+              },
+        ),
+      },
+    };
+    for (let day = 0; day < 40 && clubOf(state.world, buyerId).squad.some((one) => one.id === star.id); day += 1) {
+      const step = advanceDay(state);
+      state = step.stop === 'match-day' ? playRound(state) : step.season;
+    }
+    expect(clubOf(state.world, buyerId).squad.some((one) => one.id === star.id)).toBe(false);
+    const deal = state.transfer.deals.find((one) => one.playerId === star.id);
+    expect(deal?.fee).toBe(clause);
+    expect(state.mail.letters.some((letter) => letter.kind === 'release-clause' && letter.playerId === star.id)).toBe(true);
+    expect(state.transfer.incoming.some((offer) => offer.playerId === star.id)).toBe(false);
   });
 });

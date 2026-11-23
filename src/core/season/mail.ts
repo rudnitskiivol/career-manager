@@ -32,7 +32,8 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
  * `career-event` — назначение, предупреждение, увольнение, итог задачи,
  * `job-offer` — предложение работы, `press-conference` — пресса ждёт ответа
  * после матча. Академия: `scout-report` — пришёл отчёт скаута (value — сколько
- * найдено), `academy-left` — игрок академии ушёл по возрасту.
+ * найдено), `academy-left` — игрок академии ушёл по возрасту. Трансферы:
+ * `release-clause` — ИИ-клуб заплатил отступные и забрал игрока (value — сумма).
  */
 export const MAIL_KINDS = [
   'offer-received',
@@ -61,6 +62,7 @@ export const MAIL_KINDS = [
   'press-conference',
   'scout-report',
   'academy-left',
+  'release-clause',
 ] as const;
 
 export type MailKind = (typeof MAIL_KINDS)[number];
@@ -92,6 +94,7 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'press-conference': 'board',
   'scout-report': 'squad',
   'academy-left': 'squad',
+  'release-clause': 'transfers',
 };
 
 export function mailCategory(kind: MailKind): MailCategory {
@@ -278,6 +281,19 @@ export function dayLetters(before: SeasonState, after: SeasonState): LetterDraft
   }
   if (window === 'closed' && previous !== 'closed') {
     drafts.push({ day, kind: 'window-closed', window: previous });
+  }
+  // Сделки с участием клуба тренера в шаге дня бывают только по отступным.
+  for (const deal of after.transfer.deals.slice(before.transfer.deals.length)) {
+    if (deal.fromClubId === after.managedClubId) {
+      drafts.push({
+        day,
+        kind: 'release-clause',
+        clubId: deal.toClubId,
+        playerId: deal.playerId,
+        playerName: deal.playerName,
+        value: deal.fee,
+      });
+    }
   }
   const known = new Set(before.transfer.incoming.map((offer) => offer.id));
   const names = playersOf(after);

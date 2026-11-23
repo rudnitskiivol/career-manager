@@ -83,6 +83,64 @@ describe('applyMatchMorale', () => {
     expect(morale(reserve)).toBe(MORALE_CALM + 3);
   });
 
+  it('роль по контракту меняет обиду на скамейку', () => {
+    const sorted = [...home.squad].sort((a, b) => b.overall - a.overall);
+    const star = sorted[0]?.id ?? '';
+    const reserve = sorted[sorted.length - 1]?.id ?? '';
+    const withRoles: League = {
+      ...calm,
+      clubs: calm.clubs.map((club, index) =>
+        index !== 0
+          ? club
+          : {
+              ...club,
+              squad: club.squad.map((player) => {
+                if (player.id === star) return { ...player, contract: { ...player.contract, role: 'crucial' as const } };
+                if (player.id === reserve) return { ...player, contract: { ...player.contract, role: 'important' as const } };
+                return player;
+              }),
+            },
+      ),
+    };
+    const next = applyMatchMorale(withRoles, [fixture], [playedReport(home, [])]);
+    const morale = (id: string) => next.clubs[0]?.squad.find((player) => player.id === id)?.morale;
+    expect(morale(star)).toBe(MORALE_CALM + 3 - 4);
+    expect(morale(reserve)).toBe(MORALE_CALM + 3 - 2);
+  });
+
+  it('за сезон на скамейке ключевой падает заметно ниже игрока без роли', () => {
+    const sorted = [...home.squad].sort((a, b) => b.overall - a.overall);
+    const benched = sorted[1]?.id ?? '';
+    const run = (role: 'crucial' | 'sporadic' | undefined): number => {
+      let current: League = {
+        ...calm,
+        clubs: calm.clubs.map((club, index) =>
+          index !== 0
+            ? club
+            : {
+                ...club,
+                squad: club.squad.map((player) =>
+                  player.id === benched && role !== undefined
+                    ? { ...player, contract: { ...player.contract, role } }
+                    : player,
+                ),
+              },
+        ),
+      };
+      const draw: Fixture = { ...fixture, result: { homeGoals: 1, awayGoals: 1 } };
+      for (let round = 0; round < 20; round += 1) {
+        current = applyMatchMorale(current, [draw], [playedReport(home, [])]);
+      }
+      return current.clubs[0]?.squad.find((player) => player.id === benched)?.morale ?? 0;
+    };
+    const crucial = run('crucial');
+    const plain = run(undefined);
+    const sporadic = run('sporadic');
+    expect(plain - crucial).toBeGreaterThanOrEqual(10);
+    expect(sporadic).toBe(MORALE_CALM);
+    expect(crucial).toBeGreaterThan(0);
+  });
+
   it('клуб без матча в туре не меняется', () => {
     const next = applyMatchMorale(calm, [], []);
     expect(next.clubs[0]).toBe(calm.clubs[0]);

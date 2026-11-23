@@ -16,12 +16,15 @@ export interface MarketEntry {
   readonly wage: number;
 }
 
+/** Цена покупки: запрос владельца, но не дороже отступных — их хватает без согласия. */
 function entryOf(club: Club, player: Player): MarketEntry {
+  const ask = askingPrice(player, club);
+  const clause = player.contract.releaseClause;
   return {
     player,
     clubId: club.id,
     clubShortName: club.shortName,
-    price: askingPrice(player, club),
+    price: clause === undefined ? ask : Math.min(ask, clause),
     loanPrice: loanFee(player),
     wage: wageDemand(player),
   };

@@ -4,7 +4,7 @@
  * теряют. Мораль тянется к спокойному уровню, иначе у лидера лиги она быстро
  * упёрлась бы в потолок. Влияние на матч — в tactics/rating.ts.
  */
-import type { Club, ClubId, Fixture, League, PlayerId } from '../model/types.ts';
+import type { Club, ClubId, Fixture, League, Player, PlayerId } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
 import { matchOutcome } from '../career/trust.ts';
 import type { RoundOutcome } from '../career/trust.ts';
@@ -25,7 +25,26 @@ const PLAYED_MINUTES = 60;
 const PLAYED_BONUS = 1;
 /** Сколько сильнейших игроков клуба считают себя основой. */
 export const CORE_PLAYERS = 14;
-const BENCHED_PENALTY = 2;
+export const BENCHED_PENALTY = 2;
+
+/**
+ * Обида на скамейку. Роль по контракту важнее места в составе: ключевому
+ * обещали игру — он обижается вдвое, основной — даже вне сильнейших, резерв
+ * и перспективный знали, на что шли. Без роли — общее правило по силе.
+ */
+export function benchPenalty(player: Player, inCore: boolean): number {
+  switch (player.contract.role) {
+    case 'crucial':
+      return BENCHED_PENALTY * 2;
+    case 'important':
+      return BENCHED_PENALTY;
+    case 'sporadic':
+    case 'prospect':
+      return 0;
+    default:
+      return inCore ? BENCHED_PENALTY : 0;
+  }
+}
 
 /** Сильнейшие игроки клуба по OVR: только они обижаются на скамейку. */
 export function corePlayers(club: Club): Set<PlayerId> {
@@ -71,8 +90,8 @@ export function applyMatchMorale<T extends League>(
         let delta = outcomeDelta + Math.trunc((MORALE_CALM - player.morale) / MORALE_PULL);
         if (played >= PLAYED_MINUTES) {
           delta += PLAYED_BONUS;
-        } else if (played === 0 && available && core.has(player.id) && !hasTrait(player, 'professional')) {
-          delta -= BENCHED_PENALTY;
+        } else if (played === 0 && available && !hasTrait(player, 'professional')) {
+          delta -= benchPenalty(player, core.has(player.id));
         }
         const morale = clampInt(player.morale + delta, MORALE_MIN, MORALE_MAX);
         return morale === player.morale ? player : { ...player, morale };
