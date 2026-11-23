@@ -123,7 +123,7 @@ describe('скауты рынка', () => {
         ),
       },
     };
-    let state = rich;
+    let state: SeasonState = rich;
     for (let index = 0; index < MAX_MARKET_SCOUTS; index += 1) {
       state = hireNetworkScout(state, dataset, nation, 3).season;
     }
