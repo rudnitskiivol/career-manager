@@ -18,6 +18,23 @@ import { playRound, playSeason } from './day.ts';
 const DIVISION_SIZE = 20;
 const DIVISIONS = 3;
 
+/**
+ * Бюджет времени — относительно сезона одного дивизиона из 20 клубов в том же
+ * процессе: под параллельным прогоном абсолютное время плавает вдвое-втрое,
+ * отношение — нет (сейчас ~2,0 и одиночно, и во всём прогоне; как в
+ * builtin.test). Абсолютный потолок ловит катастрофу.
+ */
+const SEASON_RATIO_BUDGET = 4;
+const SEASON_CEILING_MS = 10_000;
+
+/** Время процессора на вызов, мс: тесты делят ядра, часы врут сильнее. */
+function cpuMs(run: () => unknown): number {
+  const began = process.cpuUsage();
+  run();
+  const spent = process.cpuUsage(began);
+  return (spent.user + spent.system) / 1000;
+}
+
 /** Страна из трёх дивизионов по 20 клубов; клуб игрока — в высшем. */
 function countrySeason(seed: number): SeasonState {
   const clubs = Array.from({ length: DIVISION_SIZE * DIVISIONS }, (_, index) => ({
@@ -49,9 +66,7 @@ function countrySeason(seed: number): SeasonState {
 
 const start = countrySeason(5);
 const own = managedDivision(start);
-const started = performance.now();
 const finished = playSeason(start);
-const seasonMs = performance.now() - started;
 
 describe('сезон страны из нескольких дивизионов', () => {
   it('клуб игрока играет в высшем дивизионе', () => {
@@ -99,8 +114,18 @@ describe('сезон страны из нескольких дивизионов
 });
 
 describe('бюджеты итерации 22', () => {
-  it('сезон страны из 60 клубов считается не дольше 1,5 с', () => {
-    expect(seasonMs).toBeLessThan(1500);
+  it('сезон страны из 60 клубов — не дороже четырёх сезонов одного дивизиона из 20', () => {
+    const clubs = Array.from({ length: DIVISION_SIZE }, (_, index) => ({
+      name: `Club ${index}`,
+      shortName: `C${index}`,
+      reputation: 90 - index,
+      stadiumCapacity: 20_000,
+    }));
+    const single = createSeason(generateLeague(parseLeagueDataset({ ...datasetJson, clubs }), 5), 5);
+    const reference = cpuMs(() => playSeason(single));
+    const spent = cpuMs(() => playSeason(start));
+    expect(spent).toBeLessThan(reference * SEASON_RATIO_BUDGET);
+    expect(spent).toBeLessThan(SEASON_CEILING_MS);
   });
 
   it('сейв в середине сезона — не больше 3 МБ', () => {
