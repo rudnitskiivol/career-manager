@@ -19,6 +19,7 @@ export const NAV_ICONS: Record<ScreenId, IconName> = {
   transfers: 'transfers',
   season: 'season',
   career: 'career',
+  academy: 'academy',
 };
 
 /**

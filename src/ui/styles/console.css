@@ -404,7 +404,8 @@ body {
     min-width: var(--tap);
     padding: 0 var(--space-2);
     font-size: 13px;
-    letter-spacing: 0.02em;
+    /* Одиннадцать разделов на 1024px помещаются только без разрядки. */
+    letter-spacing: 0;
   }
 }
 

@@ -14,6 +14,7 @@ export const ICON_NAMES = [
   'transfers',
   'season',
   'career',
+  'academy',
   'help',
   'settings',
   'more',
@@ -34,6 +35,7 @@ const PATHS: Record<IconName, string> = {
   transfers: 'M4 8.5 H18 M14.5 5 L18 8.5 L14.5 12 M20 15.5 H6 M9.5 12 L6 15.5 L9.5 19',
   season: 'M8 4.5 H16 V9 A4 4 0 0 1 8 9 Z M8 6 H5 A3 3 0 0 0 8 10 M16 6 H19 A3 3 0 0 1 16 10 M12 13 V17 M8.5 19.5 H15.5 L15 17 H9 Z',
   career: 'M4 8 H20 V19 H4 Z M9 8 V5.5 H15 V8 M4 12.5 H20 M11 12.5 V14.5 H13 V12.5',
+  academy: 'M2.5 9.5 L12 5 L21.5 9.5 L12 14 Z M6.5 11.5 V16 C8.5 18.5 15.5 18.5 17.5 16 V11.5 M21.5 9.5 V15',
   help: 'M12 3.5 A8.5 8.5 0 1 1 11.99 3.5 Z M9.5 9.5 A2.5 2.5 0 1 1 12.8 11.9 C12.2 12.2 12 12.7 12 13.5 M12 16.5 V17',
   settings:
     'M12 9 A3 3 0 1 1 11.99 9 Z M12 3.5 V6 M12 18 V20.5 M3.5 12 H6 M18 12 H20.5 M6 6 L7.8 7.8 M16.2 16.2 L18 18 M6 18 L7.8 16.2 M16.2 7.8 L18 6',

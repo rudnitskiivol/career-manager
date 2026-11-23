@@ -8,6 +8,7 @@ import { Onboarding } from './components/Onboarding.tsx';
 import { Settings } from './components/Settings.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen } from './screens/CareerScreen.tsx';
+import { AcademyScreen } from './screens/AcademyScreen.tsx';
 import { HubScreen } from './screens/HubScreen.tsx';
 import { LiveScreen } from './screens/LiveScreen.tsx';
 import { MailScreen } from './screens/MailScreen.tsx';
@@ -183,6 +184,7 @@ export function App(): React.JSX.Element {
         {game.screen === 'transfers' && <TransfersScreen game={game} />}
         {game.screen === 'season' && <SeasonScreen game={game} />}
         {game.screen === 'career' && <CareerScreen game={game} />}
+        {game.screen === 'academy' && <AcademyScreen game={game} />}
       </main>
       {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
       {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}

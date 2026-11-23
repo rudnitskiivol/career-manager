@@ -160,6 +160,7 @@ test('навигация открывает все экраны', async ({ page 
     ['Трансферы', 'Трансферы'],
     ['Сезон', 'Сезон'],
     ['Совет', 'Совет'],
+    ['Академия', 'Академия'],
     ['Хаб', 'Ashford United'],
   ] as const) {
     await open(page, tab);
@@ -479,6 +480,37 @@ test('покупка на рынке пополняет состав и лент
   const deals = page.getByRole('table', { name: 'Состоявшиеся переходы' });
   await expect(deals.getByRole('row').nth(1)).toContainText(name);
   await shot(page, info, 'transfers');
+});
+
+test('скаут находит таланты, игрок подписывается в академию', async ({ page }, info) => {
+  await open(page, 'Академия');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Академия');
+  await page.getByRole('button', { name: 'Нанять', exact: true }).click();
+  await expect(page.getByTestId('youth-note')).toHaveText('скаут нанят');
+  await page.getByLabel('Срок').selectOption({ label: '1 месяц' });
+  await page.getByRole('button', { name: 'Отправить' }).click();
+  await expect(page.getByTestId('youth-note')).toHaveText('скаут отправлен на миссию');
+
+  // Отчёт приходит через 30 дней: время идёт до сентября турами и «Продолжить».
+  await open(page, 'Хаб');
+  const date = page.locator('main header p').first();
+  for (let step = 0; step < 40 && (await date.textContent())?.includes('августа') === true; step += 1) {
+    const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
+    if (await quick.isVisible()) {
+      await quick.click();
+    } else {
+      await page.getByRole('button', { name: 'Продолжить' }).click();
+    }
+  }
+  await open(page, 'Почта');
+  await expect(page.getByText(/Отчёт скаута/).first()).toBeVisible();
+
+  await open(page, 'Академия');
+  await page.getByRole('button', { name: 'Подписать' }).first().click();
+  await expect(page.getByTestId('youth-note')).toHaveText('игрок подписан в академию');
+  const academy = page.getByRole('table', { name: 'Игроки академии' });
+  await expect(academy.getByRole('button', { name: 'Отчислить' })).toHaveCount(1);
+  await shot(page, info, 'academy');
 });
 
 test('вне окна рынок закрыт, за сезон лига совершает переходы', async ({ page }, info) => {
@@ -845,7 +877,7 @@ test('на 1024×768 полоса разделов помещается, стр�
 
   const nav = page.getByRole('navigation');
   const strip = nav.getByRole('list');
-  for (const tab of ['Хаб', 'Почта', 'Матч', 'Таблица', 'Календарь', 'Состав', 'Тренировки', 'Трансферы', 'Сезон', 'Совет']) {
+  for (const tab of ['Хаб', 'Почта', 'Матч', 'Таблица', 'Календарь', 'Состав', 'Тренировки', 'Трансферы', 'Сезон', 'Совет', 'Академия']) {
     await open(page, tab);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

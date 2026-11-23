@@ -609,3 +609,12 @@ export {
   sendScout,
   signProspect,
 } from './academy/academy.ts';
+export type { YouthOutcome } from './season/youth.ts';
+export {
+  fireYouthScout,
+  hireYouthScout,
+  promoteYouth,
+  releaseYouth,
+  sendYouthScout,
+  signYouth,
+} from './season/youth.ts';

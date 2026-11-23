@@ -29,6 +29,7 @@ export const SCREEN_TITLES: Record<ScreenId, string> = {
   transfers: 'Трансферы',
   season: 'Сезон',
   career: 'Совет',
+  academy: 'Академия',
 };
 
 const KEY_LABELS: Readonly<Record<string, string>> = {
@@ -127,8 +128,8 @@ export function uiActions(game: GameApi, options: UiActionsOptions): readonly Ui
   const screens: UiAction[] = SCREENS.map((screen, index) => ({
     id: `screen:${screen}`,
     title: SCREEN_TITLES[screen],
-    // Разделов десять: десятый — на 0, как на клавиатуре после 9.
-    code: `Digit${(index + 1) % 10}`,
+    // Цифр десять: десятый раздел — на 0, как на клавиатуре после 9, дальше — без клавиши.
+    ...(index < 10 ? { code: `Digit${(index + 1) % 10}` } : {}),
     enabled: true,
     run: () => game.openScreen(screen),
   }));

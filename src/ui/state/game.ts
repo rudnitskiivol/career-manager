@@ -60,6 +60,15 @@ import {
   setTrainingFocus as setClubTrainingFocus,
   startLiveRound,
 } from '@core/index';
+import type { AcademyError, MissionMonths, ScoutGroup } from '@core/index';
+import {
+  fireYouthScout,
+  hireYouthScout,
+  promoteYouth,
+  releaseYouth,
+  sendYouthScout,
+  signYouth,
+} from '@core/index';
 import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
 import { verdictText } from '../format.ts';
@@ -77,6 +86,7 @@ export const SCREENS = [
   'transfers',
   'season',
   'career',
+  'academy',
 ] as const;
 
 export type ScreenId = (typeof SCREENS)[number];
@@ -183,6 +193,10 @@ export interface GameApi extends Game {
   readonly rejectOffer: (id: string) => void;
   /** Итог последнего трансферного действия для показа в интерфейсе. */
   readonly transferNote: string;
+  /** Действие с академией: скауты, отчёты, игроки академии. */
+  readonly youth: (action: YouthAction) => void;
+  /** Итог последнего действия с академией для показа в интерфейсе. */
+  readonly youthNote: string;
   /** Принять предложение работы: тренер уходит в клуб из предложения. */
   readonly takeJob: (id: string) => void;
   readonly declineJob: (id: string) => void;
@@ -245,6 +259,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const [slots, setSlots] = useState<readonly SaveSlotInfo[]>([]);
   const [saveNote, setSaveNote] = useState('');
   const [transferNote, setTransferNote] = useState('');
+  const [youthNote, setYouthNote] = useState('');
   const [careerNote, setCareerNote] = useState('');
   // Автосейв делается не в обработчике, а в эффекте: обработчик обязан быть
   // чистой заменой состояния, иначе повторный вызов в StrictMode пишет файл дважды.
@@ -579,6 +594,15 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     setTransferNote(verdictText(outcome.verdict));
   }, []);
 
+  const youth = useCallback((action: YouthAction) => {
+    const current = latest.current;
+    const outcome = runYouth(current.season, current.dataset, action);
+    if (outcome.error === undefined) {
+      setGame((value) => ({ ...value, season: runYouth(value.season, value.dataset, action).season }));
+    }
+    setYouthNote(outcome.error === undefined ? YOUTH_DONE[action.kind] : YOUTH_ERRORS[outcome.error]);
+  }, []);
+
   const acceptOffer = useCallback((id: string) => {
     setGame((current) => ({ ...current, season: acceptIncoming(current.season, id) }));
     setTransferNote('предложение принято');
@@ -654,6 +678,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       acceptOffer,
       rejectOffer,
       transferNote,
+      youth,
+      youthNote,
       takeJob,
       declineJob,
       answerRequest,
@@ -700,6 +726,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       acceptOffer,
       rejectOffer,
       transferNote,
+      youth,
+      youthNote,
       takeJob,
       declineJob,
       answerRequest,
@@ -713,3 +741,52 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     ],
   );
 }
+
+/** Действие тренера с академией из интерфейса. */
+export type YouthAction =
+  | { readonly kind: 'hire'; readonly nationality: string; readonly experience: number; readonly judgement: number }
+  | { readonly kind: 'fire'; readonly scoutId: string }
+  | {
+      readonly kind: 'send';
+      readonly scoutId: string;
+      readonly nation: string;
+      readonly group: ScoutGroup;
+      readonly months: MissionMonths;
+    }
+  | { readonly kind: 'sign' | 'release' | 'promote'; readonly playerId: string };
+
+function runYouth(season: SeasonState, dataset: LeagueDataset, action: YouthAction) {
+  switch (action.kind) {
+    case 'hire':
+      return hireYouthScout(season, dataset, action.nationality, action.experience, action.judgement);
+    case 'fire':
+      return fireYouthScout(season, action.scoutId);
+    case 'send':
+      return sendYouthScout(season, dataset, action.scoutId, action.nation, action.group, action.months);
+    case 'sign':
+      return signYouth(season, action.playerId);
+    case 'release':
+      return releaseYouth(season, action.playerId);
+    case 'promote':
+      return promoteYouth(season, action.playerId);
+  }
+}
+
+const YOUTH_DONE: Record<YouthAction['kind'], string> = {
+  hire: 'скаут нанят',
+  fire: 'скаут уволен',
+  send: 'скаут отправлен на миссию',
+  sign: 'игрок подписан в академию',
+  release: 'игрок отпущен',
+  promote: 'игрок переведён в основу',
+};
+
+const YOUTH_ERRORS: Record<AcademyError, string> = {
+  'scouts-full': 'больше трёх скаутов держать нельзя',
+  budget: 'не хватает трансферного бюджета',
+  unknown: 'запись уже недоступна',
+  busy: 'скаут ещё на миссии',
+  'academy-full': 'в академии нет мест',
+  'too-young': 'в основу переводят с 16 лет',
+  'squad-full': 'в составе нет мест',
+};
