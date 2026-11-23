@@ -7,9 +7,10 @@
  * без нативных библиотек обработки изображений.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { basename, extname, join } from 'node:path';
+import { decodeDds } from './dds.ts';
 
-const IMAGE = new Set(['.png', '.jpg', '.jpeg', '.webp']);
+const IMAGE = new Set(['.png', '.jpg', '.jpeg', '.webp', '.dds']);
 
 /** id из имени файла: самая длинная группа цифр, при равенстве — последняя. */
 export function idFromFileName(name: string): string | undefined {
@@ -22,8 +23,9 @@ export function idFromFileName(name: string): string | undefined {
 }
 
 /**
- * Картинки папки по id. Из нескольких файлов на один id берётся первый по пути:
- * варианты «dark» идут после основных.
+ * Картинки папки по id. Из нескольких файлов на один id берётся лучший:
+ * эмблема из папки «light», затем без «dark»; мини-лицо `p<id>` раньше
+ * крупного `n<id>` — оно меньше и быстрее читается.
  */
 export function imagesById(dir: string): Map<string, string> {
   const files: string[] = [];
@@ -35,7 +37,8 @@ export function imagesById(dir: string): Map<string, string> {
     }
   };
   walk(dir);
-  const rank = (path: string) => (/dark/i.test(path) ? 1 : 0);
+  const rank = (path: string) =>
+    (/[\\/]light[\\/]/i.test(path) ? 0 : /dark/i.test(path) ? 4 : 2) + (/^p\d/i.test(basename(path)) ? 0 : 1);
   files.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   const byId = new Map<string, string>();
   for (const path of files) {
@@ -73,17 +76,29 @@ export async function shrinkImages(
     const page = await browser.newPage();
     const BATCH = 200;
     for (let start = 0; start < jobs.length; start += BATCH) {
-      const batch = jobs.slice(start, start + BATCH).map((job) => ({
-        key: job.key,
-        data: readFileSync(job.path).toString('base64'),
-      }));
+      // DDS браузер не читает: такие файлы приходят уже раскодированными в RGBA.
+      const batch = jobs.slice(start, start + BATCH).map((job) => {
+        const bytes = readFileSync(job.path);
+        if (extname(job.path).toLowerCase() !== '.dds') {
+          return { key: job.key, data: bytes.toString('base64'), width: 0, height: 0 };
+        }
+        try {
+          const rgba = decodeDds(bytes);
+          return { key: job.key, data: Buffer.from(rgba.data).toString('base64'), width: rgba.width, height: rgba.height };
+        } catch {
+          return { key: job.key, data: '', width: 0, height: 0 };
+        }
+      });
       const results = await page.evaluate(
         async ({ items, opts }) => {
           const out: { key: string; data: string | null }[] = [];
           for (const item of items) {
             try {
               const bytes = Uint8Array.from(atob(item.data), (char) => char.charCodeAt(0));
-              const bitmap = await createImageBitmap(new Blob([bytes]));
+              const bitmap =
+                item.width > 0
+                  ? await createImageBitmap(new ImageData(new Uint8ClampedArray(bytes.buffer), item.width, item.height))
+                  : await createImageBitmap(new Blob([bytes]));
               const scale = Math.min(1, opts.size / Math.max(bitmap.width, bitmap.height));
               const width = Math.max(1, Math.round(bitmap.width * scale));
               const height = Math.max(1, Math.round(bitmap.height * scale));
