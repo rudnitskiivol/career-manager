@@ -14,7 +14,8 @@ export default async function warmup(config: FullConfig): Promise<void> {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    await page.goto(baseURL);
+    // Холодная сборка зависимостей может идти дольше стандартных 30 с навигации.
+    await page.goto(baseURL, { timeout: 120_000 });
     // Кнопка меню появляется, когда весь граф модулей загружен и выполнен.
     await page.getByRole('button', { name: 'Новая карьера' }).waitFor({ timeout: 120_000 });
   } finally {
