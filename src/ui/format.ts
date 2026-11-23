@@ -1,5 +1,6 @@
 /** Форматирование чисел и подписей для экранов. */
 import type {
+  DevIntensity,
   Range,
   SquadRole,
   TalkReason,
@@ -147,6 +148,13 @@ export const TRAIT_EFFECTS: Record<Trait, string> = {
   professional: 'не теряет мораль на скамейке',
   'early-bloomer': 'быстрее растёт в юности, раньше пик и спад',
   'late-bloomer': 'позже пик и спад',
+};
+
+/** Нагрузка плана развития. */
+export const INTENSITY_LABELS: Record<DevIntensity, string> = {
+  light: 'лёгкая',
+  normal: 'обычная',
+  hard: 'высокая',
 };
 
 export const ATTRIBUTE_LABELS: Record<AttributeKey, string> = {

@@ -8,6 +8,8 @@ import { ATTRIBUTE_KEYS, averageRating, FULL_KNOWLEDGE, playerEstimate } from '@
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { ClubName } from './Crest.tsx';
 import { Flag, Portrait, ShirtNumber, useFlag } from './Identity.tsx';
+import { DevPlanTile } from './DevPlanTile.tsx';
+import type { DevAction } from '../state/game.ts';
 import {
   ATTRIBUTE_LABELS,
   dayMonth,
@@ -31,6 +33,9 @@ export interface PlayerPanelProps {
   readonly playerId: string;
   /** Смена номера; только для игрока клуба тренера. */
   readonly onNumber?: (number: number) => void;
+  /** План развития; только для игрока клуба тренера. */
+  readonly onDevelopment?: (action: DevAction) => void;
+  readonly devNote?: string;
   readonly onClose: () => void;
 }
 
@@ -84,7 +89,14 @@ export function PlayerCard({
   );
 }
 
-export function PlayerPanel({ season, playerId, onNumber, onClose }: PlayerPanelProps): React.JSX.Element | null {
+export function PlayerPanel({
+  season,
+  playerId,
+  onNumber,
+  onDevelopment,
+  devNote = '',
+  onClose,
+}: PlayerPanelProps): React.JSX.Element | null {
   const found = find(season.world.clubs, playerId);
   if (found === undefined) {
     return null;
@@ -183,6 +195,9 @@ export function PlayerPanel({ season, playerId, onNumber, onClose }: PlayerPanel
             <Stat label="До сезона" value={player.contract.untilSeason} />
             <Stat label="Мораль" value={player.morale} />
           </Tile>
+          {club.id === season.managedClubId && onDevelopment !== undefined && (
+            <DevPlanTile key={player.id} season={season} player={player} note={devNote} onAction={onDevelopment} />
+          )}
         </div>
         {recent.length > 0 && (
           <section className="section" aria-label="Последние оценки">

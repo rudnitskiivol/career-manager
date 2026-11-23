@@ -21,6 +21,7 @@ import {
   departureLabel,
   money,
   plural,
+  positionLabel,
   ratingText,
   score,
 } from './format.ts';
@@ -255,6 +256,11 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
       return {
         subject: `Отчёт скаута: ${player}`,
         body: `Скаут закончил отчёт по игроку ${player} (${club(letter.clubId)}): сила, потенциал и атрибуты теперь известны точно.`,
+      };
+    case 'dev-position':
+      return {
+        subject: `${player} освоил новую позицию`,
+        body: `По плану развития ${player} освоил позицию «${positionLabel(letter.position ?? 'CM')}»: теперь она знакомая, штраф за неё меньше. Сделать её основной можно в карточке игрока.`,
       };
     case 'academy-left':
       return {

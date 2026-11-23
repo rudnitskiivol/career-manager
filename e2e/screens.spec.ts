@@ -536,6 +536,35 @@ test('скаут рынка разведывает иностранца: диа�
   await shot(page, info, 'scouting');
 });
 
+test('план развития: нагрузка и переучивание копят прогресс по ходу сезона', async ({ page }, info) => {
+  await open(page, 'Тренировки');
+  const plans = page.getByRole('table', { name: /Планы развития/ });
+  // Самый молодой полевой: ему план даёт больше всего, а вратарь не переучивается.
+  await plans.getByRole('row').filter({ hasNotText: 'ВРТ' }).nth(1).getByRole('button', { name: 'Назначить' }).click();
+  const panel = page.getByTestId('player-panel');
+  await panel.getByLabel('Нагрузка').selectOption('hard');
+  await panel.getByLabel('Переучить на позицию').selectOption({ index: 1 });
+  await panel.getByRole('button', { name: 'Назначить план' }).click();
+  await expect(panel.getByTestId('dev-note')).toHaveText('план развития сохранён');
+  await expect(panel.getByTestId('dev-xp')).toHaveText('0% до +1');
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+
+  const row = plans.getByRole('row').nth(1);
+  await expect(row.getByTestId('dev-plan-row')).toContainText('высокая · 0%');
+  await expect(row.getByRole('cell').nth(5)).toContainText('0%');
+
+  // Пара туров: опыт и переучивание идут каждый день, не только в межсезонье.
+  for (let round = 0; round < 2; round += 1) {
+    await open(page, 'Хаб');
+    await toMatchDay(page);
+    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  }
+  await open(page, 'Тренировки');
+  await expect(row.getByTestId('dev-plan-row')).not.toContainText('· 0%');
+  await expect(row.getByRole('cell').nth(5)).not.toContainText(' 0%');
+  await shot(page, info, 'development');
+});
+
 test('скаут находит таланты, игрок подписывается в академию', async ({ page }, info) => {
   await open(page, 'Академия');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Академия');

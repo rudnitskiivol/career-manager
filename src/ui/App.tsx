@@ -197,6 +197,8 @@ export function App(): React.JSX.Element {
           season={game.season}
           playerId={game.viewedPlayer}
           onNumber={(number) => game.changeNumber(game.viewedPlayer as string, number)}
+          onDevelopment={game.development}
+          devNote={game.devNote}
           onClose={game.closePlayer}
         />
       )}

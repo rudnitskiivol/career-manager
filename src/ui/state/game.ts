@@ -60,8 +60,20 @@ import {
   setTrainingFocus as setClubTrainingFocus,
   startLiveRound,
 } from '@core/index';
-import type { AcademyError, ContractOffer, MissionMonths, ScoutGroup, ScoutingError } from '@core/index';
+import type {
+  AcademyError,
+  ContractOffer,
+  DevChoice,
+  DevError,
+  MissionMonths,
+  Position,
+  ScoutGroup,
+  ScoutingError,
+} from '@core/index';
 import {
+  clearDevPlan,
+  setDevPlan,
+  setMainPosition,
   fireNetworkScout,
   hireNetworkScout,
   scoutPlayer,
@@ -217,6 +229,10 @@ export interface GameApi extends Game {
   readonly network: (action: NetworkAction) => void;
   /** Итог последнего действия со скаутами рынка. */
   readonly networkNote: string;
+  /** Действие с планом развития своего игрока. */
+  readonly development: (action: DevAction) => void;
+  /** Итог последнего действия с планом развития. */
+  readonly devNote: string;
   /** Действие с академией: скауты, отчёты, игроки академии. */
   readonly youth: (action: YouthAction) => void;
   /** Итог последнего действия с академией для показа в интерфейсе. */
@@ -287,6 +303,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const [negotiation, setNegotiation] = useState<Negotiation | undefined>(undefined);
   const [talkNote, setTalkNote] = useState('');
   const [networkNote, setNetworkNote] = useState('');
+  const [devNote, setDevNote] = useState('');
   const [careerNote, setCareerNote] = useState('');
   // Автосейв делается не в обработчике, а в эффекте: обработчик обязан быть
   // чистой заменой состояния, иначе повторный вызов в StrictMode пишет файл дважды.
@@ -661,6 +678,14 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     setNegotiation(undefined);
   }, [negotiation]);
 
+  const development = useCallback((action: DevAction) => {
+    const outcome = runDevelopment(latest.current.season, action);
+    if (outcome.error === undefined) {
+      setGame((value) => ({ ...value, season: runDevelopment(value.season, action).season }));
+    }
+    setDevNote(outcome.error === undefined ? DEV_DONE[action.kind] : DEV_ERRORS_TEXT[outcome.error]);
+  }, []);
+
   const network = useCallback((action: NetworkAction) => {
     const current = latest.current;
     const outcome = runNetwork(current.season, current.dataset, action);
@@ -770,6 +795,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       toggleShortlist: toggleShortlistOf,
       network,
       networkNote,
+      development,
+      devNote,
       takeJob,
       declineJob,
       answerRequest,
@@ -828,6 +855,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       toggleShortlistOf,
       network,
       networkNote,
+      development,
+      devNote,
       takeJob,
       declineJob,
       answerRequest,
@@ -924,4 +953,33 @@ const NETWORK_ERRORS: Record<ScoutingError, string> = {
   budget: 'не хватает трансферного бюджета',
   unknown: 'игрок или скаут недоступен',
   'own-player': 'своих игроков разведывать не нужно',
+};
+
+/** Действие тренера с планом развития из интерфейса. */
+export type DevAction =
+  | { readonly kind: 'set'; readonly playerId: string; readonly choice: DevChoice }
+  | { readonly kind: 'clear'; readonly playerId: string }
+  | { readonly kind: 'main'; readonly playerId: string; readonly position: Position };
+
+function runDevelopment(season: SeasonState, action: DevAction) {
+  switch (action.kind) {
+    case 'set':
+      return setDevPlan(season, action.playerId, action.choice);
+    case 'clear':
+      return clearDevPlan(season, action.playerId);
+    case 'main':
+      return setMainPosition(season, action.playerId, action.position);
+  }
+}
+
+const DEV_DONE: Record<DevAction['kind'], string> = {
+  set: 'план развития сохранён',
+  clear: 'план развития снят',
+  main: 'основная позиция изменена',
+};
+
+const DEV_ERRORS_TEXT: Record<DevError, string> = {
+  unknown: 'игрок не из вашего клуба',
+  focus: 'этот атрибут не тренируется на позиции игрока',
+  position: 'на эту позицию переучить нельзя',
 };
