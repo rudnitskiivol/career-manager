@@ -49,6 +49,8 @@ import type { PressConference } from './press.ts';
 import type { CupKind, CupState } from './cup.ts';
 import { scheduleSeason } from './calendar.ts';
 import type { EuropeState } from '../europe/season.ts';
+import type { AcademyState } from '../academy/academy.ts';
+import { EMPTY_ACADEMY } from '../academy/academy.ts';
 import { europeEntryEarnings, europeFinished, startEurope } from '../europe/season.ts';
 import type { CountryCoefficient } from '../europe/places.ts';
 import { payEarnings, withEuropeGoal } from '../europe/rewards.ts';
@@ -92,6 +94,8 @@ export interface SeasonState {
   readonly cups: readonly CupState[];
   /** Еврокубки и коэффициенты стран; в мире из одной страны их нет. */
   readonly europe?: EuropeState;
+  /** Молодёжная академия и скауты клуба тренера. */
+  readonly academy: AcademyState;
 }
 
 /** Кубок вида `kind` в стране клуба; кубка лиги у страны из одного дивизиона нет. */
@@ -151,6 +155,7 @@ export function createSeason(
     conferences: [],
     cups,
     ...(europe === undefined ? {} : { europe }),
+    academy: EMPTY_ACADEMY,
   };
   return {
     ...season,

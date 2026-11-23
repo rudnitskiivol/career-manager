@@ -27,6 +27,7 @@ import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import { settleCareer } from '../career/job.ts';
 import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
 import { developPlayer } from './progress.ts';
+import { ACADEMY_MINUTES, academyOffseason, academyStream } from '../academy/academy.ts';
 import type { Departure, DepartureReason, DivisionMoveKind, SeasonSummary } from './summary.ts';
 import { applyMoves, divisionMoves, playoffMatches } from './playoff.ts';
 import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
@@ -298,6 +299,12 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   // Призовые за выход — в бюджет нового сезона, задача в еврокубке — к задаче сезона.
   const world = payEarnings(settledWorld, europeEntryEarnings(europe));
   const career = withEuropeGoal(settled, europe);
+  // Академия взрослеет на своём потоке PRNG: межсезонье остальным не сдвигается.
+  const academyRng = academyStream(state.rngState, state.academy.nextNo);
+  const focus = state.world.clubs.find((club) => club.id === state.managedClubId)?.trainingFocus ?? 'balanced';
+  const youth = academyOffseason(state.academy, (player) =>
+    developPlayer(player, ACADEMY_MINUTES, focus, academyRng),
+  );
   const next: SeasonState = {
     world,
     fixtures,
@@ -317,8 +324,19 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     conferences: [],
     cups,
     ...(europe === undefined ? {} : { europe }),
+    academy: youth.academy,
   };
-  return withOffseasonMail(state, next, summary);
+  const mailed = withOffseasonMail(state, next, summary);
+  const left = youth.left.map(
+    (player): LetterDraft => ({
+      day: next.date,
+      kind: 'academy-left',
+      clubId: state.managedClubId,
+      playerId: player.id,
+      playerName: player.name,
+    }),
+  );
+  return { ...mailed, mail: sendMail(mailed.mail, left) };
 }
 
 /**

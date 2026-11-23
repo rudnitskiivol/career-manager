@@ -45,6 +45,7 @@ export function toV19(root: unknown): void {
 
 /** Сейв текущей версии в форме версии 20: у игроков нет номеров. */
 export function toV20(root: unknown): void {
+  toV21(root);
   const world = (root as { game: { season: { world: { clubs: { squad: Record<string, unknown>[] }[] } } } }).game.season
     .world;
   for (const club of world.clubs) {
@@ -52,4 +53,9 @@ export function toV20(root: unknown): void {
       delete player.number;
     }
   }
+}
+
+/** Сейв текущей версии в форме версии 21: академии нет. */
+export function toV21(root: unknown): void {
+  delete (root as { game: { season: Record<string, unknown> } }).game.season.academy;
 }

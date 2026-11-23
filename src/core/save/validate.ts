@@ -3,6 +3,8 @@
  * поле проверяется: иначе битый сейв упадёт где-то в середине симуляции,
  * а не при загрузке. Ошибка указывает путь до поля.
  */
+import type { AcademyState, Prospect, ScoutMission, YouthScout } from '../academy/academy.ts';
+import { PROSPECT_STATUSES, SCOUT_GROUPS } from '../academy/academy.ts';
 import type {
   Attributes,
   Club,
@@ -700,6 +702,55 @@ export function readLiveSnapshot(value: unknown, path: string): LiveSnapshot {
   };
 }
 
+function readMission(value: unknown, path: string): ScoutMission {
+  const source = readObject(value, path);
+  return {
+    nation: readString(source.nation, `${path}.nation`),
+    group: readEnum(source.group, SCOUT_GROUPS, `${path}.group`),
+    startDay: readInt(source.startDay, `${path}.startDay`),
+    endDay: readInt(source.endDay, `${path}.endDay`),
+  };
+}
+
+function readScout(value: unknown, path: string): YouthScout {
+  const source = readObject(value, path);
+  return {
+    id: readString(source.id, `${path}.id`),
+    name: readString(source.name, `${path}.name`),
+    nationality: readString(source.nationality, `${path}.nationality`),
+    experience: readInt(source.experience, `${path}.experience`),
+    judgement: readInt(source.judgement, `${path}.judgement`),
+    ...(source.mission === undefined ? {} : { mission: readMission(source.mission, `${path}.mission`) }),
+  };
+}
+
+function readProspect(value: unknown, path: string): Prospect {
+  const source = readObject(value, path);
+  const prospect: Prospect = {
+    player: readPlayer(source.player, `${path}.player`),
+    status: readEnum(source.status, PROSPECT_STATUSES, `${path}.status`),
+    scoutId: readString(source.scoutId, `${path}.scoutId`),
+    reportDay: readInt(source.reportDay, `${path}.reportDay`),
+    potentialLow: readInt(source.potentialLow, `${path}.potentialLow`),
+    potentialHigh: readInt(source.potentialHigh, `${path}.potentialHigh`),
+  };
+  if (prospect.potentialLow > prospect.potentialHigh) {
+    throw new Error(`Сохранение повреждено: ${path} — диапазон потенциала перевёрнут`);
+  }
+  return prospect;
+}
+
+function readAcademy(value: unknown, path: string): AcademyState {
+  const source = readObject(value, path);
+  return {
+    scouts: readArray(source.scouts, `${path}.scouts`).map((item, index) => readScout(item, `${path}.scouts[${index}]`)),
+    prospects: readArray(source.prospects, `${path}.prospects`).map((item, index) =>
+      readProspect(item, `${path}.prospects[${index}]`),
+    ),
+    nextNo: readInt(source.nextNo, `${path}.nextNo`),
+  };
+}
+
 /** Состояние сезона из разобранного JSON. */
 export function readSeasonState(value: unknown, path: string): SeasonState {
   const source = readObject(value, path);
@@ -740,6 +791,7 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     ),
     cups,
     ...(source.europe === undefined ? {} : { europe: readEurope(source.europe, `${path}.europe`, world) }),
+    academy: readAcademy(source.academy, `${path}.academy`),
   };
 }
 

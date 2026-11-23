@@ -22,6 +22,7 @@ import { playoffLetters } from './playoffs.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
 import { ignoredRequests, newRequest } from './pledges.ts';
 import { newConference } from './press.ts';
+import { revealReports } from '../academy/academy.ts';
 import type { PlayedLive, SeasonState } from './season.ts';
 import { isMatchDay, isSeasonFinished, lastRoundDay, playDay, playMatchDay } from './season.ts';
 
@@ -126,6 +127,7 @@ export function advanceDay(state: SeasonState): DayStep {
   const afterRound = lastRoundDay(state) === state.date;
   const asked = afterRound ? newRequest(moved) : { season: moved, drafts: [] };
   const pressed = afterRound ? newConference(asked.season) : { season: asked.season, drafts: [] };
+  const reports = revealReports(pressed.season.academy, date);
   const drafts = [
     ...dayLetters(state, pressed.season),
     ...lettersOf('cup'),
@@ -134,8 +136,9 @@ export function advanceDay(state: SeasonState): DayStep {
     ...euroLetters(state.europe, euroDay.europe, state.managedClubId, date),
     ...asked.drafts,
     ...pressed.drafts,
+    ...(reports.found > 0 ? [{ day: date, kind: 'scout-report' as const, value: reports.found }] : []),
   ];
-  const lettered = { ...pressed.season, mail: sendMail(state.mail, drafts) };
+  const lettered = { ...pressed.season, academy: reports.academy, mail: sendMail(state.mail, drafts) };
   const season = ignoredRequests(lettered, expireOffers(lettered, date));
   const stop: StopReason | undefined = drafts.some((draft) => draft.dueDay !== undefined)
     ? 'mail'

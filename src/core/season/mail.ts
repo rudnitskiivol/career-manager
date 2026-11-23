@@ -31,7 +31,8 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
  * пара новой стадии. Совет: `objective-set` — задача на сезон,
  * `career-event` — назначение, предупреждение, увольнение, итог задачи,
  * `job-offer` — предложение работы, `press-conference` — пресса ждёт ответа
- * после матча.
+ * после матча. Академия: `scout-report` — пришёл отчёт скаута (value — сколько
+ * найдено), `academy-left` — игрок академии ушёл по возрасту.
  */
 export const MAIL_KINDS = [
   'offer-received',
@@ -58,6 +59,8 @@ export const MAIL_KINDS = [
   'career-event',
   'job-offer',
   'press-conference',
+  'scout-report',
+  'academy-left',
 ] as const;
 
 export type MailKind = (typeof MAIL_KINDS)[number];
@@ -87,6 +90,8 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'career-event': 'board',
   'job-offer': 'board',
   'press-conference': 'board',
+  'scout-report': 'squad',
+  'academy-left': 'squad',
 };
 
 export function mailCategory(kind: MailKind): MailCategory {

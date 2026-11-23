@@ -241,6 +241,16 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         subject: `Предложение работы: ${club(letter.clubId)}`,
         body: `${club(letter.clubId)} приглашает вас главным тренером. Задача — место не ниже ${value}-го.${deadline('')}`,
       };
+    case 'scout-report':
+      return {
+        subject: `Отчёт скаута: ${value} ${plural(value, 'талант', 'таланта', 'талантов')}`,
+        body: `Скаут прислал отчёт о ${value} ${plural(value, 'молодом игроке', 'молодых игроках', 'молодых игроках')}. Решите в разделе «Академия», кого подписать: через 30 дней находки уйдут к другим.`,
+      };
+    case 'academy-left':
+      return {
+        subject: `${player} покинул академию`,
+        body: `${player} вырос из академии, так и не получив места в основе, и ушёл.`,
+      };
   }
 }
 

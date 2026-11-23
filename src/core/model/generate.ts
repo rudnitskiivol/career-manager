@@ -105,7 +105,7 @@ export function weeklyWage(value: number, overall: number): number {
  * Уникальное в пределах лиги имя игрока из пулов его нации. Броски основного
  * PRNG те же при любом размере пула: нации не сдвигают генерацию атрибутов.
  */
-function generateName(rng: Rng, dataset: LeagueDataset, nationality: string, used: Set<string>): string {
+export function generateName(rng: Rng, dataset: LeagueDataset, nationality: string, used: Set<string>): string {
   const { firstNames, lastNames } = namePools(dataset, nationality);
   for (let attempt = 0; attempt < 100; attempt += 1) {
     const name = `${pick(rng, firstNames)} ${pick(rng, lastNames)}`;
@@ -330,6 +330,52 @@ export function generateYouth(
     YOUTH_PENALTY,
     nationality,
   );
+}
+
+/**
+ * Юный игрок академии: сила ровно `overall`, потенциал задан снаружи —
+ * его определяет скаут, а не возраст. Контракта у игрока академии ещё нет:
+ * условный контракт выдаётся при переводе в основу.
+ */
+export function generateProspect(
+  rng: Rng,
+  dataset: LeagueDataset,
+  used: Set<string>,
+  id: string,
+  position: Position,
+  overall: number,
+  potential: number,
+  age: number,
+  nationality: string,
+): Player {
+  const attributes = fitAttributes(generateAttributes(rng, position, overall), position, overall);
+  const actual = computeOverall(attributes, position);
+  const ceiling = Math.max(potential, actual);
+  const altCount = rng.nextInt(0, 1);
+  const altPositions = bestPositions(attributes, 4)
+    .filter((candidate) => candidate !== position)
+    .slice(0, altCount);
+  return {
+    id,
+    name: generateName(rng, dataset, nationality, used),
+    nationality,
+    traits: [],
+    number: 0,
+    age,
+    position,
+    altPositions,
+    attributes,
+    overall: actual,
+    potential: ceiling,
+    form: 0,
+    fitness: 100,
+    morale: 70,
+    contract: { wage: 0, untilSeason: 0 },
+    value: marketValue(actual, ceiling, age),
+    injuryDaysLeft: 0,
+    yellowCards: 0,
+    suspendedMatches: 0,
+  };
 }
 
 /**
