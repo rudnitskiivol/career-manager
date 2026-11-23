@@ -462,7 +462,7 @@ test('слот сохранения возвращает сезон на пре�
   await expect(slot.getByRole('cell').nth(1)).toHaveText('пусто');
 });
 
-test('покупка на рынке пополняет состав и ленту переходов', async ({ page }, info) => {
+test('покупка идёт через торг с клубом и контракт с игроком', async ({ page }, info) => {
   await open(page, 'Трансферы');
   await expect(page.getByText('летнее окно открыто')).toBeVisible();
 
@@ -470,12 +470,28 @@ test('покупка на рынке пополняет состав и лент
   await expect(squad).toHaveText('25 из 30');
   await expect(page.getByText('Переходов ещё не было')).toBeVisible();
 
-  const market = page.getByRole('table', { name: 'Доступные игроки лиги' });
+  await page.getByLabel('только по карману').check();
+  await page.getByLabel('Позиция').selectOption({ label: 'ЦПЗ' });
+  const market = page.getByRole('table', { name: 'Результаты поиска' });
   const target = market.getByRole('row').nth(1);
-  const name = await target.getByRole('cell').nth(1).innerText();
-  await target.getByRole('button', { name: 'Купить' }).click();
+  const name = await target.getByRole('cell').nth(2).innerText();
+  await target.getByRole('button', { name: 'В шортлист' }).click();
+  await expect(page.getByRole('table', { name: 'Шортлист' })).toContainText(name);
+  await target.getByRole('button', { name: 'Переговоры' }).click();
 
-  await expect(page.getByTestId('transfer-note')).toHaveText('переход оформлен');
+  // Ставка по умолчанию ниже запроса: клуб отвечает встречным, на него соглашаемся.
+  const panel = page.getByTestId('negotiation-panel');
+  await panel.getByRole('button', { name: 'Сделать предложение' }).click();
+  await expect(panel.getByTestId('talk-note')).toContainText('клуб просит');
+  await panel.getByRole('button', { name: /^Согласиться на/ }).click();
+  await expect(panel.getByTestId('talk-note')).toContainText('клуб согласен');
+  await shot(page, info, 'negotiation');
+  await panel.getByRole('button', { name: 'Предложить контракт' }).click();
+  await expect(panel.getByTestId('talk-note')).toHaveText('контракт подписан, игрок в команде');
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(panel).toBeHidden();
+
+  await expect(page.getByTestId('transfer-note')).toHaveText('контракт подписан, игрок в команде');
   await expect(squad).toHaveText('26 из 30');
   const deals = page.getByRole('table', { name: 'Состоявшиеся переходы' });
   await expect(deals.getByRole('row').nth(1)).toContainText(name);
@@ -518,8 +534,8 @@ test('вне окна рынок закрыт, за сезон лига сове
   await open(page, 'Трансферы');
 
   await expect(page.getByText('окно закрыто')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Купить' }).first()).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Арендовать' }).first()).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Переговоры' }).first()).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Аренда' }).first()).toBeDisabled();
 
   const deals = page.getByRole('table', { name: 'Состоявшиеся переходы' });
   expect(await deals.getByRole('row').count()).toBeGreaterThan(1);

@@ -60,8 +60,13 @@ import {
   setTrainingFocus as setClubTrainingFocus,
   startLiveRound,
 } from '@core/index';
-import type { AcademyError, MissionMonths, ScoutGroup } from '@core/index';
+import type { AcademyError, ContractOffer, MissionMonths, ScoutGroup } from '@core/index';
 import {
+  bidToOwner,
+  cancelTalk,
+  offerTerms,
+  talkFor,
+  toggleShortlist,
   fireYouthScout,
   hireYouthScout,
   promoteYouth,
@@ -71,7 +76,7 @@ import {
 } from '@core/index';
 import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
-import { verdictText } from '../format.ts';
+import { talkReplyText, verdictText } from '../format.ts';
 import type { Busy, TempoId } from './tempo.ts';
 import { busyDelay, simulatedFixture, skipBusy, stepBusy } from './tempo.ts';
 
@@ -193,6 +198,18 @@ export interface GameApi extends Game {
   readonly rejectOffer: (id: string) => void;
   /** Итог последнего трансферного действия для показа в интерфейсе. */
   readonly transferNote: string;
+  /** Переговоры, открытые в панели: игрок и вид сделки. */
+  readonly negotiation: Negotiation | undefined;
+  readonly openTalk: (playerId: string, kind: TransferKind) => void;
+  readonly closeTalk: () => void;
+  /** Ставка клубу-владельцу в открытых переговорах. */
+  readonly bid: (fee: number, sellOnPct: number) => void;
+  /** Контракт игроку в открытых переговорах. */
+  readonly sign: (terms: ContractOffer) => void;
+  readonly cancelNegotiation: () => void;
+  /** Ответ на последнюю ставку для показа в панели переговоров. */
+  readonly talkNote: string;
+  readonly toggleShortlist: (playerId: string) => void;
   /** Действие с академией: скауты, отчёты, игроки академии. */
   readonly youth: (action: YouthAction) => void;
   /** Итог последнего действия с академией для показа в интерфейсе. */
@@ -260,6 +277,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const [saveNote, setSaveNote] = useState('');
   const [transferNote, setTransferNote] = useState('');
   const [youthNote, setYouthNote] = useState('');
+  const [negotiation, setNegotiation] = useState<Negotiation | undefined>(undefined);
+  const [talkNote, setTalkNote] = useState('');
   const [careerNote, setCareerNote] = useState('');
   // Автосейв делается не в обработчике, а в эффекте: обработчик обязан быть
   // чистой заменой состояния, иначе повторный вызов в StrictMode пишет файл дважды.
@@ -594,6 +613,50 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     setTransferNote(verdictText(outcome.verdict));
   }, []);
 
+  const openTalk = useCallback((playerId: string, kind: TransferKind) => {
+    setNegotiation({ playerId, kind });
+    setTalkNote('');
+  }, []);
+  const closeTalk = useCallback(() => setNegotiation(undefined), []);
+
+  const bid = useCallback(
+    (fee: number, sellOnPct: number) => {
+      if (negotiation === undefined) return;
+      const outcome = bidToOwner(latest.current.season, negotiation.playerId, negotiation.kind, fee, sellOnPct);
+      setGame((current) => ({ ...current, season: outcome.season }));
+      setTalkNote(talkReplyText(outcome.reply));
+    },
+    [negotiation],
+  );
+
+  const sign = useCallback(
+    (terms: ContractOffer) => {
+      if (negotiation === undefined) return;
+      const talk = talkFor(latest.current.season, negotiation.playerId);
+      if (talk === undefined) return;
+      const outcome = offerTerms(latest.current.season, talk.id, terms);
+      setGame((current) => ({ ...current, season: outcome.season }));
+      setTalkNote(talkReplyText(outcome.reply));
+      if (outcome.reply.kind === 'signed') {
+        setTransferNote(talkReplyText(outcome.reply));
+      }
+    },
+    [negotiation],
+  );
+
+  const cancelNegotiation = useCallback(() => {
+    if (negotiation === undefined) return;
+    const talk = talkFor(latest.current.season, negotiation.playerId);
+    if (talk !== undefined) {
+      setGame((current) => ({ ...current, season: cancelTalk(current.season, talk.id) }));
+    }
+    setNegotiation(undefined);
+  }, [negotiation]);
+
+  const toggleShortlistOf = useCallback((playerId: string) => {
+    setGame((current) => ({ ...current, season: toggleShortlist(current.season, playerId) }));
+  }, []);
+
   const youth = useCallback((action: YouthAction) => {
     const current = latest.current;
     const outcome = runYouth(current.season, current.dataset, action);
@@ -680,6 +743,14 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       transferNote,
       youth,
       youthNote,
+      negotiation,
+      openTalk,
+      closeTalk,
+      bid,
+      sign,
+      cancelNegotiation,
+      talkNote,
+      toggleShortlist: toggleShortlistOf,
       takeJob,
       declineJob,
       answerRequest,
@@ -728,6 +799,14 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       transferNote,
       youth,
       youthNote,
+      negotiation,
+      openTalk,
+      closeTalk,
+      bid,
+      sign,
+      cancelNegotiation,
+      talkNote,
+      toggleShortlistOf,
       takeJob,
       declineJob,
       answerRequest,
@@ -790,3 +869,8 @@ const YOUTH_ERRORS: Record<AcademyError, string> = {
   'too-young': 'в основу переводят с 16 лет',
   'squad-full': 'в составе нет мест',
 };
+
+export interface Negotiation {
+  readonly playerId: string;
+  readonly kind: TransferKind;
+}

@@ -1,5 +1,8 @@
 /** Форматирование чисел и подписей для экранов. */
 import type {
+  SquadRole,
+  TalkReason,
+  TalkReply,
   AttributeKey,
   CareerEventKind,
   Club,
@@ -313,6 +316,50 @@ export function verdictText(verdict: OfferVerdict): string {
   }
   return `отказ: ${REASON_LABELS[verdict.reason]}`;
 }
+
+const TALK_REASON_LABELS: Record<Exclude<TalkReason, OfferReason>, string> = {
+  role: 'игрок рассчитывает на роль повыше',
+  years: 'срок контракта — от 1 до 5 сезонов',
+  clause: 'отступные не могут быть ниже стоимости игрока',
+  stage: 'сначала нужно договориться с клубом',
+};
+
+function talkReasonText(reason: TalkReason | undefined): string {
+  if (reason === undefined) {
+    return 'отказ';
+  }
+  return reason in TALK_REASON_LABELS
+    ? TALK_REASON_LABELS[reason as keyof typeof TALK_REASON_LABELS]
+    : REASON_LABELS[reason as OfferReason];
+}
+
+/** Ответ на ставку в переговорах одной строкой. */
+export function talkReplyText(reply: TalkReply): string {
+  switch (reply.kind) {
+    case 'agreed':
+      return `клуб согласен на ${money(reply.amount ?? 0)} — теперь контракт с игроком`;
+    case 'countered':
+      return `клуб просит ${money(reply.amount ?? 0)}`;
+    case 'signed':
+      return 'контракт подписан, игрок в команде';
+    case 'walked-away':
+      return 'терпение кончилось: переговоры сорваны на неделю';
+    case 'blocked':
+      return 'переговоры сорваны, вернуться к ним можно позже';
+    case 'rejected':
+      return reply.reason === 'salary'
+        ? `игрок хочет не меньше ${money(reply.amount ?? 0)} в неделю`
+        : `отказ: ${talkReasonText(reply.reason)}`;
+  }
+}
+
+export const ROLE_LABELS: Record<SquadRole, string> = {
+  crucial: 'ключевой',
+  important: 'основной',
+  rotation: 'ротация',
+  sporadic: 'резерв',
+  prospect: 'перспективный',
+};
 
 const DEPARTURE_LABELS: Record<DepartureReason, string> = {
   retired: 'повесил бутсы',

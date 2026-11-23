@@ -9,6 +9,7 @@ import { Settings } from './components/Settings.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen } from './screens/CareerScreen.tsx';
 import { AcademyScreen } from './screens/AcademyScreen.tsx';
+import { NegotiationPanel } from './components/NegotiationPanel.tsx';
 import { HubScreen } from './screens/HubScreen.tsx';
 import { LiveScreen } from './screens/LiveScreen.tsx';
 import { MailScreen } from './screens/MailScreen.tsx';
@@ -76,11 +77,13 @@ export function App(): React.JSX.Element {
     [],
   );
   const closePlayer = game.closePlayer;
+  const closeTalk = game.closeTalk;
   // Esc закрывает и панели, и экран игрока: он тоже открыт поверх раздела.
   const closePanel = useCallback(() => {
     setPanel('none');
     closePlayer();
-  }, [closePlayer]);
+    closeTalk();
+  }, [closePlayer, closeTalk]);
   const playing = game.phase === 'play' && game.live === undefined;
   const busy = game.busy !== undefined;
   const all = useMemo(
@@ -91,7 +94,8 @@ export function App(): React.JSX.Element {
         closePanel,
         openPause,
         // Подсказка первого запуска тоже поверх экрана: пауза под ней не открывается.
-        panelOpen: panel !== 'none' || game.viewedPlayer !== undefined || !settings.onboarded,
+        panelOpen:
+          panel !== 'none' || game.viewedPlayer !== undefined || game.negotiation !== undefined || !settings.onboarded,
       }),
     [game, toggleHelp, toggleSettings, closePanel, openPause, panel, settings.onboarded],
   );
@@ -196,6 +200,7 @@ export function App(): React.JSX.Element {
           onClose={game.closePlayer}
         />
       )}
+      {game.negotiation !== undefined && <NegotiationPanel game={game} />}
       {panel === 'pause' && (
         <PauseMenu game={game} onSettings={toggleSettings} onHelp={toggleHelp} onClose={closePanel} />
       )}
