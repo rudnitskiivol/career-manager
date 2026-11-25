@@ -169,7 +169,12 @@ function readContract(value: unknown, path: string): Contract {
 function readPlayer(value: unknown, path: string): Player {
   const source = readObject(value, path);
   const loan = source.loan;
+  const integration = source.integration === undefined ? undefined : readInt(source.integration, `${path}.integration`);
+  if (integration !== undefined && (integration < 0 || integration > 1000)) {
+    throw new Error(`Сохранение повреждено: ${path}.integration вне 0–1000`);
+  }
   return {
+    ...(integration === undefined ? {} : { integration }),
     ...(loan === undefined
       ? {}
       : {
@@ -268,6 +273,7 @@ function readCountry(value: unknown, path: string): Country {
   return {
     id: readString(source.id, `${path}.id`),
     name: readString(source.name, `${path}.name`),
+    ...(source.nation === undefined ? {} : { nation: readString(source.nation, `${path}.nation`) }),
     divisions: readArray(source.divisions, `${path}.divisions`).map((item, index) =>
       readDivision(item, `${path}.divisions[${index}]`),
     ),
@@ -286,6 +292,19 @@ function readWorld(value: unknown, path: string): World {
     countries: readArray(source.countries, `${path}.countries`).map((item, index) =>
       readCountry(item, `${path}.countries[${index}]`),
     ),
+    ...(source.languages === undefined
+      ? {}
+      : {
+          languages: readArray(source.languages, `${path}.languages`).map((item, index) => {
+            const at = `${path}.languages[${index}]`;
+            const one = readObject(item, at);
+            return {
+              nation: readString(one.nation, `${at}.nation`),
+              language: readString(one.language, `${at}.language`),
+              ...(one.family === undefined ? {} : { family: readString(one.family, `${at}.family`) }),
+            };
+          }),
+        }),
   };
   const known = new Set(world.clubs.map((club) => club.id));
   const placed = world.countries.flatMap((country) =>

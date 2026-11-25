@@ -36,6 +36,7 @@ import { matchRatings, playerOfMatch, positionsOf } from '../match/ratings.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
 import { applyMatchFitness } from './fitness.ts';
+import { applyMatchIntegration } from '../chemistry/chemistry.ts';
 import { applyMatchHealth } from './discipline.ts';
 import { applyMatchForm } from './form.ts';
 import { applyMatchMorale } from './morale.ts';
@@ -388,7 +389,7 @@ export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): Played
   ];
   const world = applyMatchMorale(
     applyMatchForm(
-      applyMatchHealth(applyMatchFitness(state.world, matchReports), matchReports),
+      applyMatchHealth(applyMatchIntegration(applyMatchFitness(state.world, matchReports), matchReports), matchReports),
       [...allRatings, ...quickRatings],
     ),
     playedToday,

@@ -60,6 +60,7 @@ export type {
   CompetitionId,
   Contract,
   Country,
+  NationLanguage,
   Division,
   Fixture,
   FixtureId,
@@ -713,3 +714,26 @@ export {
 } from './development/development.ts';
 export type { TrainingOutcome } from './season/training.ts';
 export { clearDevPlan, setDevPlan, setMainPosition } from './season/training.ts';
+export type { Bond } from './chemistry/chemistry.ts';
+export {
+  adaptability,
+  applyMatchIntegration,
+  bondOf,
+  clubNation,
+  dailyIntegration,
+  daysToIntegrate,
+  FULL_INTEGRATION,
+  integrationDay,
+  integrationOf,
+  integrationPenalty,
+  lineupIntegrationPct,
+  MAX_INTEGRATION_PENALTY,
+  matchIntegration,
+  START_FAMILY,
+  START_FOREIGN,
+  START_HOMEGROWN,
+  START_LANGUAGE,
+  START_NATION,
+  startIntegration,
+  withStartIntegration,
+} from './chemistry/chemistry.ts';

@@ -86,6 +86,10 @@ export interface NationSeed {
   /** Пулы имён нации; отсутствуют — берутся общие пулы датасета. */
   readonly firstNames?: readonly string[];
   readonly lastNames?: readonly string[];
+  /** Язык нации; отсутствует — у нации свой язык. */
+  readonly language?: string;
+  /** Семья языков: родственный язык ускоряет вживание. */
+  readonly languageFamily?: string;
 }
 
 /** Страна формата v3: пирамида и стартовый коэффициент. */
@@ -463,6 +467,10 @@ function asNations(value: unknown): NationSeed[] {
       name: asNonEmptyString(raw.name, `${at}.name`),
       colors,
       pattern: raw.pattern as FlagPattern,
+      ...(raw.language === undefined ? {} : { language: asNonEmptyString(raw.language, `${at}.language`) }),
+      ...(raw.languageFamily === undefined
+        ? {}
+        : { languageFamily: asNonEmptyString(raw.languageFamily, `${at}.languageFamily`) }),
       ...(raw.firstNames === undefined
         ? {}
         : {
@@ -637,11 +645,23 @@ export function worldOfDataset(dataset: LeagueDataset, league: League): World {
   if (countries === undefined) {
     return worldOfLeague(league);
   }
+  // Нация страны — по тому же правилу, что и нация игроков её клубов.
+  const singleNation = dataset.countries === undefined ? (dataset.nations?.[0]?.id ?? dataset.id) : undefined;
   return {
     ...league,
+    ...(dataset.nations === undefined
+      ? {}
+      : {
+          languages: dataset.nations.map((nation) => ({
+            nation: nation.id,
+            language: nation.language ?? nation.id,
+            ...(nation.languageFamily === undefined ? {} : { family: nation.languageFamily }),
+          })),
+        }),
     countries: countries.map((country) => ({
       id: country.id,
       name: country.name,
+      nation: singleNation ?? country.nation ?? country.id,
       divisions: country.divisions.map((division, index) => ({
         id: division.id,
         name: division.name,

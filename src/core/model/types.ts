@@ -94,6 +94,8 @@ export interface Player {
   readonly loan?: Loan;
   /** Доля прежнего клуба от следующей продажи. */
   readonly sellOn?: SellOn;
+  /** Сыгранность с нынешним клубом, 0–1000 промилле; отсутствует — полностью свой. */
+  readonly integration?: number;
 }
 
 export const TRAINING_FOCUS_IDS = ['balanced', 'attacking', 'defending', 'physical', 'recovery'] as const;
@@ -161,6 +163,8 @@ export interface Division {
 export interface Country {
   readonly id: string;
   readonly name: string;
+  /** Нация клубов страны; отсутствует — нация с id страны. */
+  readonly nation?: string;
   /** Дивизионы по уровням: первый — высший. */
   readonly divisions: readonly Division[];
 }
@@ -172,6 +176,15 @@ export interface Country {
  */
 export interface World extends League {
   readonly countries: readonly Country[];
+  /** Языки наций; отсутствуют — у каждой нации свой язык без родни. */
+  readonly languages?: readonly NationLanguage[];
+}
+
+/** Язык нации и его семья: по ним новичок вживается в клуб. */
+export interface NationLanguage {
+  readonly nation: string;
+  readonly language: string;
+  readonly family?: string;
 }
 
 export type FixtureId = string;

@@ -97,7 +97,9 @@
         "Walsh",
         "Webb",
         "Whitlock"
-      ]
+      ],
+      "language": "en",
+      "languageFamily": "germanic"
     },
     {
       "id": "ostmark",
@@ -171,7 +173,9 @@
         "Vogel",
         "Weber",
         "Winkler"
-      ]
+      ],
+      "language": "de",
+      "languageFamily": "germanic"
     },
     {
       "id": "valkaria",
@@ -245,7 +249,9 @@
         "Santos",
         "Soler",
         "Vidal"
-      ]
+      ],
+      "language": "es",
+      "languageFamily": "romance"
     },
     {
       "id": "tessalia",
@@ -319,7 +325,9 @@
         "Santoro",
         "Serra",
         "Vitale"
-      ]
+      ],
+      "language": "it",
+      "languageFamily": "romance"
     },
     {
       "id": "norlandia",
@@ -393,7 +401,9 @@
         "Vik",
         "Wikström",
         "Åberg"
-      ]
+      ],
+      "language": "no",
+      "languageFamily": "germanic"
     },
     {
       "id": "velmira",
@@ -467,7 +477,9 @@
         "Vuković",
         "Zorić",
         "Živković"
-      ]
+      ],
+      "language": "sr",
+      "languageFamily": "slavic"
     },
     {
       "id": "lusaria",
@@ -530,7 +542,9 @@
         "Silveira",
         "Teixeira",
         "Valente"
-      ]
+      ],
+      "language": "pt",
+      "languageFamily": "romance"
     },
     {
       "id": "mirelia",
@@ -594,7 +608,9 @@
         "Rousseau",
         "Roux",
         "Vincent"
-      ]
+      ],
+      "language": "fr",
+      "languageFamily": "romance"
     },
     {
       "id": "karpenia",
@@ -657,7 +673,9 @@
         "Walczak",
         "Wróbel",
         "Zając"
-      ]
+      ],
+      "language": "pl",
+      "languageFamily": "slavic"
     },
     {
       "id": "vandria",
@@ -721,7 +739,9 @@
         "Visser",
         "Vos",
         "Wouters"
-      ]
+      ],
+      "language": "nl",
+      "languageFamily": "germanic"
     }
   ],
   "countries": [

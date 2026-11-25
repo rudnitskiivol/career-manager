@@ -7,6 +7,7 @@
  * скрыта, и `revealReports` в шаге дня только открывает её. Поток PRNG —
  * отдельный, поэтому миссии не сдвигают остальную симуляцию.
  */
+import { START_HOMEGROWN } from '../chemistry/chemistry.ts';
 import type { LeagueDataset } from '../data/dataset.ts';
 import { generateName, generateProspect, marketValue, weeklyWage } from '../model/generate.ts';
 import { joinSquad } from '../model/numbers.ts';
@@ -404,7 +405,8 @@ export function promoteProspect(
   if (club.squad.length >= MAX_SQUAD_SIZE) {
     return fail('squad-full');
   }
-  const player = joinSquad(club.squad, graduate(prospect.player, seasonNo));
+  // Свой выпускник клуб знает, но в основе ещё не сыгрался.
+  const player = joinSquad(club.squad, { ...graduate(prospect.player, seasonNo), integration: START_HOMEGROWN });
   return ok({
     club: { ...club, squad: [...club.squad, player] },
     academy: { ...academy, prospects: academy.prospects.filter((one) => one !== prospect) },

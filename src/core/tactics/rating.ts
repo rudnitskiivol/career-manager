@@ -5,6 +5,7 @@
  */
 import type { Player, Position } from '../model/types.ts';
 import { clampInt, computeOverall } from '../model/rating.ts';
+import { integrationPenalty } from '../chemistry/chemistry.ts';
 
 /** Знакомая, но не основная позиция. */
 export const ALT_POSITION_PENALTY = 2;
@@ -36,11 +37,18 @@ export function positionRating(player: Player, position: Position): number {
   return clampInt(raw - penalty, 1, 99);
 }
 
-/** Рейтинг с произвольным фитнесом: нужен внутри матча, где фитнес падает по минутам. */
+/**
+ * Рейтинг с произвольным фитнесом: нужен внутри матча, где фитнес падает по
+ * минутам. Несыгранный новичок теряет до четырёх пунктов.
+ */
 export function ratingWithFitness(player: Player, position: Position, fitness: number): number {
   const tired = Math.trunc(((100 - clampInt(fitness, 0, 100)) * FITNESS_PENALTY_MAX) / 100);
   return clampInt(
-    positionRating(player, position) + player.form * FORM_WEIGHT + moraleBonus(player.morale) - tired,
+    positionRating(player, position) +
+      player.form * FORM_WEIGHT +
+      moraleBonus(player.morale) -
+      tired -
+      integrationPenalty(player),
     1,
     99,
   );

@@ -9,6 +9,7 @@
  */
 import type { Club, League, PlayerId } from '../model/types.ts';
 import { developmentDay, recoveryShares } from '../development/development.ts';
+import { applyMatchIntegration, integrationDay } from '../chemistry/chemistry.ts';
 import { createRng } from '../random/rng.ts';
 import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
@@ -107,11 +108,13 @@ export function advanceDay(state: SeasonState): DayStep {
   );
   // Еврокубки — после кубков стран: в один день они не встречаются.
   const euroDay = playEuroDay(state.europe, market.world, date, rng, state.managedClubId);
+  const cupReports = [...cupDays.flatMap((day) => day.reports), ...euroDay.reports];
   const dated: SeasonState = {
     ...state,
     date,
+    // Вживание — после рынка: купленный сегодня начинает со стартовой сыгранности.
     world: payEarnings(
-      applyMatchFitness(market.world, [...cupDays.flatMap((day) => day.reports), ...euroDay.reports]),
+      applyMatchIntegration(integrationDay(applyMatchFitness(market.world, cupReports)), cupReports),
       euroDay.earnings,
     ),
     transfer: market.transfer,

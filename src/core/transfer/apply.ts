@@ -4,7 +4,8 @@
  * уходит из ведомости одного клуба в ведомость другого. Из лиги уходят только
  * подъёмные — их получает сам игрок. Сходимость проверяется тестом.
  */
-import type { Club, Contract, League, Player } from '../model/types.ts';
+import type { Club, Contract, League, Player, World } from '../model/types.ts';
+import { withStartIntegration } from '../chemistry/chemistry.ts';
 import { autoTactics } from '../tactics/lineup.ts';
 import { joinSquad } from '../model/numbers.ts';
 import type { TransferDeal } from './types.ts';
@@ -29,7 +30,9 @@ function releasePlayer(club: Club, player: Player): Club {
  * Покупка начинает контракт заново: роль и отступные — только из условий
  * сделки, процент от перепродажи — новый или никакого.
  */
-function joinedPlayer(player: Player, deal: TransferDeal): Player {
+function joinedPlayer(league: League | World, incoming: Player, deal: TransferDeal): Player {
+  // Новичок начинает вживаться заново: старт — по языку его нации и клуба.
+  const player = withStartIntegration(league, incoming, deal.toClubId);
   const terms = deal.terms;
   const contract: Contract = {
     wage: deal.wage,
@@ -81,7 +84,7 @@ export function applyDeal<T extends League>(league: T, deal: TransferDeal): T {
   };
   const bought: Club = {
     ...buyer,
-    squad: [...buyer.squad, joinSquad(buyer.squad, joinedPlayer(player, deal))],
+    squad: [...buyer.squad, joinSquad(buyer.squad, joinedPlayer(league, player, deal))],
     budget: {
       transfer: buyer.budget.transfer - deal.fee - (deal.terms?.bonus ?? 0),
       wage: buyer.budget.wage - deal.wage,

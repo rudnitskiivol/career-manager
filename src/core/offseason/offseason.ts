@@ -3,6 +3,7 @@
  * молодёжью, репутация, бюджеты и календарь нового сезона. Состояние PRNG
  * продолжается с конца сезона, поэтому карьера воспроизводима по одному seed.
  */
+import { START_HOMEGROWN } from '../chemistry/chemistry.ts';
 import type { LeagueDataset } from '../data/dataset.ts';
 import type { Club, ClubId, League, Player, PlayerId, World } from '../model/types.ts';
 import { allDivisions, countryOf } from '../world/world.ts';
@@ -46,9 +47,9 @@ import {
   sendMail,
 } from '../season/mail.ts';
 
-/** Игрок без пометки об аренде: он вернулся к владельцу. */
+/** Игрок без пометки об аренде: он вернулся к владельцу, который ему знаком. */
 function owned(player: Player): Player {
-  const result: Player = { ...player };
+  const result: Player = { ...player, integration: START_HOMEGROWN };
   delete (result as { loan?: unknown }).loan;
   return result;
 }
