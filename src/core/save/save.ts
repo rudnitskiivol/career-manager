@@ -22,7 +22,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 28;
+export const SAVE_VERSION = 29;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -470,6 +470,12 @@ function addRetirementNotice(data: SaveData): SaveData {
   return data;
 }
 
+/** Версия 28 не знала переговоров о продлении и предконтрактов: их нет. */
+function addContracts(data: SaveData): SaveData {
+  const season = readObject(data.season, 'сейв.game.season');
+  return { ...data, season: { ...season, contracts: { talks: [], pre: [] } } };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -498,6 +504,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addDevelopment,
   addIntegration,
   addRetirementNotice,
+  addContracts,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */

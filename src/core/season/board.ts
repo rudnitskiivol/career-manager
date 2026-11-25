@@ -28,6 +28,8 @@ export function setManagedClub(state: SeasonState, clubId: ClubId): SeasonState 
     academy: state.managedClubId === clubId ? state.academy : EMPTY_ACADEMY,
     scouting: state.managedClubId === clubId ? state.scouting : EMPTY_SCOUTING,
     development: state.managedClubId === clubId ? state.development : EMPTY_DEVELOPMENT,
+    // Предконтракты — договорённости клубов, они остаются; переговоры тренера — нет.
+    contracts: { ...state.contracts, talks: state.managedClubId === clubId ? state.contracts.talks : [] },
   };
   // Входящие по игрокам прежнего клуба снимаются — их письма просрочены, не потеряны.
   const expired = expireOffers(hired, hired.date);

@@ -3,6 +3,8 @@
  * молодёжью, репутация, бюджеты и календарь нового сезона. Состояние PRNG
  * продолжается с конца сезона, поэтому карьера воспроизводима по одному seed.
  */
+import type { PreContract } from '../season/renewal.ts';
+import { EMPTY_CONTRACTS, preContractPlayer } from '../season/renewal.ts';
 import { START_HOMEGROWN } from '../chemistry/chemistry.ts';
 import type { LeagueDataset } from '../data/dataset.ts';
 import type { Club, ClubId, League, Player, PlayerId, World } from '../model/types.ts';
@@ -101,7 +103,9 @@ function settleSquad(
   seasonNo: number,
   minutes: Map<PlayerId, number>,
   rng: Rng,
-): { readonly squad: Player[]; readonly departures: Departure[] } {
+  managedClubId: ClubId,
+  pre: ReadonlyMap<PlayerId, PreContract>,
+): { readonly squad: Player[]; readonly departures: Departure[]; readonly leaving: Player[] } {
   const developed: Club = {
     ...club,
     squad: club.squad.map((player) =>
@@ -110,19 +114,26 @@ function settleSquad(
   };
   const squad: Player[] = [];
   const departures: Departure[] = [];
+  const leaving: Player[] = [];
   for (const player of developed.squad) {
+    const agreed = pre.get(player.id);
     // Уходят объявившие весной: о завершении карьеры клуб знает заранее.
     if (player.retiring === true) {
       departures.push(departure(club.id, player, 'retired'));
+    } else if (agreed !== undefined && agreed.fromClubId === club.id) {
+      // Предконтракт: игрок уходит бесплатно, новый клуб примет его после всех составов.
+      departures.push(departure(club.id, player, 'free-transfer'));
+      leaving.push(player);
     } else if (!contractExpired(player, seasonNo)) {
       squad.push(player);
-    } else if (willRenew(developed, player)) {
+    } else if (club.id !== managedClubId && willRenew(developed, player)) {
       squad.push(renewed(player, seasonNo, rng));
     } else {
+      // Клуб тренера сам не продлевает никого: не продлённый переговорами уходит.
       departures.push(departure(club.id, player, 'released'));
     }
   }
-  return { squad, departures };
+  return { squad, departures, leaving };
 }
 
 /** Доукомплектование до позиционных квот: за ушедших приходит молодёжь. */
@@ -230,9 +241,12 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   const traitRng = traitStream(state.rngState);
   const homes = clubHomeNations(dataset);
   const nations = nationIds(dataset);
-  const clubs = returned.clubs.map((club) => {
-    const settled = settleSquad(club, seasonNo, minutes, rng);
+  const pre = new Map(state.contracts.pre.map((one) => [one.playerId, one] as const));
+  const leaving: Player[] = [];
+  const settledClubs = returned.clubs.map((club) => {
+    const settled = settleSquad(club, seasonNo, minutes, rng, state.managedClubId, pre);
     departures.push(...settled.departures);
+    leaving.push(...settled.leaving);
     const home = homes.get(club.id) ?? countryOf(returned, club.id).id;
     const squad = refill(club, settled.squad, seasonNo, names, dataset, rng, () =>
       pickNationality(nationRng, home, nations),
@@ -250,6 +264,18 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     return nextClub(club, squad, reputation, tiers.get(club.id) ?? 1);
   });
 
+  // Предконтракты исполняются после всех составов: порядок клубов не важен.
+  const arrivals = new Map<ClubId, Player[]>();
+  for (const player of leaving) {
+    const agreed = pre.get(player.id) as PreContract;
+    arrivals.set(agreed.toClubId, [...(arrivals.get(agreed.toClubId) ?? []), preContractPlayer(returned, player, agreed)]);
+  }
+  const clubs = settledClubs.map((club) => {
+    const incoming = arrivals.get(club.id);
+    return incoming === undefined
+      ? club
+      : nextClub(club, joinAll(club.squad, incoming), club.reputation, tiers.get(club.id) ?? 1);
+  });
   const settledWorld: World = { ...returned, clubs };
   const managedPlace = tablePosition(table, state.managedClubId);
   const cupWinnerId = clubCup(state, 'cup')?.winnerId;
@@ -334,6 +360,8 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     scouting: scoutingOffseason(state.scouting),
     // Планы — тренера и его игроков: опыт и прогресс переучивания сохраняются.
     development: state.development,
+    // Предконтракты исполнены, переговоры о продлении — до следующего сезона.
+    contracts: EMPTY_CONTRACTS,
   };
   const mailed = withOffseasonMail(state, next, summary);
   const left = youth.left.map(

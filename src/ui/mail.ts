@@ -91,6 +91,16 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         subject: `${player} покинул клуб`,
         body: `${player}: ${letter.departure === undefined ? 'ушёл' : departureLabel(letter.departure)}.`,
       };
+    case 'contracts-expiring':
+      return {
+        subject: `Истекают контракты: ${value}`,
+        body: `У ${value} ${plural(value, 'игрока', 'игроков', 'игроков')} контракт заканчивается этим летом. С сегодняшнего дня другие клубы могут договориться с ними о бесплатном переходе — продлите нужных в разделе «Состав».`,
+      };
+    case 'pre-contract':
+      return {
+        subject: `${player} уйдёт в ${club(letter.clubId)}`,
+        body: `${club(letter.clubId)} договорился с игроком ${player} о бесплатном переходе: его контракт истекает, и летом он уйдёт. Продлить его уже нельзя.`,
+      };
     case 'player-retiring':
       return {
         subject: `${player} завершит карьеру летом`,

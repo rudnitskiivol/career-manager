@@ -751,3 +751,32 @@ export {
   RETIRE_KEY_PLAYER,
   RETIRE_UNDER_CONTRACT,
 } from './offseason/contracts.ts';
+export type {
+  ContractsState,
+  PreContract,
+  RenewalReason,
+  RenewalReply,
+  RenewalReplyKind,
+  RenewalStep,
+  RenewalTalk,
+} from './season/renewal.ts';
+export {
+  EMPTY_CONTRACTS,
+  expiringPlayers,
+  isExpiring,
+  isRenewalBlocked,
+  poachDay,
+  POACH_KEY_PCT,
+  POACH_PCT,
+  preContractDay,
+  preContractOf,
+  REFUSE_MORALE,
+  RENEWAL_BLOCK_DAYS,
+  RENEWAL_REASONS,
+  RENEWAL_REPLIES,
+  renewalDemand,
+  renewalTalkOf,
+  renewContract,
+  signPreContract,
+  UNHAPPY_MORALE,
+} from './season/renewal.ts';

@@ -11,6 +11,7 @@ import type { Club, League, PlayerId } from '../model/types.ts';
 import { developmentDay, recoveryShares } from '../development/development.ts';
 import { applyMatchIntegration, integrationDay } from '../chemistry/chemistry.ts';
 import { announceRetirements, retirementDay } from '../offseason/retirement.ts';
+import { expiringPlayers, poachDay, preContractDay } from './renewal.ts';
 import { createRng } from '../random/rng.ts';
 import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
@@ -144,6 +145,12 @@ export function advanceDay(state: SeasonState): DayStep {
   if (spring !== undefined) {
     moved = { ...moved, world: spring.league };
   }
+  // С 1 января ИИ по понедельникам договаривается с истекающими игроками тренера.
+  const poached = poachDay(moved, date);
+  if (poached.length > 0) {
+    moved = { ...moved, contracts: { ...moved.contracts, pre: [...moved.contracts.pre, ...poached] } };
+  }
+  const expiringCount = date === preContractDay(state.seasonNo) ? expiringPlayers(moved).length : 0;
   // Игроки приходят с просьбами на следующий день после тура, когда остыли.
   const afterRound = lastRoundDay(state) === state.date;
   const asked = afterRound ? newRequest(moved) : { season: moved, drafts: [] };
@@ -173,6 +180,18 @@ export function advanceDay(state: SeasonState): DayStep {
       playerName: owners.get(playerId)?.player.name ?? playerId,
       clubId: owners.get(playerId)?.club.id ?? '',
     })),
+    ...(expiringCount > 0
+      ? [{ day: date, kind: 'contracts-expiring' as const, clubId: state.managedClubId, value: expiringCount }]
+      : []),
+    ...poached.map(
+      (one): LetterDraft => ({
+        day: date,
+        kind: 'pre-contract',
+        clubId: one.toClubId,
+        playerId: one.playerId,
+        playerName: one.playerName,
+      }),
+    ),
     ...(spring?.announced ?? [])
       .filter((one) => one.clubId === state.managedClubId)
       .map(

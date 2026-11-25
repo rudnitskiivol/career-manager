@@ -12,7 +12,7 @@ import { topScorers } from '../season/stats.ts';
 /** Сколько клубов сверху и снизу таблицы меняют репутацию. */
 export const REPUTATION_MOVERS = 3;
 
-export const DEPARTURE_REASONS = ['retired', 'released'] as const;
+export const DEPARTURE_REASONS = ['retired', 'released', 'free-transfer'] as const;
 
 export type DepartureReason = (typeof DEPARTURE_REASONS)[number];
 

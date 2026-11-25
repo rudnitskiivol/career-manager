@@ -408,6 +408,7 @@ export const ROLE_LABELS: Record<SquadRole, string> = {
 const DEPARTURE_LABELS: Record<DepartureReason, string> = {
   retired: 'повесил бутсы',
   released: 'контракт не продлён',
+  'free-transfer': 'ушёл свободным агентом по предконтракту',
 };
 
 export function departureLabel(reason: DepartureReason): string {

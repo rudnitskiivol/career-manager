@@ -6,6 +6,7 @@
 import type { ScoutingState } from '../scouting/scouting.ts';
 import type { DevelopmentState, DevIntensity } from '../development/development.ts';
 import { DEV_INTENSITIES } from '../development/development.ts';
+import type { ContractsState } from '../season/renewal.ts';
 import type { Talk, TalkStage } from '../transfer/talks.ts';
 import { TALK_STAGES } from '../transfer/talks.ts';
 import type { Contract, SquadRole } from '../model/types.ts';
@@ -880,6 +881,36 @@ function readDevelopment(value: unknown, path: string): DevelopmentState {
   };
 }
 
+function readContracts(value: unknown, path: string): ContractsState {
+  const source = readObject(value, path);
+  return {
+    talks: readArray(source.talks, `${path}.talks`).map((item, index) => {
+      const at = `${path}.talks[${index}]`;
+      const talk = readObject(item, at);
+      return {
+        playerId: readString(talk.playerId, `${at}.playerId`),
+        rounds: readInt(talk.rounds, `${at}.rounds`),
+        ...(talk.blockedUntil === undefined ? {} : { blockedUntil: readInt(talk.blockedUntil, `${at}.blockedUntil`) }),
+      };
+    }),
+    pre: readArray(source.pre, `${path}.pre`).map((item, index) => {
+      const at = `${path}.pre[${index}]`;
+      const pre = readObject(item, at);
+      return {
+        playerId: readString(pre.playerId, `${at}.playerId`),
+        playerName: readString(pre.playerName, `${at}.playerName`),
+        fromClubId: readString(pre.fromClubId, `${at}.fromClubId`),
+        toClubId: readString(pre.toClubId, `${at}.toClubId`),
+        day: readInt(pre.day, `${at}.day`),
+        wage: readInt(pre.wage, `${at}.wage`),
+        role: readEnum<SquadRole>(pre.role, SQUAD_ROLES, `${at}.role`),
+        untilSeason: readInt(pre.untilSeason, `${at}.untilSeason`),
+        ...(pre.releaseClause === undefined ? {} : { releaseClause: readInt(pre.releaseClause, `${at}.releaseClause`) }),
+      };
+    }),
+  };
+}
+
 function readAcademy(value: unknown, path: string): AcademyState {
   const source = readObject(value, path);
   return {
@@ -935,6 +966,7 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     shortlist: readIds(source.shortlist, `${path}.shortlist`),
     scouting: readScouting(source.scouting, `${path}.scouting`),
     development: readDevelopment(source.development, `${path}.development`),
+    contracts: readContracts(source.contracts, `${path}.contracts`),
   };
 }
 

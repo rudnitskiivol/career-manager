@@ -37,7 +37,9 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
  * `scout-player` — скаут рынка закончил отчёт по игроку. Развитие:
  * `dev-position` — игрок освоил позицию по плану (position — какую),
  * `player-retiring` — игрок объявил, что летом завершит карьеру,
- * `development-summary` — итоги развития состава за межсезонье.
+ * `development-summary` — итоги развития состава за межсезонье. Контракты:
+ * `contracts-expiring` — 1 января, сколько контрактов истекает (value),
+ * `pre-contract` — ИИ-клуб (clubId) договорился с игроком о бесплатном переходе.
  */
 export const MAIL_KINDS = [
   'offer-received',
@@ -71,6 +73,8 @@ export const MAIL_KINDS = [
   'dev-position',
   'player-retiring',
   'development-summary',
+  'contracts-expiring',
+  'pre-contract',
 ] as const;
 
 export type MailKind = (typeof MAIL_KINDS)[number];
@@ -107,6 +111,8 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'dev-position': 'squad',
   'player-retiring': 'squad',
   'development-summary': 'squad',
+  'contracts-expiring': 'squad',
+  'pre-contract': 'transfers',
 };
 
 export function mailCategory(kind: MailKind): MailCategory {
