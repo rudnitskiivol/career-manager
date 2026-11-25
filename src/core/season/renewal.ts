@@ -21,7 +21,7 @@ import {
   TALK_PATIENCE,
 } from '../transfer/talks.ts';
 import { MAX_SQUAD_SIZE, wageDemand, willJoin } from '../transfer/value.ts';
-import { squadStrength } from '../model/generate.ts';
+import { squadStrength, weeklyWage } from '../model/generate.ts';
 import type { SeasonState } from './season.ts';
 
 /** Перерыв после третьего отказа, дней. */
@@ -118,9 +118,18 @@ export function isRenewalBlocked(talk: RenewalTalk | undefined, day: number): bo
   return talk?.blockedUntil !== undefined && day < talk.blockedUntil;
 }
 
-/** Запрос зарплаты при продлении: недовольный просит больше. */
+/**
+ * Запрос зарплаты при продлении и предконтракте: рыночная зарплата игрока по
+ * роли, но не ниже нынешней — на понижение никто не соглашается. От рынка, а не
+ * от нынешней зарплаты: иначе каждое продление умножало бы её заново.
+ * Недовольный просит больше.
+ */
 export function renewalDemand(player: Player, role: SquadRole, withClause: boolean): number {
-  const demand = playerDemand(player, role, withClause);
+  const market: Player = {
+    ...player,
+    contract: { ...player.contract, wage: weeklyWage(player.value, player.overall) },
+  };
+  const demand = Math.max(playerDemand(market, role, withClause), Math.ceil(player.contract.wage / 500) * 500);
   return player.morale < UNHAPPY_MORALE ? Math.ceil((demand * UNHAPPY_WAGE_PCT) / 100 / 500) * 500 : demand;
 }
 

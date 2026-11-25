@@ -188,3 +188,17 @@ describe('предконтракты', () => {
     expect(playSeason(state).contracts).toEqual(playSeason(state).contracts);
   }, 120_000);
 });
+
+describe('запрос при продлении', () => {
+  it('не растёт от продления к продлению: база — рыночная зарплата, нынешняя — только нижняя граница', () => {
+    const state = expiringSeason();
+    const player = playerOf(state, target.id) as Player;
+    const terms = fairTerms(state, player);
+    const once = renewContract(state, target.id, terms).season;
+    const again = playerOf(once, target.id) as Player;
+    expect(fairTerms(once, again).wage).toBe(terms.wage);
+    expect(renewalDemand({ ...again, contract: { ...again.contract, wage: terms.wage * 3 } }, terms.role, false)).toBe(
+      Math.ceil((terms.wage * 3) / 500) * 500,
+    );
+  });
+});
