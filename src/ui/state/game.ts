@@ -72,6 +72,7 @@ import type {
 } from '@core/index';
 import {
   renewContract,
+  signFreeAgent,
   signPreContract,
   clearDevPlan,
   setDevPlan,
@@ -667,7 +668,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const submitContract = useCallback(
     (terms: ContractOffer) => {
       if (contractTalk === undefined) return;
-      const run = contractTalk.kind === 'renew' ? renewContract : signPreContract;
+      const run =
+        contractTalk.kind === 'renew' ? renewContract : contractTalk.kind === 'pre' ? signPreContract : signFreeAgent;
       const step = run(latest.current.season, contractTalk.playerId, terms);
       setGame((current) => ({ ...current, season: step.season }));
       setContractNote(renewalReplyText(step.reply));
@@ -1028,5 +1030,5 @@ const DEV_ERRORS_TEXT: Record<DevError, string> = {
 /** Переговоры о контракте: продление своего игрока или предконтракт с чужим. */
 export interface ContractTalk {
   readonly playerId: string;
-  readonly kind: 'renew' | 'pre';
+  readonly kind: 'renew' | 'pre' | 'free';
 }

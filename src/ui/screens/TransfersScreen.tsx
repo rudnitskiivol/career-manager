@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import type {
   Club,
   Estimate,
+  FreeAgent,
   MarketEntry,
   MarketFilter,
   MarketScout,
@@ -22,6 +23,9 @@ import {
   entryEstimate,
   FULL_KNOWLEDGE,
   isBlocked,
+  expectedRole,
+  freeAgentDemand,
+  freeAgentEstimate,
   isExpiring,
   preContractDay,
   preContractOf,
@@ -114,6 +118,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   const [affordable, setAffordable] = useState(false);
   const [sort, setSort] = useState<MarketSort>('overall');
   const [rows, setRows] = useState(PAGE_ROWS);
+  const [freePosition, setFreePosition] = useState('');
   const [scoutLevel, setScoutLevel] = useState(3);
   const { season, clubId, dataset } = game;
   const clubs = season.world.clubs;
@@ -259,6 +264,42 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
           </Button>
           <Button onClick={() => game.rejectOffer(offer.id)}>Отклонить</Button>
         </span>
+      ),
+    },
+  ];
+
+  const agents = season.freeAgents.filter((agent) => freePosition === '' || agent.player.position === freePosition);
+  const agentColumns: readonly Column<FreeAgent>[] = [
+    { key: 'pos', title: 'Поз.', render: (agent) => positionLabel(agent.player.position) },
+    {
+      key: 'name',
+      title: 'Игрок',
+      text: true,
+      render: (agent) => <PlayerName name={agent.player.name} nationality={agent.player.nationality} />,
+    },
+    { key: 'age', title: 'Возраст', render: (agent) => agent.player.age },
+    { key: 'overall', title: 'OVR', render: (agent) => rangeText(freeAgentEstimate(season, agent.player).overall) },
+    { key: 'days', title: 'Без клуба', render: (agent) => `${season.date - agent.since} дн.` },
+    {
+      key: 'demand',
+      title: 'Запрос',
+      render: (agent) =>
+        `${money(freeAgentDemand(agent, expectedRole(agent.player, club), false, season.date))} / нед.`,
+    },
+    {
+      key: 'known',
+      title: 'Знание',
+      text: true,
+      render: (agent) => knowledge(agent.player.id, freeAgentEstimate(season, agent.player)),
+    },
+    {
+      key: 'actions',
+      title: 'Действия',
+      text: true,
+      render: (agent) => (
+        <Button variant="primary" onClick={() => game.openContract(agent.player.id, 'free')}>
+          Подписать
+        </Button>
       ),
     },
   ];
@@ -550,6 +591,30 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
             </Button>
           </div>
         )}
+      </Section>
+
+      <Section title="Свободные агенты">
+        <p className="screen-header__note">
+          Игроки без контракта подписываются в любой день без суммы клубу; чем дольше без клуба, тем меньше просят.
+        </p>
+        <label className="field">
+          <span className="field__label">Агенты по позиции</span>
+          <select className="field__control" value={freePosition} onChange={(event) => setFreePosition(event.target.value)}>
+            <option value="">все</option>
+            {POSITIONS.map((one) => (
+              <option key={one} value={one}>
+                {positionLabel(one)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <DataTable
+          caption="Свободные агенты"
+          columns={agentColumns}
+          items={agents.slice(0, PAGE_ROWS)}
+          rowKey={(agent) => agent.player.id}
+          emptyNote="Свободных агентов нет: они появятся, когда клубы начнут отпускать игроков"
+        />
       </Section>
 
       <Section title="Шортлист">

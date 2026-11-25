@@ -3,8 +3,11 @@
  * контракт истекает. Правила ответа — в ядре (`season/renewal.ts`), здесь поля.
  */
 import { useState } from 'react';
-import type { Club, Player, SquadRole } from '@core/index';
+import type { Club, FreeAgent, Player, SquadRole } from '@core/index';
 import {
+  freeAgentDemand,
+  freeAgentOf,
+  freeDemandPct,
   acceptsRole,
   bonusNeeded,
   CONTRACT_YEARS_MAX,
@@ -54,8 +57,9 @@ export function ContractPanel({ game }: { readonly game: GameApi }): React.JSX.E
   if (talk === undefined) {
     return null;
   }
+  const agent = talk.kind === 'free' ? freeAgentOf(game.season, talk.playerId) : undefined;
   const owner = game.season.world.clubs.find((club) => club.squad.some((one) => one.id === talk.playerId));
-  const player = owner?.squad.find((one) => one.id === talk.playerId);
+  const player = agent?.player ?? owner?.squad.find((one) => one.id === talk.playerId);
   const buyer = game.season.world.clubs.find((club) => club.id === game.season.managedClubId) as Club;
   return (
     <div className="overlay" data-testid="contract-panel" onClick={game.closeContract}>
@@ -63,10 +67,11 @@ export function ContractPanel({ game }: { readonly game: GameApi }): React.JSX.E
         className="overlay__panel player-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={talk.kind === 'renew' ? 'Продление контракта' : 'Предконтракт'}
+        aria-label={TITLES[talk.kind]}
         onClick={(event) => event.stopPropagation()}
       >
-        {player === undefined || owner === undefined ? (
+        {/* Подписанный агент уже в составе: панель показывает только итог. */}
+        {player === undefined || (talk.kind === 'free' ? agent === undefined : owner === undefined) ? (
           <>
             <p className="empty">{game.contractNote === '' ? 'Игрок уже недоступен' : game.contractNote}</p>
             <div className="screen-header__actions">
@@ -74,32 +79,40 @@ export function ContractPanel({ game }: { readonly game: GameApi }): React.JSX.E
             </div>
           </>
         ) : (
-          <Terms key={player.id} game={game} player={player} owner={owner} buyer={buyer} renew={talk.kind === 'renew'} />
+          <Terms key={player.id} game={game} player={player} owner={owner} agent={agent} buyer={buyer} kind={talk.kind} />
         )}
       </div>
     </div>
   );
 }
 
+const TITLES = { renew: 'Продление контракта', pre: 'Предконтракт', free: 'Свободный агент' } as const;
+
 function Terms({
   game,
   player,
   owner,
+  agent,
   buyer,
-  renew,
+  kind,
 }: {
   readonly game: GameApi;
   readonly player: Player;
-  readonly owner: Club;
+  readonly owner: Club | undefined;
+  readonly agent: FreeAgent | undefined;
   readonly buyer: Club;
-  readonly renew: boolean;
+  readonly kind: keyof typeof TITLES;
 }): React.JSX.Element {
+  const renew = kind === 'renew';
+  const day = game.season.date;
+  const demandOf = (next: SquadRole, clauseOn: boolean) =>
+    agent === undefined ? renewalDemand(player, next, clauseOn) : freeAgentDemand(agent, next, clauseOn, day);
   const expected = expectedRole(player, buyer);
   const [role, setRole] = useState<SquadRole>(expected);
   const [years, setYears] = useState(3);
   const [withClause, setWithClause] = useState(false);
   const [clause, setClause] = useState(player.value * 2);
-  const demand = renewalDemand(player, role, withClause);
+  const demand = demandOf(role, withClause);
   const [wage, setWage] = useState(demand);
   const [bonus, setBonus] = useState(0);
   const talk = renewalTalkOf(game.season, player.id);
@@ -108,9 +121,17 @@ function Terms({
 
   return (
     <>
-      <PlayerCard player={player} club={owner} />
+      {owner === undefined ? (
+        <h2 className="player-card__name">{player.name}</h2>
+      ) : (
+        <PlayerCard player={player} club={owner} />
+      )}
       <p className="screen-header__note">
-        {renew ? 'Продление контракта' : `Предконтракт: ${owner.name} не получит ничего, игрок придёт летом`}
+        {renew
+          ? 'Продление контракта'
+          : agent !== undefined
+            ? `Свободный агент: без клуба ${day - agent.since} дн., запрос ${freeDemandPct(agent, day)}% рыночного; придёт сразу, но не в игровой форме`
+            : `Предконтракт: ${owner?.name ?? ''} не получит ничего, игрок придёт летом`}
         {!blocked && ` · терпения на ${left} ${plural(left, 'предложение', 'предложения', 'предложений')}`}
       </p>
       {blocked && talk?.blockedUntil !== undefined ? (
@@ -139,7 +160,7 @@ function Terms({
                 onChange={(event) => {
                   const next = event.target.value as SquadRole;
                   setRole(next);
-                  setWage(renewalDemand(player, next, withClause));
+                  setWage(demandOf(next, withClause));
                 }}
               >
                 {SQUAD_ROLES.filter((one) => acceptsRole(player, buyer, one)).map((one) => (
@@ -175,7 +196,7 @@ function Terms({
                   checked={withClause}
                   onChange={(event) => {
                     setWithClause(event.target.checked);
-                    setWage(renewalDemand(player, role, event.target.checked));
+                    setWage(demandOf(role, event.target.checked));
                   }}
                 />{' '}
                 отступные (запрос ниже на 5%)
@@ -186,7 +207,7 @@ function Terms({
               variant="primary"
               onClick={() => game.submitContract({ wage, years, role, bonus, ...(withClause ? { releaseClause: clause } : {}) })}
             >
-              {renew ? 'Продлить контракт' : 'Подписать предконтракт'}
+              {renew ? 'Продлить контракт' : agent !== undefined ? 'Подписать агента' : 'Подписать предконтракт'}
             </Button>
           </Tile>
         </div>

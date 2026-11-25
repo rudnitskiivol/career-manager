@@ -346,6 +346,38 @@ test('контракт своего игрока продлевается пер
   await expect(row).toContainText('до 5');
 });
 
+test('свободный агент подписывается в любой день без суммы клубу', async ({ page }, info) => {
+  // Стартовые контракты длятся от двух сезонов: пул наполняется со второго межсезонья.
+  test.setTimeout(180_000);
+  for (let season = 2; season <= 3; season += 1) {
+    await open(page, 'Хаб');
+    await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+    await open(page, 'Сезон');
+    await page.getByRole('button', { name: 'Начать новый сезон' }).click();
+    await expect(page.getByText(`сезон ${season} · тур 1 из 38`)).toBeVisible();
+  }
+
+  await open(page, 'Трансферы');
+  const agents = page.getByRole('table', { name: 'Свободные агенты' });
+  const row = agents.getByRole('row').nth(1);
+  const name = await row.getByRole('cell').nth(1).innerText();
+  await row.getByRole('button', { name: 'Подписать' }).click();
+
+  const contract = page.getByTestId('contract-panel');
+  await expect(contract).toContainText('Свободный агент: без клуба');
+  const demand = await contract.getByTestId('contract-demand').getAttribute('data-amount');
+  await contract.getByLabel(/Зарплата в неделю/).fill(demand ?? '0');
+  await contract.getByRole('button', { name: 'Подписать агента' }).click();
+  await expect(contract).toContainText('контракт подписан');
+  await expect(contract.getByRole('button', { name: /Подписать/ })).toHaveCount(0);
+  await shot(page, info, 'free-agent');
+  await contract.getByRole('button', { name: 'Закрыть' }).click();
+
+  await expect(agents).not.toContainText(name);
+  await open(page, 'Состав');
+  await expect(page.getByRole('table', { name: /^Состав клуба / })).toContainText(name);
+});
+
 test('номера и черты видны, номер меняется на экране игрока', async ({ page }, info) => {
   const panel = page.getByTestId('player-panel');
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
