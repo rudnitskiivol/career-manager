@@ -26,7 +26,7 @@ import type { SeasonState } from '../season/season.ts';
 import { clubCup, divisionTable, isSeasonFinished, seasonTable } from '../season/season.ts';
 import { EMPTY_TRANSFER_STATE } from '../transfer/types.ts';
 import { settleCareer } from '../career/job.ts';
-import { contractExpired, renewed, retires, willRenew } from './contracts.ts';
+import { contractExpired, renewed, willRenew } from './contracts.ts';
 import { developPlayer } from './progress.ts';
 import { ACADEMY_MINUTES, academyOffseason, academyStream } from '../academy/academy.ts';
 import { scoutingOffseason } from '../scouting/scouting.ts';
@@ -111,7 +111,8 @@ function settleSquad(
   const squad: Player[] = [];
   const departures: Departure[] = [];
   for (const player of developed.squad) {
-    if (retires(player, rng)) {
+    // Уходят объявившие весной: о завершении карьеры клуб знает заранее.
+    if (player.retiring === true) {
       departures.push(departure(club.id, player, 'retired'));
     } else if (!contractExpired(player, seasonNo)) {
       squad.push(player);

@@ -173,7 +173,11 @@ function readPlayer(value: unknown, path: string): Player {
   if (integration !== undefined && (integration < 0 || integration > 1000)) {
     throw new Error(`Сохранение повреждено: ${path}.integration вне 0–1000`);
   }
+  if (source.retiring !== undefined && source.retiring !== true) {
+    throw new Error(`Сохранение повреждено: ${path}.retiring может быть только true`);
+  }
   return {
+    ...(source.retiring === true ? { retiring: true as const } : {}),
     ...(integration === undefined ? {} : { integration }),
     ...(loan === undefined
       ? {}

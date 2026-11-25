@@ -59,6 +59,9 @@ export function checkOffer(league: League, offer: TransferOffer, wages = true): 
   if (!willJoin(league, parties.seller, parties.buyer, parties.player, offer.kind)) {
     return 'step-down';
   }
+  if (parties.player.retiring === true) {
+    return 'retiring';
+  }
   return canRelease(parties.seller, parties.player) ? 'ok' : 'squad-small';
 }
 

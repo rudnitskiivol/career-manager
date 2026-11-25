@@ -81,7 +81,8 @@ export function canRelease(club: Club, player: Player): boolean {
   return (
     club.squad.length > MIN_SQUAD_SIZE &&
     positionCount(club, player.position) > 1 &&
-    player.loan === undefined
+    player.loan === undefined &&
+    player.retiring !== true
   );
 }
 

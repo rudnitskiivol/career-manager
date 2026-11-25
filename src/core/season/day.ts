@@ -10,6 +10,7 @@
 import type { Club, League, PlayerId } from '../model/types.ts';
 import { developmentDay, recoveryShares } from '../development/development.ts';
 import { applyMatchIntegration, integrationDay } from '../chemistry/chemistry.ts';
+import { announceRetirements, retirementDay } from '../offseason/retirement.ts';
 import { createRng } from '../random/rng.ts';
 import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
@@ -128,13 +129,21 @@ export function advanceDay(state: SeasonState): DayStep {
   // Матчи других дивизионов в дни без тура игрока играются по ходу времени;
   // в день его тура их сыграет тур вместе с ним.
   const background = isMatchDay(dated) ? undefined : playDay(dated, rng);
-  const moved: SeasonState = {
+  let moved: SeasonState = {
     ...dated,
     ...(background === undefined
       ? {}
       : { world: background.world, fixtures: background.fixtures, playerStats: background.playerStats }),
     rngState: rng.getState(),
   };
+  // 1 марта ветераны объявляют, доиграют ли следующий сезон.
+  const spring =
+    date === retirementDay(state.seasonNo)
+      ? announceRetirements(moved.world, moved.fixtures, moved.playerStats, state.seasonNo)
+      : undefined;
+  if (spring !== undefined) {
+    moved = { ...moved, world: spring.league };
+  }
   // Игроки приходят с просьбами на следующий день после тура, когда остыли.
   const afterRound = lastRoundDay(state) === state.date;
   const asked = afterRound ? newRequest(moved) : { season: moved, drafts: [] };
@@ -164,6 +173,18 @@ export function advanceDay(state: SeasonState): DayStep {
       playerName: owners.get(playerId)?.player.name ?? playerId,
       clubId: owners.get(playerId)?.club.id ?? '',
     })),
+    ...(spring?.announced ?? [])
+      .filter((one) => one.clubId === state.managedClubId)
+      .map(
+        ({ player }): LetterDraft => ({
+          day: date,
+          kind: 'player-retiring',
+          clubId: state.managedClubId,
+          playerId: player.id,
+          playerName: player.name,
+          value: player.age,
+        }),
+      ),
     ...(trained?.learned ?? []).map(
       ({ player, position }): LetterDraft => ({
         day: date,

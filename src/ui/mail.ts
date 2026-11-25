@@ -91,6 +91,11 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         subject: `${player} покинул клуб`,
         body: `${player}: ${letter.departure === undefined ? 'ушёл' : departureLabel(letter.departure)}.`,
       };
+    case 'player-retiring':
+      return {
+        subject: `${player} завершит карьеру летом`,
+        body: `${player} (${value}) объявил, что после сезона заканчивает играть. Он доиграет сезон за клуб, но продать его уже нельзя — пора искать замену.`,
+      };
     case 'player-request':
       return {
         subject: `${player} просит места в составе`,

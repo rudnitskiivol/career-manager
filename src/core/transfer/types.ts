@@ -30,6 +30,7 @@ export const OFFER_REASONS = [
   'step-down',
   'window',
   'missing',
+  'retiring',
 ] as const;
 
 export type OfferReason = (typeof OFFER_REASONS)[number];

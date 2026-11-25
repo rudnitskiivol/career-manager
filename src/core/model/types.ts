@@ -96,6 +96,8 @@ export interface Player {
   readonly sellOn?: SellOn;
   /** Сыгранность с нынешним клубом, 0–1000 промилле; отсутствует — полностью свой. */
   readonly integration?: number;
+  /** Объявил о завершении карьеры: уйдёт в межсезонье, рынок его не трогает. */
+  readonly retiring?: true;
 }
 
 export const TRAINING_FOCUS_IDS = ['balanced', 'attacking', 'defending', 'physical', 'recovery'] as const;

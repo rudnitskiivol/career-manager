@@ -737,3 +737,13 @@ export {
   startIntegration,
   withStartIntegration,
 } from './chemistry/chemistry.ts';
+export type { Announcements } from './offseason/retirement.ts';
+export { announceRetirements, retirementDay } from './offseason/retirement.ts';
+export {
+  announceChancePct,
+  announcesRetirement,
+  RETIRE_BENCH,
+  RETIRE_BENCH_PCT,
+  RETIRE_KEY_PLAYER,
+  RETIRE_UNDER_CONTRACT,
+} from './offseason/contracts.ts';

@@ -6,6 +6,7 @@
 import type { Club, Player } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
 import type { Rng } from '../random/rng.ts';
+import { seedFromString } from '../random/rng.ts';
 import { squadStrength } from '../model/generate.ts';
 import { positionCount, wageDemand, MIN_SQUAD_SIZE } from '../transfer/value.ts';
 
@@ -31,6 +32,36 @@ export function retireChancePct(age: number): number {
     return 100;
   }
   return clampInt((age - RETIRE_AGE_MIN + 1) * 22, 0, 100);
+}
+
+/** Поправки шанса завершить карьеру, процентные пункты. */
+export const RETIRE_KEY_PLAYER = -15;
+export const RETIRE_BENCH = 15;
+export const RETIRE_UNDER_CONTRACT = -10;
+/** Доля минут сезона, ниже которой ветеран считается сидящим на скамейке. */
+export const RETIRE_BENCH_PCT = 25;
+
+/**
+ * Шанс объявить о завершении карьеры весной. Возраст — следующего сезона:
+ * решение о нём. Игрок не слабее состава держится дольше, сидящий на
+ * скамейке уходит раньше, действующий контракт удерживает.
+ */
+export function announceChancePct(player: Player, club: Club, playedPct: number, seasonNo: number): number {
+  const age = player.age + 1;
+  const base = retireChancePct(age);
+  if (base === 0 || base === 100) {
+    return base;
+  }
+  const key = player.overall >= squadStrength(club) ? RETIRE_KEY_PLAYER : 0;
+  const bench = playedPct < RETIRE_BENCH_PCT ? RETIRE_BENCH : 0;
+  const contract = player.contract.untilSeason > seasonNo ? RETIRE_UNDER_CONTRACT : 0;
+  return clampInt(base + key + bench + contract, 0, 100);
+}
+
+/** Объявляет ли игрок о завершении: жребий — хеш id и сезона, без PRNG. */
+export function announcesRetirement(player: Player, club: Club, playedPct: number, seasonNo: number): boolean {
+  const chance = announceChancePct(player, club, playedPct, seasonNo);
+  return chance > 0 && seedFromString(`retire:${player.id}:${seasonNo}`) % 100 < chance;
 }
 
 /** Завершает ли игрок карьеру. */
