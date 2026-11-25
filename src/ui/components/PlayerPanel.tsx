@@ -4,15 +4,17 @@
  * Номер игрока своего клуба меняется здесь же.
  */
 import type { Club, Estimate, Player, SeasonState } from '@core/index';
-import { ATTRIBUTE_KEYS, averageRating, FULL_KNOWLEDGE, playerEstimate } from '@core/index';
+import { adaptability, ATTRIBUTE_KEYS, averageRating, FULL_KNOWLEDGE, integrationOf, playerEstimate } from '@core/index';
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { ClubName } from './Crest.tsx';
 import { Flag, Portrait, ShirtNumber, useFlag } from './Identity.tsx';
 import { DevPlanTile } from './DevPlanTile.tsx';
 import type { DevAction } from '../state/game.ts';
 import {
+  adaptStars,
   ATTRIBUTE_LABELS,
   dayMonth,
+  integrationPct,
   money,
   moneyRange,
   plural,
@@ -194,6 +196,16 @@ export function PlayerPanel({
             <Stat label="Зарплата" value={`${money(player.contract.wage)} / нед.`} />
             <Stat label="До сезона" value={player.contract.untilSeason} />
             <Stat label="Мораль" value={player.morale} />
+            {club.id === season.managedClubId && (
+              <Stat
+                label="Сыгранность с клубом"
+                value={<span data-testid="player-integration">{integrationPct(integrationOf(player))}%</span>}
+              />
+            )}
+            {/* Адаптивность чужого игрока — из полного отчёта скаута. */}
+            {(estimate === undefined || estimate.pct >= FULL_KNOWLEDGE) && (
+              <Stat label="Адаптивность" value={adaptStars(adaptability(player.id))} />
+            )}
           </Tile>
           {club.id === season.managedClubId && onDevelopment !== undefined && (
             <DevPlanTile key={player.id} season={season} player={player} note={devNote} onAction={onDevelopment} />

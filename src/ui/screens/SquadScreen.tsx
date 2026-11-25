@@ -1,6 +1,8 @@
 /** Состав и тактика: формация, расстановка по слотам, автосостав, готовность. */
 import type { Club, FormationId, Player, Position } from '@core/index';
 import {
+  integrationOf,
+  lineupIntegrationPct,
   averageRating,
   formationById,
   FORMATION_IDS,
@@ -13,7 +15,7 @@ import {
 } from '@core/index';
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
-import { moraleTone, money, positionLabel, ratingText, signed } from '../format.ts';
+import { integrationPct, integrationTone, moraleTone, money, positionLabel, ratingText, signed } from '../format.ts';
 import { slotPoints } from '../pitch.ts';
 import type { GameApi } from '../state/game.ts';
 import { PlayerLink } from '../components/PlayerLink.tsx';
@@ -88,6 +90,13 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     { key: 'form', title: 'Форма', render: (player) => signed(player.form) },
     { key: 'fitness', title: 'Готовность', render: (player) => `${player.fitness}%` },
     {
+      key: 'chemistry',
+      title: 'Сыгр.',
+      render: (player) => (
+        <Badge tone={integrationTone(integrationOf(player))}>{integrationPct(integrationOf(player))}%</Badge>
+      ),
+    },
+    {
       key: 'morale',
       title: 'Мораль',
       render: (player) => <Badge tone={moraleTone(player.morale)}>{player.morale}</Badge>,
@@ -139,6 +148,10 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
           <Stat label="Атака" value={strength.attack} />
           <Stat label="Центр" value={strength.midfield} />
           <Stat label="Оборона" value={strength.defence} />
+          <Stat
+            label="Сыгранность состава"
+            value={<span data-testid="squad-chemistry">{lineupIntegrationPct(resolveLineup(club))}%</span>}
+          />
         </Tile>
       </div>
 

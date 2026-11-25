@@ -498,6 +498,44 @@ test('покупка идёт через торг с клубом и контр�
   await shot(page, info, 'transfers');
 });
 
+test('новичок из-за границы приходит несыгранным и вживается по ходу туров', async ({ page }, info) => {
+  await open(page, 'Трансферы');
+  await page.getByLabel('только по карману').check();
+  await page.getByLabel('Страна клуба').selectOption({ index: 2 });
+  const target = page.getByRole('table', { name: 'Результаты поиска' }).getByRole('row').nth(1);
+  const name = await target.getByRole('cell').nth(2).innerText();
+  await target.getByRole('button', { name: 'Переговоры' }).click();
+
+  const panel = page.getByTestId('negotiation-panel');
+  await expect(panel.getByTestId('talk-integration')).toContainText('старт сыгранности');
+  await panel.getByRole('button', { name: 'Сделать предложение' }).click();
+  await panel.getByRole('button', { name: /^Согласиться на/ }).click();
+  await expect(panel.getByTestId('talk-note')).toContainText('клуб согласен');
+  await panel.getByRole('button', { name: 'Предложить контракт' }).click();
+  await expect(panel.getByTestId('talk-note')).toHaveText('контракт подписан, игрок в команде');
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
+
+  await open(page, 'Состав');
+  const squadTable = page.getByRole('table').filter({ hasText: name }).first();
+  const header = await squadTable.getByRole('columnheader').allInnerTexts();
+  const column = header.findIndex((title) => title.trim() === 'Сыгр.');
+  expect(column).toBeGreaterThan(-1);
+  const cell = squadTable.getByRole('row').filter({ hasText: name }).getByRole('cell').nth(column);
+  const before = Number((await cell.innerText()).replace('%', ''));
+  expect(before).toBeLessThan(100);
+  await shot(page, info, 'chemistry');
+
+  for (let round = 0; round < 2; round += 1) {
+    await open(page, 'Хаб');
+    await toMatchDay(page);
+    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  }
+  await open(page, 'Состав');
+  await expect
+    .poll(async () => Number((await cell.innerText()).replace('%', '')))
+    .toBeGreaterThan(before);
+});
+
 test('скаут рынка разведывает иностранца: диапазон сменяется точной силой', async ({ page }, info) => {
   await open(page, 'Трансферы');
   await page.getByLabel('Уровень — скорость разведки').selectOption({ index: 4 });

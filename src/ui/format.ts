@@ -150,6 +150,30 @@ export const TRAIT_EFFECTS: Record<Trait, string> = {
   'late-bloomer': 'позже пик и спад',
 };
 
+/** Сыгранность в процентах из промилле ядра. */
+export function integrationPct(integration: number): number {
+  return Math.trunc(integration / 10);
+}
+
+/** Тон сыгранности: сыгран, вживается, новичок. */
+export function integrationTone(integration: number): 'win' | 'draw' | 'loss' {
+  if (integration >= 1000) return 'win';
+  return integration >= 600 ? 'draw' : 'loss';
+}
+
+/** Адаптивность 1–5 звёздами. */
+export function adaptStars(level: number): string {
+  return '★'.repeat(level) + '☆'.repeat(5 - level);
+}
+
+/** Связь нации игрока с клубом — подпись для переговоров. */
+export const BOND_LABELS = {
+  nation: 'своя нация',
+  language: 'тот же язык',
+  family: 'родственный язык',
+  foreign: 'чужой язык',
+} as const;
+
 /** Нагрузка плана развития. */
 export const INTENSITY_LABELS: Record<DevIntensity, string> = {
   light: 'лёгкая',

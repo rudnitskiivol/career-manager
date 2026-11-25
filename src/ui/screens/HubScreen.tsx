@@ -1,6 +1,8 @@
 /** Хаб: следующий матч, последний результат, место в таблице, состояние сезона. */
 import type { Club, CupState, EuroCup, EuroKind, EuropeNames } from '@core/index';
 import {
+  lineupIntegrationPct,
+  resolveLineup,
   atSeasonEnd,
   euroAlive,
   clubCup,
@@ -179,6 +181,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
           <Stat label="Атака" value={strength.attack} />
           <Stat label="Центр" value={strength.midfield} />
           <Stat label="Оборона" value={strength.defence} />
+          <Stat label="Сыгранность" value={`${lineupIntegrationPct(resolveLineup(club))}%`} />
           <Stat label="Репутация" value={club.reputation} />
         </Tile>
 

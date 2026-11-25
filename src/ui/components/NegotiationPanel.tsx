@@ -5,6 +5,11 @@
 import { useState } from 'react';
 import type { Club, Player, SquadRole } from '@core/index';
 import {
+  adaptability,
+  bondOf,
+  daysToIntegrate,
+  FULL_KNOWLEDGE,
+  startIntegration,
   acceptsRole,
   bonusNeeded,
   clubAsk,
@@ -19,7 +24,7 @@ import {
   talkFor,
   TALK_PATIENCE,
 } from '@core/index';
-import { dayMonth, money, moneyRange, ROLE_LABELS, transferKindLabel } from '../format.ts';
+import { adaptStars, BOND_LABELS, dayMonth, integrationPct, money, moneyRange, ROLE_LABELS, transferKindLabel } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { PlayerCard } from './PlayerPanel.tsx';
@@ -115,6 +120,9 @@ function Steps({
   const [wage, setWage] = useState(demand);
   const [bonus, setBonus] = useState(0);
   const roundsLeft = TALK_PATIENCE - (live?.rounds ?? 0);
+  // Вживание у нас: старт по языку, срок — на одних тренировках, матчи ускорят.
+  const start = startIntegration(game.season.world, player, buyer.id);
+  const known = estimate === undefined || estimate.pct >= FULL_KNOWLEDGE;
 
   return (
     <>
@@ -122,6 +130,14 @@ function Steps({
       <p className="screen-header__note">
         {transferKindLabel(kind)} · {seller.name} · шаг {stage === 'player' ? '2 из 2: контракт с игроком' : '1 из 2: сумма с клубом'}
         {!blocked && ` · терпения на ${roundsLeft} ${roundsLeft === 1 ? 'ставку' : 'ставки'}`}
+      </p>
+
+      <p className="screen-header__note" data-testid="talk-integration">
+        Вживание: {BOND_LABELS[bondOf(game.season.world, player.nationality, buyer.id)]}, старт сыгранности{' '}
+        {integrationPct(start)}%
+        {known
+          ? ` · адаптивность ${adaptStars(adaptability(player.id))} · до полной без матчей ~${daysToIntegrate(player, start)} дн.`
+          : ' · адаптивность покажет полный отчёт скаута'}
       </p>
 
       {blocked && live?.blockedUntil !== undefined && (

@@ -10,6 +10,7 @@ import type { Club, ClubId, Fixture, FormationId, PlayerId } from '../model/type
 import type { TeamStrength } from '../match/strength.ts';
 import { teamStrength } from '../match/strength.ts';
 import { resolveLineup } from '../tactics/lineup.ts';
+import { lineupIntegrationPct } from '../chemistry/chemistry.ts';
 import { tablePosition } from '../league/table.ts';
 import { divisionOf } from '../world/world.ts';
 import { toMatchDay } from './day.ts';
@@ -44,6 +45,8 @@ export interface SideBriefing {
   readonly recent: readonly RoundOutcome[];
   readonly formation: FormationId;
   readonly strength: TeamStrength;
+  /** Сыгранность стартового состава, проценты. */
+  readonly chemistry: number;
   readonly absences: readonly Absence[];
   /** Уставшие в стартовом составе: значение — фитнес. */
   readonly tired: readonly PlayerNote[];
@@ -104,6 +107,7 @@ function sideOf(state: SeasonState, club: Club): SideBriefing {
     points: row?.points ?? 0,
     recent,
     formation: club.tactics.formation,
+    chemistry: lineupIntegrationPct(lineup),
     strength: teamStrength(club),
     absences,
     tired: lineup

@@ -79,6 +79,7 @@ function Side({
         }
       />
       <Stat label="Схема" value={side.formation} />
+      <Stat label="Сыгранность" value={<span data-testid="briefing-chemistry">{side.chemistry}%</span>} />
       {club !== undefined && (
         <Stat
           label="Мораль состава"
