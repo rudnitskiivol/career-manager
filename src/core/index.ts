@@ -780,3 +780,19 @@ export {
   signPreContract,
   UNHAPPY_MORALE,
 } from './season/renewal.ts';
+export type { FreeAgent, FreeSigning } from './season/freeAgents.ts';
+export {
+  AI_FREE_SIGN_PCT,
+  aiFreeSignings,
+  FREE_AGENT_CAP,
+  FREE_AGENT_FITNESS,
+  FREE_AGENT_MAX_AGE,
+  FREE_DISCOUNT_FLOOR,
+  FREE_DISCOUNT_PER_MONTH,
+  freeAgentDemand,
+  freeAgentOf,
+  freeAgentsOffseason,
+  freeDemandPct,
+  signFreeAgent,
+} from './season/freeAgents.ts';
+export { freeAgentEstimate } from './season/network.ts';

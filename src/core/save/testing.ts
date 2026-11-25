@@ -87,5 +87,11 @@ export function toV25(root: unknown): void {
 
 /** Сейв текущей версии в форме версии 28: продлений и предконтрактов нет. */
 export function toV28(root: unknown): void {
+  toV29(root);
   delete (root as { game: { season: Record<string, unknown> } }).game.season.contracts;
+}
+
+/** Сейв текущей версии в форме версии 29: свободных агентов нет. */
+export function toV29(root: unknown): void {
+  delete (root as { game: { season: Record<string, unknown> } }).game.season.freeAgents;
 }

@@ -58,6 +58,7 @@ import type { DevelopmentState } from '../development/development.ts';
 import { EMPTY_DEVELOPMENT } from '../development/development.ts';
 import type { ContractsState } from './renewal.ts';
 import { EMPTY_CONTRACTS } from './renewal.ts';
+import type { FreeAgent } from './freeAgents.ts';
 import { europeEntryEarnings, europeFinished, startEurope } from '../europe/season.ts';
 import type { CountryCoefficient } from '../europe/places.ts';
 import { payEarnings, withEuropeGoal } from '../europe/rewards.ts';
@@ -111,6 +112,8 @@ export interface SeasonState {
   readonly development: DevelopmentState;
   /** Продления своих игроков и предконтракты до межсезонья. */
   readonly contracts: ContractsState;
+  /** Свободные агенты: игроки без контракта, сильнейшие первыми. */
+  readonly freeAgents: readonly FreeAgent[];
 }
 
 /** Кубок вида `kind` в стране клуба; кубка лиги у страны из одного дивизиона нет. */
@@ -175,6 +178,7 @@ export function createSeason(
     scouting: EMPTY_SCOUTING,
     development: EMPTY_DEVELOPMENT,
     contracts: EMPTY_CONTRACTS,
+    freeAgents: [],
   };
   return {
     ...season,

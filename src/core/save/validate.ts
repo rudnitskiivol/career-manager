@@ -967,6 +967,11 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
     scouting: readScouting(source.scouting, `${path}.scouting`),
     development: readDevelopment(source.development, `${path}.development`),
     contracts: readContracts(source.contracts, `${path}.contracts`),
+    freeAgents: readArray(source.freeAgents, `${path}.freeAgents`).map((item, index) => {
+      const at = `${path}.freeAgents[${index}]`;
+      const agent = readObject(item, at);
+      return { player: readPlayer(agent.player, `${at}.player`), since: readInt(agent.since, `${at}.since`) };
+    }),
   };
 }
 

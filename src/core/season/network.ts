@@ -5,7 +5,16 @@
 import type { LeagueDataset } from '../data/dataset.ts';
 import type { Club, Player, PlayerId } from '../model/types.ts';
 import type { Estimate, ScoutingError } from '../scouting/scouting.ts';
-import { assignScout, estimateOf, fireMarketScout, hireMarketScout, knowledgeOf, midpoint } from '../scouting/scouting.ts';
+import {
+  assignScout,
+  estimateOf,
+  FREE_AGENT_BASE_KNOWLEDGE,
+  fireMarketScout,
+  hireMarketScout,
+  knowledgeOf,
+  midpoint,
+  scoutedKnowledge,
+} from '../scouting/scouting.ts';
 import type { MarketEntry, MarketFilter } from '../transfer/market.ts';
 import { searchMarket } from '../transfer/market.ts';
 import type { SeasonState } from './season.ts';
@@ -68,15 +77,21 @@ export function fireNetworkScout(state: SeasonState, scoutId: string): NetworkOu
 export function scoutPlayer(state: SeasonState, scoutId: string, playerId: PlayerId | undefined): NetworkOutcome {
   if (playerId !== undefined) {
     const found = ownerOf(state, playerId);
-    if (found === undefined) {
+    const agent = state.freeAgents.some((one) => one.player.id === playerId);
+    if (found === undefined && !agent) {
       return { season: state, error: 'unknown' };
     }
-    if (found.club.id === state.managedClubId) {
+    if (found?.club.id === state.managedClubId) {
       return { season: state, error: 'own-player' };
     }
   }
   const result = assignScout(state.scouting, scoutId, playerId);
   return result.ok ? { season: { ...state, scouting: result.value } } : { season: state, error: result.error };
+}
+
+/** Оценка свободного агента: базовое знание как о своей стране, сверху — скауты. */
+export function freeAgentEstimate(state: SeasonState, player: Player): Estimate {
+  return estimateOf(player, Math.max(FREE_AGENT_BASE_KNOWLEDGE, scoutedKnowledge(state.scouting, player.id)));
 }
 
 /** Оценка игрока рынка: знание по клубу-владельцу из записи рынка. */

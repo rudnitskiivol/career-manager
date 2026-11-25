@@ -237,7 +237,15 @@ export interface ScoutingDay {
  * Шаг дня сети: каждый назначенный скаут прибавляет знание. Игрок, ушедший
  * из мира или в клуб тренера, снимается с разведки без отчёта.
  */
-export function scoutDay(scouting: ScoutingState, world: World, managedClubId: ClubId): ScoutingDay {
+/** Знание о свободном агенте без скаута, проценты: как об игроке своей страны. */
+export const FREE_AGENT_BASE_KNOWLEDGE = 30;
+
+export function scoutDay(
+  scouting: ScoutingState,
+  world: World,
+  managedClubId: ClubId,
+  freeAgents: ReadonlySet<PlayerId> = new Set(),
+): ScoutingDay {
   if (!scouting.scouts.some((scout) => scout.playerId !== undefined)) {
     return { scouting, reports: [] };
   }
@@ -257,10 +265,12 @@ export function scoutDay(scouting: ScoutingState, world: World, managedClubId: C
     const clubId = owners.get(playerId);
     const free: MarketScout = { ...scout };
     delete (free as { playerId?: PlayerId }).playerId;
-    if (clubId === undefined || clubId === managedClubId) {
+    const agent = clubId === undefined && freeAgents.has(playerId);
+    if ((clubId === undefined && !agent) || clubId === managedClubId) {
       return free;
     }
-    const start = Math.max(baseKnowledge(world, managedClubId, clubId), knowledge.get(playerId) ?? 0);
+    const base = clubId === undefined ? FREE_AGENT_BASE_KNOWLEDGE : baseKnowledge(world, managedClubId, clubId);
+    const start = Math.max(base, knowledge.get(playerId) ?? 0);
     const pct = Math.min(start + dailyGain(scout.level), FULL_KNOWLEDGE);
     knowledge.set(playerId, pct);
     if (pct >= FULL_KNOWLEDGE) {

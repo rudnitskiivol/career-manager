@@ -12,6 +12,7 @@ import { developmentDay, recoveryShares } from '../development/development.ts';
 import { applyMatchIntegration, integrationDay } from '../chemistry/chemistry.ts';
 import { announceRetirements, retirementDay } from '../offseason/retirement.ts';
 import { expiringPlayers, poachDay, preContractDay } from './renewal.ts';
+import { aiFreeSignings, announceFreeAgents } from './freeAgents.ts';
 import { createRng } from '../random/rng.ts';
 import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
@@ -143,7 +144,12 @@ export function advanceDay(state: SeasonState): DayStep {
       ? announceRetirements(moved.world, moved.fixtures, moved.playerStats, state.seasonNo)
       : undefined;
   if (spring !== undefined) {
-    moved = { ...moved, world: spring.league };
+    moved = { ...moved, world: spring.league, freeAgents: announceFreeAgents(moved.freeAgents, state.seasonNo) };
+  }
+  // По понедельникам окна ИИ-клубы подбирают свободных агентов.
+  const freeDay = aiFreeSignings(moved.world, moved.freeAgents, state.managedClubId, date, state.seasonNo);
+  if (freeDay.signed.length > 0) {
+    moved = { ...moved, world: freeDay.league, freeAgents: freeDay.pool };
   }
   // С 1 января ИИ по понедельникам договаривается с истекающими игроками тренера.
   const poached = poachDay(moved, date);
@@ -156,7 +162,12 @@ export function advanceDay(state: SeasonState): DayStep {
   const asked = afterRound ? newRequest(moved) : { season: moved, drafts: [] };
   const pressed = afterRound ? newConference(asked.season) : { season: asked.season, drafts: [] };
   const reports = revealReports(pressed.season.academy, date);
-  const network = scoutDay(pressed.season.scouting, pressed.season.world, state.managedClubId);
+  const network = scoutDay(
+    pressed.season.scouting,
+    pressed.season.world,
+    state.managedClubId,
+    new Set(pressed.season.freeAgents.map((agent) => agent.player.id)),
+  );
   const managed = pressed.season.world.clubs.find((club) => club.id === state.managedClubId);
   const trained = managed === undefined ? undefined : developmentDay(managed.squad, pressed.season.development);
   const owners = new Map(

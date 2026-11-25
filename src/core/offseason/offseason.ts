@@ -3,6 +3,7 @@
  * молодёжью, репутация, бюджеты и календарь нового сезона. Состояние PRNG
  * продолжается с конца сезона, поэтому карьера воспроизводима по одному seed.
  */
+import { freeAgentStream, freeAgentsOffseason } from '../season/freeAgents.ts';
 import type { PreContract } from '../season/renewal.ts';
 import { EMPTY_CONTRACTS, preContractPlayer } from '../season/renewal.ts';
 import { START_HOMEGROWN } from '../chemistry/chemistry.ts';
@@ -105,7 +106,12 @@ function settleSquad(
   rng: Rng,
   managedClubId: ClubId,
   pre: ReadonlyMap<PlayerId, PreContract>,
-): { readonly squad: Player[]; readonly departures: Departure[]; readonly leaving: Player[] } {
+): {
+  readonly squad: Player[];
+  readonly departures: Departure[];
+  readonly leaving: Player[];
+  readonly released: Player[];
+} {
   const developed: Club = {
     ...club,
     squad: club.squad.map((player) =>
@@ -115,6 +121,7 @@ function settleSquad(
   const squad: Player[] = [];
   const departures: Departure[] = [];
   const leaving: Player[] = [];
+  const released: Player[] = [];
   for (const player of developed.squad) {
     const agreed = pre.get(player.id);
     // Уходят объявившие весной: о завершении карьеры клуб знает заранее.
@@ -131,9 +138,10 @@ function settleSquad(
     } else {
       // Клуб тренера сам не продлевает никого: не продлённый переговорами уходит.
       departures.push(departure(club.id, player, 'released'));
+      released.push(player);
     }
   }
-  return { squad, departures, leaving };
+  return { squad, departures, leaving, released };
 }
 
 /** Доукомплектование до позиционных квот: за ушедших приходит молодёжь. */
@@ -243,10 +251,12 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   const nations = nationIds(dataset);
   const pre = new Map(state.contracts.pre.map((one) => [one.playerId, one] as const));
   const leaving: Player[] = [];
+  const released: Player[] = [];
   const settledClubs = returned.clubs.map((club) => {
     const settled = settleSquad(club, seasonNo, minutes, rng, state.managedClubId, pre);
     departures.push(...settled.departures);
     leaving.push(...settled.leaving);
+    released.push(...settled.released);
     const home = homes.get(club.id) ?? countryOf(returned, club.id).id;
     const squad = refill(club, settled.squad, seasonNo, names, dataset, rng, () =>
       pickNationality(nationRng, home, nations),
@@ -362,6 +372,8 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     development: state.development,
     // Предконтракты исполнены, переговоры о продлении — до следующего сезона.
     contracts: EMPTY_CONTRACTS,
+    // Отпущенные не исчезают: они ждут клуб в пуле свободных агентов.
+    freeAgents: freeAgentsOffseason(state.freeAgents, released, seasonStartDay(seasonNo), freeAgentStream(state.rngState)),
   };
   const mailed = withOffseasonMail(state, next, summary);
   const left = youth.left.map(
