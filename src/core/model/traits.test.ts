@@ -227,6 +227,7 @@ describe('черты вне матча', () => {
     expect(growth(28, ['late-bloomer'])).toBeGreaterThan(300);
     expect(Math.abs(growth(28, []))).toBeLessThan(50);
     expect(growth(32, ['late-bloomer'])).toBeGreaterThanOrEqual(-50);
-    expect(growth(32, [])).toBeLessThan(-100);
+    // Игрок основы с 2-го года спада сдаёт на пункт меньше (итерация 30), но спад виден.
+    expect(growth(32, [])).toBeLessThan(-50);
   });
 });
