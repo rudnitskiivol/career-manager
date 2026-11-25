@@ -2,7 +2,7 @@
  * Сезон: итоги текущего, оба кубка, переходы между дивизионами прошлого
  * межсезонья и история карьеры.
  */
-import type { Club, CupState, CupTie, Departure, DivisionMove, SeasonSummary } from '@core/index';
+import type { Club, CupState, CupTie, Departure, DivisionMove, GrowthEntry, SeasonSummary } from '@core/index';
 import {
   allDivisions,
   clubCup,
@@ -31,6 +31,7 @@ import {
   divisionMoveTone,
   place,
   score,
+  signed,
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
@@ -68,6 +69,22 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
         `${score(tie.result)}${tie.penalties === undefined ? '' : ` (пен. ${tie.penalties.home}:${tie.penalties.away})`}`,
     },
     { key: 'away', title: 'Гости', text: true, render: (tie) => <ClubName club={byId.get(tie.awayId)} short /> },
+  ];
+
+  const growthColumns: readonly Column<GrowthEntry>[] = [
+    { key: 'name', title: 'Игрок', text: true, render: (row) => row.playerName },
+    { key: 'age', title: 'Возраст', render: (row) => row.age },
+    { key: 'before', title: 'Было', render: (row) => row.before },
+    { key: 'after', title: 'Стало', render: (row) => row.after },
+    {
+      key: 'delta',
+      title: 'Изменение',
+      render: (row) => (
+        <Badge tone={row.after > row.before ? 'win' : row.after < row.before ? 'loss' : 'draw'}>
+          {signed(row.after - row.before)}
+        </Badge>
+      ),
+    },
   ];
 
   const historyColumns: readonly Column<SeasonSummary>[] = [
@@ -212,6 +229,18 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
             items={last.moves}
             rowKey={(row) => row.clubId}
             highlight={(row) => row.clubId === last.managedClubId}
+          />
+        </Section>
+      )}
+
+      {last?.growth !== undefined && last.growth.length > 0 && (
+        <Section title={`Развитие состава после сезона ${last.seasonNo}`}>
+          <DataTable
+            caption="Развитие за межсезонье"
+            columns={growthColumns}
+            items={last.growth}
+            rowKey={(row) => row.playerId}
+            highlight={(row) => row.after !== row.before}
           />
         </Section>
       )}

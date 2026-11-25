@@ -81,7 +81,10 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         if (player.injuryDaysLeft > 0) {
           return <Badge tone="loss">травма</Badge>;
         }
-        return player.suspendedMatches > 0 ? <Badge tone="loss">дисквалиф.</Badge> : '';
+        if (player.suspendedMatches > 0) {
+          return <Badge tone="loss">дисквалиф.</Badge>;
+        }
+        return player.retiring === true ? <Badge tone="draw">завершает карьеру</Badge> : '';
       },
     },
     { key: 'age', title: 'Возраст', render: (player) => player.age },

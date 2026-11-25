@@ -32,7 +32,7 @@ import { ACADEMY_MINUTES, academyOffseason, academyStream } from '../academy/aca
 import { scoutingOffseason } from '../scouting/scouting.ts';
 import type { Departure, DepartureReason, DivisionMoveKind, SeasonSummary } from './summary.ts';
 import { applyMoves, divisionMoves, playoffMatches } from './playoff.ts';
-import { bestPlayerAward, reputationMovers, topScorerAward } from './summary.ts';
+import { bestPlayerAward, growthOf, reputationMovers, topScorerAward } from './summary.ts';
 import { seasonEndDay, seasonStartDay } from '../time/date.ts';
 import { scheduleSeason } from '../season/calendar.ts';
 import { europeCups, europeEntryEarnings, startEurope } from '../europe/season.ts';
@@ -280,6 +280,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     ...(cupWinnerId === undefined ? {} : { cupWinnerId }),
     moves,
     playoffs,
+    growth: growthOf(state.world, settledWorld, state.managedClubId),
   };
 
   // Календарь и жребии кубков — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.
@@ -363,6 +364,17 @@ function withOffseasonMail(
   const jobDue = next.career.employed ? day + 13 : seasonEndDay(next.seasonNo);
   const drafts: LetterDraft[] = [
     { day, kind: 'season-summary', clubId: summary.championClubId, value: summary.managedPlace },
+    // Сводка развития: value — сколько игроков прибавили; остальное письмо берёт из истории.
+    ...(summary.growth === undefined || summary.growth.length === 0
+      ? []
+      : [
+          {
+            day,
+            kind: 'development-summary' as const,
+            clubId: before.managedClubId,
+            value: summary.growth.filter((one) => one.after > one.before).length,
+          },
+        ]),
     // Переход клуба игрока: +1 — поднялся (напрямую или через плей-офф), −1 — вылетел.
     ...summary.moves
       .filter((move) => move.clubId === before.managedClubId)

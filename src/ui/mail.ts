@@ -197,6 +197,18 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         subject: 'Итоги сезона',
         body: `Чемпион — ${club(letter.clubId)}. Ваш клуб занял ${value}-е место.`,
       };
+    case 'development-summary': {
+      const growth = season.history.at(-1)?.growth ?? [];
+      const down = growth.filter((one) => one.after < one.before).length;
+      const best = growth[0];
+      const worst = growth.at(-1);
+      const line = (one: { playerName: string; before: number; after: number } | undefined) =>
+        one === undefined ? '' : `${one.playerName} ${one.before} → ${one.after}`;
+      return {
+        subject: 'Итоги развития за межсезонье',
+        body: `Прибавили ${value}, сдали ${down}. Лучший рост: ${line(best)}. Сильнее всех сдал: ${line(worst)}. Подробно — в разделе «Сезон».`,
+      };
+    }
     case 'division-move': {
       // К моменту письма клуб уже в новом дивизионе: название берётся из мира.
       const division = allDivisions(season.world).find((one) => one.clubIds.includes(letter.clubId ?? ''));

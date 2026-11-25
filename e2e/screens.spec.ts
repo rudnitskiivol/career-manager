@@ -665,7 +665,13 @@ test('межсезонье открывает новый сезон и пише�
   await expect(history.getByRole('row')).toHaveCount(2);
   const departures = page.getByRole('table', { name: 'Ушедшие игроки лиги' });
   expect(await departures.getByRole('row').count()).toBeGreaterThan(1);
+  // Развитие состава: кто вырос, кто сдал — с силой до и после межсезонья.
+  const growth = page.getByRole('table', { name: 'Развитие за межсезонье' });
+  expect(await growth.getByRole('row').count()).toBeGreaterThan(10);
+  await expect(growth.getByRole('row').nth(1)).toContainText('+');
   await shot(page, info, 'season-history');
+  await open(page, 'Почта');
+  await expect(page.getByText('Итоги развития за межсезонье').first()).toBeVisible();
 
   await open(page, 'Хаб');
   await expect(page.getByText('тур 1 из 38')).toBeVisible();

@@ -59,6 +59,16 @@ export interface PlayoffMatch {
   readonly winnerId: ClubId;
 }
 
+/** Как изменился игрок клуба тренера за межсезонье. */
+export interface GrowthEntry {
+  readonly playerId: PlayerId;
+  readonly playerName: string;
+  /** Возраст после межсезонья. */
+  readonly age: number;
+  readonly before: number;
+  readonly after: number;
+}
+
 export interface SeasonSummary {
   readonly seasonNo: number;
   readonly championClubId: ClubId;
@@ -81,6 +91,27 @@ export interface SeasonSummary {
   readonly moves: readonly DivisionMove[];
   /** Матчи плей-офф всех дивизионов в порядке игры. */
   readonly playoffs: readonly PlayoffMatch[];
+  /** Рост и спад игроков клуба тренера за межсезонье; нет в сейвах до итерации 30. */
+  readonly growth?: readonly GrowthEntry[];
+}
+
+/**
+ * Сила игроков клуба до и после межсезонья: только оставшиеся. Сортировка —
+ * от лучшего роста к худшему спаду, при равенстве по имени.
+ */
+export function growthOf(before: League, after: League, clubId: ClubId): GrowthEntry[] {
+  const was = new Map(
+    (before.clubs.find((club) => club.id === clubId)?.squad ?? []).map((player) => [player.id, player.overall] as const),
+  );
+  const now = after.clubs.find((club) => club.id === clubId)?.squad ?? [];
+  return now
+    .flatMap((player) => {
+      const old = was.get(player.id);
+      return old === undefined
+        ? []
+        : [{ playerId: player.id, playerName: player.name, age: player.age, before: old, after: player.overall }];
+    })
+    .sort((a, b) => b.after - b.before - (a.after - a.before) || a.playerName.localeCompare(b.playerName));
 }
 
 function nameOf(league: League, playerId: PlayerId): string {

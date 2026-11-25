@@ -124,7 +124,9 @@ export function PlayerPanel({
       ? `травма, ${player.injuryDaysLeft} ${plural(player.injuryDaysLeft, 'день', 'дня', 'дней')}`
       : player.suspendedMatches > 0
         ? `дисквалификация, ${player.suspendedMatches} ${plural(player.suspendedMatches, 'матч', 'матча', 'матчей')}`
-        : 'в строю';
+        : player.retiring === true
+          ? 'в строю, летом завершает карьеру'
+          : 'в строю';
 
   return (
     <div className="overlay" data-testid="player-panel" onClick={onClose}>

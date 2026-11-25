@@ -638,6 +638,21 @@ function readSummary(value: unknown, path: string): SeasonSummary {
     playoffs: readArray(source.playoffs, `${path}.playoffs`).map((item, index) =>
       readPlayoff(item, `${path}.playoffs[${index}]`),
     ),
+    ...(source.growth === undefined
+      ? {}
+      : {
+          growth: readArray(source.growth, `${path}.growth`).map((item, index) => {
+            const at = `${path}.growth[${index}]`;
+            const one = readObject(item, at);
+            return {
+              playerId: readString(one.playerId, `${at}.playerId`),
+              playerName: readString(one.playerName, `${at}.playerName`),
+              age: readInt(one.age, `${at}.age`),
+              before: readInt(one.before, `${at}.before`),
+              after: readInt(one.after, `${at}.after`),
+            };
+          }),
+        }),
   };
 }
 

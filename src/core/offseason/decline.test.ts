@@ -183,5 +183,17 @@ describe('объявление о завершении карьеры', () => {
     expect(next.world.clubs.some((one) => one.squad.some((player) => player.id === veteranId))).toBe(false);
     const departed = next.history.at(-1)?.departures.find((one) => one.playerId === veteranId);
     expect(departed?.reason).toBe('retired');
+    // Сводка развития: оставшиеся игроки клуба с силой до и после, письмо о ней.
+    const growth = next.history.at(-1)?.growth ?? [];
+    const stayed = (next.world.clubs.find((one) => one.id === own) as Club).squad.filter((player) =>
+      (played.world.clubs.find((one) => one.id === own) as Club).squad.some((was) => was.id === player.id),
+    );
+    expect(growth.length).toBe(stayed.length);
+    for (let index = 1; index < growth.length; index += 1) {
+      const prev = growth[index - 1] as { before: number; after: number };
+      const cur = growth[index] as { before: number; after: number };
+      expect(cur.after - cur.before).toBeLessThanOrEqual(prev.after - prev.before);
+    }
+    expect(next.mail.letters.some((one) => one.kind === 'development-summary')).toBe(true);
   });
 });
