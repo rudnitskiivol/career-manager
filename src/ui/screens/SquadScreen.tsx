@@ -1,6 +1,9 @@
 /** Состав и тактика: формация, расстановка по слотам, автосостав, готовность. */
 import type { Club, FormationId, Player, Position } from '@core/index';
 import {
+  expiringPlayers,
+  isExpiring,
+  preContractOf,
   integrationOf,
   lineupIntegrationPct,
   averageRating,
@@ -14,7 +17,7 @@ import {
   teamStrength,
 } from '@core/index';
 import type { Column } from '../components/index.tsx';
-import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
+import { Badge, Button, DataTable, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
 import { integrationPct, integrationTone, moraleTone, money, positionLabel, ratingText, signed } from '../format.ts';
 import { slotPoints } from '../pitch.ts';
 import type { GameApi } from '../state/game.ts';
@@ -118,6 +121,42 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     },
     { key: 'value', title: 'Стоимость', render: (player) => money(player.value) },
     { key: 'wage', title: 'Зарплата', render: (player) => `${money(player.contract.wage)} / нед.` },
+    {
+      key: 'contract',
+      title: 'Контракт',
+      text: true,
+      render: (player) => {
+        const pre = preContractOf(game.season, player.id);
+        if (pre !== undefined) {
+          return <Badge tone="loss">уходит летом</Badge>;
+        }
+        return isExpiring(player, game.season.seasonNo) ? (
+          <Badge tone="draw">истекает</Badge>
+        ) : (
+          `до ${player.contract.untilSeason}`
+        );
+      },
+    },
+  ];
+
+  const expiring = expiringPlayers(game.season);
+  const expiringColumns: readonly Column<Player>[] = [
+    { key: 'pos', title: 'Поз.', render: (player) => positionLabel(player.position) },
+    {
+      key: 'name',
+      title: 'Игрок',
+      text: true,
+      render: (player) => <PlayerLink name={player.name} nationality={player.nationality} onOpen={() => game.openPlayer(player.id)} />,
+    },
+    { key: 'age', title: 'Возраст', render: (player) => player.age },
+    { key: 'overall', title: 'OVR', render: (player) => player.overall },
+    { key: 'wage', title: 'Зарплата', render: (player) => `${money(player.contract.wage)} / нед.` },
+    {
+      key: 'renew',
+      title: 'Действия',
+      text: true,
+      render: (player) => <Button onClick={() => game.openContract(player.id, 'renew')}>Продлить</Button>,
+    },
   ];
 
   return (
@@ -201,6 +240,19 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         rowKey={(player) => player.id}
         highlight={(player) => lineup.has(player.id)}
       />
+      <Section title="Истекающие контракты">
+        <p className="screen-header__note">
+          Не продлённые до лета уйдут свободными агентами, а с 1 января другие клубы могут договориться с ними
+          бесплатно.
+        </p>
+        <DataTable
+          caption="Истекающие контракты"
+          columns={expiringColumns}
+          items={expiring}
+          rowKey={(player) => player.id}
+          emptyNote="Этим летом ни у кого контракт не истекает"
+        />
+      </Section>
     </>
   );
 }

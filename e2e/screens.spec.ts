@@ -318,6 +318,34 @@ test('экран игрока открывается из состава и ма
   await expect(panel).toBeHidden();
 });
 
+test('контракт своего игрока продлевается переговорами', async ({ page }, info) => {
+  await open(page, 'Состав');
+  await expect(page.getByRole('heading', { name: 'Истекающие контракты' })).toBeVisible();
+  const squad = page.getByRole('table', { name: /^Состав клуба / });
+  const first = squad.locator('.player-link').first();
+  const name = await first.innerText();
+  await first.click();
+  const panel = page.getByTestId('player-panel');
+  await panel.getByRole('button', { name: 'Продлить контракт' }).click();
+
+  const contract = page.getByTestId('contract-panel');
+  // Скупое предложение — отказ с запросом, затем условия по запросу подписываются.
+  await contract.getByLabel(/Зарплата в неделю/).fill('1000');
+  await contract.getByRole('button', { name: 'Продлить контракт' }).click();
+  await expect(contract.getByTestId('contract-note')).toContainText('игрок просит');
+  const demand = await contract.getByTestId('contract-demand').getAttribute('data-amount');
+  await contract.getByLabel(/Зарплата в неделю/).fill(demand ?? '0');
+  await contract.getByLabel(/Срок/).selectOption('4');
+  await contract.getByRole('button', { name: 'Продлить контракт' }).click();
+  await expect(contract.getByTestId('contract-note')).toHaveText('контракт подписан');
+  await shot(page, info, 'contract');
+  await contract.getByRole('button', { name: 'Закрыть' }).click();
+  await page.keyboard.press('Escape');
+
+  const row = squad.getByRole('row').filter({ hasText: name });
+  await expect(row).toContainText('до 5');
+});
+
 test('номера и черты видны, номер меняется на экране игрока', async ({ page }, info) => {
   const panel = page.getByTestId('player-panel');
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();

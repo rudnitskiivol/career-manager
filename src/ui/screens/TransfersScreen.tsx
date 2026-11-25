@@ -22,6 +22,9 @@ import {
   entryEstimate,
   FULL_KNOWLEDGE,
   isBlocked,
+  isExpiring,
+  preContractDay,
+  preContractOf,
   MAX_MARKET_SCOUTS,
   MAX_SQUAD_SIZE,
   marketEntries,
@@ -203,8 +206,22 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
     );
   };
 
+  const preOpen = season.date >= preContractDay(season.seasonNo);
   const talkButtons = (playerId: string, available: boolean) => (
     <span className="screen-header__actions">
+      {preOpen &&
+        (() => {
+          const owner = season.world.clubs.find((one) => one.squad.some((player) => player.id === playerId));
+          const player = owner?.squad.find((one) => one.id === playerId);
+          return owner !== undefined && owner.id !== clubId && player !== undefined && isExpiring(player, season.seasonNo) ? (
+            <Button
+              onClick={() => game.openContract(playerId, 'pre')}
+              disabled={preContractOf(season, playerId) !== undefined}
+            >
+              Предконтракт
+            </Button>
+          ) : null;
+        })()}
       <Button variant="primary" onClick={() => game.openTalk(playerId, 'buy')} disabled={!open || !available}>
         Переговоры
       </Button>

@@ -10,6 +10,7 @@ import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen } from './screens/CareerScreen.tsx';
 import { AcademyScreen } from './screens/AcademyScreen.tsx';
 import { NegotiationPanel } from './components/NegotiationPanel.tsx';
+import { ContractPanel } from './components/ContractPanel.tsx';
 import { HubScreen } from './screens/HubScreen.tsx';
 import { LiveScreen } from './screens/LiveScreen.tsx';
 import { MailScreen } from './screens/MailScreen.tsx';
@@ -198,11 +199,13 @@ export function App(): React.JSX.Element {
           playerId={game.viewedPlayer}
           onNumber={(number) => game.changeNumber(game.viewedPlayer as string, number)}
           onDevelopment={game.development}
+          onRenew={() => game.openContract(game.viewedPlayer as string, 'renew')}
           devNote={game.devNote}
           onClose={game.closePlayer}
         />
       )}
       {game.negotiation !== undefined && <NegotiationPanel game={game} />}
+      {game.contractTalk !== undefined && <ContractPanel game={game} />}
       {panel === 'pause' && (
         <PauseMenu game={game} onSettings={toggleSettings} onHelp={toggleHelp} onClose={closePanel} />
       )}

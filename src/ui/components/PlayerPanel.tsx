@@ -35,6 +35,8 @@ export interface PlayerPanelProps {
   readonly playerId: string;
   /** Смена номера; только для игрока клуба тренера. */
   readonly onNumber?: (number: number) => void;
+  /** Продление контракта; только для игрока клуба тренера. */
+  readonly onRenew?: () => void;
   /** План развития; только для игрока клуба тренера. */
   readonly onDevelopment?: (action: DevAction) => void;
   readonly devNote?: string;
@@ -97,6 +99,7 @@ export function PlayerPanel({
   onNumber,
   onDevelopment,
   devNote = '',
+  onRenew,
   onClose,
 }: PlayerPanelProps): React.JSX.Element | null {
   const found = find(season.world.clubs, playerId);
@@ -197,6 +200,9 @@ export function PlayerPanel({
             <Stat label="Стоимость" value={estimate === undefined ? money(player.value) : moneyRange(estimate.value)} />
             <Stat label="Зарплата" value={`${money(player.contract.wage)} / нед.`} />
             <Stat label="До сезона" value={player.contract.untilSeason} />
+            {club.id === season.managedClubId && onRenew !== undefined && player.loan === undefined && (
+              <Button onClick={onRenew}>Продлить контракт</Button>
+            )}
             <Stat label="Мораль" value={player.morale} />
             {club.id === season.managedClubId && (
               <Stat

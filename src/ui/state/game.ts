@@ -71,6 +71,8 @@ import type {
   ScoutingError,
 } from '@core/index';
 import {
+  renewContract,
+  signPreContract,
   clearDevPlan,
   setDevPlan,
   setMainPosition,
@@ -91,7 +93,11 @@ import {
 } from '@core/index';
 import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
-import { talkReplyText, verdictText } from '../format.ts';
+import {
+  renewalReplyText,
+  talkReplyText,
+  verdictText,
+} from '../format.ts';
 import type { Busy, TempoId } from './tempo.ts';
 import { busyDelay, simulatedFixture, skipBusy, stepBusy } from './tempo.ts';
 
@@ -217,6 +223,13 @@ export interface GameApi extends Game {
   readonly negotiation: Negotiation | undefined;
   readonly openTalk: (playerId: string, kind: TransferKind) => void;
   readonly closeTalk: () => void;
+  /** Открытые переговоры о контракте: продление своего или предконтракт с чужим. */
+  readonly contractTalk: ContractTalk | undefined;
+  readonly openContract: (playerId: string, kind: ContractTalk['kind']) => void;
+  readonly closeContract: () => void;
+  readonly submitContract: (terms: ContractOffer) => void;
+  /** Ответ игрока на последнее предложение контракта. */
+  readonly contractNote: string;
   /** Ставка клубу-владельцу в открытых переговорах. */
   readonly bid: (fee: number, sellOnPct: number) => void;
   /** Контракт игроку в открытых переговорах. */
@@ -302,6 +315,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const [youthNote, setYouthNote] = useState('');
   const [negotiation, setNegotiation] = useState<Negotiation | undefined>(undefined);
   const [talkNote, setTalkNote] = useState('');
+  const [contractTalk, setContractTalk] = useState<ContractTalk | undefined>(undefined);
+  const [contractNote, setContractNote] = useState('');
   const [networkNote, setNetworkNote] = useState('');
   const [devNote, setDevNote] = useState('');
   const [careerNote, setCareerNote] = useState('');
@@ -644,6 +659,22 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   }, []);
   const closeTalk = useCallback(() => setNegotiation(undefined), []);
 
+  const openContract = useCallback((playerId: string, kind: ContractTalk['kind']) => {
+    setContractTalk({ playerId, kind });
+    setContractNote('');
+  }, []);
+  const closeContract = useCallback(() => setContractTalk(undefined), []);
+  const submitContract = useCallback(
+    (terms: ContractOffer) => {
+      if (contractTalk === undefined) return;
+      const run = contractTalk.kind === 'renew' ? renewContract : signPreContract;
+      const step = run(latest.current.season, contractTalk.playerId, terms);
+      setGame((current) => ({ ...current, season: step.season }));
+      setContractNote(renewalReplyText(step.reply));
+    },
+    [contractTalk],
+  );
+
   const bid = useCallback(
     (fee: number, sellOnPct: number) => {
       if (negotiation === undefined) return;
@@ -788,6 +819,11 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       negotiation,
       openTalk,
       closeTalk,
+      contractTalk,
+      openContract,
+      closeContract,
+      submitContract,
+      contractNote,
       bid,
       sign,
       cancelNegotiation,
@@ -848,6 +884,11 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       negotiation,
       openTalk,
       closeTalk,
+      contractTalk,
+      openContract,
+      closeContract,
+      submitContract,
+      contractNote,
       bid,
       sign,
       cancelNegotiation,
@@ -983,3 +1024,9 @@ const DEV_ERRORS_TEXT: Record<DevError, string> = {
   focus: 'этот атрибут не тренируется на позиции игрока',
   position: 'на эту позицию переучить нельзя',
 };
+
+/** Переговоры о контракте: продление своего игрока или предконтракт с чужим. */
+export interface ContractTalk {
+  readonly playerId: string;
+  readonly kind: 'renew' | 'pre';
+}

@@ -1,5 +1,7 @@
 /** Форматирование чисел и подписей для экранов. */
 import type {
+  RenewalReason,
+  RenewalReply,
   DevIntensity,
   Range,
   SquadRole,
@@ -149,6 +151,40 @@ export const TRAIT_EFFECTS: Record<Trait, string> = {
   'early-bloomer': 'быстрее растёт в юности, раньше пик и спад',
   'late-bloomer': 'позже пик и спад',
 };
+
+const RENEWAL_REASON_TEXT: Record<RenewalReason, string> = {
+  missing: 'игрок недоступен',
+  retiring: 'игрок летом завершает карьеру',
+  'pre-agreed': 'игрок уже договорился с другим клубом',
+  'not-expiring': 'контракт игрока не истекает этим летом',
+  'too-early': 'предконтракт можно подписать с 1 января',
+  years: 'срок — от 1 до 5 сезонов',
+  clause: 'отступные не могут быть ниже стоимости игрока',
+  budget: 'не хватает трансферного бюджета на подъёмные',
+  wage: 'не хватает свободной зарплатной ведомости',
+  'squad-full': 'в составе не останется места',
+  'step-down': 'игрок не хочет опускаться в дивизион ниже',
+  role: 'игрок рассчитывает на роль заметнее',
+  salary: 'игрока не устроила зарплата',
+};
+
+/** Ответ игрока на предложение контракта одной строкой. */
+export function renewalReplyText(reply: RenewalReply): string {
+  switch (reply.kind) {
+    case 'signed':
+      return 'контракт подписан';
+    case 'blocked':
+      return 'игрок пока не хочет разговаривать';
+    case 'refuses':
+      return 'игрок несчастлив в клубе и продлевать не станет';
+    case 'walked-away':
+      return `игрок прервал разговор: ${RENEWAL_REASON_TEXT[reply.reason ?? 'salary']}`;
+    case 'rejected':
+      return reply.reason === 'salary' && reply.amount !== undefined
+        ? `игрок просит ${money(reply.amount)} в неделю`
+        : RENEWAL_REASON_TEXT[reply.reason ?? 'missing'];
+  }
+}
 
 /** Сыгранность в процентах из промилле ядра. */
 export function integrationPct(integration: number): number {
