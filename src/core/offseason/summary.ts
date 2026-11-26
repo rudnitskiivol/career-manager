@@ -3,6 +3,7 @@
  * Сводка считается по состоянию до межсезонья и остаётся в истории карьеры,
  * поэтому имена игроков сохраняются строкой: сам игрок мог уже уйти.
  */
+import type { BoardGoal } from '../career/goals.ts';
 import type { ClubId, CompetitionId, League, MatchResult, PlayerId } from '../model/types.ts';
 import type { PenaltyScore } from '../season/cup.ts';
 import type { TableRow } from '../league/table.ts';
@@ -93,6 +94,14 @@ export interface SeasonSummary {
   readonly playoffs: readonly PlayoffMatch[];
   /** Рост и спад игроков клуба тренера за межсезонье; нет в сейвах до итерации 30. */
   readonly growth?: readonly GrowthEntry[];
+  /** Дополнительные задачи совета и их итог; нет в сейвах до итерации 34. */
+  readonly goals?: readonly GoalResult[];
+}
+
+/** Задача совета по итогам сезона. */
+export interface GoalResult {
+  readonly goal: BoardGoal;
+  readonly met: boolean;
 }
 
 /**

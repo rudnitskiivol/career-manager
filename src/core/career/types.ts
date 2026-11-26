@@ -3,6 +3,7 @@
  * доверие — целое 0..100, поэтому результат одинаков на любой платформе.
  * Текст для игрока собирает интерфейс: здесь только коды событий.
  */
+import type { BoardGoal } from './goals.ts';
 import type { ClubId } from '../model/types.ts';
 import type { KnockoutStage } from '../europe/knockout.ts';
 import type { Manager } from './manager.ts';
@@ -48,6 +49,8 @@ export interface CareerObjective {
   readonly targetPlace: number;
   /** Стадия еврокубка, до которой нужно дойти; без еврокубка задачи в нём нет. */
   readonly europeStage?: KnockoutStage;
+  /** Дополнительные задачи сезона; нет в сейвах до итерации 34. */
+  readonly goals?: readonly BoardGoal[];
 }
 
 export interface JobOffer {

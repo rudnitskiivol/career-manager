@@ -3,6 +3,7 @@
  * проваленная задача при исчерпанном доверии стоит работы. Предложения других
  * клубов выбираются PRNG, поэтому карьера воспроизводима по одному seed.
  */
+import { boardGoals, goalsTrust } from './goals.ts';
 import type { Club, ClubId, World } from '../model/types.ts';
 import { clubPrestige, divisionOf, peersOf } from '../world/world.ts';
 import type { DivisionMoveKind } from '../offseason/summary.ts';
@@ -58,7 +59,7 @@ export function hireAt(
     employed: true,
     trust,
     reputation: career.reputation,
-    objective: { seasonNo, clubId, targetPlace: divisionTarget(world, clubId) },
+    objective: { seasonNo, clubId, targetPlace: divisionTarget(world, clubId), goals: boardGoals(world, clubId, seasonNo) },
     events: [...career.events, event],
     offers: [],
     nextJobNo: career.nextJobNo,
@@ -147,6 +148,7 @@ export function settleCareer(
   rng: Rng,
   move?: DivisionMoveKind,
   europeMet?: boolean,
+  goalsMet: readonly boolean[] = [],
 ): CareerState {
   if (!career.employed) {
     return career;
@@ -157,7 +159,9 @@ export function settleCareer(
   const trust = withTrust(
     career.trust,
     seasonTrustDelta(place, objective.targetPlace) +
-      (europeMet === undefined ? 0 : europeMet ? TRUST_EUROPE : -TRUST_EUROPE),
+      (europeMet === undefined ? 0 : europeMet ? TRUST_EUROPE : -TRUST_EUROPE) +
+      // Дополнительные задачи двигают доверие сверх оценки за место.
+      goalsTrust(objective.goals ?? [], goalsMet),
   );
   const gap = objective.targetPlace - place;
   // Повышение и вылет говорят о тренере больше, чем место в таблице.
@@ -199,6 +203,7 @@ export function settleCareer(
           seasonNo,
           clubId: objective.clubId,
           targetPlace: divisionTarget(world, objective.clubId),
+          goals: boardGoals(world, objective.clubId, seasonNo),
         },
     offers,
     nextJobNo: career.nextJobNo + offers.length,

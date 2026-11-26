@@ -3,6 +3,8 @@
  * поле проверяется: иначе битый сейв упадёт где-то в середине симуляции,
  * а не при загрузке. Ошибка указывает путь до поля.
  */
+import type { BoardGoal, GoalImportance, GoalKind } from '../career/goals.ts';
+import { GOAL_IMPORTANCE, GOAL_KINDS } from '../career/goals.ts';
 import type { ScoutingState } from '../scouting/scouting.ts';
 import type { DevelopmentState, DevIntensity } from '../development/development.ts';
 import { DEV_INTENSITIES } from '../development/development.ts';
@@ -641,6 +643,15 @@ function readSummary(value: unknown, path: string): SeasonSummary {
     playoffs: readArray(source.playoffs, `${path}.playoffs`).map((item, index) =>
       readPlayoff(item, `${path}.playoffs[${index}]`),
     ),
+    ...(source.goals === undefined
+      ? {}
+      : {
+          goals: readArray(source.goals, `${path}.goals`).map((item, index) => {
+            const at = `${path}.goals[${index}]`;
+            const one = readObject(item, at);
+            return { goal: readGoal(one.goal, `${at}.goal`), met: readBool(one.met, `${at}.met`) };
+          }),
+        }),
     ...(source.growth === undefined
       ? {}
       : {
@@ -715,6 +726,19 @@ function readObjective(value: unknown, path: string): CareerObjective {
     ...(source.europeStage === undefined
       ? {}
       : { europeStage: readEnum<KnockoutStage>(source.europeStage, KNOCKOUT_STAGES, `${path}.europeStage`) }),
+    ...(source.goals === undefined
+      ? {}
+      : { goals: readArray(source.goals, `${path}.goals`).map((item, index) => readGoal(item, `${path}.goals[${index}]`)) }),
+  };
+}
+
+function readGoal(value: unknown, path: string): BoardGoal {
+  const source = readObject(value, path);
+  return {
+    kind: readEnum<GoalKind>(source.kind, GOAL_KINDS, `${path}.kind`),
+    importance: readEnum<GoalImportance>(source.importance, GOAL_IMPORTANCE, `${path}.importance`),
+    target: readInt(source.target, `${path}.target`),
+    ...(source.nation === undefined ? {} : { nation: readString(source.nation, `${path}.nation`) }),
   };
 }
 

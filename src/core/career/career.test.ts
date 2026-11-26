@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { boardGoals } from './goals.ts';
 import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
@@ -162,6 +163,7 @@ describe('назначение', () => {
       seasonNo: 2,
       clubId: bottom.id,
       targetPlace: targetPlace(clubs, bottom.id),
+      goals: boardGoals(world, bottom.id, 2),
     });
     expect(moved.events.length).toBe(career.events.length + 1);
   });

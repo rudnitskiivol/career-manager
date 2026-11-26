@@ -3,6 +3,7 @@
  * молодёжью, репутация, бюджеты и календарь нового сезона. Состояние PRNG
  * продолжается с конца сезона, поэтому карьера воспроизводима по одному seed.
  */
+import { goalsProgress } from '../season/goals.ts';
 import { earnedEntry, prizeEarnings } from '../season/finance.ts';
 import { freeAgentStream, freeAgentsOffseason } from '../season/freeAgents.ts';
 import type { PreContract } from '../season/renewal.ts';
@@ -293,6 +294,8 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   // Задача нового сезона считается по репутациям после межсезонья и новому дивизиону.
   const managedMove = moves.find((move) => move.clubId === state.managedClubId);
   const goal = state.career.objective.europeStage;
+  // Задачи совета оцениваются по сезону, который кончился.
+  const goals = state.career.employed ? goalsProgress(state) : [];
   const settled = settleCareer(
     state.career,
     settledWorld,
@@ -301,6 +304,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     rng,
     managedMove?.kind,
     goal === undefined ? undefined : europeGoalMet(state.europe, state.career.objective.clubId, goal),
+    goals.map((one) => one.met),
   );
   const summary: SeasonSummary = {
     seasonNo: state.seasonNo,
@@ -318,6 +322,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     moves,
     playoffs,
     growth: growthOf(state.world, settledWorld, state.managedClubId),
+    ...(goals.length === 0 ? {} : { goals: goals.map((one) => ({ goal: one.goal, met: one.met })) }),
   };
 
   // Календарь и жребии кубков — до снимка PRNG: иначе сезон начнётся с устаревшего состояния.

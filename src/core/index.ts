@@ -812,3 +812,20 @@ export {
   TICKET_PRICE,
   WAGE_TO_TRANSFER,
 } from './season/finance.ts';
+export type { BoardGoal, GoalImportance, GoalKind } from './career/goals.ts';
+export {
+  boardGoals,
+  cupTarget,
+  GOAL_IMPORTANCE,
+  GOAL_KINDS,
+  GOAL_TRUST,
+  goalsTrust,
+  SALES_BUDGET_PCT,
+  WAGES_SLACK_PCT,
+  GOAL_YOUTH_AGE,
+  YOUTH_MATCHES_REST,
+  YOUTH_MATCHES_TOP,
+} from './career/goals.ts';
+export type { GoalProgress } from './season/goals.ts';
+export { goalsProgress } from './season/goals.ts';
+export type { GoalResult } from './offseason/summary.ts';
