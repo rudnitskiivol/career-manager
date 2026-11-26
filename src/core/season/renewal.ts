@@ -4,6 +4,7 @@
  * игроков тренера, тренер подписывает чужих. Всё без PRNG: ответы игрока
  * детерминированы, жребий ИИ — хеш id игрока и дня.
  */
+import { MORALE_MAX, RENEWAL_MORALE } from './morale.ts';
 import { withStartIntegration } from '../chemistry/chemistry.ts';
 import type { Club, ClubId, League, Player, PlayerId, SquadRole } from '../model/types.ts';
 import { seedFromString } from '../random/rng.ts';
@@ -229,7 +230,12 @@ export function renewContract(state: SeasonState, playerId: PlayerId, terms: Con
   if (answer !== undefined) {
     return refused(state, playerId, answer);
   }
-  const signed: Player = { ...player, contract: contractOf(terms, state.seasonNo + terms.years) };
+  // Продление — знак доверия: игрок воодушевлён.
+  const signed: Player = {
+    ...player,
+    contract: contractOf(terms, state.seasonNo + terms.years),
+    morale: Math.min(player.morale + RENEWAL_MORALE, MORALE_MAX),
+  };
   const nextClub: Club = {
     ...club,
     squad: club.squad.map((one) => (one.id === playerId ? signed : one)),

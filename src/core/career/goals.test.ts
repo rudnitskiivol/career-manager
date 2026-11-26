@@ -100,7 +100,9 @@ describe('прогресс', () => {
       { kind: 'cup', importance: 'high', target: 3 },
       { kind: 'youth', importance: 'medium', target: 1 },
     ];
-    const played = playSeason(withGoals(fresh, goals));
+    // Полное доверие: проверяется смена задач, а не увольнение.
+    const trusted = withGoals(fresh, goals);
+    const played = playSeason({ ...trusted, career: { ...trusted.career, trust: 100 } });
     const progress = goalsProgress(played);
     expect(progress[0]?.current).toBeGreaterThanOrEqual(1);
     expect(progress[0]?.required).toBeGreaterThanOrEqual(1);

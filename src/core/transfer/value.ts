@@ -2,6 +2,7 @@
  * Цена и запросы по зарплате. Все расчёты целочисленные и не зависят от PRNG:
  * одинаковый состав даёт одинаковую цену, поэтому торг воспроизводим.
  */
+import { TRANSFER_REQUEST_MORALE } from '../season/morale.ts';
 import type { Club, ClubId, League, Player, Position, World } from '../model/types.ts';
 import { clubPrestige, countryOf, divisionOf } from '../world/world.ts';
 import { clampInt } from '../model/rating.ts';
@@ -42,8 +43,13 @@ export function askingPrice(player: Player, club: Club): number {
     0,
     ASK_KEY_PLAYER_MAX_PCT,
   );
-  return roundTo(Math.trunc((player.value * (100 + ASK_PREMIUM_PCT + above)) / 100), 25_000);
+  // Игрок, просящий трансфер, клуб продаёт дешевле.
+  const unwanted = player.morale < TRANSFER_REQUEST_MORALE ? -UNHAPPY_DISCOUNT_PCT : 0;
+  return roundTo(Math.trunc((player.value * (100 + ASK_PREMIUM_PCT + above + unwanted)) / 100), 25_000);
 }
+
+/** Скидка за игрока, который просит трансфер, процентные пункты. */
+export const UNHAPPY_DISCOUNT_PCT = 20;
 
 /** Плата за аренду: доля от стоимости игрока. */
 export function loanFee(player: Player): number {

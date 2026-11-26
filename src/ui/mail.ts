@@ -106,6 +106,11 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         subject: `${player} завершит карьеру летом`,
         body: `${player} (${value}) объявил, что после сезона заканчивает играть. Он доиграет сезон за клуб, но продать его уже нельзя — пора искать замену.`,
       };
+    case 'transfer-request':
+      return {
+        subject: `${player} просит трансфер`,
+        body: `${player} несчастлив в клубе (мораль ${value}) и хочет уйти. Продлевать контракт он не станет, а другие клубы знают, что его можно купить дешевле. Поднять настроение помогут игровое время и победы.`,
+      };
     case 'player-request':
       return {
         subject: `${player} просит места в составе`,

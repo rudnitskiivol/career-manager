@@ -829,3 +829,18 @@ export {
 export type { GoalProgress } from './season/goals.ts';
 export { goalsProgress } from './season/goals.ts';
 export type { GoalResult } from './offseason/summary.ts';
+export type { MoraleContext } from './season/morale.ts';
+export {
+  CONTRACT_UNREST,
+  contractUnrest,
+  LEADER_PULL,
+  leadersMorale,
+  RENEWAL_MORALE,
+  RIVAL_SIGNED_MORALE,
+  SOLD_TEAMMATE_MORALE,
+  TRANSFER_REQUEST_MORALE,
+  wantsOut,
+} from './season/morale.ts';
+export type { MoraleReason, MoraleReasonKind } from './season/moraleReasons.ts';
+export { dressingRoom, MORALE_REASONS, moraleReasons } from './season/moraleReasons.ts';
+export { UNHAPPY_DISCOUNT_PCT } from './transfer/value.ts';

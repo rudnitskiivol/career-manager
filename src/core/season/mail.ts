@@ -7,6 +7,7 @@
  * Письма выводятся сравнением состояния до и после шага: подсистемам не нужно
  * знать о почте, а событие не теряется, даже если его породил новый код.
  */
+import { TRANSFER_REQUEST_MORALE } from './morale.ts';
 import type { ClubId, FixtureId, PlayerId, Position } from '../model/types.ts';
 import type { CareerEventKind, JobOffer } from '../career/types.ts';
 import type { DepartureReason } from '../offseason/summary.ts';
@@ -40,6 +41,7 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
  * `development-summary` — итоги развития состава за межсезонье. Контракты:
  * `contracts-expiring` — 1 января, сколько контрактов истекает (value),
  * `pre-contract` — ИИ-клуб (clubId) договорился с игроком о бесплатном переходе.
+ * `transfer-request` — игрок недоволен и просит трансфер (value — мораль).
  */
 export const MAIL_KINDS = [
   'offer-received',
@@ -75,6 +77,7 @@ export const MAIL_KINDS = [
   'development-summary',
   'contracts-expiring',
   'pre-contract',
+  'transfer-request',
 ] as const;
 
 export type MailKind = (typeof MAIL_KINDS)[number];
@@ -113,6 +116,7 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'development-summary': 'squad',
   'contracts-expiring': 'squad',
   'pre-contract': 'transfers',
+  'transfer-request': 'squad',
 };
 
 export function mailCategory(kind: MailKind): MailCategory {
@@ -252,12 +256,12 @@ export function offerDueDay(offer: TransferOffer, day: number): number {
   return Math.min(offer.day + OFFER_LIFETIME_DAYS - 1, windowEnd);
 }
 
-function playersOf(state: SeasonState): Map<PlayerId, { name: string; injury: number; ban: number }> {
+function playersOf(state: SeasonState): Map<PlayerId, { name: string; injury: number; ban: number; morale: number }> {
   const club = state.world.clubs.find((one) => one.id === state.managedClubId);
   return new Map(
     (club?.squad ?? []).map((player) => [
       player.id,
-      { name: player.name, injury: player.injuryDaysLeft, ban: player.suspendedMatches },
+      { name: player.name, injury: player.injuryDaysLeft, ban: player.suspendedMatches, morale: player.morale },
     ]),
   );
 }
@@ -282,6 +286,9 @@ function squadLetters(before: SeasonState, after: SeasonState, day: number): Let
     }
     if (now.ban > was.ban) {
       drafts.push({ ...base, kind: 'player-suspended', value: now.ban });
+    }
+    if (was.morale >= TRANSFER_REQUEST_MORALE && now.morale < TRANSFER_REQUEST_MORALE) {
+      drafts.push({ ...base, kind: 'transfer-request', value: now.morale });
     }
   }
   return drafts;

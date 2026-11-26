@@ -3,6 +3,7 @@
  * Функции чистые: каждый шаг возвращает новое состояние, вход не меняется.
  * Состояние PRNG хранится числом, поэтому сезон продолжается после загрузки сейва.
  */
+import { preContractDay } from './renewal.ts';
 import type {
   Club,
   ClubId,
@@ -411,6 +412,7 @@ export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): Played
     ),
     playedToday,
     matchReports,
+    { seasonNo: state.seasonNo, contractsMatter: state.date >= preContractDay(state.seasonNo) },
   );
   // Хозяева получают долю выручки матча в трансферный бюджет.
   const gate = gateEarnings(moraled, playedToday);

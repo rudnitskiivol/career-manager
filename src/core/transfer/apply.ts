@@ -4,6 +4,9 @@
  * уходит из ведомости одного клуба в ведомость другого. Из лиги уходят только
  * подъёмные — их получает сам игрок. Сходимость проверяется тестом.
  */
+import { clampInt } from '../model/rating.ts';
+import { hasTrait } from '../model/traits.ts';
+import { corePlayers, MORALE_MAX, MORALE_MIN, RIVAL_SIGNED_MORALE, SOLD_TEAMMATE_MORALE } from '../season/morale.ts';
 import type { Club, Contract, League, Player, World } from '../model/types.ts';
 import { withStartIntegration } from '../chemistry/chemistry.ts';
 import { autoTactics } from '../tactics/lineup.ts';
@@ -55,6 +58,31 @@ function joinedPlayer(league: League | World, incoming: Player, deal: TransferDe
   return owned;
 }
 
+/** Продажа лидера или игрока основы задевает оставшихся. */
+function soldMorale(left: Club, seller: Club, player: Player): Club {
+  if (!hasTrait(player, 'leader') && !corePlayers(seller).has(player.id)) {
+    return left;
+  }
+  return { ...left, squad: left.squad.map((one) => shiftMorale(one, SOLD_TEAMMATE_MORALE)) };
+}
+
+/** Покупка конкурента сильнее задевает игроков основы на его позиции. */
+function rivalMorale(buyer: Club, newcomer: Player): Club {
+  const core = corePlayers(buyer);
+  return {
+    ...buyer,
+    squad: buyer.squad.map((one) =>
+      core.has(one.id) && one.position === newcomer.position && one.overall < newcomer.overall
+        ? shiftMorale(one, RIVAL_SIGNED_MORALE)
+        : one,
+    ),
+  };
+}
+
+function shiftMorale(player: Player, delta: number): Player {
+  return { ...player, morale: clampInt(player.morale + delta, MORALE_MIN, MORALE_MAX) };
+}
+
 /** Доля прежнего клуба от суммы покупки; продавцу достаётся остальное. */
 export function sellOnShare(player: Player, deal: TransferDeal): number {
   const sellOn = player.sellOn;
@@ -77,14 +105,14 @@ export function applyDeal<T extends League>(league: T, deal: TransferDeal): T {
   }
 
   const share = sellOnShare(player, deal);
-  const left = releasePlayer(seller, player);
+  const left = soldMorale(releasePlayer(seller, player), seller, player);
   const sold: Club = {
     ...left,
     budget: { ...left.budget, transfer: left.budget.transfer + deal.fee - share },
   };
   const bought: Club = {
     ...buyer,
-    squad: [...buyer.squad, joinSquad(buyer.squad, joinedPlayer(league, player, deal))],
+    squad: [...rivalMorale(buyer, player).squad, joinSquad(buyer.squad, joinedPlayer(league, player, deal))],
     budget: {
       transfer: buyer.budget.transfer - deal.fee - (deal.terms?.bonus ?? 0),
       wage: buyer.budget.wage - deal.wage,
