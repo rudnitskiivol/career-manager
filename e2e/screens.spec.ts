@@ -401,6 +401,18 @@ test('финансы: выручка домашнего матча и перен
   await shot(page, info, 'finance');
 });
 
+test('совет ставит дополнительные задачи с прогрессом', async ({ page }, info) => {
+  await open(page, 'Совет');
+  const goals = page.getByRole('table', { name: 'Задачи совета' });
+  await expect(goals.getByRole('row')).toHaveCount(3);
+  await expect(goals.getByRole('row').nth(1)).toContainText('высокая');
+  await expect(goals.getByRole('row').nth(2)).toContainText('средняя');
+  await shot(page, info, 'board-goals');
+  await open(page, 'Почта');
+  await page.getByText(/^Задача совета/).first().click();
+  await expect(page.getByText(/в разделе «Совет»: от них тоже зависит доверие/).first()).toBeVisible();
+});
+
 test('номера и черты видны, номер меняется на экране игрока', async ({ page }, info) => {
   const panel = page.getByTestId('player-panel');
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();

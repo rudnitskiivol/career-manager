@@ -257,7 +257,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
     case 'objective-set':
       return {
         subject: `Задача совета: место не ниже ${value}-го`,
-        body: `Совет ${club(letter.clubId)} ждёт по итогам сезона место не ниже ${value}-го.`,
+        body: `Совет ${club(letter.clubId)} ждёт по итогам сезона место не ниже ${value}-го.${goalsNote(season)}`,
       };
     case 'career-event':
       return {
@@ -341,4 +341,12 @@ function euroOutcome({ cup, fixture }: EuroMatch, clubId: string): string {
 
 function capitalized(text: string): string {
   return `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
+}
+
+/** Упоминание дополнительных задач совета в письме о задачах сезона. */
+function goalsNote(season: SeasonState): string {
+  const count = season.career.objective.goals?.length ?? 0;
+  return count === 0
+    ? ''
+    : ` Ещё ${count} ${plural(count, 'задача', 'задачи', 'задач')} — в разделе «Совет»: от них тоже зависит доверие.`;
 }

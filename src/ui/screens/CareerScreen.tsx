@@ -24,6 +24,7 @@ import {
 import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
 import { FinanceSection } from '../components/FinanceSection.tsx';
+import { GoalsSection } from '../components/GoalsSection.tsx';
 import { clubEuroCup, euroNames, STAGE_LABELS } from '../europe.ts';
 
 interface EventRow extends CareerEvent {
@@ -191,6 +192,8 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
           )}
         </Tile>
       </div>
+
+      {career.employed && <GoalsSection season={season} />}
 
       <FinanceSection game={game} />
 
