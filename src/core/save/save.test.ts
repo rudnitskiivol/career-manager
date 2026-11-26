@@ -20,13 +20,16 @@ import { EMPTY_CUP } from '../season/cup.ts';
 import type { SaveData, SaveGame } from './save.ts';
 import { applyMigrations, parseSave, SAVE_VERSION, serializeSave } from './save.ts';
 import { toV17 } from './testing.ts';
+import { EMPTY_FINANCE } from '../season/finance.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
 const clubId = (league.clubs[0] as { id: string }).id;
 
 const fresh: SaveGame = { seed: 2026, clubId, season: createSeason(league, 2026) };
-const midSeason: SaveGame = { ...fresh, season: playRound(playRound(fresh.season)) };
+// Журнала денег до версии 31 не было: сейвы старых версий грузятся с пустым,
+// поэтому и эталон середины сезона держит журнал пустым.
+const midSeason: SaveGame = { ...fresh, season: { ...playRound(playRound(fresh.season)), finance: EMPTY_FINANCE } };
 
 describe('canonicalJson', () => {
   it('ключи идут по алфавиту независимо от порядка полей', () => {
@@ -164,6 +167,7 @@ function onRoundDays(game: SaveGame): SaveGame {
     season: {
       ...unrated(game).season,
       mail: EMPTY_MAIL,
+      finance: EMPTY_FINANCE,
       transfer: {
         ...transfer,
         incoming: transfer.incoming.map((one) => ({ ...one, day: roundDay(one.day) })),

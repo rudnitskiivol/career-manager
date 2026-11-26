@@ -20,7 +20,10 @@ import { europeCups } from './season.ts';
 import { EURO_PRIZES } from './rewards.ts';
 
 const world = twoCountryWorld(5);
-const managed = world.countries[1]!.divisions[0]!.clubIds[0]!;
+// Клуб первой страны: проверке писем нужны поздние стадии еврокубка. С итерации
+// 33 выручка матчей сдвинула исходы, и клуб второй страны дальше первой
+// стадии плей-офф не проходит.
+const managed = world.countries[0]!.divisions[0]!.clubIds[0]!;
 const seasons: SeasonState[] = [];
 let current = createSeason(world, 5, managed);
 for (let year = 0; year < 10; year += 1) {
@@ -151,7 +154,8 @@ describe('еврокубки за 10 сезонов', () => {
   it('детерминированы по seed, сейв с еврокубками читается обратно', () => {
     expect(playSeason(createSeason(world, 5, managed))).toEqual(seasons[0]);
     let mid = createSeason(world, 5, managed);
-    for (let round = 0; round < 15; round += 1) {
+    // До первых сыгранных матчей главного еврокубка: календарь зависит от дивизиона клуба.
+    for (let round = 0; round < 30 && mid.europe?.main?.fixtures.some((fixture) => fixture.result !== undefined) !== true; round += 1) {
       mid = playRound(mid);
     }
     expect(mid.europe?.main?.fixtures.some((fixture) => fixture.result !== undefined)).toBe(true);

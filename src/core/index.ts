@@ -796,3 +796,19 @@ export {
   signFreeAgent,
 } from './season/freeAgents.ts';
 export { freeAgentEstimate } from './season/network.ts';
+export type { FinanceEntry, FinanceKind, FinanceState, FinanceSummary, RebalanceError } from './season/finance.ts';
+export {
+  EMPTY_FINANCE,
+  fillPct,
+  FINANCE_KINDS,
+  financeSummary,
+  GATE_BUDGET_PCT,
+  gateRevenue,
+  gateToBudget,
+  leaguePrize,
+  PRIZE_POOL,
+  rebalanceBudget,
+  REBALANCE_ERRORS,
+  TICKET_PRICE,
+  WAGE_TO_TRANSFER,
+} from './season/finance.ts';

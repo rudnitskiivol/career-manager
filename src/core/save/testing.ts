@@ -93,5 +93,11 @@ export function toV28(root: unknown): void {
 
 /** Сейв текущей версии в форме версии 29: свободных агентов нет. */
 export function toV29(root: unknown): void {
+  toV30(root);
   delete (root as { game: { season: Record<string, unknown> } }).game.season.freeAgents;
+}
+
+/** Сейв текущей версии в форме версии 30: журнала денег нет. */
+export function toV30(root: unknown): void {
+  delete (root as { game: { season: Record<string, unknown> } }).game.season.finance;
 }

@@ -59,6 +59,9 @@ import { EMPTY_DEVELOPMENT } from '../development/development.ts';
 import type { ContractsState } from './renewal.ts';
 import { EMPTY_CONTRACTS } from './renewal.ts';
 import type { FreeAgent } from './freeAgents.ts';
+import type { FinanceState } from './finance.ts';
+import { earnedEntry, EMPTY_FINANCE, gateEarnings, withEntries } from './finance.ts';
+import type { Earnings } from '../europe/rewards.ts';
 import { europeEntryEarnings, europeFinished, startEurope } from '../europe/season.ts';
 import type { CountryCoefficient } from '../europe/places.ts';
 import { payEarnings, withEuropeGoal } from '../europe/rewards.ts';
@@ -114,6 +117,8 @@ export interface SeasonState {
   readonly contracts: ContractsState;
   /** Свободные агенты: игроки без контракта, сильнейшие первыми. */
   readonly freeAgents: readonly FreeAgent[];
+  /** Движение денег клуба тренера за сезон. */
+  readonly finance: FinanceState;
 }
 
 /** Кубок вида `kind` в стране клуба; кубка лиги у страны из одного дивизиона нет. */
@@ -179,6 +184,7 @@ export function createSeason(
     development: EMPTY_DEVELOPMENT,
     contracts: EMPTY_CONTRACTS,
     freeAgents: [],
+    finance: EMPTY_FINANCE,
   };
   return {
     ...season,
@@ -313,6 +319,8 @@ export interface PlayedDay {
   readonly playerStats: readonly PlayerSeasonStats[];
   /** Сыграно ли сегодня хоть что-то. */
   readonly any: boolean;
+  /** Доля выручки хозяев сегодняшних матчей лиги, уже зачисленная в бюджеты. */
+  readonly gate: Earnings;
 }
 
 /**
@@ -332,7 +340,7 @@ export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): Played
     (fixture) => fixture.date <= state.date && fixture.result === undefined,
   );
   if (today.length === 0) {
-    return { world: state.world, fixtures: state.fixtures, playerStats: state.playerStats, any: false };
+    return { world: state.world, fixtures: state.fixtures, playerStats: state.playerStats, any: false, gate: new Map() };
   }
   const full = simulateFixtureReports(
     state.world.clubs,
@@ -396,7 +404,7 @@ export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): Played
     ...rated.map(({ fixture, report }) => ({ ...fixture, result: report.result })),
     ...quick.map((one) => one.fixture),
   ];
-  const world = applyMatchMorale(
+  const moraled = applyMatchMorale(
     applyMatchForm(
       applyMatchHealth(applyMatchIntegration(applyMatchFitness(state.world, matchReports), matchReports), matchReports),
       [...allRatings, ...quickRatings],
@@ -404,12 +412,16 @@ export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): Played
     playedToday,
     matchReports,
   );
+  // Хозяева получают долю выручки матча в трансферный бюджет.
+  const gate = gateEarnings(moraled, playedToday);
+  const world = payEarnings(moraled, gate);
   const fixtures = state.fixtures.map((fixture) => played.get(fixture.id) ?? fixture);
   return {
     world,
     fixtures: [...fixtures, ...newPlayoffFixtures(world, fixtures, state.seasonNo)],
     playerStats: mergePlayerStats(state.playerStats, ownReports, allRatings),
     any: true,
+    gate,
   };
 }
 
@@ -425,7 +437,7 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
   const rng = createRng(state.rngState);
   const day = playDay(state, rng, live);
   const after: SeasonState = {
-    ...state,
+    ...withEntries(state, earnedEntry(day.gate, state.managedClubId, state.date, 'gate')),
     world: day.world,
     fixtures: day.fixtures,
     nextRound: state.nextRound + 1,

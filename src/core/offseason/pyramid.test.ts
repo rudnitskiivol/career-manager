@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { divisionTransferBudget } from '../model/generate.ts';
+import { leaguePrize } from '../season/finance.ts';
 import { PYRAMID_RULES, PYRAMID_SIZES, pyramidDataset, pyramidWorld, secondTierClub } from '../world/testing.ts';
 import type { Division, World } from '../model/types.ts';
 import { roundCount } from '../league/schedule.ts';
@@ -112,7 +113,11 @@ describe('сезон пирамиды', () => {
     for (const move of summary.moves) {
       const club = next.world.clubs.find((one) => one.id === move.clubId)!;
       const tier = divisionOf(next.world, club.id).tier;
-      expect(club.budget.transfer).toBe(divisionTransferBudget(club.reputation, tier));
+      // К бюджету нового уровня добавляются призовые за место в прошлом дивизионе.
+      const old = divisionOf(finished.world, club.id);
+      const table = divisionTable(finished.world, finished.fixtures, old);
+      const place = table.findIndex((row) => row.clubId === club.id) + 1;
+      expect(club.budget.transfer).toBe(divisionTransferBudget(club.reputation, tier) + leaguePrize(old.tier, place, table.length));
     }
   });
 

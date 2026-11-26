@@ -7,6 +7,8 @@ import type { ScoutingState } from '../scouting/scouting.ts';
 import type { DevelopmentState, DevIntensity } from '../development/development.ts';
 import { DEV_INTENSITIES } from '../development/development.ts';
 import type { ContractsState } from '../season/renewal.ts';
+import type { FinanceKind } from '../season/finance.ts';
+import { FINANCE_KINDS } from '../season/finance.ts';
 import type { Talk, TalkStage } from '../transfer/talks.ts';
 import { TALK_STAGES } from '../transfer/talks.ts';
 import type { Contract, SquadRole } from '../model/types.ts';
@@ -972,6 +974,17 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
       const agent = readObject(item, at);
       return { player: readPlayer(agent.player, `${at}.player`), since: readInt(agent.since, `${at}.since`) };
     }),
+    finance: {
+      entries: readArray(readObject(source.finance, `${path}.finance`).entries, `${path}.finance.entries`).map((item, index) => {
+        const at = `${path}.finance.entries[${index}]`;
+        const entry = readObject(item, at);
+        return {
+          day: readInt(entry.day, `${at}.day`),
+          kind: readEnum<FinanceKind>(entry.kind, FINANCE_KINDS, `${at}.kind`),
+          amount: readInt(entry.amount, `${at}.amount`),
+        };
+      }),
+    },
   };
 }
 

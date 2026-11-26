@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gateEarnings } from '../season/finance.ts';
 import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
@@ -188,7 +189,13 @@ describe('рынок ИИ', () => {
   it('за сезон рынок совершает сделки и трансферные деньги сходятся', () => {
     const played = playSeason(fresh);
     expect(played.transfer.deals.length).toBeGreaterThan(0);
-    expect(totals(played.world).transfer).toBe(totals(league).transfer);
+    // Деньги переходят между клубами, а приходят извне только как выручка матчей лиги.
+    const gate = [...gateEarnings(played.world, played.fixtures.filter((fixture) => fixture.result !== undefined)).values()].reduce(
+      (sum, amount) => sum + amount,
+      0,
+    );
+    expect(gate).toBeGreaterThan(0);
+    expect(totals(played.world).transfer).toBe(totals(league).transfer + gate);
     for (const club of played.world.clubs) {
       expect(club.budget.transfer, club.id).toBeGreaterThanOrEqual(0);
       expect(club.budget.wage, club.id).toBeGreaterThanOrEqual(0);

@@ -3,6 +3,7 @@
  * молодёжью, репутация, бюджеты и календарь нового сезона. Состояние PRNG
  * продолжается с конца сезона, поэтому карьера воспроизводима по одному seed.
  */
+import { earnedEntry, prizeEarnings } from '../season/finance.ts';
 import { freeAgentStream, freeAgentsOffseason } from '../season/freeAgents.ts';
 import type { PreContract } from '../season/renewal.ts';
 import { EMPTY_CONTRACTS, preContractPlayer } from '../season/renewal.ts';
@@ -336,8 +337,10 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     standings,
     state.europe?.main?.winnerId,
   );
-  // Призовые за выход — в бюджет нового сезона, задача в еврокубке — к задаче сезона.
-  const world = payEarnings(settledWorld, europeEntryEarnings(europe));
+  // Призовые за выход и за место в лиге — в бюджет нового сезона, задача в еврокубке — к задаче сезона.
+  const entry = europeEntryEarnings(europe);
+  const prizes = prizeEarnings(allDivisions(state.world).map((division, index) => ({ division, table: tables[index] ?? [] })));
+  const world = payEarnings(payEarnings(settledWorld, entry), prizes);
   const career = withEuropeGoal(settled, europe);
   // Академия взрослеет на своём потоке PRNG: межсезонье остальным не сдвигается.
   const academyRng = academyStream(state.rngState, state.academy.nextNo);
@@ -373,6 +376,13 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     // Предконтракты исполнены, переговоры о продлении — до следующего сезона.
     contracts: EMPTY_CONTRACTS,
     // Отпущенные не исчезают: они ждут клуб в пуле свободных агентов.
+    // Журнал денег начинается заново: первые записи — призовые за прошлый сезон.
+    finance: {
+      entries: [
+        ...earnedEntry(prizes, state.managedClubId, seasonStartDay(seasonNo), 'prize'),
+        ...earnedEntry(entry, state.managedClubId, seasonStartDay(seasonNo), 'europe'),
+      ],
+    },
     freeAgents: freeAgentsOffseason(state.freeAgents, released, seasonStartDay(seasonNo), freeAgentStream(state.rngState)),
   };
   const mailed = withOffseasonMail(state, next, summary);

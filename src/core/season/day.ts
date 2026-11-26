@@ -13,6 +13,7 @@ import { applyMatchIntegration, integrationDay } from '../chemistry/chemistry.ts
 import { announceRetirements, retirementDay } from '../offseason/retirement.ts';
 import { expiringPlayers, poachDay, preContractDay } from './renewal.ts';
 import { aiFreeSignings, announceFreeAgents } from './freeAgents.ts';
+import { earnedEntry, withEntries } from './finance.ts';
 import { createRng } from '../random/rng.ts';
 import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
@@ -131,8 +132,13 @@ export function advanceDay(state: SeasonState): DayStep {
   // Матчи других дивизионов в дни без тура игрока играются по ходу времени;
   // в день его тура их сыграет тур вместе с ним.
   const background = isMatchDay(dated) ? undefined : playDay(dated, rng);
+  // Деньги клуба тренера за день: выручка матчей лиги и еврокубки.
+  const earned = withEntries(dated, [
+    ...earnedEntry(background?.gate ?? new Map(), state.managedClubId, date, 'gate'),
+    ...earnedEntry(euroDay.earnings, state.managedClubId, date, 'europe'),
+  ]);
   let moved: SeasonState = {
-    ...dated,
+    ...earned,
     ...(background === undefined
       ? {}
       : { world: background.world, fixtures: background.fixtures, playerStats: background.playerStats }),
