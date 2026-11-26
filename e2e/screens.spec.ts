@@ -378,6 +378,29 @@ test('свободный агент подписывается в любой д�
   await expect(page.getByRole('table', { name: /^Состав клуба / })).toContainText(name);
 });
 
+test('финансы: выручка домашнего матча и перенос бюджета', async ({ page }, info) => {
+  // Два тура: хотя бы один из них дома.
+  for (let round = 0; round < 2; round += 1) {
+    await open(page, 'Хаб');
+    await toMatchDay(page);
+    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  }
+  await open(page, 'Совет');
+  await expect(page.getByRole('table', { name: 'Последние записи' })).toContainText('выручка матча');
+  await expect(page.getByRole('table', { name: 'Движение денег за сезон' })).toContainText('Выручка матчей');
+
+  const wage = page.getByTestId('finance-wage');
+  const transfer = page.getByTestId('finance-transfer');
+  const wageBefore = await wage.innerText();
+  const transferBefore = await transfer.innerText();
+  await page.getByRole('button', { name: 'В ведомость' }).click();
+  await expect(page.getByTestId('finance-note')).toHaveText('бюджет перенесён');
+  await expect(wage).not.toHaveText(wageBefore);
+  await expect(transfer).not.toHaveText(transferBefore);
+  await expect(page.getByRole('table', { name: 'Последние записи' })).toContainText('перенос бюджета');
+  await shot(page, info, 'finance');
+});
+
 test('номера и черты видны, номер меняется на экране игрока', async ({ page }, info) => {
   const panel = page.getByTestId('player-panel');
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();

@@ -61,6 +61,7 @@ import {
   startLiveRound,
 } from '@core/index';
 import type {
+  RebalanceError,
   AcademyError,
   ContractOffer,
   DevChoice,
@@ -71,6 +72,7 @@ import type {
   ScoutingError,
 } from '@core/index';
 import {
+  rebalanceBudget,
   renewContract,
   signFreeAgent,
   signPreContract,
@@ -243,6 +245,10 @@ export interface GameApi extends Game {
   readonly network: (action: NetworkAction) => void;
   /** Итог последнего действия со скаутами рынка. */
   readonly networkNote: string;
+  /** Перенос бюджета: плюс — в недельную ведомость из трансферного, минус — обратно. */
+  readonly rebalance: (toWage: number) => void;
+  /** Итог последнего переноса бюджета. */
+  readonly financeNote: string;
   /** Действие с планом развития своего игрока. */
   readonly development: (action: DevAction) => void;
   /** Итог последнего действия с планом развития. */
@@ -319,6 +325,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const [contractTalk, setContractTalk] = useState<ContractTalk | undefined>(undefined);
   const [contractNote, setContractNote] = useState('');
   const [networkNote, setNetworkNote] = useState('');
+  const [financeNote, setFinanceNote] = useState('');
   const [devNote, setDevNote] = useState('');
   const [careerNote, setCareerNote] = useState('');
   // Автосейв делается не в обработчике, а в эффекте: обработчик обязан быть
@@ -719,6 +726,14 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     setDevNote(outcome.error === undefined ? DEV_DONE[action.kind] : DEV_ERRORS_TEXT[outcome.error]);
   }, []);
 
+  const rebalance = useCallback((toWage: number) => {
+    const outcome = rebalanceBudget(latest.current.season, toWage);
+    if (outcome.error === undefined) {
+      setGame((value) => ({ ...value, season: rebalanceBudget(value.season, toWage).season }));
+    }
+    setFinanceNote(outcome.error === undefined ? 'бюджет перенесён' : REBALANCE_TEXT[outcome.error]);
+  }, []);
+
   const network = useCallback((action: NetworkAction) => {
     const current = latest.current;
     const outcome = runNetwork(current.season, current.dataset, action);
@@ -833,6 +848,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       toggleShortlist: toggleShortlistOf,
       network,
       networkNote,
+      rebalance,
+      financeNote,
       development,
       devNote,
       takeJob,
@@ -898,6 +915,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       toggleShortlistOf,
       network,
       networkNote,
+      rebalance,
+      financeNote,
       development,
       devNote,
       takeJob,
@@ -1032,3 +1051,9 @@ export interface ContractTalk {
   readonly playerId: string;
   readonly kind: 'renew' | 'pre' | 'free';
 }
+
+const REBALANCE_TEXT: Record<RebalanceError, string> = {
+  amount: 'укажите сумму',
+  transfer: 'не хватает трансферного бюджета',
+  wage: 'не хватает свободной ведомости',
+};

@@ -1,4 +1,4 @@
-/** Совет: задача на сезон, доверие, лента решений и предложения работы. */
+/** Совет: задача на сезон, доверие, финансы клуба, лента решений и предложения работы. */
 import type { CareerEvent, Club, JobOffer, ManagerStyle } from '@core/index';
 import {
   divisionOf,
@@ -23,6 +23,7 @@ import {
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
+import { FinanceSection } from '../components/FinanceSection.tsx';
 import { clubEuroCup, euroNames, STAGE_LABELS } from '../europe.ts';
 
 interface EventRow extends CareerEvent {
@@ -190,6 +191,8 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
           )}
         </Tile>
       </div>
+
+      <FinanceSection game={game} />
 
       <Section title="Предложения работы">
         <DataTable
