@@ -1,6 +1,7 @@
 /** Состав и тактика: формация, расстановка по слотам, автосостав, готовность. */
 import type { Club, FormationId, Player, Position } from '@core/index';
 import {
+  dressingRoom,
   expiringPlayers,
   isExpiring,
   preContractOf,
@@ -163,7 +164,7 @@ export function SquadScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     <>
       <ScreenHeader
         title="Состав"
-        note={`${club.name} · игроков ${club.squad.length} · сила состава ${squadStrength(club)}`}
+        note={`${club.name} · игроков ${club.squad.length} · сила состава ${squadStrength(club)} · атмосфера ${dressingRoom(club)}`}
         actions={
           <Button variant="primary" onClick={game.autoLineup}>
             Автосостав

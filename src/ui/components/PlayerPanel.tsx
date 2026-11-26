@@ -4,7 +4,8 @@
  * Номер игрока своего клуба меняется здесь же.
  */
 import type { Club, Estimate, Player, SeasonState } from '@core/index';
-import { adaptability, ATTRIBUTE_KEYS, averageRating, FULL_KNOWLEDGE, integrationOf, playerEstimate } from '@core/index';
+import { adaptability, ATTRIBUTE_KEYS, averageRating, FULL_KNOWLEDGE, integrationOf, moraleReasons, playerEstimate } from '@core/index';
+import type { MoraleReasonKind } from '@core/index';
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { ClubName } from './Crest.tsx';
 import { Flag, Portrait, ShirtNumber, useFlag } from './Identity.tsx';
@@ -17,6 +18,7 @@ import {
   integrationPct,
   money,
   moneyRange,
+  moraleTone,
   plural,
   positionLabel,
   rangeText,
@@ -26,6 +28,17 @@ import {
   TRAIT_EFFECTS,
   TRAIT_LABELS,
 } from '../format.ts';
+
+/** Причины морали словами игрока. */
+const REASON_TEXT: Record<MoraleReasonKind, string> = {
+  results: 'последние результаты команды',
+  playtime: 'регулярно играет',
+  bench: 'сидит на скамейке, хотя рассчитывал на игру',
+  leaders: 'настроение лидеров раздевалки',
+  contract: 'контракт истекает, а продления нет',
+  rival: 'клуб купил конкурента на его позицию',
+  'wants-out': 'хочет уйти из клуба',
+};
 
 /** Сколько последних оценок показывает экран. */
 const RECENT_RATINGS = 5;
@@ -215,6 +228,18 @@ export function PlayerPanel({
               <Stat label="Адаптивность" value={adaptStars(adaptability(player.id))} />
             )}
           </Tile>
+          {club.id === season.managedClubId && (
+            <Tile title="Настроение">
+              <Stat label="Мораль" value={<Badge tone={moraleTone(player.morale)}>{player.morale}</Badge>} />
+              <ul className="player-panel__traits" data-testid="morale-reasons">
+                {moraleReasons(season, player.id).map((reason) => (
+                  <li key={reason.kind} data-up={reason.up}>
+                    <Badge tone={reason.up ? 'win' : 'loss'}>{reason.up ? '▲' : '▼'}</Badge> {REASON_TEXT[reason.kind]}
+                  </li>
+                ))}
+              </ul>
+            </Tile>
+          )}
           {club.id === season.managedClubId && onDevelopment !== undefined && (
             <DevPlanTile key={player.id} season={season} player={player} note={devNote} onAction={onDevelopment} />
           )}

@@ -1,10 +1,10 @@
 /**
  * Пирамида: карьера во втором дивизионе Англии. При seed и тренере по
- * умолчанию FC Lindhaven занимает второе место и поднимается напрямую, а
- * плей-офф разыгрывают другие клубы — тест проходит сезон и проверяет
- * повышение на экранах. Если смена движка или баланса сдвинет этот исход,
- * клуб выбирается заново (с итерации 29 сыгранность сдвинула прежний исход:
- * третье место и победу в плей-офф).
+ * умолчанию Dunford Rovers занимает третье место и выигрывает плей-офф —
+ * тест проходит сезон и проверяет повышение на экранах. Если смена движка
+ * или баланса сдвинет этот исход, клуб выбирается заново: раньше им был
+ * FC Lindhaven, исходы сдвигали сыгранность (итерация 29) и мораль от
+ * трансферов (итерация 35).
  */
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
@@ -35,16 +35,16 @@ test('сезон во втором дивизионе заканчивается
   await divisions.getByRole('button', { name: 'Первый дивизион' }).click();
   const clubs = page.getByRole('table', { name: 'Клубы лиги' });
   await expect(clubs.getByRole('row')).toHaveCount(21);
-  const lindhaven = clubs.getByRole('row').filter({ hasText: 'FC Lindhaven' });
-  await expect(lindhaven).toContainText(/повышение|плей-офф/);
-  await lindhaven.getByRole('button', { name: 'Выбрать' }).click();
-  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: FC Lindhaven · Первый дивизион · Англия');
+  const dunford = clubs.getByRole('row').filter({ hasText: 'Dunford Rovers' });
+  await expect(dunford).toBeVisible();
+  await dunford.getByRole('button', { name: 'Выбрать' }).click();
+  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Dunford Rovers · Первый дивизион · Англия');
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();
   await expect(onboarding).toBeHidden();
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('FC Lindhaven');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dunford Rovers');
   await expect(page.getByText(/ · Первый дивизион · сезон тур 1 из 38/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Кубок лиги' })).toBeVisible();
 
@@ -53,12 +53,12 @@ test('сезон во втором дивизионе заканчивается
 
   await open(page, 'Таблица');
   const table = page.getByRole('table', { name: 'Таблица лиги' });
-  await expect(table.getByRole('row').nth(2)).toContainText('FC Lindhaven');
+  await expect(table.getByRole('row').nth(3)).toContainText('Dunford Rovers');
   await expect(page.getByRole('list', { name: 'Зоны таблицы' })).toHaveText(/повышение.*плей-офф.*вылет/s);
-  // Плей-офф дивизиона: два полуфинала и финал без клуба — он поднялся напрямую.
+  // Плей-офф дивизиона: два полуфинала и финал, клуб прошёл оба раунда.
   const playoff = page.getByRole('table', { name: 'Матчи плей-офф' });
   await expect(playoff.getByRole('row')).toHaveCount(4);
-  await expect(playoff).not.toContainText('LIN');
+  await expect(playoff.getByRole('row').filter({ hasText: 'финал' }).last()).toContainText(/DUN$/);
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/table-division.png`, fullPage: true });
 
   await divisions.getByRole('button', { name: 'Высший дивизион' }).click();
@@ -72,9 +72,9 @@ test('сезон во втором дивизионе заканчивается
   // Англия: по три вниз из высшего и первого, по три наверх из первого и
   // второго; у пяти стран из двух дивизионов — по три в каждую сторону.
   await expect(moves.getByRole('row')).toHaveCount(1 + 12 + 5 * 6);
-  const promoted = moves.getByRole('row').filter({ hasText: 'FC Lindhaven' });
-  await expect(promoted).toContainText('Первый дивизионВысший дивизионповышение');
-  await expect(promoted).not.toContainText('через плей-офф');
+  await expect(moves.getByRole('row').filter({ hasText: 'Dunford Rovers' })).toContainText(
+    'Первый дивизионВысший дивизионповышение через плей-офф',
+  );
   const history = page.getByRole('table', { name: 'Итоги сезонов' });
   await expect(history.getByRole('row').nth(1)).toContainText('повышение');
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/season-promotion.png`, fullPage: true });

@@ -413,6 +413,23 @@ test('совет ставит дополнительные задачи с пр�
   await expect(page.getByText(/в разделе «Совет»: от них тоже зависит доверие/).first()).toBeVisible();
 });
 
+test('мораль объясняет себя: причины в карточке, атмосфера в составе', async ({ page }, info) => {
+  for (let round = 0; round < 2; round += 1) {
+    await open(page, 'Хаб');
+    await toMatchDay(page);
+    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  }
+  await open(page, 'Состав');
+  await expect(page.getByText(/ · атмосфера \d+/)).toBeVisible();
+  const lineup = page.getByRole('table', { name: /^Состав клуба / }).getByRole('row').filter({ hasText: 'да' }).first();
+  await lineup.locator('.player-link').click();
+  const panel = page.getByTestId('player-panel');
+  const reasons = panel.getByTestId('morale-reasons');
+  await expect(reasons.getByRole('listitem').first()).toBeVisible();
+  await expect(reasons).toContainText('регулярно играет');
+  await shot(page, info, 'morale');
+});
+
 test('номера и черты видны, номер меняется на экране игрока', async ({ page }, info) => {
   const panel = page.getByTestId('player-panel');
   await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
