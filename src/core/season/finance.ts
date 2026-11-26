@@ -171,9 +171,9 @@ export function financeSummary(state: SeasonState): FinanceSummary {
     prize: sum('prize'),
     rebalance: sum('rebalance'),
     sales: deals.filter((deal) => deal.fromClubId === id).reduce((total, deal) => total + deal.fee, 0),
-    purchases: -deals
+    purchases: deals
       .filter((deal) => deal.toClubId === id)
-      .reduce((total, deal) => total + deal.fee + (deal.terms?.bonus ?? 0), 0),
+      .reduce((total, deal) => total - deal.fee - (deal.terms?.bonus ?? 0), 0),
     payroll: (club?.squad ?? []).reduce((total, player) => total + player.contract.wage, 0),
   };
 }
