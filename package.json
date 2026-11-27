@@ -15,6 +15,7 @@
     "e2e": "playwright test",
     "squad": "node src/harness/print-squad.ts",
     "season": "node src/harness/print-season.ts",
+    "balance": "node src/harness/balance-career.ts",
     "pack:fc": "node tools/fc-pack/main.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

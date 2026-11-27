@@ -24,6 +24,7 @@ npm run e2e               # Playwright (нужен собранный/подня
 npm run build             # typecheck + vite build → dist/renderer
 npm run squad -- [shortName] [seed]   # консольный вывод состава клуба
 npm run season -- [seed]              # консольный прогон сезона
+npm run balance -- [сезонов] [seed] [passive|renew]  # длинная карьера: здоровье лиги по сезонам
 npm run pack:fc -- --players FC26.csv  # личный инструмент: пакет лиги из базы EA FC (tools/fc-pack)
 ```
 
