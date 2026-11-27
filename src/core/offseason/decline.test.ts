@@ -120,7 +120,7 @@ describe('объявление о завершении карьеры', () => {
 
   it('шанс: возраст следующего сезона, поправки за роль, скамейку и контракт', () => {
     const base = { ...(club.squad[0] as Player), age: 35, overall: 40, contract: { wage: 1000, untilSeason: 1 } };
-    expect(announceChancePct({ ...base, age: 32 }, club, 50, 1)).toBe(0);
+    expect(announceChancePct({ ...base, age: 31 }, club, 50, 1)).toBe(0);
     expect(announceChancePct({ ...base, age: 39 }, club, 50, 1)).toBe(100);
     expect(announceChancePct(base, club, 50, 1)).toBe(retireChancePct(36));
     expect(announceChancePct(base, club, 10, 1)).toBe(retireChancePct(36) + RETIRE_BENCH);

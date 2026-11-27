@@ -3,6 +3,8 @@
  * молодёжью, репутация, бюджеты и календарь нового сезона. Состояние PRNG
  * продолжается с конца сезона, поэтому карьера воспроизводима по одному seed.
  */
+import { controlledClubId } from '../season/season.ts';
+import { MAX_SQUAD_SIZE } from '../transfer/value.ts';
 import { goalsProgress } from '../season/goals.ts';
 import { earnedEntry, prizeEarnings } from '../season/finance.ts';
 import { freeAgentStream, freeAgentsOffseason } from '../season/freeAgents.ts';
@@ -178,6 +180,49 @@ function nextReputation(club: Club, up: readonly ClubId[], down: readonly ClubId
   return down.includes(club.id) ? clampInt(club.reputation - 1, 1, 100) : club.reputation;
 }
 
+/** На каждые столько пунктов отрыва от средней по дивизиону — пункт возврата. */
+export const REPUTATION_PULL_STEP = 10;
+
+/**
+ * Возврат к середине: репутация сдвигается к средней по дивизиону на пункт
+ * за каждые REPUTATION_PULL_STEP отрыва. Без него лидер копил бы +1 за место
+ * и еврокубки каждый сезон и упирался в потолок, а аутсайдер — в дно.
+ */
+export function reputationPull(reputation: number, divisionMean: number): number {
+  // `+ 0` убирает «минус ноль»: сравнение в сейве и тестах — побайтовое.
+  return Math.trunc((divisionMean - reputation) / REPUTATION_PULL_STEP) + 0;
+}
+
+/**
+ * Состав в пределах лимита: после возвращения арендованных и прихода игроков
+ * по предконтрактам лишние места освобождает сначала слабейшая молодёжь,
+ * набранная в это межсезонье, потом — слабейшие без контрактной роли.
+ * Отпущенные уходят в пул свободных агентов.
+ */
+function withinLimit(
+  squad: readonly Player[],
+  before: ReadonlySet<PlayerId>,
+): { readonly squad: Player[]; readonly released: Player[] } {
+  let result = [...squad];
+  const released: Player[] = [];
+  const weakestOf = (pool: readonly Player[]) =>
+    [...pool].sort((a, b) => a.overall - b.overall || (a.id < b.id ? -1 : 1))[0];
+  while (result.length > MAX_SQUAD_SIZE) {
+    const recruit = weakestOf(result.filter((player) => !before.has(player.id) && player.contract.role === undefined));
+    if (recruit !== undefined) {
+      result = result.filter((player) => player !== recruit);
+      continue;
+    }
+    const spare = weakestOf(result.filter((player) => player.contract.role === undefined)) ?? weakestOf(result);
+    if (spare === undefined) {
+      break;
+    }
+    result = result.filter((player) => player !== spare);
+    released.push(spare);
+  }
+  return { squad: result, released };
+}
+
 /** Прибавка репутации за переход между дивизионами. */
 export const MOVE_REPUTATION: Readonly<Record<DivisionMoveKind, number>> = {
   promoted: 2,
@@ -242,6 +287,13 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     allDivisions(returned).flatMap((division) => division.clubIds.map((id) => [id, division.tier] as const)),
   );
   const names = usedNames(returned);
+  // Средняя репутация дивизиона, где клуб играл сезон: к ней тянутся крайние.
+  const divisionMeans = new Map<ClubId, number>();
+  for (const division of allDivisions(state.world)) {
+    const members = state.world.clubs.filter((club) => division.clubIds.includes(club.id));
+    const mean = Math.trunc(members.reduce((sum, club) => sum + club.reputation, 0) / Math.max(members.length, 1));
+    for (const club of members) divisionMeans.set(club.id, mean);
+  }
   const departures: Departure[] = [];
   let recruits = 0;
 
@@ -255,7 +307,7 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   const leaving: Player[] = [];
   const released: Player[] = [];
   const settledClubs = returned.clubs.map((club) => {
-    const settled = settleSquad(club, seasonNo, minutes, rng, state.managedClubId, pre);
+    const settled = settleSquad(club, seasonNo, minutes, rng, controlledClubId(state), pre);
     departures.push(...settled.departures);
     leaving.push(...settled.leaving);
     released.push(...settled.released);
@@ -269,7 +321,8 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     const reputation = clampInt(
       nextReputation(club, movers.up, movers.down) +
         (move === undefined ? 0 : MOVE_REPUTATION[move.kind]) +
-        (europeBonus.get(club.id) ?? 0),
+        (europeBonus.get(club.id) ?? 0) +
+        reputationPull(club.reputation, divisionMeans.get(club.id) ?? club.reputation),
       1,
       100,
     );
@@ -283,10 +336,18 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     arrivals.set(agreed.toClubId, [...(arrivals.get(agreed.toClubId) ?? []), preContractPlayer(returned, player, agreed)]);
   }
   const clubs = settledClubs.map((club) => {
-    const incoming = arrivals.get(club.id);
-    return incoming === undefined
-      ? club
-      : nextClub(club, joinAll(club.squad, incoming), club.reputation, tiers.get(club.id) ?? 1);
+    const incoming = arrivals.get(club.id) ?? [];
+    const joined = incoming.length === 0 ? club.squad : joinAll(club.squad, incoming);
+    if (joined.length <= MAX_SQUAD_SIZE) {
+      return incoming.length === 0 ? club : nextClub(club, joined, club.reputation, tiers.get(club.id) ?? 1);
+    }
+    const before = new Set((returned.clubs.find((one) => one.id === club.id)?.squad ?? []).map((player) => player.id));
+    const limited = withinLimit(joined, before);
+    released.push(...limited.released);
+    for (const player of limited.released) {
+      departures.push(departure(club.id, player, 'released'));
+    }
+    return nextClub(club, limited.squad, club.reputation, tiers.get(club.id) ?? 1);
   });
   const settledWorld: World = { ...returned, clubs };
   const managedPlace = tablePosition(table, state.managedClubId);

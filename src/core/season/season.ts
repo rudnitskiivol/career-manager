@@ -122,6 +122,14 @@ export interface SeasonState {
   readonly finance: FinanceState;
 }
 
+/**
+ * Клуб под рукой тренера; пустая строка — тренер уволен, и его бывший клуб
+ * живёт как клуб ИИ: продлевает, покупает и продаёт сам.
+ */
+export function controlledClubId(state: SeasonState): ClubId {
+  return state.career.employed ? state.managedClubId : '';
+}
+
 /** Кубок вида `kind` в стране клуба; кубка лиги у страны из одного дивизиона нет. */
 export function clubCup(state: SeasonState, kind: CupKind, clubId: ClubId = state.managedClubId): CupState | undefined {
   const countryId = countryOf(state.world, clubId).id;

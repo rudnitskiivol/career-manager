@@ -11,7 +11,7 @@ import { squadStrength } from '../model/generate.ts';
 import { positionCount, wageDemand, MIN_SQUAD_SIZE } from '../transfer/value.ts';
 
 /** Возраст, с которого игрок может завершить карьеру. */
-export const RETIRE_AGE_MIN = 34;
+export const RETIRE_AGE_MIN = 33;
 
 /** Возраст, в котором карьера заканчивается наверняка. */
 export const RETIRE_AGE_MAX = 40;
@@ -31,8 +31,12 @@ export function retireChancePct(age: number): number {
   if (age >= RETIRE_AGE_MAX) {
     return 100;
   }
-  return clampInt((age - RETIRE_AGE_MIN + 1) * 22, 0, 100);
+  // С 33 лет: 20%, 40%, 60%… — волна ветеранов не копится (итерация 36).
+  return clampInt((age - RETIRE_AGE_MIN + 1) * RETIRE_STEP_PCT, 0, 100);
 }
+
+/** Прибавка шанса завершить карьеру за каждый год после RETIRE_AGE_MIN, п. п. */
+export const RETIRE_STEP_PCT = 20;
 
 /** Поправки шанса завершить карьеру, процентные пункты. */
 export const RETIRE_KEY_PLAYER = -15;

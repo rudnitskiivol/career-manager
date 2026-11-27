@@ -32,7 +32,7 @@ import { newConference } from './press.ts';
 import { revealReports } from '../academy/academy.ts';
 import { scoutDay } from '../scouting/scouting.ts';
 import type { PlayedLive, SeasonState } from './season.ts';
-import { isMatchDay, isSeasonFinished, lastRoundDay, playDay, playMatchDay } from './season.ts';
+import { controlledClubId, isMatchDay, isSeasonFinished, lastRoundDay, playDay, playMatchDay } from './season.ts';
 
 /**
  * Почему время остановилось. `match-day` — сегодня тур; `mail` — пришло то,
@@ -97,12 +97,13 @@ export function advanceDay(state: SeasonState): DayStep {
   const date = state.date + 1;
   const rng = createRng(state.rngState);
   // Отдых до рынка: купленный игрок приходит уже отдохнувшим наравне с остальными.
+  const controlled = controlledClubId(state);
   const market = runMarketDay(
     restDay(state.world, recoveryShares(state.development)),
     state.transfer,
     date,
     rng,
-    state.managedClubId,
+    controlled,
   );
   // Кубки играются после рынка: усталость от среды успевает частично уйти к субботе.
   // Кубок лиги по вторникам, кубок страны по средам: в один день они не встречаются.
@@ -153,12 +154,12 @@ export function advanceDay(state: SeasonState): DayStep {
     moved = { ...moved, world: spring.league, freeAgents: announceFreeAgents(moved.freeAgents, state.seasonNo) };
   }
   // По понедельникам окна ИИ-клубы подбирают свободных агентов.
-  const freeDay = aiFreeSignings(moved.world, moved.freeAgents, state.managedClubId, date, state.seasonNo);
+  const freeDay = aiFreeSignings(moved.world, moved.freeAgents, controlled, date, state.seasonNo);
   if (freeDay.signed.length > 0) {
     moved = { ...moved, world: freeDay.league, freeAgents: freeDay.pool };
   }
   // С 1 января ИИ по понедельникам договаривается с истекающими игроками тренера.
-  const poached = poachDay(moved, date);
+  const poached = controlled === '' ? [] : poachDay(moved, date);
   if (poached.length > 0) {
     moved = { ...moved, contracts: { ...moved.contracts, pre: [...moved.contracts.pre, ...poached] } };
   }
