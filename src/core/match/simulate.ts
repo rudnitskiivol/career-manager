@@ -7,12 +7,22 @@ import { clampInt } from '../model/rating.ts';
 import type { TeamStrength } from './strength.ts';
 
 /** База ожидаемых голов при равных командах (xG × 100); разница — преимущество поля. */
-export const BASE_XG_HOME_100 = 147;
-export const BASE_XG_AWAY_100 = 117;
+export const BASE_XG_HOME_100 = 151;
+export const BASE_XG_AWAY_100 = 113;
 
-/** Один пункт превосходства в атаке над обороной соперника даёт столько процентов xG. */
-const ATTACK_EDGE_PCT = 3;
-/** Центр поля влияет слабее: он решает, кто чаще владеет мячом. */
+/**
+ * Пункт превосходства в классе (атака над обороной соперника против его атаки
+ * над своей обороной, пополам) даёт столько процентов xG одной стороне и
+ * отнимает у другой. Разница нулевая по сумме: сколько голов в матче, она не меняет.
+ */
+const QUALITY_EDGE_PCT = 5;
+/**
+ * Открытость матча — средний перевес атак обеих команд над обороной соперника —
+ * поднимает или опускает xG обеих сторон. Вес меньше, чем у класса: мир может
+ * со временем сдвинуться к обороне (итерация 38), и результативность не должна
+ * уплывать вместе с ним.
+ */
+const OPENNESS_EDGE_PCT = 2;
 const MIDFIELD_EDGE_PCT = 1;
 /** Ограничитель: без него разрыв топ-клуба и новичка даёт неправдоподобный счёт. */
 const MAX_EDGE_PCT = 60;
@@ -31,8 +41,13 @@ export interface ExpectedGoals {
 }
 
 function sideXg(base100: number, side: TeamStrength, opponent: TeamStrength): number {
+  const own = side.attack - opponent.defence;
+  const their = opponent.attack - side.defence;
+  // Удвоенные величины: класс и открытость — полусуммы, считаются в целых.
+  const quality2 = own - their;
+  const openness2 = own + their + 2 * LINE_GAP;
   const edge = clampInt(
-    (side.attack + LINE_GAP - opponent.defence) * ATTACK_EDGE_PCT +
+    Math.trunc((quality2 * QUALITY_EDGE_PCT + openness2 * OPENNESS_EDGE_PCT) / 2) +
       (side.midfield - opponent.midfield) * MIDFIELD_EDGE_PCT,
     -MAX_EDGE_PCT,
     MAX_EDGE_PCT,

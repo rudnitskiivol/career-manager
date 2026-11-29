@@ -207,7 +207,9 @@ describe('сейв', () => {
 describe('отступные в рынке ИИ', () => {
   it('ИИ-клуб платит отступные и забирает игрока без вопроса, приходит письмо', () => {
     const star = [...buyer.squad].sort((a, b) => b.overall - a.overall)[0] as Player;
-    const clause = star.value;
+    // Отступные вдвое ниже стоимости: звезда по такой цене нужна почти любому
+    // покупателю, и тест не зависит от того, чей клуб выпал на такте рынка.
+    const clause = Math.trunc(star.value / 2);
     let state: SeasonState = {
       ...fresh,
       world: {
