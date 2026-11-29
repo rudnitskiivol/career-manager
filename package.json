@@ -16,6 +16,7 @@
     "squad": "node src/harness/print-squad.ts",
     "season": "node src/harness/print-season.ts",
     "balance": "node src/harness/balance-career.ts",
+    "results": "node src/harness/results-realism.ts",
     "pack:fc": "node tools/fc-pack/main.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
