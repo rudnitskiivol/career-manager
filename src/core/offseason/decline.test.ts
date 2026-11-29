@@ -51,7 +51,9 @@ describe('спад по атрибутам', () => {
     const aged = agedAttributes(FLAT, 3);
     expect(80 - aged.pace).toBeGreaterThan(80 - aged.physical);
     expect(80 - aged.physical).toBeGreaterThan(80 - aged.passing);
-    expect(80 - aged.goalkeeping).toBeLessThan(80 - aged.defending);
+    // Вратарская игра стареет не быстрее отбора: с итерации 37 — наравне с ударом и пасом.
+    expect(80 - aged.goalkeeping).toBeLessThanOrEqual(80 - aged.defending);
+    expect(80 - aged.goalkeeping).toBeLessThan(80 - aged.pace);
     expect(AGING_RATE.pace).toBeGreaterThan(AGING_RATE.goalkeeping);
     expect(agedAttributes(FLAT, 0)).toBe(FLAT);
   });
