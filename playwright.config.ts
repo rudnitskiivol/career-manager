@@ -24,6 +24,9 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
+    // Проверки ищут элементы по русскому тексту: язык браузера закреплён, и
+    // игра без выбранного языка определяет русский.
+    locale: 'ru-RU',
   },
   projects: [
     {
