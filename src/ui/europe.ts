@@ -16,21 +16,24 @@ import type {
   TableRow,
 } from '@core/index';
 import { EURO_KINDS, euroFormat, leaguePhaseTable, stageOf } from '@core/index';
+import { dataName, t } from './i18n/index.ts';
 
 /** Названия на случай мира без них в данных. */
-export const DEFAULT_EURO_NAMES: EuropeNames = { main: 'Главный еврокубок', second: 'Второй еврокубок' };
-
-export function euroNames(dataset: Pick<LeagueDataset, 'europe'> | undefined): EuropeNames {
-  return dataset?.europe ?? DEFAULT_EURO_NAMES;
+export function defaultEuroNames(): EuropeNames {
+  return { main: t('competitions.euro.defaultMain'), second: t('competitions.euro.defaultSecond') };
 }
 
-export const STAGE_LABELS: Record<KnockoutStage, string> = {
-  playoff: 'стыки',
-  last16: '1/8 финала',
-  quarter: '1/4 финала',
-  semi: '1/2 финала',
-  final: 'финал',
-};
+/** Названия еврокубков мира: встроенные переводятся, у пакетов — свои. */
+export function euroNames(dataset: Pick<LeagueDataset, 'europe'> | undefined): EuropeNames {
+  const names = dataset?.europe;
+  return names === undefined
+    ? defaultEuroNames()
+    : { main: dataName('europe', 'main', names.main), second: dataName('europe', 'second', names.second) };
+}
+
+export function stageLabel(stage: KnockoutStage): string {
+  return t(`competitions.stage.${stage}`);
+}
 
 /** Сокращение для клетки календаря: первые буквы слов, «Лига Континента» → «ЛК». */
 export function euroShort(name: string): string {
@@ -59,16 +62,21 @@ export function euroMatches(europe: EuropeState | undefined): EuroMatch[] {
   });
 }
 
-/** Стадия матча словами: «этап лиги, тур 3», «1/4 финала, ответный матч». */
-export function euroStageLabel(cup: EuroCup, fixture: Fixture): string {
+/**
+ * Стадия матча словами: «этап лиги, тур 3», «1/4 финала, ответный матч».
+ * Без `legs` — только стадия: «1/4 финала».
+ */
+export function euroStageLabel(cup: EuroCup, fixture: Fixture, legs = true): string {
   const stage = stageOf(cup, fixture);
   if (stage === undefined) {
-    return `этап лиги, тур ${fixture.round}`;
+    return t('competitions.euro.leagueRound', { round: fixture.round });
   }
-  if (stage === 'final') {
-    return 'финал';
+  if (stage === 'final' || !legs) {
+    return stageLabel(stage);
   }
-  return `${STAGE_LABELS[stage]}, ${fixture.round === 1 ? 'первый матч' : 'ответный матч'}`;
+  return t(fixture.round === 1 ? 'competitions.euro.firstLeg' : 'competitions.euro.secondLeg', {
+    stage: stageLabel(stage),
+  });
 }
 
 /** Первая стадия сетки, куда лучшие этапа лиги выходят напрямую. */
@@ -88,11 +96,9 @@ export function euroZone(cup: EuroCup, position: number): EuroZone {
   return position <= format.direct + format.playoff ? 'playoff' : 'out';
 }
 
-export const EURO_ZONE_LABELS: Record<EuroZone, string> = {
-  direct: 'сразу в сетку',
-  playoff: 'стыки',
-  out: 'выбывание',
-};
+export function euroZoneLabel(zone: EuroZone): string {
+  return t(`competitions.euroZone.${zone}`);
+}
 
 /** Еврокубок, в котором играет клуб; не попал никуда — undefined. */
 export function clubEuroCup(europe: EuropeState | undefined, clubId: ClubId): { readonly kind: EuroKind; readonly cup: EuroCup } | undefined {

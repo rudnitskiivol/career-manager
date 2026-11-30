@@ -3,6 +3,7 @@
  * время и где пауза. Показывается один раз — отметка о прочтении живёт в настройках.
  */
 import { Button } from './index.tsx';
+import { useI18n } from '../i18n/index.ts';
 
 export interface OnboardingProps {
   readonly clubName: string;
@@ -10,22 +11,23 @@ export interface OnboardingProps {
 }
 
 export function Onboarding({ clubName, onDone }: OnboardingProps): React.JSX.Element {
+  const { t } = useI18n();
   return (
     <div className="overlay" data-testid="onboarding">
-      <div className="overlay__panel" role="dialog" aria-modal="true" aria-label="С чего начать">
-        <h2 className="section__title">С чего начать</h2>
-        <p className="screen-header__note">{`Вы тренер клуба ${clubName}. Матчи считаются симуляцией: смотрите ленту событий, а не поле.`}</p>
+      <div className="overlay__panel" role="dialog" aria-modal="true" aria-label={t('menu.onboarding.title')}>
+        <h2 className="section__title">{t('menu.onboarding.title')}</h2>
+        <p className="screen-header__note">{t('menu.onboarding.intro', { club: clubName })}</p>
         <ul className="hints">
-          <li>«Продолжить» двигает время по дням до ближайшего события: письма, дедлайна рынка или дня матча. Пробел на клавиатуре, X на геймпаде.</li>
-          <li>В день матча хаб показывает предматч: выйдите на матч и ведите его по минутам или выберите быструю симуляцию.</li>
-          <li>Почта копит события сезона. Предложения клубов, просьбы игроков и пресса ждут ответа и останавливают время.</li>
-          <li>Состав и тренировки меняют силу линий, мораль игроков — их игру. Трансферы работают в открытое окно рынка.</li>
-          <li>Совет ставит задачу на сезон: от её выполнения зависят доверие и работа.</li>
-          <li>Esc или Menu на геймпаде открывает паузу: сохранения, настройки, выход в меню. Клавиша «?» показывает все клавиши и кнопки.</li>
+          <li>{t('menu.onboarding.time')}</li>
+          <li>{t('menu.onboarding.matchDay')}</li>
+          <li>{t('menu.onboarding.mail')}</li>
+          <li>{t('menu.onboarding.squad')}</li>
+          <li>{t('menu.onboarding.board')}</li>
+          <li>{t('menu.onboarding.pause')}</li>
         </ul>
         <div className="screen-header__actions">
           <Button variant="primary" onClick={onDone}>
-            Начать
+            {t('menu.onboarding.start')}
           </Button>
         </div>
       </div>

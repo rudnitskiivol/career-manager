@@ -9,13 +9,11 @@ import { dayMonth, money } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import type { Column } from './index.tsx';
 import { Badge, Button, DataTable, Section, Stat, Tile } from './index.tsx';
+import { t } from '../i18n/index.ts';
 
-const KIND_LABELS: Record<FinanceKind, string> = {
-  gate: 'выручка матча',
-  europe: 'еврокубки',
-  prize: 'призовые за место',
-  rebalance: 'перенос бюджета',
-};
+function kindLabel(kind: FinanceKind): string {
+  return t(`finance.kind.${kind}`);
+}
 
 /** Сколько последних записей журнала видно. */
 const RECENT = 12;
@@ -34,21 +32,21 @@ export function FinanceSection({ game }: { readonly game: GameApi }): React.JSX.
   const perGame = gateToBudget(club, divisionOf(season.world, club.id).tier);
 
   const rows: readonly { key: string; title: string; value: number }[] = [
-    { key: 'gate', title: 'Выручка матчей', value: summary.gate },
-    { key: 'europe', title: 'Еврокубки', value: summary.europe },
-    { key: 'prize', title: 'Призовые за прошлый сезон', value: summary.prize },
-    { key: 'sales', title: 'Продажи игроков', value: summary.sales },
-    { key: 'purchases', title: 'Покупки и подъёмные', value: summary.purchases },
-    { key: 'rebalance', title: 'Переносы бюджета', value: summary.rebalance },
+    { key: 'gate', title: t('finance.row.gate'), value: summary.gate },
+    { key: 'europe', title: t('finance.row.europe'), value: summary.europe },
+    { key: 'prize', title: t('finance.row.prize'), value: summary.prize },
+    { key: 'sales', title: t('finance.row.sales'), value: summary.sales },
+    { key: 'purchases', title: t('finance.row.purchases'), value: summary.purchases },
+    { key: 'rebalance', title: t('finance.row.rebalance'), value: summary.rebalance },
   ];
   const totalColumns: readonly Column<(typeof rows)[number]>[] = [
-    { key: 'title', title: 'Статья', text: true, render: (row) => row.title },
-    { key: 'value', title: 'За сезон', render: (row) => signedMoney(row.value) },
+    { key: 'title', title: t('finance.item'), text: true, render: (row) => row.title },
+    { key: 'value', title: t('finance.season'), render: (row) => signedMoney(row.value) },
   ];
   const entryColumns: readonly Column<FinanceEntry & { readonly no: number }>[] = [
-    { key: 'day', title: 'Дата', text: true, render: (entry) => dayMonth(entry.day) },
-    { key: 'kind', title: 'Статья', text: true, render: (entry) => KIND_LABELS[entry.kind] },
-    { key: 'amount', title: 'Сумма', render: (entry) => signedMoney(entry.amount) },
+    { key: 'day', title: t('finance.date'), text: true, render: (entry) => dayMonth(entry.day) },
+    { key: 'kind', title: t('finance.item'), text: true, render: (entry) => kindLabel(entry.kind) },
+    { key: 'amount', title: t('finance.amount'), render: (entry) => signedMoney(entry.amount) },
   ];
   const recent = season.finance.entries
     .map((entry, no) => ({ ...entry, no }))
@@ -56,17 +54,25 @@ export function FinanceSection({ game }: { readonly game: GameApi }): React.JSX.
     .reverse();
 
   return (
-    <Section title="Финансы">
+    <Section title={t('finance.title')}>
       <div className="grid">
-        <Tile title="Бюджеты">
-          <Stat label="Трансферный бюджет" value={<span data-testid="finance-transfer">{money(club.budget.transfer)}</span>} />
-          <Stat label="Свободная ведомость" value={<span data-testid="finance-wage">{`${money(club.budget.wage)} / нед.`}</span>} />
-          <Stat label="Фонд зарплат" value={`${money(summary.payroll)} / нед.`} />
-          <Stat label="В бюджет с домашнего матча" value={money(perGame)} />
+        <Tile title={t('finance.budgets')}>
+          <Stat
+            label={t('finance.transferBudget')}
+            value={<span data-testid="finance-transfer">{money(club.budget.transfer)}</span>}
+          />
+          <Stat
+            label={t('finance.wageRoom')}
+            value={<span data-testid="finance-wage">{t('finance.perWeek', { amount: money(club.budget.wage) })}</span>}
+          />
+          <Stat label={t('finance.payroll')} value={t('finance.perWeek', { amount: money(summary.payroll) })} />
+          <Stat label={t('finance.perHomeGame')} value={money(perGame)} />
         </Tile>
-        <Tile title="Перенос бюджета">
+        <Tile title={t('finance.rebalanceTitle')}>
           <label className="field">
-            <span className="field__label">Недельная ведомость: {money(amount)} = {money(amount * WAGE_TO_TRANSFER)} трансферного бюджета</span>
+            <span className="field__label">
+              {t('finance.rebalanceLabel', { wage: money(amount), transfer: money(amount * WAGE_TO_TRANSFER) })}
+            </span>
             <input
               className="field__control"
               type="number"
@@ -77,21 +83,21 @@ export function FinanceSection({ game }: { readonly game: GameApi }): React.JSX.
             />
           </label>
           <div className="screen-header__actions">
-            <Button onClick={() => game.rebalance(amount)}>В ведомость</Button>
-            <Button onClick={() => game.rebalance(-amount)}>В трансферы</Button>
+            <Button onClick={() => game.rebalance(amount)}>{t('finance.toWage')}</Button>
+            <Button onClick={() => game.rebalance(-amount)}>{t('finance.toTransfer')}</Button>
           </div>
           <p className="screen-header__note" data-testid="finance-note">
-            {game.financeNote === '' ? 'Перенос действует до конца сезона: летом совет пересчитывает оба бюджета' : game.financeNote}
+            {game.financeNote === '' ? t('finance.rebalanceNote') : game.financeNote}
           </p>
         </Tile>
       </div>
-      <DataTable caption="Движение денег за сезон" columns={totalColumns} items={rows} rowKey={(row) => row.key} />
+      <DataTable caption={t('finance.flow')} columns={totalColumns} items={rows} rowKey={(row) => row.key} />
       <DataTable
-        caption="Последние записи"
+        caption={t('finance.recent')}
         columns={entryColumns}
         items={recent}
         rowKey={(entry) => String(entry.no)}
-        emptyNote="Денег в этом сезоне ещё не приходило"
+        emptyNote={t('finance.recentEmpty')}
       />
     </Section>
   );

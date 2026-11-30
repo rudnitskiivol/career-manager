@@ -1,8 +1,9 @@
 /**
  * Тексты писем. Ядро хранит в письме коды и ссылки, здесь из них собираются
- * тема и текст: клуб и матч берутся из сезона, имя игрока — из самого письма.
+ * тема и текст из каталога `letters`: клуб и матч берутся из сезона, имя
+ * игрока — из самого письма.
  */
-import type { CupState, EuropeNames, Letter, MailCategory, SeasonState } from '@core/index';
+import type { CupState, EuropeNames, Letter, MailCategory, PenaltyScore, SeasonState } from '@core/index';
 import {
   allDivisions,
   euroFormat,
@@ -14,306 +15,328 @@ import {
   tieWinner,
 } from '@core/index';
 import type { EuroMatch } from './europe.ts';
-import { bracketStage, DEFAULT_EURO_NAMES, euroMatches, euroStageLabel, euroZone, STAGE_LABELS } from './europe.ts';
-import {
-  careerEventLabel,
-  dayMonth,
-  departureLabel,
-  money,
-  plural,
-  positionLabel,
-  ratingText,
-  score,
-} from './format.ts';
+import { bracketStage, defaultEuroNames, euroMatches, euroStageLabel, euroZone, stageLabel } from './europe.ts';
+import { careerEventLabel, dayMonth, departureLabel, money, positionLabel, ratingText, score } from './format.ts';
+import { capitalize } from './i18n/translator.ts';
+import { dataName, i18n, t } from './i18n/index.ts';
 
-export const CATEGORY_LABELS: Record<MailCategory, string> = {
-  board: 'Совет',
-  transfers: 'Трансферы',
-  squad: 'Состав',
-  league: 'Лига',
-};
+export function categoryLabel(category: MailCategory): string {
+  return t(`letters.category.${category}`);
+}
 
 export interface LetterText {
   readonly subject: string;
   readonly body: string;
 }
 
-const WINDOW_NAMES = { summer: 'летнее', winter: 'зимнее', closed: 'трансферное' } as const;
+/** Строка матча: «Хозяева — Гости 2:1» и пенальти, если были. */
+function matchLine(
+  club: (id: string | undefined) => string,
+  match: { homeId: string; awayId: string; result?: Parameters<typeof score>[0]; penalties?: PenaltyScore },
+  withPenalties = true,
+): string {
+  const line = t('letters.matchLine', { home: club(match.homeId), away: club(match.awayId), score: score(match.result) });
+  return match.penalties === undefined || !withPenalties
+    ? line
+    : line + t('letters.penalties', { home: String(match.penalties.home), away: String(match.penalties.away) });
+}
 
-export function letterText(letter: Letter, season: SeasonState, europe: EuropeNames = DEFAULT_EURO_NAMES): LetterText {
+function upperFirst(text: string): string {
+  return capitalize(text, i18n().intl);
+}
+
+export function letterText(letter: Letter, season: SeasonState, europe: EuropeNames = defaultEuroNames()): LetterText {
   const club = (id: string | undefined) =>
     season.world.clubs.find((one) => one.id === id)?.name ?? id ?? '';
   const player = letter.playerName ?? letter.playerId ?? '';
   const value = letter.value ?? 0;
-  const window = WINDOW_NAMES[letter.window ?? 'closed'];
+  const window = letter.window ?? 'closed';
   // Срок упоминается, только пока на письмо ещё можно ответить.
-  const deadline = (tail: string) =>
-    isAwaitingReply(letter) ? ` Ответить нужно до ${dayMonth(letter.dueDay ?? letter.day)}${tail}.` : '';
+  const deadline = (offer = false) =>
+    isAwaitingReply(letter)
+      ? t(offer ? 'letters.deadline.offer' : 'letters.deadline', { date: dayMonth(letter.dueDay ?? letter.day) })
+      : '';
 
   switch (letter.kind) {
     case 'offer-received':
       return {
-        subject: `${club(letter.clubId)} хочет купить игрока: ${player}`,
-        body: `${club(letter.clubId)} предлагает ${money(value)} за игрока ${player}.${deadline(' — после этого предложение снимается')}`,
+        subject: t('letters.offer-received.subject', { club: club(letter.clubId), player }),
+        body: t('letters.offer-received.body', { club: club(letter.clubId), fee: money(value), player, deadline: deadline(true) }),
       };
     case 'window-opened':
       return {
-        subject: `Открылось ${window} трансферное окно`,
-        body: `Окно открыто ${value} ${plural(value, 'день', 'дня', 'дней')}: можно покупать, продавать и брать в аренду.`,
+        subject: t(`letters.window-opened.subject.${window}`),
+        body: t('letters.window-opened.body', { count: value }),
       };
     case 'window-deadline':
       return {
-        subject: `Последний день: ${window} окно закрывается`,
-        body: 'Сегодня последний день трансферного окна. Неотвеченные предложения после него снимаются.',
+        subject: t(`letters.window-deadline.subject.${window}`),
+        body: t('letters.window-deadline.body'),
       };
     case 'window-closed':
       return {
-        subject: `Закрылось ${window} окно`,
-        body: 'Переходы до следующего окна невозможны.',
+        subject: t(`letters.window-closed.subject.${window}`),
+        body: t('letters.window-closed.body'),
       };
     case 'player-injured':
       return {
-        subject: `Травма: ${player}`,
-        body: `${player} выбывает на ${value} ${plural(value, 'день', 'дня', 'дней')}.`,
+        subject: t('letters.player-injured.subject', { player }),
+        body: t('letters.player-injured.body', { player, count: value }),
       };
     case 'player-recovered':
       return {
-        subject: `${player} снова в строю`,
-        body: `${player} восстановился после травмы и готов играть.`,
+        subject: t('letters.player-recovered.subject', { player }),
+        body: t('letters.player-recovered.body', { player }),
       };
     case 'player-suspended':
       return {
-        subject: `Дисквалификация: ${player}`,
-        body: `${player} пропустит ${value} ${plural(value, 'матч', 'матча', 'матчей')}.`,
+        subject: t('letters.player-suspended.subject', { player }),
+        body: t('letters.player-suspended.body', { player, count: value }),
       };
     case 'player-departed':
       return {
-        subject: `${player} покинул клуб`,
-        body: `${player}: ${letter.departure === undefined ? 'ушёл' : departureLabel(letter.departure)}.`,
+        subject: t('letters.player-departed.subject', { player }),
+        body: t('letters.player-departed.body', {
+          player,
+          reason: letter.departure === undefined ? t('letters.player-departed.left') : departureLabel(letter.departure),
+        }),
       };
     case 'contracts-expiring':
       return {
-        subject: `Истекают контракты: ${value}`,
-        body: `У ${value} ${plural(value, 'игрока', 'игроков', 'игроков')} контракт заканчивается этим летом. С сегодняшнего дня другие клубы могут договориться с ними о бесплатном переходе — продлите нужных в разделе «Состав».`,
+        subject: t('letters.contracts-expiring.subject', { count: value }),
+        body: t('letters.contracts-expiring.body', { count: value }),
       };
     case 'pre-contract':
       return {
-        subject: `${player} уйдёт в ${club(letter.clubId)}`,
-        body: `${club(letter.clubId)} договорился с игроком ${player} о бесплатном переходе: его контракт истекает, и летом он уйдёт. Продлить его уже нельзя.`,
+        subject: t('letters.pre-contract.subject', { player, club: club(letter.clubId) }),
+        body: t('letters.pre-contract.body', { player, club: club(letter.clubId) }),
       };
     case 'player-retiring':
       return {
-        subject: `${player} завершит карьеру летом`,
-        body: `${player} (${value}) объявил, что после сезона заканчивает играть. Он доиграет сезон за клуб, но продать его уже нельзя — пора искать замену.`,
+        subject: t('letters.player-retiring.subject', { player }),
+        body: t('letters.player-retiring.body', { player, age: value }),
       };
     case 'transfer-request':
       return {
-        subject: `${player} просит трансфер`,
-        body: `${player} несчастлив в клубе (мораль ${value}) и хочет уйти. Продлевать контракт он не станет, а другие клубы знают, что его можно купить дешевле. Поднять настроение помогут игровое время и победы.`,
+        subject: t('letters.transfer-request.subject', { player }),
+        body: t('letters.transfer-request.body', { player, morale: value }),
       };
     case 'player-request':
       return {
-        subject: `${player} просит места в составе`,
-        body: `${player} недоволен игровым временем (мораль ${value}). Пообещайте место — он воспрянет, но слово придётся сдержать: ${PLEDGE_STARTS} матча в старте за ${PLEDGE_ROUNDS} туров. Отказ или молчание ударят по морали.${deadline('')}`,
+        subject: t('letters.player-request.subject', { player }),
+        body: t('letters.player-request.body', {
+          player,
+          morale: value,
+          starts: PLEDGE_STARTS,
+          rounds: PLEDGE_ROUNDS,
+          deadline: deadline(),
+        }),
       };
     case 'pledge-kept':
-      return {
-        subject: `${player}: обещание выполнено`,
-        body: `${player} получил обещанное игровое время и доволен.`,
-      };
     case 'pledge-broken':
       return {
-        subject: `${player}: обещание нарушено`,
-        body: `${player} так и не получил обещанного места в составе. Мораль резко упала.`,
+        subject: t(`letters.${letter.kind}.subject`, { player }),
+        body: t(`letters.${letter.kind}.body`, { player }),
       };
     case 'press-conference': {
       const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
-      const line =
-        fixture === undefined
-          ? club(letter.clubId)
-          : `${club(fixture.homeId)} — ${club(fixture.awayId)} ${score(fixture.result)}`;
+      const line = fixture === undefined ? club(letter.clubId) : matchLine(club, fixture, false);
       return {
-        subject: `Пресс-конференция: ${line}`,
-        body: `Журналисты ждут комментария после матча ${line}. Похвала команде, требование большего или молчание по-разному отзовутся в раздевалке и у совета.${deadline('')}`,
+        subject: t('letters.press-conference.subject', { line }),
+        body: t('letters.press-conference.body', { line, deadline: deadline() }),
       };
     }
     case 'cup-result': {
       const cup = cupOfTie(season, letter.fixtureId);
       const tie = cup?.ties.find((one) => one.id === letter.fixtureId);
-      const line =
-        tie === undefined
-          ? club(letter.clubId)
-          : `${club(tie.homeId)} — ${club(tie.awayId)} ${score(tie.result)}${
-              tie.penalties === undefined ? '' : ` (пен. ${tie.penalties.home}:${tie.penalties.away})`
-            }`;
+      const line = tie === undefined ? club(letter.clubId) : matchLine(club, tie);
       const won = value === 1;
       const final = tie !== undefined && cup?.winnerId !== undefined && tie.winnerId === cup.winnerId;
+      const outcome = won ? (final ? 'trophy' : 'through') : 'out';
       return {
-        subject: `Кубок: ${won ? (final ? 'трофей наш!' : 'проходим дальше') : 'вылет'} — ${line}`,
-        body: won
-          ? final
-            ? `Финал выигран: ${line}. Кубок едет в клуб.`
-            : `Матч кубка: ${line}. Ждём жребия следующего раунда.`
-          : `Матч кубка: ${line}. Борьба за трофей в этом сезоне окончена.`,
+        subject: t(`letters.cup-result.subject.${outcome}`, { line }),
+        body: t(`letters.cup-result.body.${outcome}`, { line }),
       };
     }
     case 'cup-draw': {
       const tie = cupOfTie(season, letter.fixtureId)?.ties.find((one) => one.id === letter.fixtureId);
       return {
-        subject: `Жребий кубка: ${club(letter.clubId)}`,
-        body: `Соперник в кубке — ${club(letter.clubId)}${tie === undefined ? '' : `, ${dayMonth(tie.date)}`}.`,
+        subject: t('letters.cup-draw.subject', { club: club(letter.clubId) }),
+        body:
+          tie === undefined
+            ? t('letters.cup-draw.body', { club: club(letter.clubId) })
+            : t('letters.cup-draw.bodyDated', { club: club(letter.clubId), date: dayMonth(tie.date) }),
       };
     }
     case 'euro-result': {
       const match = euroMatchOf(season, letter.fixtureId);
       if (match === undefined) {
-        return { subject: `Еврокубок: матч с ${club(letter.clubId)}`, body: 'Матч прошлого сезона.' };
+        return {
+          subject: t('letters.euro-result.unknownSubject', { club: club(letter.clubId) }),
+          body: t('letters.euro-result.unknownBody'),
+        };
       }
       const { kind, cup, fixture } = match;
-      const name = europe[kind];
-      const line = `${club(fixture.homeId)} — ${club(fixture.awayId)} ${score(fixture.result)}${
-        fixture.penalties === undefined ? '' : ` (пен. ${fixture.penalties.home}:${fixture.penalties.away})`
-      }`;
+      const line = matchLine(club, fixture);
       return {
-        subject: `${name}: ${line}`,
-        body: `${capitalized(euroStageLabel(cup, fixture))}: ${line}. ${euroOutcome(match, season.managedClubId)}`.trim(),
+        subject: t('letters.euro-result.subject', { competition: europe[kind], line }),
+        body: t('letters.euro-result.body', {
+          stage: upperFirst(euroStageLabel(cup, fixture)),
+          line,
+          outcome: euroOutcome(match, season.managedClubId),
+        }).trim(),
       };
     }
     case 'euro-draw': {
       const match = euroMatchOf(season, letter.fixtureId);
-      const name = match === undefined ? 'Еврокубок' : europe[match.kind];
-      const stage = match === undefined ? 'следующая стадия' : euroStageLabel(match.cup, match.fixture).replace(/, первый матч$/, '');
+      const competition = match === undefined ? t('letters.euro-draw.unknownCompetition') : europe[match.kind];
+      const stage = upperFirst(
+        match === undefined ? t('letters.euro-draw.unknownStage') : euroStageLabel(match.cup, match.fixture, false),
+      );
       return {
-        subject: `${name}: соперник — ${club(letter.clubId)}`,
-        body: `${capitalized(stage)}: соперник — ${club(letter.clubId)}${
-          match === undefined ? '' : `, первый матч ${dayMonth(match.fixture.date)}`
-        }.`,
+        subject: t('letters.euro-draw.subject', { competition, club: club(letter.clubId) }),
+        body:
+          match === undefined
+            ? t('letters.euro-draw.body', { stage, club: club(letter.clubId) })
+            : t('letters.euro-draw.bodyDated', { stage, club: club(letter.clubId), date: dayMonth(match.fixture.date) }),
       };
     }
     case 'match-result': {
       const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
-      const line =
-        fixture === undefined
-          ? club(letter.clubId)
-          : `${club(fixture.homeId)} — ${club(fixture.awayId)} ${score(fixture.result)}`;
+      const line = fixture === undefined ? club(letter.clubId) : matchLine(club, fixture, false);
       const bestId = fixture?.playerOfMatch;
       const best = fixture?.ratings?.find((one) => one.playerId === bestId);
       const names = new Map(
         season.world.clubs.flatMap((one) => one.squad.map((p) => [p.id, p.name] as const)),
       );
+      const name = bestId === undefined ? '' : (names.get(bestId) ?? bestId);
       const star =
         bestId === undefined
           ? ''
-          : ` Игрок матча — ${names.get(bestId) ?? bestId}${best === undefined ? '' : ` (${ratingText(best.rating)})`}.`;
-      return { subject: line, body: `Тур ${fixture?.round ?? ''}: ${line}.${star}` };
+          : best === undefined
+            ? t('letters.match-result.star', { player: name })
+            : t('letters.match-result.starRated', { player: name, rating: ratingText(best.rating) });
+      return {
+        subject: line,
+        body: t('letters.match-result.body', { round: fixture?.round ?? '', line, star }),
+      };
     }
     case 'season-summary':
       return {
-        subject: 'Итоги сезона',
-        body: `Чемпион — ${club(letter.clubId)}. Ваш клуб занял ${value}-е место.`,
+        subject: t('letters.season-summary.subject'),
+        body: t('letters.season-summary.body', { club: club(letter.clubId), place: value }),
       };
     case 'development-summary': {
       const growth = season.history.at(-1)?.growth ?? [];
       const down = growth.filter((one) => one.after < one.before).length;
-      const best = growth[0];
-      const worst = growth.at(-1);
       const line = (one: { playerName: string; before: number; after: number } | undefined) =>
-        one === undefined ? '' : `${one.playerName} ${one.before} → ${one.after}`;
+        one === undefined
+          ? ''
+          : t('letters.growthLine', { player: one.playerName, before: one.before, after: one.after });
       return {
-        subject: 'Итоги развития за межсезонье',
-        body: `Прибавили ${value}, сдали ${down}. Лучший рост: ${line(best)}. Сильнее всех сдал: ${line(worst)}. Подробно — в разделе «Сезон».`,
+        subject: t('letters.development-summary.subject'),
+        body: t('letters.development-summary.body', {
+          up: value,
+          down,
+          best: line(growth[0]),
+          worst: line(growth.at(-1)),
+        }),
       };
     }
     case 'division-move': {
       // К моменту письма клуб уже в новом дивизионе: название берётся из мира.
       const division = allDivisions(season.world).find((one) => one.clubIds.includes(letter.clubId ?? ''));
-      const where = division === undefined ? '' : ` В новом сезоне — ${division.name}.`;
+      const where =
+        division === undefined
+          ? ''
+          : t('letters.division-move.where', { division: dataName('division', division.id, division.name) });
+      const name = club(letter.clubId);
       return value > 0
-        ? { subject: `Повышение: ${club(letter.clubId)} идёт наверх`, body: `${club(letter.clubId)} завоевал повышение в классе.${where}` }
-        : { subject: `Вылет: ${club(letter.clubId)} опускается`, body: `${club(letter.clubId)} покидает дивизион.${where}` };
+        ? {
+            subject: t('letters.division-move.upSubject', { club: name }),
+            body: t('letters.division-move.upBody', { club: name, where }),
+          }
+        : {
+            subject: t('letters.division-move.downSubject', { club: name }),
+            body: t('letters.division-move.downBody', { club: name, where }),
+          };
     }
     case 'playoff-draw': {
       const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
-      const stage = value === 2 ? 'финал' : 'полуфинал';
+      const stage = value === 2 ? 'final' : 'semi';
+      const when =
+        fixture === undefined
+          ? ''
+          : t(fixture.homeId === season.managedClubId ? 'letters.playoff-draw.home' : 'letters.playoff-draw.away', {
+              date: dayMonth(fixture.date),
+            });
       return {
-        subject: `Плей-офф: ${stage} против ${club(letter.clubId)}`,
-        body: `${stage[0]?.toUpperCase() ?? ''}${stage.slice(1)} плей-офф за путёвку наверх — ${club(letter.clubId)}${fixture === undefined ? '' : `, ${dayMonth(fixture.date)}, ${fixture.homeId === season.managedClubId ? 'дома' : 'в гостях'}`}.`,
+        subject: t(`letters.playoff-draw.subject.${stage}`, { club: club(letter.clubId) }),
+        body: t(`letters.playoff-draw.body.${stage}`, { club: club(letter.clubId), when }),
       };
     }
     case 'playoff-result': {
       const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
-      const line =
-        fixture === undefined
-          ? club(letter.clubId)
-          : `${club(fixture.homeId)} — ${club(fixture.awayId)} ${score(fixture.result)}${
-              fixture.penalties === undefined ? '' : ` (пен. ${fixture.penalties.home}:${fixture.penalties.away})`
-            }`;
+      const line = fixture === undefined ? club(letter.clubId) : matchLine(club, fixture);
       const final = fixture?.round === 2;
-      const won = value === 1;
+      const outcome = value === 1 ? (final ? 'promoted' : 'final') : 'out';
       return {
-        subject: `Плей-офф: ${won ? (final ? 'повышение!' : 'выходим в финал') : 'вылет из плей-офф'} — ${line}`,
-        body: won
-          ? final
-            ? `Финал плей-офф выигран: ${line}. В новом сезоне клуб играет дивизионом выше.`
-            : `Полуфинал плей-офф: ${line}. Впереди финал за путёвку наверх.`
-          : `Плей-офф: ${line}. Путёвку наверх в этом сезоне взять не удалось.`,
+        subject: t(`letters.playoff-result.subject.${outcome}`, { line }),
+        body: t(`letters.playoff-result.body.${outcome}`, { line }),
       };
     }
     case 'objective-set':
       return {
-        subject: `Задача совета: место не ниже ${value}-го`,
-        body: `Совет ${club(letter.clubId)} ждёт по итогам сезона место не ниже ${value}-го.${goalsNote(season)}`,
+        subject: t('letters.objective-set.subject', { place: value }),
+        body: t('letters.objective-set.body', { club: club(letter.clubId), place: value, goals: goalsNote(season) }),
       };
     case 'career-event':
       return {
-        subject: `Совет: ${letter.careerEvent === undefined ? 'решение' : careerEventLabel(letter.careerEvent)}`,
-        body: `${club(letter.clubId)}. Доверие совета: ${value}.`,
+        subject: t('letters.career-event.subject', {
+          event:
+            letter.careerEvent === undefined ? t('letters.career-event.decision') : careerEventLabel(letter.careerEvent),
+        }),
+        body: t('letters.career-event.body', { club: club(letter.clubId), trust: value }),
       };
     case 'job-offer':
       return {
-        subject: `Предложение работы: ${club(letter.clubId)}`,
-        body: `${club(letter.clubId)} приглашает вас главным тренером. Задача — место не ниже ${value}-го.${deadline('')}`,
+        subject: t('letters.job-offer.subject', { club: club(letter.clubId) }),
+        body: t('letters.job-offer.body', { club: club(letter.clubId), place: value, deadline: deadline() }),
       };
     case 'scout-report':
       return {
-        subject: `Отчёт скаута: ${value} ${plural(value, 'талант', 'таланта', 'талантов')}`,
-        body: `Скаут прислал отчёт о ${value} ${plural(value, 'молодом игроке', 'молодых игроках', 'молодых игроках')}. Решите в разделе «Академия», кого подписать: через 30 дней находки уйдут к другим.`,
+        subject: t('letters.scout-report.subject', { count: value }),
+        body: t('letters.scout-report.body', { count: value }),
       };
     case 'release-clause':
       return {
-        subject: `${player} ушёл по отступным`,
-        body: `${club(letter.clubId)} заплатил отступные ${money(value)} — ${player} перешёл, не спрашивая клуб.`,
+        subject: t('letters.release-clause.subject', { player }),
+        body: t('letters.release-clause.body', { club: club(letter.clubId), fee: money(value), player }),
       };
     case 'scout-player':
       return {
-        subject: `Отчёт скаута: ${player}`,
-        body: `Скаут закончил отчёт по игроку ${player} (${club(letter.clubId)}): сила, потенциал и атрибуты теперь известны точно.`,
+        subject: t('letters.scout-player.subject', { player }),
+        body: t('letters.scout-player.body', { player, club: club(letter.clubId) }),
       };
     case 'dev-position':
       return {
-        subject: `${player} освоил новую позицию`,
-        body: `По плану развития ${player} освоил позицию «${positionLabel(letter.position ?? 'CM')}»: теперь она знакомая, штраф за неё меньше. Сделать её основной можно в карточке игрока.`,
+        subject: t('letters.dev-position.subject', { player }),
+        body: t('letters.dev-position.body', { player, position: positionLabel(letter.position ?? 'CM') }),
       };
     case 'academy-left':
       return {
-        subject: `${player} покинул академию`,
-        body: `${player} вырос из академии, так и не получив места в основе, и ушёл.`,
+        subject: t('letters.academy-left.subject', { player }),
+        body: t('letters.academy-left.body', { player }),
       };
   }
 }
 
-const RESOLUTION_LABELS = {
-  accepted: 'принято',
-  rejected: 'отклонено',
-  expired: 'просрочено',
-} as const;
-
 /** Статус письма со сроком: ждёт ответа, принято, отклонено, просрочено. */
 export function letterStatus(letter: Letter): string | undefined {
   if (letter.resolution !== undefined) {
-    return RESOLUTION_LABELS[letter.resolution];
+    return t(`letters.resolution.${letter.resolution}`);
   }
-  return letter.dueDay === undefined ? undefined : `ответить до ${dayMonth(letter.dueDay)}`;
+  return letter.dueDay === undefined ? undefined : t('letters.dueBy', { date: dayMonth(letter.dueDay) });
 }
 
 /** Кубок, в котором сыграна пара письма: у каждой страны свои кубки. */
@@ -330,9 +353,9 @@ function euroOutcome({ cup, fixture }: EuroMatch, clubId: string): string {
   if (isDecidingLeg(cup, fixture)) {
     const winner = tieWinner(tieLegs(cup, fixture));
     if (fixture.neutral === true) {
-      return winner === clubId ? 'Трофей наш!' : 'Финал проигран.';
+      return winner === clubId ? t('letters.euroOutcome.trophy') : t('letters.euroOutcome.finalLost');
     }
-    return winner === clubId ? 'Клуб проходит дальше.' : 'Клуб выбывает из турнира.';
+    return winner === clubId ? t('letters.euroOutcome.through') : t('letters.euroOutcome.out');
   }
   // Последний тур этапа лиги: посев уже известен, и место решает судьбу клуба.
   const position = fixture.competitionId === cup.id ? (cup.seeds?.indexOf(clubId) ?? -1) + 1 : 0;
@@ -340,18 +363,14 @@ function euroOutcome({ cup, fixture }: EuroMatch, clubId: string): string {
     return '';
   }
   const zone = euroZone(cup, position);
-  const verdict = zone === 'direct' ? `клуб выходит сразу в ${STAGE_LABELS[bracketStage(cup)]}` : zone === 'playoff' ? 'клуб сыграет в стыках' : 'клуб выбывает';
-  return `Этап лиги окончен: ${position}-е место, ${verdict}.`;
-}
-
-function capitalized(text: string): string {
-  return `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
+  if (zone === 'direct') {
+    return t('letters.euroOutcome.direct', { place: position, stage: stageLabel(bracketStage(cup)) });
+  }
+  return t(zone === 'playoff' ? 'letters.euroOutcome.playoff' : 'letters.euroOutcome.eliminated', { place: position });
 }
 
 /** Упоминание дополнительных задач совета в письме о задачах сезона. */
 function goalsNote(season: SeasonState): string {
   const count = season.career.objective.goals?.length ?? 0;
-  return count === 0
-    ? ''
-    : ` Ещё ${count} ${plural(count, 'задача', 'задачи', 'задач')} — в разделе «Совет»: от них тоже зависит доверие.`;
+  return count === 0 ? '' : t('letters.goalsNote', { count });
 }

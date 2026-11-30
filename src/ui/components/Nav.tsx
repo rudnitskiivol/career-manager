@@ -1,11 +1,12 @@
 /** Навигация: рельса слева в широкой раскладке, табы снизу в узкой. */
-import { SCREEN_TITLES } from '../state/actions.ts';
+import { screenTitle } from '../state/actions.ts';
 import type { ScreenId } from '../state/game.ts';
 import { SCREENS } from '../state/game.ts';
 import type { ClubLike } from './Crest.tsx';
 import type { IconName } from './Icon.tsx';
 import { Icon } from './Icon.tsx';
 import { ClubName } from './Crest.tsx';
+import { useI18n } from '../i18n/index.ts';
 
 /** Иконка раздела: у разделов те же имена, что и в наборе иконок. */
 export const NAV_ICONS: Record<ScreenId, IconName> = {
@@ -55,8 +56,9 @@ export function Nav({
   onMore,
   onPause,
 }: NavProps): React.JSX.Element {
+  const { t } = useI18n();
   return (
-    <nav className="nav" aria-label="Разделы">
+    <nav className="nav" aria-label={t('nav.sections')}>
       <p className="nav__brand">Career Manager</p>
       <p className="nav__club">
         <ClubName club={club} />
@@ -73,9 +75,9 @@ export function Nav({
               <span className="nav__icon" aria-hidden="true">
                 <Icon name={NAV_ICONS[screen]} />
               </span>
-              <span className="nav__label">{SCREEN_TITLES[screen]}</span>
+              <span className="nav__label">{screenTitle(screen)}</span>
               {screen === 'mail' && unread > 0 && (
-                <span className="nav__count" data-testid="unread-count" aria-label={`непрочитанных: ${unread}`}>
+                <span className="nav__count" data-testid="unread-count" aria-label={t('nav.unread', { count: unread })}>
                   {unread}
                 </span>
               )}
@@ -87,7 +89,7 @@ export function Nav({
             <span className="nav__icon" aria-hidden="true">
               <Icon name="pause" />
             </span>
-            <span className="nav__label">Пауза</span>
+            <span className="nav__label">{t('nav.action.pause')}</span>
           </button>
         </li>
         <li className="nav__item--wide nav__item--tool">
@@ -95,7 +97,7 @@ export function Nav({
             <span className="nav__icon" aria-hidden="true">
               <Icon name="help" />
             </span>
-            <span className="nav__label">Клавиши</span>
+            <span className="nav__label">{t('nav.action.keys')}</span>
           </button>
         </li>
         <li className="nav__item--wide nav__item--tool">
@@ -108,7 +110,7 @@ export function Nav({
             <span className="nav__icon" aria-hidden="true">
               <Icon name="settings" />
             </span>
-            <span className="nav__label">Настройки</span>
+            <span className="nav__label">{t('nav.action.settings')}</span>
           </button>
         </li>
         <li className="nav__item--narrow">
@@ -116,7 +118,7 @@ export function Nav({
             <span className="nav__icon" aria-hidden="true">
               <Icon name="more" />
             </span>
-            Ещё
+            {t('nav.more')}
           </button>
         </li>
       </ul>

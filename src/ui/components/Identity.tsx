@@ -10,6 +10,7 @@ import type { FlagStyle } from '../flag.ts';
 import { fallbackFlag, flagSvg } from '../flag.ts';
 import { portraitStyle, portraitSvg } from '../portrait.ts';
 import type { ClubLike } from './Crest.tsx';
+import { t } from '../i18n/index.ts';
 
 export interface PlayerArt {
   /** Флаги наций мира карьеры по id нации. */
@@ -52,7 +53,7 @@ export function Flag({
       src={flag.url}
       width={Math.round((size * 3) / 2)}
       height={size}
-      alt={decorative ? '' : `Флаг: ${flag.name}`}
+      alt={decorative ? '' : t('common.flag', { name: flag.name })}
       title={flag.name}
       data-nation={nationality}
     />
@@ -65,7 +66,7 @@ export function ShirtNumber({ number }: { readonly number: number | undefined })
     return null;
   }
   return (
-    <span className="shirt-number" title={`Номер ${number}`} data-number={number}>
+    <span className="shirt-number" title={t('common.shirtNumber', { number })} data-number={number}>
       {number}
     </span>
   );
@@ -96,7 +97,7 @@ export function Portrait({
       src={url}
       width={size}
       height={size}
-      alt={size >= 48 ? `Портрет: ${player.name}` : ''}
+      alt={size >= 48 ? t('common.portrait', { name: player.name }) : ''}
       data-photo={photo === undefined ? undefined : 'pack'}
     />
   );

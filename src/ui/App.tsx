@@ -44,17 +44,21 @@ import { SimStatus } from './components/SimStatus.tsx';
 import { PromptBar } from './components/PromptBar.tsx';
 import { PauseMenu } from './components/PauseMenu.tsx';
 import { useInputMode } from './state/input.ts';
+import { useI18n } from './i18n/index.ts';
 
 /** Поверх оболочки открыта не более одной панели. */
 type PanelId = 'none' | 'help' | 'settings' | 'more' | 'pause';
 
 export function App(): React.JSX.Element {
+  // Язык — подписка всего дерева: смена перерисовывает интерфейс без перезапуска.
+  const { locale } = useI18n();
   const settings = useSettings();
   const game = useGame(settings.tempo);
   const leagues = useLeagues();
   const art = useLeagueArt(game.season.world.id, leagues.packs);
   const countries = game.season.world.countries;
-  const flags = useMemo(() => nationFlags(game.dataset, { countries }), [game.dataset, countries]);
+  // Названия наций встроенного мира зависят от языка.
+  const flags = useMemo(() => nationFlags(game.dataset, { countries }), [game.dataset, countries, locale]);
   const playerArt = useMemo(() => ({ flags, photos: art.photos }), [flags, art.photos]);
   const withLogos = (shell: React.JSX.Element) => (
     <LogosContext.Provider value={art.logos}>
@@ -98,7 +102,8 @@ export function App(): React.JSX.Element {
         panelOpen:
           panel !== 'none' || game.viewedPlayer !== undefined || game.negotiation !== undefined || !settings.onboarded,
       }),
-    [game, toggleHelp, toggleSettings, closePanel, openPause, panel, settings.onboarded],
+    // Подписи действий собираются на языке интерфейса.
+    [game, toggleHelp, toggleSettings, closePanel, openPause, panel, settings.onboarded, locale],
   );
   // Вне игры и по ходу матча остаются только панели: тур сезона считается один раз.
   // Пока идёт симуляция, слушается только «Пропустить».

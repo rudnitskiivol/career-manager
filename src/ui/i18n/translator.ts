@@ -40,6 +40,8 @@ export interface Translator {
   /** Сообщение, разрезанное по плейсхолдерам, — для подстановки React-узлов. */
   readonly parts: <T>(key: string, values: Readonly<Record<string, T>>, count?: number) => (string | T)[];
   readonly number: (value: number) => string;
+  /** Число с фиксированным числом знаков после запятой: оценка 8,2. */
+  readonly decimal: (value: number, digits: number) => string;
   /** Проценты: значение уже в процентах (42 → «42 %»). */
   readonly percent: (value: number) => string;
   /** Деньги коротко: 12,5 млн €, 850 тыс. €, 850 €. */
@@ -154,6 +156,8 @@ export function createTranslator(locale: Locale, catalogs: Catalogs): Translator
     has: (key) => find(key) !== undefined,
     parts: (key, values, count) => splitMessage(text(key, count) ?? key, values),
     number,
+    decimal: (value, digits) =>
+      new Intl.NumberFormat(info.intl, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value),
     percent: (value) => percents.format(value / 100),
     money: (amount) => {
       const size = Math.abs(amount);

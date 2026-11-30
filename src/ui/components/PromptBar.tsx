@@ -5,6 +5,7 @@
  */
 import type { UiAction } from '../state/actions.ts';
 import type { InputMode } from '../state/input.ts';
+import { t, useI18n } from '../i18n/index.ts';
 
 interface Prompt {
   readonly pad: string;
@@ -20,24 +21,24 @@ function enabled(actions: readonly UiAction[], id: string): UiAction | undefined
 function prompts(actions: readonly UiAction[]): readonly Prompt[] {
   const skip = enabled(actions, 'sim:skip');
   if (skip !== undefined) {
-    return [{ pad: 'B', key: 'Esc', title: 'Пропустить' }];
+    return [{ pad: 'B', key: 'Esc', title: t('nav.prompt.skip') }];
   }
   const list: Prompt[] = [
-    { pad: 'A', key: 'Enter', title: 'Выбрать' },
-    { pad: 'B', key: 'Esc', title: 'Назад' },
+    { pad: 'A', key: 'Enter', title: t('nav.prompt.select') },
+    { pad: 'B', key: 'Esc', title: t('nav.prompt.back') },
   ];
   const main = enabled(actions, 'season:continue') ?? enabled(actions, 'season:live');
   if (main !== undefined) {
-    list.push({ pad: 'X', key: 'Пробел', title: main.title });
+    list.push({ pad: 'X', key: t('nav.key.space'), title: main.title });
   }
   const round = enabled(actions, 'season:round');
   if (round !== undefined) {
     list.push({ pad: 'Y', key: 'F', title: round.title });
   }
   if (enabled(actions, 'screen:next') !== undefined) {
-    list.push({ pad: 'LB RB', key: 'Q E', title: 'Разделы' });
+    list.push({ pad: 'LB RB', key: 'Q E', title: t('nav.prompt.sections') });
   }
-  list.push({ pad: 'View', key: '?', title: 'Справка' });
+  list.push({ pad: 'View', key: '?', title: t('nav.prompt.help') });
   return list;
 }
 
@@ -61,6 +62,8 @@ export function PromptBar({
   readonly mode: InputMode;
   readonly actions: readonly UiAction[];
 }): React.JSX.Element | null {
+  // Подписка на язык: подсказки собираются заново при его смене.
+  useI18n();
   if (mode === 'mouse') {
     return null;
   }

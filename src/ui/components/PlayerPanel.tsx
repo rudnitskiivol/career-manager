@@ -13,32 +13,26 @@ import { DevPlanTile } from './DevPlanTile.tsx';
 import type { DevAction } from '../state/game.ts';
 import {
   adaptStars,
-  ATTRIBUTE_LABELS,
+  attributeLabel,
   dayMonth,
   integrationPct,
   money,
   moneyRange,
   moraleTone,
-  plural,
   positionLabel,
   rangeText,
   ratingText,
   ratingTone,
   signed,
-  TRAIT_EFFECTS,
-  TRAIT_LABELS,
+  traitEffect,
+  traitLabel,
 } from '../format.ts';
+import { t } from '../i18n/index.ts';
 
 /** Причины морали словами игрока. */
-const REASON_TEXT: Record<MoraleReasonKind, string> = {
-  results: 'последние результаты команды',
-  playtime: 'регулярно играет',
-  bench: 'сидит на скамейке, хотя рассчитывал на игру',
-  leaders: 'настроение лидеров раздевалки',
-  contract: 'контракт истекает, а продления нет',
-  rival: 'клуб купил конкурента на его позицию',
-  'wants-out': 'хочет уйти из клуба',
-};
+function reasonText(kind: MoraleReasonKind): string {
+  return t(`player.moraleReason.${kind}`);
+}
 
 /** Сколько последних оценок показывает экран. */
 const RECENT_RATINGS = 5;
@@ -98,8 +92,7 @@ export function PlayerCard({
           {nation.name}
         </span>
         <span className="player-card__meta">
-          {player.age} {plural(player.age, 'год', 'года', 'лет')} · потенциал {potential} ·
-          форма {signed(player.form)} · готовность {player.fitness}%
+          {t('player.meta', { count: player.age, potential, form: signed(player.form), fitness: player.fitness })}
         </span>
       </div>
     </div>
@@ -137,12 +130,12 @@ export function PlayerPanel({
   const holders = new Map(club.squad.map((one) => [one.number, one.name]));
   const status =
     player.injuryDaysLeft > 0
-      ? `травма, ${player.injuryDaysLeft} ${plural(player.injuryDaysLeft, 'день', 'дня', 'дней')}`
+      ? t('player.status.injury', { count: player.injuryDaysLeft })
       : player.suspendedMatches > 0
-        ? `дисквалификация, ${player.suspendedMatches} ${plural(player.suspendedMatches, 'матч', 'матча', 'матчей')}`
+        ? t('player.status.suspended', { count: player.suspendedMatches })
         : player.retiring === true
-          ? 'в строю, летом завершает карьеру'
-          : 'в строю';
+          ? t('player.status.retiring')
+          : t('player.status.fit');
 
   return (
     <div className="overlay" data-testid="player-panel" onClick={onClose}>
@@ -150,20 +143,20 @@ export function PlayerPanel({
         className="overlay__panel player-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={`Игрок: ${player.name}`}
+        aria-label={t('player.panel', { name: player.name })}
         onClick={(event) => event.stopPropagation()}
       >
         <PlayerCard player={player} club={club} estimate={estimate} />
         <div className="grid">
-          <Tile title="Атрибуты">
+          <Tile title={t('player.attributes')}>
             {hidden && (
               <p className="empty" data-testid="attributes-hidden">
-                Знание {estimate.pct}%: атрибуты откроет полный отчёт скаута
+                {t('player.hidden', { pct: estimate.pct })}
               </p>
             )}
             {!hidden && ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping' || player.position === 'GK').map((key) => (
               <div key={key} className="attribute">
-                <span className="stat__label">{ATTRIBUTE_LABELS[key]}</span>
+                <span className="stat__label">{attributeLabel(key)}</span>
                 <span className="attribute__bar" aria-hidden="true">
                   <span style={{ width: `${player.attributes[key]}%` }} />
                 </span>
@@ -171,27 +164,30 @@ export function PlayerPanel({
               </div>
             ))}
           </Tile>
-          <Tile title="Сезон">
-            <Stat label="Матчи" value={stats?.matches ?? 0} />
-            <Stat label="Голы · передачи" value={`${stats?.goals ?? 0} · ${stats?.assists ?? 0}`} />
-            <Stat label="Средняя оценка" value={average === undefined ? '—' : ratingText(average)} />
-            <Stat label="Состояние" value={status} />
+          <Tile title={t('player.season')}>
+            <Stat label={t('player.matches')} value={stats?.matches ?? 0} />
+            <Stat
+              label={t('player.goalsAssists')}
+              value={t('player.goalsAssistsValue', { goals: stats?.goals ?? 0, assists: stats?.assists ?? 0 })}
+            />
+            <Stat label={t('player.average')} value={average === undefined ? '—' : ratingText(average)} />
+            <Stat label={t('player.status')} value={status} />
           </Tile>
-          <Tile title="Черты">
+          <Tile title={t('player.traits')}>
             {player.traits.length === 0 ? (
-              <p className="empty">Особых черт нет</p>
+              <p className="empty">{t('player.noTraits')}</p>
             ) : (
               <ul className="player-panel__traits" data-testid="player-traits">
                 {player.traits.map((trait) => (
                   <li key={trait} data-trait={trait}>
-                    <b>{TRAIT_LABELS[trait]}</b> — {TRAIT_EFFECTS[trait]}
+                    <b>{traitLabel(trait)}</b> — {traitEffect(trait)}
                   </li>
                 ))}
               </ul>
             )}
             {own && (
               <label className="field">
-                <span className="field__label">Номер</span>
+                <span className="field__label">{t('player.number')}</span>
                 <select
                   className="field__control"
                   value={player.number}
@@ -201,7 +197,7 @@ export function PlayerPanel({
                     const holder = number === player.number ? undefined : holders.get(number);
                     return (
                       <option key={number} value={number}>
-                        {holder === undefined ? number : `${number} · обмен с ${holder}`}
+                        {holder === undefined ? number : t('player.numberSwap', { number, holder })}
                       </option>
                     );
                   })}
@@ -209,32 +205,39 @@ export function PlayerPanel({
               </label>
             )}
           </Tile>
-          <Tile title="Контракт">
-            <Stat label="Стоимость" value={estimate === undefined ? money(player.value) : moneyRange(estimate.value)} />
-            <Stat label="Зарплата" value={`${money(player.contract.wage)} / нед.`} />
-            <Stat label="До сезона" value={player.contract.untilSeason} />
+          <Tile title={t('player.contract')}>
+            <Stat
+              label={t('player.value')}
+              value={estimate === undefined ? money(player.value) : moneyRange(estimate.value)}
+            />
+            <Stat label={t('player.wage')} value={t('player.perWeek', { amount: money(player.contract.wage) })} />
+            <Stat label={t('player.until')} value={player.contract.untilSeason} />
             {club.id === season.managedClubId && onRenew !== undefined && player.loan === undefined && (
-              <Button onClick={onRenew}>Продлить контракт</Button>
+              <Button onClick={onRenew}>{t('player.renew')}</Button>
             )}
-            <Stat label="Мораль" value={player.morale} />
+            <Stat label={t('player.morale')} value={player.morale} />
             {club.id === season.managedClubId && (
               <Stat
-                label="Сыгранность с клубом"
-                value={<span data-testid="player-integration">{integrationPct(integrationOf(player))}%</span>}
+                label={t('player.integration')}
+                value={
+                  <span data-testid="player-integration">
+                    {t('player.percent', { value: integrationPct(integrationOf(player)) })}
+                  </span>
+                }
               />
             )}
             {/* Адаптивность чужого игрока — из полного отчёта скаута. */}
             {(estimate === undefined || estimate.pct >= FULL_KNOWLEDGE) && (
-              <Stat label="Адаптивность" value={adaptStars(adaptability(player.id))} />
+              <Stat label={t('player.adaptability')} value={adaptStars(adaptability(player.id))} />
             )}
           </Tile>
           {club.id === season.managedClubId && (
-            <Tile title="Настроение">
-              <Stat label="Мораль" value={<Badge tone={moraleTone(player.morale)}>{player.morale}</Badge>} />
+            <Tile title={t('player.mood')}>
+              <Stat label={t('player.morale')} value={<Badge tone={moraleTone(player.morale)}>{player.morale}</Badge>} />
               <ul className="player-panel__traits" data-testid="morale-reasons">
                 {moraleReasons(season, player.id).map((reason) => (
                   <li key={reason.kind} data-up={reason.up}>
-                    <Badge tone={reason.up ? 'win' : 'loss'}>{reason.up ? '▲' : '▼'}</Badge> {REASON_TEXT[reason.kind]}
+                    <Badge tone={reason.up ? 'win' : 'loss'}>{reason.up ? '▲' : '▼'}</Badge> {reasonText(reason.kind)}
                   </li>
                 ))}
               </ul>
@@ -245,8 +248,8 @@ export function PlayerPanel({
           )}
         </div>
         {recent.length > 0 && (
-          <section className="section" aria-label="Последние оценки">
-            <h3 className="tile__title">Последние оценки</h3>
+          <section className="section" aria-label={t('player.recent')}>
+            <h3 className="tile__title">{t('player.recent')}</h3>
             <ul className="player-panel__recent">
               {recent.map(({ fixture, rating }) => {
                 const rivalId = fixture.homeId === rating.clubId ? fixture.awayId : fixture.homeId;
@@ -255,7 +258,7 @@ export function PlayerPanel({
                     <span>{dayMonth(fixture.date)}</span>
                     <ClubName club={clubs.get(rivalId)} short />
                     <Badge tone={ratingTone(rating.rating)}>{ratingText(rating.rating)}</Badge>
-                    {fixture.playerOfMatch === playerId && <span aria-label="игрок матча">★</span>}
+                    {fixture.playerOfMatch === playerId && <span aria-label={t('player.playerOfMatch')}>★</span>}
                   </li>
                 );
               })}
@@ -263,7 +266,7 @@ export function PlayerPanel({
           </section>
         )}
         <div className="screen-header__actions">
-          <Button onClick={onClose}>Закрыть</Button>
+          <Button onClick={onClose}>{t('common.close')}</Button>
         </div>
       </div>
     </div>

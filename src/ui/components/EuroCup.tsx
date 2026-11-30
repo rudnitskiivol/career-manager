@@ -19,8 +19,9 @@ import type { Column } from './index.tsx';
 import { DataTable, Section } from './index.tsx';
 import { signed } from '../format.ts';
 import { ClubName } from './Crest.tsx';
-import { EURO_ZONE_LABELS, euroLeagueTable, euroZone, STAGE_LABELS } from '../europe.ts';
+import { euroZoneLabel, euroLeagueTable, euroZone, stageLabel } from '../europe.ts';
 import type { EuroZone } from '../europe.ts';
+import { dataName, i18n, t } from '../i18n/index.ts';
 
 /** Зоны этапа лиги рисуются цветами зон дивизиона: наверх, стыки, вниз. */
 const ZONE_STYLE: Record<EuroZone, string> = { direct: 'promote', playoff: 'playoff', out: 'relegate' };
@@ -43,51 +44,51 @@ export function EuroCupView({ cup, clubs, clubId }: EuroCupViewProps): React.JSX
   const columns: readonly Column<TableRow>[] = [
     {
       key: 'pos',
-      title: '#',
+      title: t('table.col.pos'),
       render: (_row, index) => {
         const zone = euroZone(cup, index + 1);
         return (
-          <span className="table-zone" data-zone={ZONE_STYLE[zone]} title={EURO_ZONE_LABELS[zone]}>
+          <span className="table-zone" data-zone={ZONE_STYLE[zone]} title={euroZoneLabel(zone)}>
             {index + 1}
           </span>
         );
       },
     },
-    { key: 'club', title: 'Клуб', text: true, render: (row) => <ClubName club={byId.get(row.clubId)} /> },
-    { key: 'played', title: 'И', render: (row) => row.played },
-    { key: 'won', title: 'В', render: (row) => row.won },
-    { key: 'drawn', title: 'Н', render: (row) => row.drawn },
-    { key: 'lost', title: 'П', render: (row) => row.lost },
-    { key: 'goals', title: 'Мячи', render: (row) => `${row.goalsFor}:${row.goalsAgainst}` },
-    { key: 'diff', title: '±', render: (row) => signed(row.goalDifference) },
-    { key: 'points', title: 'О', render: (row) => row.points },
+    { key: 'club', title: t('table.col.club'), text: true, render: (row) => <ClubName club={byId.get(row.clubId)} /> },
+    { key: 'played', title: t('table.col.played'), render: (row) => row.played },
+    { key: 'won', title: t('table.col.won'), render: (row) => row.won },
+    { key: 'drawn', title: t('table.col.drawn'), render: (row) => row.drawn },
+    { key: 'lost', title: t('table.col.lost'), render: (row) => row.lost },
+    { key: 'goals', title: t('table.col.goals'), render: (row) => `${row.goalsFor}:${row.goalsAgainst}` },
+    { key: 'diff', title: t('table.col.diff'), render: (row) => signed(row.goalDifference) },
+    { key: 'points', title: t('table.col.points'), render: (row) => row.points },
   ];
 
   return (
     <>
       {format.leaguePhase ? (
-        <Section title="Этап лиги">
+        <Section title={t('europe.leaguePhase')}>
           <DataTable
-            caption="Таблица этапа лиги"
+            caption={t('europe.leagueTable')}
             columns={columns}
             items={rows}
             rowKey={(row) => row.clubId}
             highlight={(row) => row.clubId === clubId}
           />
-          <ul className="table-zones" aria-label="Зоны таблицы">
+          <ul className="table-zones" aria-label={t('table.zones')}>
             {zones.map((zone) => (
               <li key={zone}>
-                <span className="table-zone" data-zone={ZONE_STYLE[zone]} /> {EURO_ZONE_LABELS[zone]}
+                <span className="table-zone" data-zone={ZONE_STYLE[zone]} /> {euroZoneLabel(zone)}
               </li>
             ))}
           </ul>
         </Section>
       ) : (
-        <p className="screen-header__note">Участников меньше 16: турнир идёт только на выбывание.</p>
+        <p className="screen-header__note">{t('europe.knockoutOnly')}</p>
       )}
-      <Section title="Плей-офф">
+      <Section title={t('europe.playoff')}>
         {stages.length === 0 ? (
-          <p className="screen-header__note">Сетка появится после этапа лиги.</p>
+          <p className="screen-header__note">{t('europe.bracketLater')}</p>
         ) : (
           stages.map((stage) => (
             <StageTable key={stage} cup={cup} stage={stage} byId={byId} clubId={clubId} />
@@ -123,20 +124,25 @@ function StageTable({
     const penalties =
       leg.penalties === undefined
         ? ''
-        : ` (пен. ${home ? `${leg.penalties.home}:${leg.penalties.away}` : `${leg.penalties.away}:${leg.penalties.home}`})`;
+        : t('europe.penalties', {
+            home: String(home ? leg.penalties.home : leg.penalties.away),
+            away: String(home ? leg.penalties.away : leg.penalties.home),
+          });
     return `${goals}${penalties}`;
   };
   const columns: readonly Column<readonly Fixture[]>[] = [
-    { key: 'home', title: 'Клуб', text: true, render: (legs) => <ClubName club={byId.get(legs[0]!.homeId)} short /> },
-    { key: 'first', title: single ? 'Счёт' : '1-й матч', render: (legs) => legScore(legs[0], legs[0]!.homeId) },
-    ...(single ? [] : [{ key: 'second', title: 'Ответный', render: (legs: readonly Fixture[]) => legScore(legs[1], legs[0]!.homeId) }]),
-    { key: 'away', title: 'Клуб', text: true, render: (legs) => <ClubName club={byId.get(legs[0]!.awayId)} short /> },
+    { key: 'home', title: t('table.col.club'), text: true, render: (legs) => <ClubName club={byId.get(legs[0]!.homeId)} short /> },
+    { key: 'first', title: single ? t('europe.score') : t('europe.firstLeg'), render: (legs) => legScore(legs[0], legs[0]!.homeId) },
+    ...(single
+      ? []
+      : [{ key: 'second', title: t('europe.secondLeg'), render: (legs: readonly Fixture[]) => legScore(legs[1], legs[0]!.homeId) }]),
+    { key: 'away', title: t('table.col.club'), text: true, render: (legs) => <ClubName club={byId.get(legs[0]!.awayId)} short /> },
     ...(single
       ? []
       : [
           {
             key: 'sum',
-            title: 'Сумма',
+            title: t('europe.aggregate'),
             render: (legs: readonly Fixture[]) =>
               legs.every((leg) => leg.result === undefined)
                 ? '—'
@@ -145,7 +151,7 @@ function StageTable({
         ]),
     {
       key: 'winner',
-      title: 'Прошёл',
+      title: t('europe.through'),
       text: true,
       render: (legs) => {
         const winner = tieWinner(legs);
@@ -155,9 +161,9 @@ function StageTable({
   ];
   return (
     <>
-      <h3 className="section__subtitle">{STAGE_LABELS[stage]}</h3>
+      <h3 className="section__subtitle">{stageLabel(stage)}</h3>
       <DataTable
-        caption={`Пары: ${STAGE_LABELS[stage]}`}
+        caption={t('europe.ties', { stage: stageLabel(stage) })}
         columns={columns}
         items={ties}
         rowKey={(legs) => legs[0]!.id}
@@ -167,9 +173,9 @@ function StageTable({
   );
 }
 
-/** Очки в тысячных словами: 5500 → «5,500». */
+/** Очки в тысячных словами: 5500 → «5,500» с десятичным знаком языка. */
 export function coefficientText(milli: number): string {
-  return `${Math.trunc(milli / 1000)},${String(milli % 1000).padStart(3, '0')}`;
+  return i18n().decimal(milli / 1000, 3);
 }
 
 interface CoefficientRow {
@@ -207,27 +213,29 @@ export function CoefficientsView({ world, europe, names, clubId }: CoefficientsV
   }));
   const own = countryOf(world, clubId).id;
   const columns: readonly Column<CoefficientRow>[] = [
-    { key: 'pos', title: '#', render: (_row, index) => index + 1 },
-    { key: 'country', title: 'Страна', text: true, render: (row) => row.country.name },
+    { key: 'pos', title: t('table.col.pos'), render: (_row, index) => index + 1 },
+    {
+      key: 'country',
+      title: t('europe.country'),
+      text: true,
+      render: (row) => dataName('country', row.country.id, row.country.name),
+    },
     {
       key: 'seasons',
-      title: 'По сезонам',
+      title: t('europe.bySeason'),
       text: true,
       render: (row) => (row.seasons.length === 0 ? '—' : row.seasons.map(coefficientText).join(' · ')),
     },
-    { key: 'total', title: 'Сумма', render: (row) => coefficientText(row.total) },
-    { key: 'current', title: 'Этот сезон', render: (row) => coefficientText(row.current) },
+    { key: 'total', title: t('europe.total'), render: (row) => coefficientText(row.total) },
+    { key: 'current', title: t('europe.current'), render: (row) => coefficientText(row.current) },
     { key: 'main', title: names.main, render: (row) => row.places[0] },
     { key: 'second', title: names.second, render: (row) => row.places[1] },
   ];
   return (
-    <Section title="Коэффициенты стран">
-      <p className="screen-header__note">
-        Очки страны за сезон — средние очки её клубов в еврокубках: 2 за победу, 1 за ничью, по 1 за выход в
-        каждую стадию сетки и за титул. Путёвки делятся по сумме пяти последних сезонов.
-      </p>
+    <Section title={t('europe.coefficients')}>
+      <p className="screen-header__note">{t('europe.coefficientsNote')}</p>
       <DataTable
-        caption="Коэффициенты стран"
+        caption={t('europe.coefficients')}
         columns={columns}
         items={rows}
         rowKey={(row) => row.country.id}

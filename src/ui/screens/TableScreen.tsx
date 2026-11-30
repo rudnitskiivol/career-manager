@@ -24,7 +24,8 @@ import { ClubName } from '../components/Crest.tsx';
 import { ChoiceTabs, DivisionTabs } from '../components/DivisionTabs.tsx';
 import { CoefficientsView, EuroCupView } from '../components/EuroCup.tsx';
 import { euroNames } from '../europe.ts';
-import { playedRounds, playoffStage, tableZone, ZONE_LABELS } from '../competitions.ts';
+import { playedRounds, playoffStage, tableZone, zoneLabel } from '../competitions.ts';
+import { dataName, t } from '../i18n/index.ts';
 
 const SCORERS_LIMIT = 10;
 
@@ -37,9 +38,11 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   const cups = europeCups(season.europe);
   // Турниры: страны мира, еврокубки сезона и рейтинг стран, если еврокубки есть.
   const tournaments = [
-    ...(season.world.countries.length > 1 ? season.world.countries : []),
+    ...(season.world.countries.length > 1
+      ? season.world.countries.map((one) => ({ id: one.id, name: dataName('country', one.id, one.name) }))
+      : []),
     ...cups.map((cup) => ({ id: cup.id, name: cup.id === season.europe?.main?.id ? names.main : names.second })),
-    ...(season.europe === undefined ? [] : [{ id: COEFFICIENTS, name: 'Рейтинг стран' }]),
+    ...(season.europe === undefined ? [] : [{ id: COEFFICIENTS, name: t('table.ranking') }]),
   ];
   const [tournament, setTournament] = useState(ownCountry.id);
   const [chosen, setChosen] = useState<string | undefined>(undefined);
@@ -48,12 +51,12 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     setChosen(undefined);
   };
   const euroCup = cups.find((cup) => cup.id === tournament);
-  const tabs = <ChoiceTabs label="Турниры" items={tournaments} value={tournament} onChange={chooseTournament} />;
+  const tabs = <ChoiceTabs label={t('table.tournaments')} items={tournaments} value={tournament} onChange={chooseTournament} />;
   if (euroCup !== undefined) {
     const name = euroCup.id === season.europe?.main?.id ? names.main : names.second;
     return (
       <>
-        <ScreenHeader title="Таблица" note={`${name} · ${euroCup.entrants.length} клубов`} />
+        <ScreenHeader title={t('table.title')} note={t('table.euroNote', { name, count: euroCup.entrants.length })} />
         {tabs}
         <EuroCupView cup={euroCup} clubs={season.world.clubs} clubId={clubId} />
       </>
@@ -62,7 +65,7 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   if (tournament === COEFFICIENTS && season.europe !== undefined) {
     return (
       <>
-        <ScreenHeader title="Таблица" note={`Рейтинг стран · сезон ${season.seasonNo}`} />
+        <ScreenHeader title={t('table.title')} note={t('table.rankingNote', { season: season.seasonNo })} />
         {tabs}
         <CoefficientsView world={season.world} europe={season.europe} names={names} clubId={clubId} />
       </>
@@ -91,11 +94,11 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   const columns: readonly Column<TableRow>[] = [
     {
       key: 'pos',
-      title: '#',
+      title: t('table.col.pos'),
       render: (_row, index) => {
         const zone = tableZone(division, index + 1);
         return (
-          <span className="table-zone" data-zone={zone} title={zone === 'none' ? undefined : ZONE_LABELS[zone]}>
+          <span className="table-zone" data-zone={zone} title={zone === 'none' ? undefined : zoneLabel(zone)}>
             {index + 1}
           </span>
         );
@@ -103,32 +106,36 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     },
     {
       key: 'club',
-      title: 'Клуб',
+      title: t('table.col.club'),
       text: true,
       render: (row) => <ClubName club={clubs.get(row.clubId)} />,
     },
-    { key: 'played', title: 'И', render: (row) => row.played },
-    { key: 'won', title: 'В', render: (row) => row.won },
-    { key: 'drawn', title: 'Н', render: (row) => row.drawn },
-    { key: 'lost', title: 'П', render: (row) => row.lost },
-    { key: 'goals', title: 'Мячи', render: (row) => `${row.goalsFor}:${row.goalsAgainst}` },
-    { key: 'diff', title: '±', render: (row) => signed(row.goalDifference) },
-    { key: 'points', title: 'О', render: (row) => row.points },
+    { key: 'played', title: t('table.col.played'), render: (row) => row.played },
+    { key: 'won', title: t('table.col.won'), render: (row) => row.won },
+    { key: 'drawn', title: t('table.col.drawn'), render: (row) => row.drawn },
+    { key: 'lost', title: t('table.col.lost'), render: (row) => row.lost },
+    { key: 'goals', title: t('table.col.goals'), render: (row) => `${row.goalsFor}:${row.goalsAgainst}` },
+    { key: 'diff', title: t('table.col.diff'), render: (row) => signed(row.goalDifference) },
+    { key: 'points', title: t('table.col.points'), render: (row) => row.points },
   ];
 
   const playoffColumns: readonly Column<Fixture>[] = [
-    { key: 'stage', title: 'Стадия', text: true, render: (item) => playoffStage(item.round) },
-    { key: 'home', title: 'Хозяева', text: true, render: (item) => <ClubName club={clubs.get(item.homeId)} short /> },
+    { key: 'stage', title: t('table.stage'), text: true, render: (item) => playoffStage(item.round) },
+    { key: 'home', title: t('table.col.home'), text: true, render: (item) => <ClubName club={clubs.get(item.homeId)} short /> },
     {
       key: 'score',
-      title: 'Счёт',
+      title: t('table.col.score'),
       render: (item) =>
-        `${score(item.result)}${item.penalties === undefined ? '' : ` (пен. ${item.penalties.home}:${item.penalties.away})`}`,
+        `${score(item.result)}${
+          item.penalties === undefined
+            ? ''
+            : t('table.penalties', { home: String(item.penalties.home), away: String(item.penalties.away) })
+        }`,
     },
-    { key: 'away', title: 'Гости', text: true, render: (item) => <ClubName club={clubs.get(item.awayId)} short /> },
+    { key: 'away', title: t('table.col.away'), text: true, render: (item) => <ClubName club={clubs.get(item.awayId)} short /> },
     {
       key: 'winner',
-      title: 'Прошёл',
+      title: t('table.through'),
       text: true,
       render: (item) => {
         const winner = knockoutWinner(item);
@@ -138,53 +145,57 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
   ];
 
   const scorerColumns: readonly Column<PlayerSeasonStats>[] = [
-    { key: 'pos', title: '#', render: (_row, index) => index + 1 },
+    { key: 'pos', title: t('table.col.pos'), render: (_row, index) => index + 1 },
     {
       key: 'player',
-      title: 'Игрок',
+      title: t('table.col.player'),
       text: true,
       render: (row) => players.get(row.playerId) ?? row.playerId,
     },
     {
       key: 'club',
-      title: 'Клуб',
+      title: t('table.col.club'),
       text: true,
       render: (row) => <ClubName club={clubs.get(row.clubId)} short />,
     },
-    { key: 'matches', title: 'И', render: (row) => row.matches },
-    { key: 'goals', title: 'Голы', render: (row) => row.goals },
-    { key: 'assists', title: 'Пас', render: (row) => row.assists },
-    { key: 'shots', title: 'Удары', render: (row) => row.shots },
+    { key: 'matches', title: t('table.col.played'), render: (row) => row.matches },
+    { key: 'goals', title: t('table.goals'), render: (row) => row.goals },
+    { key: 'assists', title: t('table.assists'), render: (row) => row.assists },
+    { key: 'shots', title: t('table.shots'), render: (row) => row.shots },
   ];
 
   return (
     <>
       <ScreenHeader
-        title="Таблица"
-        note={`${division.name} · сыграно туров: ${playedRounds(season, division)} из ${roundCount(division.clubIds.length)}`}
+        title={t('table.title')}
+        note={t('table.note', {
+          division: dataName('division', division.id, division.name),
+          played: playedRounds(season, division),
+          total: roundCount(division.clubIds.length),
+        })}
       />
       {tabs}
       <DivisionTabs divisions={divisions} value={division.id} onChange={setChosen} />
       <DataTable
-        caption="Таблица лиги"
+        caption={t('table.caption')}
         columns={columns}
         items={rows}
         rowKey={(row) => row.clubId}
         highlight={(row) => row.clubId === clubId}
       />
       {zones.length > 0 && (
-        <ul className="table-zones" aria-label="Зоны таблицы">
+        <ul className="table-zones" aria-label={t('table.zones')}>
           {zones.map((zone) => (
             <li key={zone}>
-              <span className="table-zone" data-zone={zone} /> {ZONE_LABELS[zone]}
+              <span className="table-zone" data-zone={zone} /> {zoneLabel(zone)}
             </li>
           ))}
         </ul>
       )}
       {playoff.length > 0 && (
-        <Section title="Плей-офф">
+        <Section title={t('table.playoff')}>
           <DataTable
-            caption="Матчи плей-офф"
+            caption={t('table.playoffCaption')}
             columns={playoffColumns}
             items={playoff}
             rowKey={(item) => item.id}
@@ -193,14 +204,14 @@ export function TableScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         </Section>
       )}
       {division.id === own.id && (
-        <Section title="Бомбардиры">
+        <Section title={t('table.scorers')}>
           <DataTable
-            caption="Лучшие бомбардиры лиги"
+            caption={t('table.scorersCaption')}
             columns={scorerColumns}
             items={scorers}
             rowKey={(row) => row.playerId}
             highlight={(row) => row.clubId === clubId}
-            emptyNote="Голов пока нет"
+            emptyNote={t('table.noGoals')}
           />
         </Section>
       )}

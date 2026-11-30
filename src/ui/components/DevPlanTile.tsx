@@ -18,7 +18,8 @@ import {
   retrainNeeded,
   XP_PER_POINT,
 } from '@core/index';
-import { ATTRIBUTE_LABELS, INTENSITY_LABELS, plural, positionLabel } from '../format.ts';
+import { attributeLabel, intensityLabel, positionLabel } from '../format.ts';
+import { t } from '../i18n/index.ts';
 import type { DevAction } from '../state/game.ts';
 import { Button, Stat, Tile } from './index.tsx';
 
@@ -41,9 +42,9 @@ export function DevPlanTile({
   const days = plan === undefined ? undefined : retrainDaysLeft(player, plan);
 
   return (
-    <Tile title="План развития">
+    <Tile title={t('development.title')}>
       <label className="field">
-        <span className="field__label">Акцент</span>
+        <span className="field__label">{t('development.focus')}</span>
         <select
           className="field__control"
           value={focus}
@@ -51,13 +52,13 @@ export function DevPlanTile({
         >
           {focusOptions(player.position).map((key) => (
             <option key={key} value={key}>
-              {ATTRIBUTE_LABELS[key]}
+              {attributeLabel(key)}
             </option>
           ))}
         </select>
       </label>
       <label className="field">
-        <span className="field__label">Нагрузка</span>
+        <span className="field__label">{t('development.intensity')}</span>
         <select
           className="field__control"
           value={intensity}
@@ -65,23 +66,25 @@ export function DevPlanTile({
         >
           {DEV_INTENSITIES.map((one) => (
             <option key={one} value={one}>
-              {INTENSITY_LABELS[one]}
+              {intensityLabel(one)}
             </option>
           ))}
         </select>
       </label>
       <label className="field">
-        <span className="field__label">Переучить на позицию</span>
+        <span className="field__label">{t('development.retrainTo')}</span>
         <select
           className="field__control"
           value={target}
           onChange={(event) => setTarget(event.target.value as Position | '')}
         >
-          <option value="">не переучивать</option>
+          <option value="">{t('development.noRetrain')}</option>
           {targets.map((position) => (
             <option key={position} value={position}>
-              {positionLabel(position)} · сила {computeOverall(player.attributes, position)} ·{' '}
-              {retrainNeeded(player.position, position) === RETRAIN_NEAR ? 'соседняя' : 'дальняя'}
+              {t(retrainNeeded(player.position, position) === RETRAIN_NEAR ? 'development.option.near' : 'development.option.far', {
+                position: positionLabel(position),
+                overall: computeOverall(player.attributes, position),
+              })}
             </option>
           ))}
         </select>
@@ -89,17 +92,20 @@ export function DevPlanTile({
       {plan !== undefined && (
         <>
           <Stat
-            label={`Опыт: ${ATTRIBUTE_LABELS[plan.focus]}`}
+            label={t('development.xpLabel', { attribute: attributeLabel(plan.focus) })}
             value={
               <span data-testid="dev-xp">
-                {Math.trunc((plan.xp * 100) / XP_PER_POINT)}% до +1
+                {t('development.xpValue', { percent: Math.trunc((plan.xp * 100) / XP_PER_POINT) })}
               </span>
             }
           />
           {plan.position !== undefined && days !== undefined && (
             <Stat
-              label={`Переучивание: ${positionLabel(plan.position)}`}
-              value={`${Math.trunc((plan.retrain * 100) / retrainNeeded(player.position, plan.position))}% · ещё ${days} ${plural(days, 'день', 'дня', 'дней')}`}
+              label={t('development.retrainLabel', { position: positionLabel(plan.position) })}
+              value={t('development.retrainValue', {
+                percent: Math.trunc((plan.retrain * 100) / retrainNeeded(player.position, plan.position)),
+                count: days,
+              })}
             />
           )}
         </>
@@ -115,22 +121,27 @@ export function DevPlanTile({
             })
           }
         >
-          {plan === undefined ? 'Назначить план' : 'Обновить план'}
+          {plan === undefined ? t('development.assign') : t('development.update')}
         </Button>
-        {plan !== undefined && <Button onClick={() => onAction({ kind: 'clear', playerId: player.id })}>Снять план</Button>}
+        {plan !== undefined && (
+          <Button onClick={() => onAction({ kind: 'clear', playerId: player.id })}>{t('development.clear')}</Button>
+        )}
       </div>
       {player.altPositions.length > 0 && (
         <div className="screen-header__actions">
           {player.altPositions.map((position) => (
             <Button key={position} onClick={() => onAction({ kind: 'main', playerId: player.id, position })}>
-              Основная: {positionLabel(position)} ({computeOverall(player.attributes, position)})
+              {t('development.makeMain', {
+                position: positionLabel(position),
+                overall: computeOverall(player.attributes, position),
+              })}
             </Button>
           ))}
         </div>
       )}
       <p className="screen-header__note" data-testid="dev-note">
         {note === ''
-          ? 'Нагрузка растит быстрее, но съедает отдых: на высокой игрок восстанавливается вдвое медленнее'
+          ? t('development.hint')
           : note}
       </p>
     </Tile>

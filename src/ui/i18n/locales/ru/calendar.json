@@ -1,0 +1,23 @@
+{
+  "today": "сегодня",
+  "dayRound": "матч, тур {round}",
+  "dayMatch": "матч, {title}",
+  "training": "тренировка",
+  "windowOpen": "окно открыто",
+  "deadlineFull": "дедлайн окна",
+  "deadline": "дедлайн",
+  "title": "Календарь",
+  "note": "{month} · сегодня {date}",
+  "back": "Назад",
+  "todayButton": "Сегодня",
+  "forward": "Вперёд",
+  "legend": "Обозначения",
+  "legend.match": "ваш матч",
+  "legend.training": "тренировка",
+  "legend.window": "трансферное окно",
+  "legend.deadline": "последний день окна",
+  "round": "{division} · тур {round} из {rounds} · {date}",
+  "roundMatches": "Матчи тура {round}",
+  "home": "(д)",
+  "away": "(г)"
+}

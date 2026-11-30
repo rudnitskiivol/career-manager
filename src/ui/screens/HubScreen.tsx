@@ -27,7 +27,7 @@ import {
   dayMonth,
   fullDate,
   money,
-  OUTCOME_LABELS,
+  outcomeLabel,
   outcomeFor,
   playerNameMap,
   ratingText,
@@ -37,6 +37,7 @@ import {
 import type { GameApi } from '../state/game.ts';
 import { ClubName, Crest } from '../components/Crest.tsx';
 import { clubEuroCup, euroLeagueTable, euroNames, euroStageLabel } from '../europe.ts';
+import { dataName, i18n, t } from '../i18n/index.ts';
 
 export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { season, clubId } = game;
@@ -50,11 +51,18 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
   const finished = isSeasonFinished(season);
   const rounds = seasonRoundCount(season);
   // Свои туры могут закончиться раньше, чем доиграют дивизионы другого размера.
-  const roundLabel = finished
-    ? 'завершён'
+  const division = managedDivision(season);
+  const noteParams = {
+    date: fullDate(season.date),
+    division: dataName('division', division.id, division.name),
+    round: season.nextRound,
+    rounds,
+  };
+  const headerNote = finished
+    ? t('hub.note.finished', noteParams)
     : ownRoundsDone(season)
-      ? 'туры сыграны, другие дивизионы доигрывают'
-      : `тур ${season.nextRound} из ${rounds}`;
+      ? t('hub.note.waiting', noteParams)
+      : t('hub.note.round', noteParams);
   const lastOutcome = last === undefined ? 'none' : outcomeFor(last, clubId);
   const cup = clubCup(season, 'cup');
   const leagueCup = clubCup(season, 'league-cup');
@@ -75,17 +83,17 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
       <ScreenHeader
         title={club.name}
         icon={<Crest club={club} size={48} />}
-        note={`${fullDate(season.date)} · ${managedDivision(season).name} · сезон ${roundLabel}`}
+        note={headerNote}
         actions={
           <>
             {/* В день тура главная кнопка разворачивается в два способа сыграть матч. */}
             {matchDay ? (
               <>
                 <Button variant="primary" onClick={game.beginLive} disabled={locked}>
-                  Выйти на матч
+                  {t('nav.action.play')}
                 </Button>
                 <Button onClick={game.nextRound} disabled={locked}>
-                  Быстрая симуляция
+                  {t('nav.action.quick')}
                 </Button>
               </>
             ) : (
@@ -94,16 +102,16 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
                 onClick={finished && seasonOver ? game.newSeason : game.continueDay}
                 disabled={locked}
               >
-                {finished && seasonOver ? 'Новый сезон' : 'Продолжить'}
+                {finished && seasonOver ? t('nav.action.newSeason') : t('nav.action.continue')}
               </Button>
             )}
             <Button onClick={game.wholeSeason} disabled={finished || locked}>
-              Сыграть сезон
+              {t('nav.action.season')}
             </Button>
             {/* Туры сыграны, но дни сезона ещё идут: межсезонье можно начать сразу. */}
             {finished && !seasonOver && (
               <Button onClick={game.newSeason} disabled={locked}>
-                Новый сезон
+                {t('nav.action.newSeason')}
               </Button>
             )}
           </>
@@ -129,67 +137,76 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
 
       {idle && (
         <p className="screen-header__note" data-testid="idle-note">
-          Совет уволил тренера: примите предложение работы на экране «Совет»
+          {t('hub.idle')}
         </p>
       )}
 
       <div className="grid">
-        <Tile title="Последний матч">
+        <Tile title={t('hub.last')}>
           {last === undefined ? (
-            <Stat label="Сезон ещё не начался" value="—" />
+            <Stat label={t('hub.notStarted')} value="—" />
           ) : (
             <>
               <Stat
-                label={`${names.get(last.homeId) ?? ''} — ${names.get(last.awayId) ?? ''}`}
+                label={t('hub.teams', { home: names.get(last.homeId) ?? '', away: names.get(last.awayId) ?? '' })}
                 value={score(last.result)}
                 big
               />
               <Stat
-                label="Исход"
+                label={t('hub.outcome')}
                 value={
                   <Badge tone={lastOutcome === 'none' ? 'neutral' : lastOutcome}>
-                    {OUTCOME_LABELS[lastOutcome]}
+                    {outcomeLabel(lastOutcome)}
                   </Badge>
                 }
               />
               {last.playerOfMatch !== undefined && (
                 <Stat
-                  label="Игрок матча"
-                  value={`${playerNameMap(clubs).get(last.playerOfMatch) ?? last.playerOfMatch}${
-                    lastBest === undefined ? '' : `, ${ratingText(lastBest.rating)}`
-                  }`}
+                  label={t('hub.playerOfMatch')}
+                  value={
+                    lastBest === undefined
+                      ? (playerNameMap(clubs).get(last.playerOfMatch) ?? last.playerOfMatch)
+                      : t('hub.playerRated', {
+                          player: playerNameMap(clubs).get(last.playerOfMatch) ?? last.playerOfMatch,
+                          rating: ratingText(lastBest.rating),
+                        })
+                  }
                 />
               )}
             </>
           )}
         </Tile>
 
-        {cup !== undefined && <CupTile title="Кубок" cup={cup} clubId={clubId} clubs={clubs} />}
+        {cup !== undefined && <CupTile title={t('hub.cup')} cup={cup} clubId={clubId} clubs={clubs} />}
         {leagueCup !== undefined && leagueCup.entrants > 0 && (
-          <CupTile title="Кубок лиги" cup={leagueCup} clubId={clubId} clubs={clubs} />
+          <CupTile title={t('hub.leagueCup')} cup={leagueCup} clubId={clubId} clubs={clubs} />
         )}
         {euro !== undefined && <EuroTile names={europe} kind={euro.kind} cup={euro.cup} clubId={clubId} clubs={clubs} />}
 
-        <Tile title="Таблица">
-          <Stat big label="Место" value={`${tablePosition(table, clubId)} из ${managedDivision(season).clubIds.length}`} />
-          <Stat label="Матчи" value={row?.played ?? 0} />
-          <Stat label="Очки" value={row?.points ?? 0} />
-          <Stat label="Мячи" value={`${row?.goalsFor ?? 0} : ${row?.goalsAgainst ?? 0}`} />
+        <Tile title={t('hub.table')}>
+          <Stat
+            big
+            label={t('hub.place')}
+            value={t('hub.placeValue', { place: tablePosition(table, clubId), total: division.clubIds.length })}
+          />
+          <Stat label={t('hub.matches')} value={row?.played ?? 0} />
+          <Stat label={t('hub.points')} value={row?.points ?? 0} />
+          <Stat label={t('hub.goals')} value={t('hub.goalsValue', { for: row?.goalsFor ?? 0, against: row?.goalsAgainst ?? 0 })} />
         </Tile>
 
-        <Tile title="Сила состава">
-          <Stat label="Атака" value={strength.attack} />
-          <Stat label="Центр" value={strength.midfield} />
-          <Stat label="Оборона" value={strength.defence} />
-          <Stat label="Сыгранность" value={`${lineupIntegrationPct(resolveLineup(club))}%`} />
-          <Stat label="Репутация" value={club.reputation} />
+        <Tile title={t('hub.strength')}>
+          <Stat label={t('hub.attack')} value={strength.attack} />
+          <Stat label={t('hub.midfield')} value={strength.midfield} />
+          <Stat label={t('hub.defence')} value={strength.defence} />
+          <Stat label={t('hub.chemistry')} value={t('hub.chemistryValue', { value: lineupIntegrationPct(resolveLineup(club)) })} />
+          <Stat label={t('hub.reputation')} value={club.reputation} />
         </Tile>
 
-        <Tile title="Клуб">
-          <Stat label="Трансферный бюджет" value={money(club.budget.transfer)} />
-          <Stat label="Свободная ведомость" value={`${money(club.budget.wage)} / нед.`} />
-          <Stat label="Стадион" value={club.stadiumCapacity.toLocaleString('ru-RU')} />
-          <Stat label="Игроков" value={club.squad.length} />
+        <Tile title={t('hub.club')}>
+          <Stat label={t('hub.transferBudget')} value={money(club.budget.transfer)} />
+          <Stat label={t('hub.wageRoom')} value={t('hub.perWeek', { amount: money(club.budget.wage) })} />
+          <Stat label={t('hub.stadium')} value={i18n().number(club.stadiumCapacity)} />
+          <Stat label={t('hub.players')} value={club.squad.length} />
         </Tile>
       </div>
     </>
@@ -214,24 +231,24 @@ function CupTile({
   return (
     <Tile title={title}>
       {cup.ties.length === 0 ? (
-        <Stat label="В этом сезоне кубка нет" value="—" />
+        <Stat label={t('hub.noCup')} value="—" />
       ) : cup.winnerId !== undefined ? (
-        <Stat big label="Обладатель" value={<ClubName club={find(cup.winnerId)} />} />
+        <Stat big label={t('hub.winner')} value={<ClubName club={find(cup.winnerId)} />} />
       ) : next !== undefined ? (
         <>
           <Stat
-            label={`${cupRoundLabel(next.round, cupRounds(cup.entrants))} · ${dayMonth(next.date)}`}
-            value={next.homeId === clubId ? 'дома' : 'в гостях'}
+            label={t('hub.stageDate', { stage: cupRoundLabel(next.round, cupRounds(cup.entrants)), date: dayMonth(next.date) })}
+            value={next.homeId === clubId ? t('hub.home') : t('hub.away')}
           />
           <Stat
             big
-            label="Соперник"
+            label={t('hub.opponent')}
             value={<ClubName club={find(next.homeId === clubId ? next.awayId : next.homeId)} />}
           />
         </>
       ) : (
         <Stat
-          label={cup.byes.includes(clubId) ? 'Ждём жребия' : plays ? 'Клуб выбыл' : 'Клуб не участвует'}
+          label={cup.byes.includes(clubId) ? t('hub.awaitingDraw') : plays ? t('hub.knockedOut') : t('hub.notEntered')}
           value="—"
         />
       )}
@@ -260,20 +277,26 @@ function EuroTile({
   const table = cup.seeds === undefined ? euroLeagueTable(cup, clubs) : [];
   const position = table.findIndex((row) => row.clubId === clubId) + 1;
   const venue = (fixture: NonNullable<typeof next>) =>
-    fixture.neutral === true ? 'нейтральное поле' : fixture.homeId === clubId ? 'дома' : 'в гостях';
+    fixture.neutral === true ? t('hub.neutral') : fixture.homeId === clubId ? t('hub.home') : t('hub.away');
   return (
     <Tile title={names[kind]}>
       {cup.winnerId !== undefined ? (
-        <Stat big label="Обладатель" value={<ClubName club={find(cup.winnerId)} />} />
+        <Stat big label={t('hub.winner')} value={<ClubName club={find(cup.winnerId)} />} />
       ) : next !== undefined ? (
         <>
-          <Stat label={`${euroStageLabel(cup, next)} · ${dayMonth(next.date)}`} value={venue(next)} />
-          <Stat big label="Соперник" value={<ClubName club={find(next.homeId === clubId ? next.awayId : next.homeId)} />} />
+          <Stat label={t('hub.stageDate', { stage: euroStageLabel(cup, next), date: dayMonth(next.date) })} value={venue(next)} />
+          <Stat
+            big
+            label={t('hub.opponent')}
+            value={<ClubName club={find(next.homeId === clubId ? next.awayId : next.homeId)} />}
+          />
         </>
       ) : (
-        <Stat label={euroAlive(cup).includes(clubId) ? 'Ждём жребия' : 'Клуб выбыл'} value="—" />
+        <Stat label={euroAlive(cup).includes(clubId) ? t('hub.awaitingDraw') : t('hub.knockedOut')} value="—" />
       )}
-      {position > 0 && <Stat label="Этап лиги" value={`${position} место из ${table.length}`} />}
+      {position > 0 && (
+        <Stat label={t('hub.leaguePhase')} value={t('hub.leaguePhaseValue', { place: position, total: table.length })} />
+      )}
     </Tile>
   );
 }

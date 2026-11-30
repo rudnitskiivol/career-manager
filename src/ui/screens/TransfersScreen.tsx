@@ -55,7 +55,6 @@ import {
   dayMonth,
   money,
   moneyRange,
-  plural,
   positionLabel,
   rangeText,
   signed,
@@ -66,16 +65,12 @@ import { nationFlags } from '../flag.ts';
 import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
 import { PlayerName } from '../components/PlayerLink.tsx';
+import { dataName, t, useI18n } from '../i18n/index.ts';
 
 /** Страница выдачи поиска: рынок из тысяч игроков листается порциями. */
 const PAGE_ROWS = 20;
 
-const SORT_LABELS: Record<MarketSort, string> = {
-  overall: 'по силе',
-  potential: 'по потенциалу',
-  price: 'по цене',
-  age: 'по возрасту',
-};
+const SORTS: readonly MarketSort[] = ['overall', 'potential', 'price', 'age'];
 
 const AGE_LIMITS = [21, 23, 25, 28, 31] as const;
 const OVERALL_FLOORS = [50, 60, 65, 70, 75, 80] as const;
@@ -106,7 +101,6 @@ function Choice({
   );
 }
 
-const TALK_STAGE_LABELS = { club: 'торг с клубом', player: 'контракт с игроком', failed: 'сорваны' } as const;
 
 export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const [position, setPosition] = useState('');
@@ -130,7 +124,9 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   const squadNames = new Map(
     clubs.flatMap((item) => item.squad.map((one) => [one.id, one.name] as const)),
   );
-  const flags = useMemo(() => nationFlags(dataset, season.world), [dataset, season.world]);
+  // Язык — в зависимостях: названия наций встроенного мира переводятся.
+  const { locale } = useI18n();
+  const flags = useMemo(() => nationFlags(dataset, season.world), [dataset, season.world, locale]);
   const nations = useMemo(() => nationIds(dataset), [dataset]);
 
   const filter: MarketFilter = {
@@ -178,19 +174,19 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   const knowledge = (playerId: string, estimate: Estimate | undefined) => {
     const busy = scoutOf.get(playerId);
     if (estimate === undefined || estimate.pct >= FULL_KNOWLEDGE) {
-      return <Badge tone="win">известен</Badge>;
+      return <Badge tone="win">{t('transfers.known')}</Badge>;
     }
     if (busy !== undefined) {
-      return <Badge tone="draw">разведка {estimate.pct}%</Badge>;
+      return <Badge tone="draw">{t('transfers.scouting', { pct: estimate.pct })}</Badge>;
     }
     return (
       <span className="screen-header__actions">
-        <span>{estimate.pct}%</span>
+        <span>{t('transfers.pct', { pct: estimate.pct })}</span>
         <Button
           disabled={freeScout === undefined}
           onClick={() => freeScout !== undefined && game.network({ kind: 'assign', scoutId: freeScout.id, playerId })}
         >
-          Скаут
+          {t('transfers.scoutButton')}
         </Button>
       </span>
     );
@@ -203,7 +199,7 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
         type="button"
         className="player-link"
         aria-pressed={listed}
-        aria-label={listed ? 'Убрать из шортлиста' : 'В шортлист'}
+        aria-label={listed ? t('transfers.unlist') : t('transfers.list')}
         onClick={() => game.toggleShortlist(playerId)}
       >
         {listed ? '★' : '☆'}
@@ -223,15 +219,15 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
               onClick={() => game.openContract(playerId, 'pre')}
               disabled={preContractOf(season, playerId) !== undefined}
             >
-              Предконтракт
+              {t('transfers.preContract')}
             </Button>
           ) : null;
         })()}
       <Button variant="primary" onClick={() => game.openTalk(playerId, 'buy')} disabled={!open || !available}>
-        Переговоры
+        {t('transfers.talks')}
       </Button>
       <Button onClick={() => game.openTalk(playerId, 'loan')} disabled={!open || !available}>
-        Аренда
+        {t('transfers.loan')}
       </Button>
     </span>
   );
@@ -239,30 +235,30 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   const offerColumns: readonly Column<TransferOffer>[] = [
     {
       key: 'player',
-      title: 'Игрок',
+      title: t('table.col.player'),
       text: true,
       render: (offer) => squadNames.get(offer.playerId) ?? offer.playerId,
     },
     {
       key: 'from',
-      title: 'Покупатель',
+      title: t('transfers.buyer'),
       text: true,
       render: (offer) => <ClubName club={byId.get(offer.toClubId)} short />,
     },
-    { key: 'kind', title: 'Вид', text: true, render: (offer) => transferKindLabel(offer.kind) },
-    { key: 'fee', title: 'Сумма', render: (offer) => money(offer.fee) },
-    { key: 'wage', title: 'Зарплата', render: (offer) => `${money(offer.wage)} / нед.` },
-    { key: 'day', title: 'Дата', text: true, render: (offer) => dayMonth(offer.day) },
+    { key: 'kind', title: t('transfers.kind'), text: true, render: (offer) => transferKindLabel(offer.kind) },
+    { key: 'fee', title: t('transfers.fee'), render: (offer) => money(offer.fee) },
+    { key: 'wage', title: t('transfers.wage'), render: (offer) => t('transfers.perWeek', { amount: money(offer.wage) }) },
+    { key: 'day', title: t('transfers.date'), text: true, render: (offer) => dayMonth(offer.day) },
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (offer) => (
         <span className="screen-header__actions">
           <Button variant="primary" onClick={() => game.acceptOffer(offer.id)}>
-            Принять
+            {t('transfers.accept')}
           </Button>
-          <Button onClick={() => game.rejectOffer(offer.id)}>Отклонить</Button>
+          <Button onClick={() => game.rejectOffer(offer.id)}>{t('transfers.reject')}</Button>
         </span>
       ),
     },
@@ -270,105 +266,107 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
 
   const agents = season.freeAgents.filter((agent) => freePosition === '' || agent.player.position === freePosition);
   const agentColumns: readonly Column<FreeAgent>[] = [
-    { key: 'pos', title: 'Поз.', render: (agent) => positionLabel(agent.player.position) },
+    { key: 'pos', title: t('table.col.position'), render: (agent) => positionLabel(agent.player.position) },
     {
       key: 'name',
-      title: 'Игрок',
+      title: t('table.col.player'),
       text: true,
       render: (agent) => <PlayerName name={agent.player.name} nationality={agent.player.nationality} />,
     },
-    { key: 'age', title: 'Возраст', render: (agent) => agent.player.age },
-    { key: 'overall', title: 'OVR', render: (agent) => rangeText(freeAgentEstimate(season, agent.player).overall) },
-    { key: 'days', title: 'Без клуба', render: (agent) => `${season.date - agent.since} дн.` },
+    { key: 'age', title: t('table.col.age'), render: (agent) => agent.player.age },
+    { key: 'overall', title: t('table.col.ovr'), render: (agent) => rangeText(freeAgentEstimate(season, agent.player).overall) },
+    { key: 'days', title: t('transfers.withoutClub'), render: (agent) => t('transfers.days', { days: season.date - agent.since }) },
     {
       key: 'demand',
-      title: 'Запрос',
+      title: t('transfers.demand'),
       render: (agent) =>
-        `${money(freeAgentDemand(agent, expectedRole(agent.player, club), false, season.date))} / нед.`,
+        t('transfers.perWeek', {
+          amount: money(freeAgentDemand(agent, expectedRole(agent.player, club), false, season.date)),
+        }),
     },
     {
       key: 'known',
-      title: 'Знание',
+      title: t('transfers.knowledge'),
       text: true,
       render: (agent) => knowledge(agent.player.id, freeAgentEstimate(season, agent.player)),
     },
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (agent) => (
         <Button variant="primary" onClick={() => game.openContract(agent.player.id, 'free')}>
-          Подписать
+          {t('transfers.sign')}
         </Button>
       ),
     },
   ];
 
   const marketColumns: readonly Column<MarketEntry>[] = [
-    { key: 'star', title: '★', text: true, render: (entry) => star(entry.player.id) },
-    { key: 'pos', title: 'Поз.', render: (entry) => positionLabel(entry.player.position) },
+    { key: 'star', title: t('transfers.star'), text: true, render: (entry) => star(entry.player.id) },
+    { key: 'pos', title: t('table.col.position'), render: (entry) => positionLabel(entry.player.position) },
     {
       key: 'name',
-      title: 'Игрок',
+      title: t('table.col.player'),
       text: true,
       render: (entry) => <PlayerName name={entry.player.name} nationality={entry.player.nationality} />,
     },
-    { key: 'club', title: 'Клуб', text: true, render: (entry) => entry.clubShortName },
-    { key: 'age', title: 'Возраст', render: (entry) => entry.player.age },
-    { key: 'overall', title: 'OVR', render: (entry) => rangeText((estimateFor(entry.player.id, entry) as Estimate).overall) },
+    { key: 'club', title: t('table.col.club'), text: true, render: (entry) => entry.clubShortName },
+    { key: 'age', title: t('table.col.age'), render: (entry) => entry.player.age },
+    { key: 'overall', title: t('table.col.ovr'), render: (entry) => rangeText((estimateFor(entry.player.id, entry) as Estimate).overall) },
     {
       key: 'potential',
-      title: 'Потенциал',
+      title: t('transfers.potential'),
       render: (entry) => rangeText((estimateFor(entry.player.id, entry) as Estimate).potential),
     },
     {
       key: 'gain',
-      title: 'Усиление',
+      title: t('transfers.gain'),
       render: (entry) =>
         signed(midpoint((estimateFor(entry.player.id, entry) as Estimate).overall) - positionBest(club, entry.player.position)),
     },
-    { key: 'value', title: 'Стоимость', render: (entry) => moneyRange((estimateFor(entry.player.id, entry) as Estimate).value) },
-    { key: 'known', title: 'Знание', text: true, render: (entry) => knowledge(entry.player.id, estimateFor(entry.player.id, entry)) },
-    { key: 'wage', title: 'Зарплата', render: (entry) => `${money(entry.player.contract.wage)} / нед.` },
-    { key: 'actions', title: 'Действия', text: true, render: (entry) => talkButtons(entry.player.id, true) },
+    { key: 'value', title: t('transfers.value'), render: (entry) => moneyRange((estimateFor(entry.player.id, entry) as Estimate).value) },
+    { key: 'known', title: t('transfers.knowledge'), text: true, render: (entry) => knowledge(entry.player.id, estimateFor(entry.player.id, entry)) },
+    { key: 'wage', title: t('transfers.wage'), render: (entry) => t('transfers.perWeek', { amount: money(entry.player.contract.wage) }) },
+    { key: 'actions', title: t('menu.slots.actions'), text: true, render: (entry) => talkButtons(entry.player.id, true) },
   ];
 
   const shortlistColumns: readonly Column<{ readonly player: Player; readonly club: Club }>[] = [
-    { key: 'star', title: '★', text: true, render: (row) => star(row.player.id) },
-    { key: 'pos', title: 'Поз.', render: (row) => positionLabel(row.player.position) },
+    { key: 'star', title: t('transfers.star'), text: true, render: (row) => star(row.player.id) },
+    { key: 'pos', title: t('table.col.position'), render: (row) => positionLabel(row.player.position) },
     {
       key: 'name',
-      title: 'Игрок',
+      title: t('table.col.player'),
       text: true,
       render: (row) => <PlayerName name={row.player.name} nationality={row.player.nationality} />,
     },
-    { key: 'club', title: 'Клуб', text: true, render: (row) => <ClubName club={row.club} short /> },
-    { key: 'age', title: 'Возраст', render: (row) => row.player.age },
-    { key: 'overall', title: 'OVR', render: (row) => rangeText((estimateFor(row.player.id) as Estimate).overall) },
-    { key: 'potential', title: 'Потенциал', render: (row) => rangeText((estimateFor(row.player.id) as Estimate).potential) },
-    { key: 'value', title: 'Стоимость', render: (row) => moneyRange((estimateFor(row.player.id) as Estimate).value) },
+    { key: 'club', title: t('table.col.club'), text: true, render: (row) => <ClubName club={row.club} short /> },
+    { key: 'age', title: t('table.col.age'), render: (row) => row.player.age },
+    { key: 'overall', title: t('table.col.ovr'), render: (row) => rangeText((estimateFor(row.player.id) as Estimate).overall) },
+    { key: 'potential', title: t('transfers.potential'), render: (row) => rangeText((estimateFor(row.player.id) as Estimate).potential) },
+    { key: 'value', title: t('transfers.value'), render: (row) => moneyRange((estimateFor(row.player.id) as Estimate).value) },
     {
       key: 'known',
-      title: 'Знание',
+      title: t('transfers.knowledge'),
       text: true,
       render: (row) => (row.club.id === clubId ? '—' : knowledge(row.player.id, estimateFor(row.player.id))),
     },
     {
       key: 'status',
-      title: 'Статус',
+      title: t('table.col.status'),
       text: true,
       render: (row) =>
         row.club.id === clubId ? (
-          <Badge tone="win">в команде</Badge>
+          <Badge tone="win">{t('transfers.inTeam')}</Badge>
         ) : onMarket.has(row.player.id) ? (
-          <Badge>продаётся</Badge>
+          <Badge>{t('transfers.forSale')}</Badge>
         ) : (
-          <Badge tone="loss">не отпускают</Badge>
+          <Badge tone="loss">{t('transfers.notForSale')}</Badge>
         ),
     },
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (row) => talkButtons(row.player.id, row.club.id !== clubId && onMarket.has(row.player.id)),
     },
@@ -377,73 +375,78 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
   const scoutColumns: readonly Column<MarketScout>[] = [
     {
       key: 'name',
-      title: 'Скаут',
+      title: t('transfers.scout'),
       text: true,
       render: (scout) => <PlayerName name={scout.name} nationality={scout.nationality} />,
     },
-    { key: 'level', title: 'Уровень', text: true, render: (scout) => '★'.repeat(scout.level) + '☆'.repeat(5 - scout.level) },
+    { key: 'level', title: t('transfers.level'), text: true, render: (scout) => '★'.repeat(scout.level) + '☆'.repeat(5 - scout.level) },
     {
       key: 'target',
-      title: 'Задание',
+      title: t('transfers.task'),
       text: true,
       render: (scout) =>
         scout.playerId === undefined ? (
-          <Badge>свободен</Badge>
+          <Badge>{t('transfers.free')}</Badge>
         ) : (
           <Badge tone="draw">
-            {squadNames.get(scout.playerId) ?? scout.playerId} · {estimateFor(scout.playerId)?.pct ?? 0}%
+            {t('transfers.taskValue', {
+              player: squadNames.get(scout.playerId) ?? scout.playerId,
+              pct: estimateFor(scout.playerId)?.pct ?? 0,
+            })}
           </Badge>
         ),
     },
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (scout) => (
         <span className="screen-header__actions">
           {scout.playerId !== undefined && (
-            <Button onClick={() => game.network({ kind: 'assign', scoutId: scout.id, playerId: undefined })}>Снять</Button>
+            <Button onClick={() => game.network({ kind: 'assign', scoutId: scout.id, playerId: undefined })}>
+              {t('transfers.unassign')}
+            </Button>
           )}
-          <Button onClick={() => game.network({ kind: 'fire', scoutId: scout.id })}>Уволить</Button>
+          <Button onClick={() => game.network({ kind: 'fire', scoutId: scout.id })}>{t('transfers.fire')}</Button>
         </span>
       ),
     },
   ];
 
   const talkColumns: readonly Column<Talk>[] = [
-    { key: 'player', title: 'Игрок', text: true, render: (talk) => squadNames.get(talk.playerId) ?? talk.playerId },
-    { key: 'club', title: 'Клуб', text: true, render: (talk) => <ClubName club={byId.get(talk.fromClubId)} short /> },
-    { key: 'kind', title: 'Вид', text: true, render: (talk) => transferKindLabel(talk.kind) },
+    { key: 'player', title: t('table.col.player'), text: true, render: (talk) => squadNames.get(talk.playerId) ?? talk.playerId },
+    { key: 'club', title: t('table.col.club'), text: true, render: (talk) => <ClubName club={byId.get(talk.fromClubId)} short /> },
+    { key: 'kind', title: t('transfers.kind'), text: true, render: (talk) => transferKindLabel(talk.kind) },
     {
       key: 'stage',
-      title: 'Этап',
+      title: t('transfers.stageColumn'),
       text: true,
       render: (talk) =>
         isBlocked(talk, season.date) ? (
-          <Badge tone="loss">сорваны до {dayMonth(talk.blockedUntil ?? season.date)}</Badge>
+          <Badge tone="loss">{t('transfers.blockedUntil', { date: dayMonth(talk.blockedUntil ?? season.date) })}</Badge>
         ) : (
-          <Badge tone="draw">{TALK_STAGE_LABELS[talk.stage]}</Badge>
+          <Badge tone="draw">{t(`transfers.stage.${talk.stage}`)}</Badge>
         ),
     },
-    { key: 'amount', title: 'Сумма', render: (talk) => money(talk.agreedFee ?? talk.counterFee ?? 0) },
+    { key: 'amount', title: t('transfers.fee'), render: (talk) => money(talk.agreedFee ?? talk.counterFee ?? 0) },
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (talk) => (
         <Button onClick={() => game.openTalk(talk.playerId, talk.kind)} disabled={!open}>
-          Открыть
+          {t('transfers.open')}
         </Button>
       ),
     },
   ];
 
   const dealColumns: readonly Column<TransferDeal>[] = [
-    { key: 'day', title: 'Дата', text: true, render: (deal) => dayMonth(deal.day) },
-    { key: 'player', title: 'Игрок', text: true, render: (deal) => deal.playerName },
+    { key: 'day', title: t('transfers.date'), text: true, render: (deal) => dayMonth(deal.day) },
+    { key: 'player', title: t('table.col.player'), text: true, render: (deal) => deal.playerName },
     {
       key: 'move',
-      title: 'Переход',
+      title: t('transfers.move'),
       text: true,
       render: (deal) => (
         <>
@@ -452,24 +455,28 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
         </>
       ),
     },
-    { key: 'kind', title: 'Вид', text: true, render: (deal) => transferKindLabel(deal.kind) },
-    { key: 'fee', title: 'Сумма', render: (deal) => money(deal.fee) },
+    { key: 'kind', title: t('transfers.kind'), text: true, render: (deal) => transferKindLabel(deal.kind) },
+    { key: 'fee', title: t('transfers.fee'), render: (deal) => money(deal.fee) },
   ];
 
   return (
     <>
       <ScreenHeader
-        title="Трансферы"
-        note={`${club.name} · ${windowLabel(window)}${open ? ` · до закрытия ${daysLeft} ${plural(daysLeft, 'день', 'дня', 'дней')}` : ''}`}
+        title={t('transfers.title')}
+        note={
+          open
+            ? t('transfers.noteOpen', { club: club.name, window: windowLabel(window), count: daysLeft })
+            : t('transfers.note', { club: club.name, window: windowLabel(window) })
+        }
       />
 
       <div className="grid">
-        <Tile title="Бюджет">
-          <Stat big label="Трансферный" value={money(club.budget.transfer)} />
-          <Stat label="Свободная ведомость" value={`${money(club.budget.wage)} / нед.`} />
-          <Stat label="Игроков" value={`${club.squad.length} из ${MAX_SQUAD_SIZE}`} />
+        <Tile title={t('transfers.budget')}>
+          <Stat big label={t('transfers.transferBudget')} value={money(club.budget.transfer)} />
+          <Stat label={t('transfers.wageRoom')} value={t('transfers.perWeek', { amount: money(club.budget.wage) })} />
+          <Stat label={t('transfers.players')} value={t('transfers.playersValue', { count: club.squad.length, max: MAX_SQUAD_SIZE })} />
           <Stat
-            label="Входящих предложений"
+            label={t('transfers.incomingCount')}
             value={
               <Badge tone={season.transfer.incoming.length > 0 ? 'draw' : 'neutral'}>
                 {season.transfer.incoming.length}
@@ -478,47 +485,53 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
           />
         </Tile>
 
-        <Tile title="Поиск">
+        <Tile title={t('transfers.search')}>
           <Choice
-            label="Позиция"
+            label={t('transfers.position')}
             value={position}
-            options={[['', 'все'], ...POSITIONS.map((one) => [one, positionLabel(one)] as const)]}
+            options={[['', t('transfers.all')], ...POSITIONS.map((one) => [one, positionLabel(one)] as const)]}
             onChange={refine(setPosition)}
           />
           <Choice
-            label="Возраст до"
+            label={t('transfers.ageUpTo')}
             value={maxAge}
-            options={[['', 'любой'], ...AGE_LIMITS.map((age) => [String(age), `${age} лет`] as const)]}
+            options={[
+              ['', t('transfers.anyAge')],
+              ...AGE_LIMITS.map((age) => [String(age), t('transfers.years', { age })] as const),
+            ]}
             onChange={refine(setMaxAge)}
           />
           <Choice
-            label="Сила от"
+            label={t('transfers.overallFrom')}
             value={minOverall}
-            options={[['', 'любая'], ...OVERALL_FLOORS.map((one) => [String(one), String(one)] as const)]}
+            options={[['', t('transfers.anyFemale')], ...OVERALL_FLOORS.map((one) => [String(one), String(one)] as const)]}
             onChange={refine(setMinOverall)}
           />
           <Choice
-            label="Цена до"
+            label={t('transfers.priceUpTo')}
             value={maxPrice}
-            options={[['', 'любая'], ...PRICE_LIMITS.map((one) => [String(one), money(one)] as const)]}
+            options={[['', t('transfers.anyFemale')], ...PRICE_LIMITS.map((one) => [String(one), money(one)] as const)]}
             onChange={refine(setMaxPrice)}
           />
           <Choice
-            label="Страна клуба"
+            label={t('transfers.country')}
             value={countryId}
-            options={[['', 'все'], ...season.world.countries.map((one) => [one.id, one.name] as const)]}
+            options={[
+              ['', t('transfers.all')],
+              ...season.world.countries.map((one) => [one.id, dataName('country', one.id, one.name)] as const),
+            ]}
             onChange={refine(setCountryId)}
           />
           <Choice
-            label="Нация"
+            label={t('transfers.nation')}
             value={nationality}
-            options={[['', 'любая'], ...nations.map((id) => [id, flags.get(id)?.name ?? id] as const)]}
+            options={[['', t('transfers.anyFemale')], ...nations.map((id) => [id, flags.get(id)?.name ?? id] as const)]}
             onChange={refine(setNationality)}
           />
           <Choice
-            label="Сортировка"
+            label={t('transfers.sorting')}
             value={sort}
-            options={Object.entries(SORT_LABELS)}
+            options={SORTS.map((one) => [one, t(`transfers.sort.${one}`)] as const)}
             onChange={(value) => setSort(value as MarketSort)}
           />
           <label className="field">
@@ -531,76 +544,70 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
                   setRows(PAGE_ROWS);
                 }}
               />{' '}
-              только по карману
+              {t('transfers.affordable')}
             </span>
           </label>
         </Tile>
       </div>
 
-      <Section title="Скауты рынка">
+      <Section title={t('transfers.scouts')}>
         <div className="grid">
-          <Tile title="Нанять скаута рынка">
+          <Tile title={t('transfers.hireTitle')}>
             <Choice
-              label="Уровень — скорость разведки"
+              label={t('transfers.levelLabel')}
               value={String(scoutLevel)}
               options={[1, 2, 3, 4, 5].map((level) => [String(level), '★'.repeat(level) + '☆'.repeat(5 - level)] as const)}
               onChange={(value) => setScoutLevel(Number(value))}
             />
-            <Stat label="Плата" value={money(fee)} />
+            <Stat label={t('transfers.scoutFee')} value={money(fee)} />
             <Button
               variant="primary"
               disabled={scouts.length >= MAX_MARKET_SCOUTS || club.budget.transfer < fee}
               onClick={() => game.network({ kind: 'hire', nationality: home, level: scoutLevel })}
             >
-              Нанять скаута рынка
+              {t('transfers.hireTitle')}
             </Button>
           </Tile>
         </div>
         <p className="screen-header__note" data-testid="network-note">
-          {game.networkNote === ''
-            ? 'Чужие игроки видны оценкой: точнее для своего дивизиона, вслепую — за границей. Скаут уточняет её до отчёта'
-            : game.networkNote}
+          {game.networkNote === '' ? t('transfers.networkHint') : game.networkNote}
         </p>
         <DataTable
-          caption="Скауты рынка"
+          caption={t('transfers.scouts')}
           columns={scoutColumns}
           items={scouts}
           rowKey={(scout) => scout.id}
-          emptyNote="Скаутов рынка нет"
+          emptyNote={t('transfers.scoutsEmpty')}
         />
       </Section>
 
       <p className="screen-header__note" data-testid="transfer-note">
-        {game.transferNote === ''
-          ? 'Сделка идёт в два шага: сумма с клубом, затем контракт с игроком'
-          : game.transferNote}
+        {game.transferNote === '' ? t('transfers.transferHint') : game.transferNote}
       </p>
 
-      <Section title="Поиск">
+      <Section title={t('transfers.search')}>
         <DataTable
-          caption="Результаты поиска"
+          caption={t('transfers.results')}
           columns={marketColumns}
           items={entries}
           rowKey={(entry) => entry.player.id}
-          emptyNote="Под эти условия никто не продаётся"
+          emptyNote={t('transfers.resultsEmpty')}
         />
         {found.length > entries.length && (
           <div className="screen-header__actions">
             <Button onClick={() => setRows(rows + PAGE_ROWS)}>
-              Показать ещё ({found.length - entries.length})
+              {t('transfers.more', { count: found.length - entries.length })}
             </Button>
           </div>
         )}
       </Section>
 
-      <Section title="Свободные агенты">
-        <p className="screen-header__note">
-          Игроки без контракта подписываются в любой день без суммы клубу; чем дольше без клуба, тем меньше просят.
-        </p>
+      <Section title={t('transfers.agents')}>
+        <p className="screen-header__note">{t('transfers.agentsNote')}</p>
         <label className="field">
-          <span className="field__label">Агенты по позиции</span>
+          <span className="field__label">{t('transfers.agentsByPosition')}</span>
           <select className="field__control" value={freePosition} onChange={(event) => setFreePosition(event.target.value)}>
-            <option value="">все</option>
+            <option value="">{t('transfers.all')}</option>
             {POSITIONS.map((one) => (
               <option key={one} value={one}>
                 {positionLabel(one)}
@@ -609,51 +616,51 @@ export function TransfersScreen({ game }: { readonly game: GameApi }): React.JSX
           </select>
         </label>
         <DataTable
-          caption="Свободные агенты"
+          caption={t('transfers.agents')}
           columns={agentColumns}
           items={agents.slice(0, PAGE_ROWS)}
           rowKey={(agent) => agent.player.id}
-          emptyNote="Свободных агентов нет: они появятся, когда клубы начнут отпускать игроков"
+          emptyNote={t('transfers.agentsEmpty')}
         />
       </Section>
 
-      <Section title="Шортлист">
+      <Section title={t('transfers.shortlist')}>
         <DataTable
-          caption="Шортлист"
+          caption={t('transfers.shortlist')}
           columns={shortlistColumns}
           items={shortlist}
           rowKey={(row) => row.player.id}
-          emptyNote="Отмечайте игроков звёздочкой в поиске"
+          emptyNote={t('transfers.shortlistEmpty')}
         />
       </Section>
 
-      <Section title="Переговоры">
+      <Section title={t('transfers.talks')}>
         <DataTable
-          caption="Переговоры"
+          caption={t('transfers.talks')}
           columns={talkColumns}
           items={season.transfer.talks}
           rowKey={(talk) => talk.id}
-          emptyNote="Переговоров нет"
+          emptyNote={t('transfers.talksEmpty')}
         />
       </Section>
 
-      <Section title="Входящие предложения">
+      <Section title={t('transfers.incoming')}>
         <DataTable
-          caption="Предложения по игрокам клуба"
+          caption={t('transfers.incomingCaption')}
           columns={offerColumns}
           items={season.transfer.incoming}
           rowKey={(offer) => offer.id}
-          emptyNote="Предложений по игрокам клуба пока нет"
+          emptyNote={t('transfers.incomingEmpty')}
         />
       </Section>
 
-      <Section title="Переходы">
+      <Section title={t('transfers.deals')}>
         <DataTable
-          caption="Состоявшиеся переходы"
+          caption={t('transfers.dealsCaption')}
           columns={dealColumns}
           items={[...season.transfer.deals].reverse()}
           rowKey={(deal) => `${deal.playerId}-${deal.day}`}
-          emptyNote="Переходов ещё не было"
+          emptyNote={t('transfers.dealsEmpty')}
         />
       </Section>
     </>

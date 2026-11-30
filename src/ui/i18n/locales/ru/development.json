@@ -1,0 +1,23 @@
+{
+  "title": "План развития",
+  "focus": "Акцент",
+  "intensity": "Нагрузка",
+  "retrainTo": "Переучить на позицию",
+  "noRetrain": "не переучивать",
+  "option.near": "{position} · сила {overall} · соседняя",
+  "option.far": "{position} · сила {overall} · дальняя",
+  "xpLabel": "Опыт: {attribute}",
+  "xpValue": "{percent}% до +1",
+  "retrainLabel": "Переучивание: {position}",
+  "retrainValue": {
+    "one": "{percent}% · ещё {count} день",
+    "few": "{percent}% · ещё {count} дня",
+    "many": "{percent}% · ещё {count} дней",
+    "other": "{percent}% · ещё {count} дня"
+  },
+  "assign": "Назначить план",
+  "update": "Обновить план",
+  "clear": "Снять план",
+  "makeMain": "Основная: {position} ({overall})",
+  "hint": "Нагрузка растит быстрее, но съедает отдых: на высокой игрок восстанавливается вдвое медленнее"
+}

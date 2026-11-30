@@ -6,6 +6,7 @@
 import { atSeasonEnd, isMatchDay, isSeasonFinished } from '@core/index';
 import type { GameApi, ScreenId } from './game.ts';
 import { SCREENS } from './game.ts';
+import { t } from '../i18n/index.ts';
 
 export interface UiAction {
   readonly id: string;
@@ -18,22 +19,11 @@ export interface UiAction {
 }
 
 /** Подписи разделов: используются и в навигации, и в списке действий. */
-export const SCREEN_TITLES: Record<ScreenId, string> = {
-  hub: 'Хаб',
-  mail: 'Почта',
-  match: 'Матч',
-  table: 'Таблица',
-  calendar: 'Календарь',
-  squad: 'Состав',
-  training: 'Тренировки',
-  transfers: 'Трансферы',
-  season: 'Сезон',
-  career: 'Совет',
-  academy: 'Академия',
-};
+export function screenTitle(screen: ScreenId): string {
+  return t(`nav.screen.${screen}`);
+}
 
 const KEY_LABELS: Readonly<Record<string, string>> = {
-  Space: 'Пробел',
   Escape: 'Esc',
   ArrowLeft: '←',
   ArrowRight: '→',
@@ -45,7 +35,7 @@ export function keyLabel(action: UiAction): string {
   if (action.code === undefined) {
     return '';
   }
-  const known = KEY_LABELS[action.code];
+  const known = action.code === 'Space' ? t('nav.key.space') : KEY_LABELS[action.code];
   const base =
     known ??
     (action.code.startsWith('Digit') || action.code.startsWith('Key')
@@ -86,28 +76,28 @@ function seasonActions(game: GameApi): readonly UiAction[] {
   return [
     {
       id: 'season:continue',
-      title: 'Продолжить',
+      title: t('nav.action.continue'),
       code: 'Space',
       enabled: !matchDay && !atSeasonEnd(game.season) && !idle,
       run: game.continueDay,
     },
     {
       id: 'season:live',
-      title: 'Выйти на матч',
+      title: t('nav.action.play'),
       code: 'Space',
       enabled: matchDay && atHub && !idle,
       run: game.beginLive,
     },
     {
       id: 'season:round',
-      title: 'Быстрая симуляция',
+      title: t('nav.action.quick'),
       code: 'KeyF',
       enabled: matchDay && atHub && !idle,
       run: game.nextRound,
     },
     {
       id: 'season:whole',
-      title: 'Сыграть сезон',
+      title: t('nav.action.season'),
       code: 'Space',
       shift: true,
       enabled: !finished && !idle,
@@ -115,7 +105,7 @@ function seasonActions(game: GameApi): readonly UiAction[] {
     },
     {
       id: 'season:new',
-      title: 'Новый сезон',
+      title: t('nav.action.newSeason'),
       code: 'KeyN',
       enabled: finished && !idle,
       run: game.newSeason,
@@ -127,7 +117,7 @@ function seasonActions(game: GameApi): readonly UiAction[] {
 export function uiActions(game: GameApi, options: UiActionsOptions): readonly UiAction[] {
   const screens: UiAction[] = SCREENS.map((screen, index) => ({
     id: `screen:${screen}`,
-    title: SCREEN_TITLES[screen],
+    title: screenTitle(screen),
     // Цифр десять: десятый раздел — на 0, как на клавиатуре после 9, дальше — без клавиши.
     ...(index < 10 ? { code: `Digit${(index + 1) % 10}` } : {}),
     enabled: true,
@@ -137,14 +127,14 @@ export function uiActions(game: GameApi, options: UiActionsOptions): readonly Ui
     ...screens,
     {
       id: 'screen:prev',
-      title: 'Предыдущий раздел',
+      title: t('nav.action.prev'),
       code: 'KeyQ',
       enabled: true,
       run: () => shiftScreen(game, -1),
     },
     {
       id: 'screen:next',
-      title: 'Следующий раздел',
+      title: t('nav.action.next'),
       code: 'KeyE',
       enabled: true,
       run: () => shiftScreen(game, 1),
@@ -152,35 +142,35 @@ export function uiActions(game: GameApi, options: UiActionsOptions): readonly Ui
     ...seasonActions(game),
     {
       id: 'sim:skip',
-      title: 'Пропустить симуляцию',
+      title: t('nav.action.skip'),
       code: 'Escape',
       enabled: game.busy !== undefined,
       run: game.skipSim,
     },
     {
       id: 'ui:help',
-      title: 'Клавиши',
+      title: t('nav.action.keys'),
       code: 'Slash',
       enabled: true,
       run: options.toggleHelp,
     },
     {
       id: 'ui:settings',
-      title: 'Настройки',
+      title: t('nav.action.settings'),
       code: 'KeyS',
       enabled: true,
       run: options.toggleSettings,
     },
     {
       id: 'ui:close',
-      title: 'Закрыть панель',
+      title: t('nav.action.close'),
       code: 'Escape',
       enabled: options.panelOpen,
       run: options.closePanel,
     },
     {
       id: 'ui:pause',
-      title: 'Пауза',
+      title: t('nav.action.pause'),
       code: 'Escape',
       enabled: !options.panelOpen && game.phase === 'play' && game.live === undefined,
       run: options.openPause,

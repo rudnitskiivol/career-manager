@@ -6,6 +6,7 @@
 import type { FlagPattern, LeagueDataset, World } from '@core/index';
 import { createRng, FLAG_PATTERNS, seedFromString } from '@core/index';
 import { contrast, CREST_COLORS, MIN_PAIR_CONTRAST } from './crest.ts';
+import { dataName } from './i18n/index.ts';
 
 export interface FlagStyle {
   readonly name: string;
@@ -27,10 +28,10 @@ export function fallbackFlag(id: string, name = id): FlagStyle {
 export function nationFlags(dataset: LeagueDataset, world: Pick<World, 'countries'>): Map<string, FlagStyle> {
   const flags = new Map<string, FlagStyle>();
   for (const country of world.countries) {
-    flags.set(country.id, fallbackFlag(country.id, country.name));
+    flags.set(country.id, fallbackFlag(country.id, dataName('country', country.id, country.name)));
   }
   for (const nation of dataset.nations ?? []) {
-    flags.set(nation.id, { name: nation.name, colors: nation.colors, pattern: nation.pattern });
+    flags.set(nation.id, { name: dataName('nation', nation.id, nation.name), colors: nation.colors, pattern: nation.pattern });
   }
   return flags;
 }

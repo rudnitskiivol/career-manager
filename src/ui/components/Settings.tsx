@@ -1,9 +1,10 @@
 /** Панель настроек: тема, звук, анимации. Значения живут в src/ui/state/settings.ts. */
 import type { SettingsApi, ThemeId } from '../state/settings.ts';
-import { THEME_TITLES, THEMES } from '../state/settings.ts';
+import { themeTitle, THEMES } from '../state/settings.ts';
 import type { TempoId } from '../state/tempo.ts';
-import { TEMPO_TITLES, TEMPOS } from '../state/tempo.ts';
+import { tempoTitle, TEMPOS } from '../state/tempo.ts';
 import { Button } from './index.tsx';
+import { useI18n } from '../i18n/index.ts';
 
 export interface SettingsProps {
   readonly settings: SettingsApi;
@@ -11,12 +12,13 @@ export interface SettingsProps {
 }
 
 export function Settings({ settings, onClose }: SettingsProps): React.JSX.Element {
+  const { t } = useI18n();
   return (
     <div className="overlay" data-testid="settings">
-      <div className="overlay__panel" role="dialog" aria-modal="true" aria-label="Настройки">
-        <h2 className="section__title">Настройки</h2>
+      <div className="overlay__panel" role="dialog" aria-modal="true" aria-label={t('settings.title')}>
+        <h2 className="section__title">{t('settings.title')}</h2>
         <label className="field">
-          <span className="field__label">Тема</span>
+          <span className="field__label">{t('settings.theme')}</span>
           <select
             className="field__control"
             data-testid="theme-select"
@@ -25,13 +27,13 @@ export function Settings({ settings, onClose }: SettingsProps): React.JSX.Elemen
           >
             {THEMES.map((theme) => (
               <option key={theme} value={theme}>
-                {THEME_TITLES[theme]}
+                {themeTitle(theme)}
               </option>
             ))}
           </select>
         </label>
         <label className="field">
-          <span className="field__label">Темп симуляции</span>
+          <span className="field__label">{t('settings.tempo')}</span>
           <select
             className="field__control"
             data-testid="tempo-select"
@@ -40,7 +42,7 @@ export function Settings({ settings, onClose }: SettingsProps): React.JSX.Elemen
           >
             {TEMPOS.map((tempo) => (
               <option key={tempo} value={tempo}>
-                {TEMPO_TITLES[tempo]}
+                {tempoTitle(tempo)}
               </option>
             ))}
           </select>
@@ -53,13 +55,12 @@ export function Settings({ settings, onClose }: SettingsProps): React.JSX.Elemen
             checked={settings.sound}
             onChange={(event) => settings.setSound(event.target.checked)}
           />
-          <span>Звук</span>
+          <span>{t('settings.sound')}</span>
         </label>
         {(['ui', 'match'] as const).map((channel) => (
           <label key={channel} className="field">
             <span className="field__label">
-              {channel === 'ui' ? 'Интерфейс' : 'Матч'}:{' '}
-              {channel === 'ui' ? settings.uiVolume : settings.matchVolume}
+              {t(`settings.volume.${channel}`, { volume: channel === 'ui' ? settings.uiVolume : settings.matchVolume })}
             </span>
             <input
               type="range"
@@ -82,10 +83,10 @@ export function Settings({ settings, onClose }: SettingsProps): React.JSX.Elemen
             checked={settings.motion}
             onChange={(event) => settings.setMotion(event.target.checked)}
           />
-          <span>Анимации интерфейса</span>
+          <span>{t('settings.motion')}</span>
         </label>
         <div className="screen-header__actions">
-          <Button onClick={onClose}>Закрыть</Button>
+          <Button onClick={onClose}>{t('common.close')}</Button>
         </div>
       </div>
     </div>

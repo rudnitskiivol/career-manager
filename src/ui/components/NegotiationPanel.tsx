@@ -24,10 +24,11 @@ import {
   talkFor,
   TALK_PATIENCE,
 } from '@core/index';
-import { adaptStars, BOND_LABELS, dayMonth, integrationPct, money, moneyRange, ROLE_LABELS, transferKindLabel } from '../format.ts';
+import { adaptStars, bondLabel, dayMonth, integrationPct, money, moneyRange, roleLabel, transferKindLabel } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { PlayerCard } from './PlayerPanel.tsx';
+import { t } from '../i18n/index.ts';
 
 function MoneyField({
   label,
@@ -42,9 +43,7 @@ function MoneyField({
 }): React.JSX.Element {
   return (
     <label className="field">
-      <span className="field__label">
-        {label}: {money(value)}
-      </span>
+      <span className="field__label">{t('contract.moneyField', { label, amount: money(value) })}</span>
       <input
         className="field__control"
         type="number"
@@ -72,14 +71,14 @@ export function NegotiationPanel({ game }: { readonly game: GameApi }): React.JS
         className="overlay__panel player-panel"
         role="dialog"
         aria-modal="true"
-        aria-label="Переговоры"
+        aria-label={t('contract.talks')}
         onClick={(event) => event.stopPropagation()}
       >
         {player === undefined || seller === undefined ? (
           <>
-            <p className="empty">{game.talkNote === '' ? 'Игрок уже недоступен' : game.talkNote}</p>
+            <p className="empty">{game.talkNote === '' ? t('contract.unavailable') : game.talkNote}</p>
             <div className="screen-header__actions">
-              <Button onClick={game.closeTalk}>Закрыть</Button>
+              <Button onClick={game.closeTalk}>{t('common.close')}</Button>
             </div>
           </>
         ) : (
@@ -128,31 +127,42 @@ function Steps({
     <>
       <PlayerCard player={player} club={seller} estimate={estimate} />
       <p className="screen-header__note">
-        {transferKindLabel(kind)} · {seller.name} · шаг {stage === 'player' ? '2 из 2: контракт с игроком' : '1 из 2: сумма с клубом'}
-        {!blocked && ` · терпения на ${roundsLeft} ${roundsLeft === 1 ? 'ставку' : 'ставки'}`}
+        {t(stage === 'player' ? 'contract.step.player' : 'contract.step.club', {
+          kind: transferKindLabel(kind),
+          club: seller.name,
+        })}
+        {!blocked && t('contract.bids', { count: roundsLeft })}
       </p>
 
       <p className="screen-header__note" data-testid="talk-integration">
-        Вживание: {BOND_LABELS[bondOf(game.season.world, player.nationality, buyer.id)]}, старт сыгранности{' '}
-        {integrationPct(start)}%
+        {t('contract.integration', {
+          bond: bondLabel(bondOf(game.season.world, player.nationality, buyer.id)),
+          pct: integrationPct(start),
+        })}
         {known
-          ? ` · адаптивность ${adaptStars(adaptability(player.id))} · до полной без матчей ~${daysToIntegrate(player, start)} дн.`
-          : ' · адаптивность покажет полный отчёт скаута'}
+          ? t('contract.adaptKnown', {
+              stars: adaptStars(adaptability(player.id)),
+              days: daysToIntegrate(player, start),
+            })
+          : t('contract.adaptUnknown')}
       </p>
 
       {blocked && live?.blockedUntil !== undefined && (
-        <p className="empty">Переговоры сорваны. Вернуться к ним можно с {dayMonth(live.blockedUntil)}.</p>
+        <p className="empty">{t('contract.talksBlocked', { date: dayMonth(live.blockedUntil) })}</p>
       )}
 
       {stage === 'club' && !blocked && (
         <div className="grid">
-          <Tile title="Предложение клубу">
-            <Stat label="Стоимость игрока" value={estimate === undefined ? money(player.value) : moneyRange(estimate.value)} />
-            {live?.counterFee !== undefined && <Stat label="Встречное клуба" value={money(live.counterFee)} />}
-            <MoneyField label="Сумма" value={fee} step={25_000} onChange={setFee} />
+          <Tile title={t('contract.offerTitle')}>
+            <Stat
+              label={t('contract.value')}
+              value={estimate === undefined ? money(player.value) : moneyRange(estimate.value)}
+            />
+            {live?.counterFee !== undefined && <Stat label={t('contract.counter')} value={money(live.counterFee)} />}
+            <MoneyField label={t('contract.fee')} value={fee} step={25_000} onChange={setFee} />
             {kind === 'buy' && (
               <label className="field">
-                <span className="field__label">Процент от перепродажи</span>
+                <span className="field__label">{t('contract.sellOn')}</span>
                 <select
                   className="field__control"
                   value={sellOn}
@@ -160,18 +170,18 @@ function Steps({
                 >
                   {SELL_ON_OPTIONS.map((pct) => (
                     <option key={pct} value={pct}>
-                      {pct === 0 ? 'без процента' : `${pct}%`}
+                      {pct === 0 ? t('contract.noSellOn') : t('contract.pct', { pct })}
                     </option>
                   ))}
                 </select>
               </label>
             )}
             <Button variant="primary" onClick={() => game.bid(fee, sellOn)}>
-              Сделать предложение
+              {t('contract.makeOffer')}
             </Button>
             {live?.counterFee !== undefined && (
               <Button onClick={() => game.bid(live.counterFee as number, live.counterSellOnPct ?? 0)}>
-                Согласиться на {money(live.counterFee)}
+                {t('contract.acceptCounter', { amount: money(live.counterFee) })}
               </Button>
             )}
           </Tile>
@@ -180,12 +190,12 @@ function Steps({
 
       {stage === 'player' && !blocked && (
         <div className="grid">
-          <Tile title="Контракт">
-            <Stat label="Сумма с клубом" value={money(live?.agreedFee ?? 0)} />
-            <Stat label="Ждёт роль" value={<Badge>{ROLE_LABELS[expected]}</Badge>} />
-            <Stat label="Запрос при этой роли" value={`${money(demand)} / нед.`} />
+          <Tile title={t('contract.contractTitle')}>
+            <Stat label={t('contract.agreedFee')} value={money(live?.agreedFee ?? 0)} />
+            <Stat label={t('contract.expectsRole')} value={<Badge>{roleLabel(expected)}</Badge>} />
+            <Stat label={t('contract.demand')} value={t('contract.perWeek', { amount: money(demand) })} />
             <label className="field">
-              <span className="field__label">Роль</span>
+              <span className="field__label">{t('contract.role')}</span>
               <select
                 className="field__control"
                 value={role}
@@ -197,15 +207,15 @@ function Steps({
               >
                 {SQUAD_ROLES.filter((one) => acceptsRole(player, buyer, one)).map((one) => (
                   <option key={one} value={one}>
-                    {ROLE_LABELS[one]}
+                    {roleLabel(one)}
                   </option>
                 ))}
               </select>
             </label>
-            <MoneyField label="Зарплата в неделю" value={wage} step={500} onChange={setWage} />
+            <MoneyField label={t('contract.wage')} value={wage} step={500} onChange={setWage} />
             {kind === 'buy' && (
               <label className="field">
-                <span className="field__label">Срок</span>
+                <span className="field__label">{t('contract.years')}</span>
                 <select
                   className="field__control"
                   value={years}
@@ -214,17 +224,17 @@ function Steps({
                   {Array.from({ length: CONTRACT_YEARS_MAX - CONTRACT_YEARS_MIN + 1 }, (_, index) => index + CONTRACT_YEARS_MIN).map(
                     (value) => (
                       <option key={value} value={value}>
-                        {value} {value === 1 ? 'сезон' : value < 5 ? 'сезона' : 'сезонов'}
+                        {t('contract.seasons', { count: value })}
                       </option>
                     ),
                   )}
                 </select>
               </label>
             )}
-            <MoneyField label="Подъёмные" value={bonus} step={25_000} onChange={setBonus} />
+            <MoneyField label={t('contract.bonus')} value={bonus} step={25_000} onChange={setBonus} />
             {wage < demand && (
               <p className="field__label">
-                Подъёмными можно закрыть до 10% зарплаты: нужно {money(bonusNeeded(demand, wage, kind === 'buy' ? years : 1))}
+                {t('contract.bonusNeeded', { amount: money(bonusNeeded(demand, wage, kind === 'buy' ? years : 1)) })}
               </p>
             )}
             {kind === 'buy' && (
@@ -239,10 +249,12 @@ function Steps({
                         setWage(playerDemand(player, role, event.target.checked));
                       }}
                     />{' '}
-                    отступные (запрос ниже на 5%)
+                    {t('contract.clauseToggle')}
                   </span>
                 </label>
-                {withClause && <MoneyField label="Сумма отступных" value={clause} step={250_000} onChange={setClause} />}
+                {withClause && (
+                  <MoneyField label={t('contract.clause')} value={clause} step={250_000} onChange={setClause} />
+                )}
               </>
             )}
             <Button
@@ -251,7 +263,7 @@ function Steps({
                 game.sign({ wage, years, role, bonus, ...(withClause && kind === 'buy' ? { releaseClause: clause } : {}) })
               }
             >
-              Предложить контракт
+              {t('contract.offerContract')}
             </Button>
           </Tile>
         </div>
@@ -259,12 +271,12 @@ function Steps({
 
       <p className="screen-header__note" data-testid="talk-note">
         {game.talkNote === ''
-          ? 'Клуб просит больше стоимости — тем больше, чем важнее игрок для своего состава'
+          ? t('contract.talkHint')
           : game.talkNote}
       </p>
       <div className="screen-header__actions">
-        {live !== undefined && !blocked && <Button onClick={game.cancelNegotiation}>Прервать переговоры</Button>}
-        <Button onClick={game.closeTalk}>Закрыть</Button>
+        {live !== undefined && !blocked && <Button onClick={game.cancelNegotiation}>{t('contract.cancel')}</Button>}
+        <Button onClick={game.closeTalk}>{t('common.close')}</Button>
       </div>
     </>
   );

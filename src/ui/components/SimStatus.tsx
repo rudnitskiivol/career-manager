@@ -10,6 +10,7 @@ import type { Busy } from '../state/tempo.ts';
 import { scoreAt } from '../state/tempo.ts';
 import { ClubName } from './Crest.tsx';
 import { Button } from './index.tsx';
+import { useI18n } from '../i18n/index.ts';
 
 export interface SimStatusProps {
   readonly busy: Busy;
@@ -26,12 +27,13 @@ function Progress({ value, max }: { readonly value: number; readonly max: number
 }
 
 export function SimStatus({ busy, season, onSkip }: SimStatusProps): React.JSX.Element {
+  const { t } = useI18n();
   if (busy.kind === 'days') {
     return (
       <div className="sim-toast" role="status" data-testid="sim-days">
         <span className="spinner" aria-hidden="true" />
         <span>
-          <span className="sim-toast__label">Идут дни</span>
+          <span className="sim-toast__label">{t('sim.days')}</span>
           <span className="sim-toast__date">{fullDate(season.date)}</span>
         </span>
       </div>
@@ -41,12 +43,12 @@ export function SimStatus({ busy, season, onSkip }: SimStatusProps): React.JSX.E
   const clubs = season.world.clubs;
   return (
     <div className="overlay overlay--sim" data-testid={`sim-${busy.kind}`}>
-      <div className="sim" role="dialog" aria-modal="true" aria-label="Симуляция">
+      <div className="sim" role="dialog" aria-modal="true" aria-label={t('sim.label')}>
         {busy.kind === 'match' && (
           <>
-            <p className="sim__kicker">Быстрая симуляция</p>
+            <p className="sim__kicker">{t('sim.quick')}</p>
             {busy.fixture === undefined ? (
-              <p className="sim__title">Тур идёт</p>
+              <p className="sim__title">{t('sim.roundRunning')}</p>
             ) : (
               <div className="sim__score">
                 <ClubName club={clubs.find((club) => club.id === busy.fixture?.homeId)} size={56} />
@@ -59,29 +61,32 @@ export function SimStatus({ busy, season, onSkip }: SimStatusProps): React.JSX.E
               </div>
             )}
             <p className="sim__minute">
-              {busy.minute >= MINUTES_PER_MATCH ? 'Финальный свисток' : `${busy.minute}′`}
+              {busy.minute >= MINUTES_PER_MATCH ? t('sim.fullTime') : t('sim.minute', { minute: busy.minute })}
             </p>
             <Progress value={busy.minute} max={MINUTES_PER_MATCH} />
-            <Button onClick={onSkip}>Пропустить</Button>
+            <Button onClick={onSkip}>{t('common.skip')}</Button>
           </>
         )}
         {busy.kind === 'season' && (
           <>
-            <p className="sim__kicker">Симуляция сезона</p>
+            <p className="sim__kicker">{t('sim.season')}</p>
             <p className="sim__title">
-              Тур {Math.min(season.nextRound, seasonRoundCount(season))} из {seasonRoundCount(season)}
+              {t('sim.round', { round: Math.min(season.nextRound, seasonRoundCount(season)), total: seasonRoundCount(season) })}
             </p>
             <p className="sim__minute">
-              {fullDate(season.date)} · место {tablePosition(seasonTable(season), season.managedClubId)}
+              {t('sim.datePlace', {
+                date: fullDate(season.date),
+                place: tablePosition(seasonTable(season), season.managedClubId),
+              })}
             </p>
             <Progress value={season.nextRound - 1} max={seasonRoundCount(season)} />
-            <Button onClick={onSkip}>Остановить</Button>
+            <Button onClick={onSkip}>{t('sim.stop')}</Button>
           </>
         )}
         {busy.kind === 'offseason' && (
           <>
-            <p className="sim__kicker">Межсезонье</p>
-            <p className="sim__title">Подводим итоги сезона</p>
+            <p className="sim__kicker">{t('sim.offseason')}</p>
+            <p className="sim__title">{t('sim.summary')}</p>
             <span className="spinner spinner--big" aria-hidden="true" />
           </>
         )}

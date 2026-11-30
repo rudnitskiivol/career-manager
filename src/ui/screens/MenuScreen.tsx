@@ -8,6 +8,7 @@ import { SaveSlots } from '../components/SaveSlots.tsx';
 import { dateTime } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { AUTOSAVE_SLOT } from '../state/game.ts';
+import { useI18n } from '../i18n/index.ts';
 
 export interface MenuScreenProps {
   readonly game: GameApi;
@@ -40,45 +41,44 @@ function MenuCard({ title, note, onClick, primary = false, disabled = false }: M
 export function MenuScreen({ game, onSettings }: MenuScreenProps): React.JSX.Element {
   const [slotsOpen, setSlotsOpen] = useState(false);
   const autosave = game.slots.find((slot) => slot.id === AUTOSAVE_SLOT);
+  const { t } = useI18n();
 
   return (
     <div className="menu">
       <header className="menu__head">
-        <p className="hero__kicker">Симулятор тренера</p>
-        <h1 className="menu__title">Карьера тренера</h1>
-        <p className="screen-header__note">
-          Клуб, состав, тактика и совет директоров. Матчи считаются симуляцией с лентой событий.
-        </p>
+        <p className="hero__kicker">{t('menu.kicker')}</p>
+        <h1 className="menu__title">{t('menu.title')}</h1>
+        <p className="screen-header__note">{t('menu.intro')}</p>
       </header>
       <div className="menu__cards">
         {/* С автосейвом главный пункт — вернуться в карьеру, без него — начать новую. */}
         <MenuCard
-          title="Продолжить"
-          note={autosave === undefined ? 'Сохранённой карьеры пока нет' : `Автосейв от ${dateTime(autosave.updatedAtIso)}`}
+          title={t('menu.continue')}
+          note={autosave === undefined ? t('menu.noCareer') : t('menu.autosaveFrom', { date: dateTime(autosave.updatedAtIso) })}
           onClick={game.continueCareer}
           primary={autosave !== undefined}
           disabled={autosave === undefined}
         />
         <MenuCard
-          title="Новая карьера"
-          note="Тренер, клуб и задача совета"
+          title={t('menu.newCareer')}
+          note={t('menu.newCareerNote')}
           onClick={game.startCreate}
           primary={autosave === undefined}
         />
         <MenuCard
-          title="Загрузить"
-          note="Ручные слоты сохранений"
+          title={t('menu.load')}
+          note={t('menu.loadNote')}
           onClick={() => setSlotsOpen((current) => !current)}
         />
-        <MenuCard title="Настройки" note="Тема, звук, темп симуляции" onClick={onSettings} />
+        <MenuCard title={t('menu.settings')} note={t('menu.settingsNote')} onClick={onSettings} />
       </div>
 
       {slotsOpen && (
-        <Section title="Сохранения">
+        <Section title={t('menu.saves')}>
           <SaveSlots
             game={game}
             canSave={false}
-            defaultNote="Выберите слот: карьера откроется с записанного тура"
+            defaultNote={t('menu.slotsNote')}
           />
         </Section>
       )}

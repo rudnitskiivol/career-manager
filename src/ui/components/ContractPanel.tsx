@@ -19,7 +19,8 @@ import {
   SQUAD_ROLES,
   TALK_PATIENCE,
 } from '@core/index';
-import { dayMonth, money, plural, ROLE_LABELS } from '../format.ts';
+import { dayMonth, money, roleLabel } from '../format.ts';
+import { t } from '../i18n/index.ts';
 import type { GameApi } from '../state/game.ts';
 import { Badge, Button, Stat, Tile } from './index.tsx';
 import { PlayerCard } from './PlayerPanel.tsx';
@@ -37,9 +38,7 @@ function MoneyField({
 }): React.JSX.Element {
   return (
     <label className="field">
-      <span className="field__label">
-        {label}: {money(value)}
-      </span>
+      <span className="field__label">{t('contract.moneyField', { label, amount: money(value) })}</span>
       <input
         className="field__control"
         type="number"
@@ -67,15 +66,15 @@ export function ContractPanel({ game }: { readonly game: GameApi }): React.JSX.E
         className="overlay__panel player-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={TITLES[talk.kind]}
+        aria-label={t(`contract.title.${talk.kind}`)}
         onClick={(event) => event.stopPropagation()}
       >
         {/* Подписанный агент уже в составе: панель показывает только итог. */}
         {player === undefined || (talk.kind === 'free' ? agent === undefined : owner === undefined) ? (
           <>
-            <p className="empty">{game.contractNote === '' ? 'Игрок уже недоступен' : game.contractNote}</p>
+            <p className="empty">{game.contractNote === '' ? t('contract.unavailable') : game.contractNote}</p>
             <div className="screen-header__actions">
-              <Button onClick={game.closeContract}>Закрыть</Button>
+              <Button onClick={game.closeContract}>{t('common.close')}</Button>
             </div>
           </>
         ) : (
@@ -86,7 +85,6 @@ export function ContractPanel({ game }: { readonly game: GameApi }): React.JSX.E
   );
 }
 
-const TITLES = { renew: 'Продление контракта', pre: 'Предконтракт', free: 'Свободный агент' } as const;
 
 function Terms({
   game,
@@ -101,7 +99,7 @@ function Terms({
   readonly owner: Club | undefined;
   readonly agent: FreeAgent | undefined;
   readonly buyer: Club;
-  readonly kind: keyof typeof TITLES;
+  readonly kind: 'renew' | 'pre' | 'free';
 }): React.JSX.Element {
   const renew = kind === 'renew';
   const day = game.season.date;
@@ -128,32 +126,35 @@ function Terms({
       )}
       <p className="screen-header__note">
         {renew
-          ? 'Продление контракта'
+          ? t('contract.title.renew')
           : agent !== undefined
-            ? `Свободный агент: без клуба ${day - agent.since} дн., запрос ${freeDemandPct(agent, day)}% рыночного; придёт сразу, но не в игровой форме`
-            : `Предконтракт: ${owner?.name ?? ''} не получит ничего, игрок придёт летом`}
-        {!blocked && ` · терпения на ${left} ${plural(left, 'предложение', 'предложения', 'предложений')}`}
+            ? t('contract.note.free', { days: day - agent.since, pct: freeDemandPct(agent, day) })
+            : t('contract.note.pre', { club: owner?.name ?? '' })}
+        {!blocked && t('contract.patience', { count: left })}
       </p>
       {blocked && talk?.blockedUntil !== undefined ? (
-        <p className="empty">Игрок обиделся на предложения. Вернуться к разговору можно с {dayMonth(talk.blockedUntil)}.</p>
+        <p className="empty">{t('contract.blocked', { date: dayMonth(talk.blockedUntil) })}</p>
       ) : (
         <div className="grid">
-          <Tile title="Условия">
+          <Tile title={t('contract.terms')}>
             <Stat
-              label="Сейчас"
-              value={`${money(player.contract.wage)} / нед. · до сезона ${player.contract.untilSeason}`}
+              label={t('contract.now')}
+              value={t('contract.nowValue', {
+                wage: money(player.contract.wage),
+                season: String(player.contract.untilSeason),
+              })}
             />
-            <Stat label="Ждёт роль" value={<Badge>{ROLE_LABELS[expected]}</Badge>} />
+            <Stat label={t('contract.expectsRole')} value={<Badge>{roleLabel(expected)}</Badge>} />
             <Stat
-              label="Запрос при этой роли"
+              label={t('contract.demand')}
               value={
                 <span data-testid="contract-demand" data-amount={demand}>
-                  {money(demand)} / нед.
+                  {t('contract.perWeek', { amount: money(demand) })}
                 </span>
               }
             />
             <label className="field">
-              <span className="field__label">Роль</span>
+              <span className="field__label">{t('contract.role')}</span>
               <select
                 className="field__control"
                 value={role}
@@ -165,14 +166,14 @@ function Terms({
               >
                 {SQUAD_ROLES.filter((one) => acceptsRole(player, buyer, one)).map((one) => (
                   <option key={one} value={one}>
-                    {ROLE_LABELS[one]}
+                    {roleLabel(one)}
                   </option>
                 ))}
               </select>
             </label>
-            <MoneyField label="Зарплата в неделю" value={wage} step={500} onChange={setWage} />
+            <MoneyField label={t('contract.wage')} value={wage} step={500} onChange={setWage} />
             <label className="field">
-              <span className="field__label">Срок — сезонов после текущего</span>
+              <span className="field__label">{t('contract.yearsAfter')}</span>
               <select className="field__control" value={years} onChange={(event) => setYears(Number(event.target.value))}>
                 {Array.from({ length: CONTRACT_YEARS_MAX - CONTRACT_YEARS_MIN + 1 }, (_, index) => index + CONTRACT_YEARS_MIN).map(
                   (value) => (
@@ -183,10 +184,10 @@ function Terms({
                 )}
               </select>
             </label>
-            <MoneyField label="Подъёмные" value={bonus} step={25_000} onChange={setBonus} />
+            <MoneyField label={t('contract.bonus')} value={bonus} step={25_000} onChange={setBonus} />
             {wage < demand && (
               <p className="field__label">
-                Подъёмными можно закрыть до 10% зарплаты: нужно {money(bonusNeeded(demand, wage, years))}
+                {t('contract.bonusNeeded', { amount: money(bonusNeeded(demand, wage, years)) })}
               </p>
             )}
             <label className="field">
@@ -199,24 +200,24 @@ function Terms({
                     setWage(demandOf(role, event.target.checked));
                   }}
                 />{' '}
-                отступные (запрос ниже на 5%)
+                {t('contract.clauseToggle')}
               </span>
             </label>
-            {withClause && <MoneyField label="Сумма отступных" value={clause} step={250_000} onChange={setClause} />}
+            {withClause && <MoneyField label={t('contract.clause')} value={clause} step={250_000} onChange={setClause} />}
             <Button
               variant="primary"
               onClick={() => game.submitContract({ wage, years, role, bonus, ...(withClause ? { releaseClause: clause } : {}) })}
             >
-              {renew ? 'Продлить контракт' : agent !== undefined ? 'Подписать агента' : 'Подписать предконтракт'}
+              {renew ? t('contract.submit.renew') : agent !== undefined ? t('contract.submit.free') : t('contract.submit.pre')}
             </Button>
           </Tile>
         </div>
       )}
       <p className="screen-header__note" data-testid="contract-note">
-        {game.contractNote === '' ? 'Недовольный игрок просит больше, а совсем несчастный разговаривать не станет' : game.contractNote}
+        {game.contractNote === '' ? t('contract.hint') : game.contractNote}
       </p>
       <div className="screen-header__actions">
-        <Button onClick={game.closeContract}>Закрыть</Button>
+        <Button onClick={game.closeContract}>{t('common.close')}</Button>
       </div>
     </>
   );

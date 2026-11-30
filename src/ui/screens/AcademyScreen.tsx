@@ -19,16 +19,13 @@ import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Section, Stat, Tile } from '../components/index.tsx';
 import { PlayerName } from '../components/PlayerLink.tsx';
 import { nationFlags } from '../flag.ts';
-import { dayMonth, money, plural, positionLabel } from '../format.ts';
+import { dayMonth, money, positionLabel } from '../format.ts';
+import { t, useI18n } from '../i18n/index.ts';
 import type { GameApi } from '../state/game.ts';
 
-const GROUP_LABELS: Record<ScoutGroup, string> = {
-  any: 'любая линия',
-  goalkeepers: 'вратари',
-  defence: 'защита',
-  midfield: 'полузащита',
-  attack: 'атака',
-};
+function groupLabel(group: ScoutGroup): string {
+  return t(`academy.group.${group}`);
+}
 
 const LEVELS = [1, 2, 3, 4, 5] as const;
 
@@ -81,7 +78,9 @@ export function AcademyScreen({ game }: { readonly game: GameApi }): React.JSX.E
   const { season, clubId, dataset } = game;
   const club = season.world.clubs.find((item) => item.id === clubId) as Club;
   const academy = season.academy;
-  const flags = useMemo(() => nationFlags(dataset, season.world), [dataset, season.world]);
+  // Язык — в зависимостях: названия наций встроенного мира переводятся.
+  const { locale } = useI18n();
+  const flags = useMemo(() => nationFlags(dataset, season.world), [dataset, season.world, locale]);
   const nations = useMemo(() => nationIds(dataset), [dataset]);
   const home = clubHomeNations(dataset).get(club.shortName.toLowerCase()) ?? nations[0] ?? '';
   const nationOptions = nations.map((id) => ({ value: id, label: flags.get(id)?.name ?? id }));
@@ -100,29 +99,32 @@ export function AcademyScreen({ game }: { readonly game: GameApi }): React.JSX.E
   const scoutColumns: readonly Column<YouthScout>[] = [
     {
       key: 'name',
-      title: 'Скаут',
+      title: t('academy.scout'),
       text: true,
       render: (scout) => <PlayerName name={scout.name} nationality={scout.nationality} />,
     },
-    { key: 'exp', title: 'Опыт', text: true, render: (scout) => stars(scout.experience) },
-    { key: 'judge', title: 'Чутьё', text: true, render: (scout) => stars(scout.judgement) },
+    { key: 'exp', title: t('academy.experience'), text: true, render: (scout) => stars(scout.experience) },
+    { key: 'judge', title: t('academy.judgement'), text: true, render: (scout) => stars(scout.judgement) },
     {
       key: 'mission',
-      title: 'Миссия',
+      title: t('academy.mission'),
       text: true,
       render: (scout) =>
         scout.mission !== undefined && onMission(scout, season.date) ? (
           <Badge tone="draw">
-            {flags.get(scout.mission.nation)?.name ?? scout.mission.nation}, {GROUP_LABELS[scout.mission.group]}, до{' '}
-            {dayMonth(scout.mission.endDay)}
+            {t('academy.missionValue', {
+              nation: flags.get(scout.mission.nation)?.name ?? scout.mission.nation,
+              group: groupLabel(scout.mission.group),
+              date: dayMonth(scout.mission.endDay),
+            })}
           </Badge>
         ) : (
-          <Badge>свободен</Badge>
+          <Badge>{t('academy.free')}</Badge>
         ),
     },
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (scout) => (
         <span className="screen-header__actions">
@@ -131,34 +133,39 @@ export function AcademyScreen({ game }: { readonly game: GameApi }): React.JSX.E
             disabled={onMission(scout, season.date)}
             onClick={() => game.youth({ kind: 'send', scoutId: scout.id, nation, group, months })}
           >
-            Отправить
+            {t('academy.send')}
           </Button>
-          <Button onClick={() => game.youth({ kind: 'fire', scoutId: scout.id })}>Уволить</Button>
+          <Button onClick={() => game.youth({ kind: 'fire', scoutId: scout.id })}>{t('academy.fire')}</Button>
         </span>
       ),
     },
   ];
 
   const baseColumns: readonly Column<Prospect>[] = [
-    { key: 'pos', title: 'Поз.', render: (one) => positionLabel(one.player.position) },
+    { key: 'pos', title: t('table.col.position'), render: (one) => positionLabel(one.player.position) },
     {
       key: 'name',
-      title: 'Игрок',
+      title: t('table.col.player'),
       text: true,
       render: (one) => <PlayerName name={one.player.name} nationality={one.player.nationality} />,
     },
-    { key: 'age', title: 'Возраст', render: (one) => one.player.age },
-    { key: 'overall', title: 'OVR', render: (one) => one.player.overall },
-    { key: 'potential', title: 'Потенциал', render: (one) => potentialText(one) },
+    { key: 'age', title: t('table.col.age'), render: (one) => one.player.age },
+    { key: 'overall', title: t('table.col.ovr'), render: (one) => one.player.overall },
+    { key: 'potential', title: t('academy.potential'), render: (one) => potentialText(one) },
   ];
 
   const reportColumns: readonly Column<Prospect>[] = [
     ...baseColumns,
-    { key: 'scout', title: 'Скаут', text: true, render: (one) => scoutName.get(one.scoutId) ?? '—' },
-    { key: 'until', title: 'Решить до', text: true, render: (one) => dayMonth(one.reportDay + REPORT_LIFETIME_DAYS) },
+    { key: 'scout', title: t('academy.scout'), text: true, render: (one) => scoutName.get(one.scoutId) ?? '—' },
+    {
+      key: 'until',
+      title: t('academy.decideBy'),
+      text: true,
+      render: (one) => dayMonth(one.reportDay + REPORT_LIFETIME_DAYS),
+    },
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (one) => (
         <span className="screen-header__actions">
@@ -167,9 +174,9 @@ export function AcademyScreen({ game }: { readonly game: GameApi }): React.JSX.E
             disabled={players.length >= ACADEMY_CAPACITY}
             onClick={() => game.youth({ kind: 'sign', playerId: one.player.id })}
           >
-            Подписать
+            {t('academy.sign')}
           </Button>
-          <Button onClick={() => game.youth({ kind: 'release', playerId: one.player.id })}>Отказаться</Button>
+          <Button onClick={() => game.youth({ kind: 'release', playerId: one.player.id })}>{t('academy.decline')}</Button>
         </span>
       ),
     },
@@ -179,7 +186,7 @@ export function AcademyScreen({ game }: { readonly game: GameApi }): React.JSX.E
     ...baseColumns,
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (one) => (
         <span className="screen-header__actions">
@@ -188,9 +195,9 @@ export function AcademyScreen({ game }: { readonly game: GameApi }): React.JSX.E
             disabled={one.player.age < PROMOTE_AGE}
             onClick={() => game.youth({ kind: 'promote', playerId: one.player.id })}
           >
-            В основу
+            {t('academy.promote')}
           </Button>
-          <Button onClick={() => game.youth({ kind: 'release', playerId: one.player.id })}>Отчислить</Button>
+          <Button onClick={() => game.youth({ kind: 'release', playerId: one.player.id })}>{t('academy.release')}</Button>
         </span>
       ),
     },
@@ -199,87 +206,90 @@ export function AcademyScreen({ game }: { readonly game: GameApi }): React.JSX.E
   return (
     <>
       <ScreenHeader
-        title="Академия"
-        note={`${club.name} · скаутов ${academy.scouts.length} из ${MAX_SCOUTS} · в академии ${players.length} из ${ACADEMY_CAPACITY}`}
+        title={t('academy.title')}
+        note={t('academy.note', {
+          club: club.name,
+          scouts: academy.scouts.length,
+          maxScouts: MAX_SCOUTS,
+          players: players.length,
+          capacity: ACADEMY_CAPACITY,
+        })}
       />
 
       <div className="grid">
-        <Tile title="Нанять скаута">
+        <Tile title={t('academy.hire')}>
           <Select
-            label="Опыт — потенциал находок"
+            label={t('academy.experienceLabel')}
             value={experience}
             options={LEVELS.map((value) => ({ value, label: stars(value) }))}
             onChange={setExperience}
           />
           <Select
-            label="Чутьё — точность оценки"
+            label={t('academy.judgementLabel')}
             value={judgement}
             options={LEVELS.map((value) => ({ value, label: stars(value) }))}
             onChange={setJudgement}
           />
-          <Stat label="Плата" value={money(fee)} />
-          <Stat label="Трансферный бюджет" value={money(club.budget.transfer)} />
+          <Stat label={t('academy.fee')} value={money(fee)} />
+          <Stat label={t('academy.transferBudget')} value={money(club.budget.transfer)} />
           <Button
             variant="primary"
             disabled={academy.scouts.length >= MAX_SCOUTS || club.budget.transfer < fee}
             onClick={() => game.youth({ kind: 'hire', nationality: home, experience, judgement })}
           >
-            Нанять
+            {t('academy.hireButton')}
           </Button>
         </Tile>
 
-        <Tile title="Миссия">
-          <Select label="Где искать" value={nation} options={nationOptions} onChange={setNation} />
+        <Tile title={t('academy.mission')}>
+          <Select label={t('academy.where')} value={nation} options={nationOptions} onChange={setNation} />
           <Select
-            label="Линия"
+            label={t('academy.line')}
             value={group}
-            options={SCOUT_GROUPS.map((value) => ({ value, label: GROUP_LABELS[value] }))}
+            options={SCOUT_GROUPS.map((value) => ({ value, label: groupLabel(value) }))}
             onChange={setGroup}
           />
           <Select
-            label="Срок"
+            label={t('academy.duration')}
             value={months}
-            options={MISSION_MONTHS.map((value) => ({
-              value,
-              label: `${value} ${plural(value, 'месяц', 'месяца', 'месяцев')}`,
-            }))}
+            options={MISSION_MONTHS.map((value) => ({ value, label: t('academy.months', { count: value }) }))}
             onChange={setMonths}
           />
-          <p className="field__label">Отчёт приходит раз в месяц: одна-две находки 14–16 лет.</p>
+          <p className="field__label">{t('academy.reportNote')}</p>
         </Tile>
       </div>
 
       <p className="screen-header__note" data-testid="youth-note">
-        {game.youthNote === '' ? 'Выберите условия миссии и отправьте свободного скаута' : game.youthNote}
+        {game.youthNote === '' ? t('academy.hint') : game.youthNote}
       </p>
 
-      <Section title="Скауты">
+      <Section title={t('academy.scouts')}>
         <DataTable
-          caption="Молодёжные скауты клуба"
+          caption={t('academy.scoutsCaption')}
           columns={scoutColumns}
           items={academy.scouts}
           rowKey={(scout) => scout.id}
-          emptyNote="Скаутов нет: наймите первого, чтобы искать таланты"
+          emptyNote={t('academy.scoutsEmpty')}
         />
       </Section>
 
-      <Section title="Отчёты скаутов">
+      <Section title={t('academy.reports')}>
         <DataTable
-          caption="Находки, ждущие решения"
+          caption={t('academy.reportsCaption')}
           columns={reportColumns}
           items={reports}
           rowKey={(one) => one.player.id}
-          emptyNote="Новых находок нет"
+          emptyNote={t('academy.reportsEmpty')}
         />
       </Section>
 
-      <Section title="Игроки академии">
+      <Section title={t('academy.players')}>
         <DataTable
-          caption="Игроки академии"
+          caption={t('academy.players')}
           columns={academyColumns}
           items={players}
           rowKey={(one) => one.player.id}
-          emptyNote={`Академия пуста. В основу переводят с ${PROMOTE_AGE} лет, в 19 неподнятые уходят`}
+          emptyNote={t('academy.playersEmpty', { age: PROMOTE_AGE })}
         />
       </Section>
     </>

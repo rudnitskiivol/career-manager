@@ -9,6 +9,8 @@ import { parseLeagueDataset } from '@core/index';
 import type { LeaguePackInfo, StoredLeaguePack } from '@platform/index';
 import { platform, readLeaguePack } from '@platform/index';
 import { RESERVED_DATASET_IDS } from './game.ts';
+import { errorText, uiError } from '../i18n/errors.ts';
+import { t } from '../i18n/index.ts';
 
 /** id пакета становится именем файла хранилища: те же правила, что у слотов сейвов. */
 const PACK_ID = /^[a-z0-9_-]{1,32}$/i;
@@ -23,20 +25,19 @@ export function importLeaguePack(zip: Uint8Array): ImportedPack {
   const raw = readLeaguePack(zip);
   const dataset = parseLeagueDataset(raw.league);
   if (!PACK_ID.test(dataset.id)) {
-    throw new Error(
+    throw uiError(
+      'pack.id-format',
+      { id: dataset.id },
       `Пакет лиги: id «${dataset.id}» допускает только латиницу, цифры, «-» и «_», до 32 символов`,
     );
   }
   if (RESERVED_DATASET_IDS.includes(dataset.id.toLowerCase())) {
-    throw new Error(`Пакет лиги: id «${dataset.id}» занят встроенной лигой`);
+    throw uiError('pack.id-reserved', { id: dataset.id }, `Пакет лиги: id «${dataset.id}» занят встроенной лигой`);
   }
   // Ключи эмблем — shortName в нижнем регистре, он же id клуба в лиге.
   return { dataset, stored: { id: dataset.id, league: raw.league, logos: raw.logos, photos: raw.photos } };
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : 'Неизвестная ошибка';
-}
 
 export interface LeaguesApi {
   readonly packs: readonly LeaguePackInfo[];
@@ -108,7 +109,7 @@ export function useLeagues(): LeaguesApi {
       try {
         const { dataset, stored } = importLeaguePack(new Uint8Array(await file.arrayBuffer()));
         await platform().leagues.write(stored);
-        setNote(`Лига «${dataset.name}» загружена`);
+        setNote(t('leagues.loaded', { name: dataset.name }));
         refresh();
         return dataset;
       } catch (error) {
@@ -124,7 +125,7 @@ export function useLeagues(): LeaguesApi {
       platform()
         .leagues.remove(id)
         .then(() => {
-          setNote(`Пакет ${id} удалён`);
+          setNote(t('leagues.removed', { id }));
           refresh();
         })
         .catch((error: unknown) => setNote(errorText(error)));
@@ -136,7 +137,7 @@ export function useLeagues(): LeaguesApi {
     try {
       const pack = await platform().leagues.read(id);
       if (pack === null) {
-        setNote(`Пакет ${id} не найден`);
+        setNote(t('leagues.notFound', { id }));
         return undefined;
       }
       return parseLeagueDataset(pack.league);

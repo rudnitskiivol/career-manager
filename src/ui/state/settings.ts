@@ -6,16 +6,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { platform } from '@platform/index';
 import type { TempoId } from './tempo.ts';
 import { TEMPOS } from './tempo.ts';
+import { t } from '../i18n/index.ts';
 
 export const THEMES = ['dark', 'light', 'contrast'] as const;
 
 export type ThemeId = (typeof THEMES)[number];
 
-export const THEME_TITLES: Record<ThemeId, string> = {
-  dark: 'Тёмная',
-  light: 'Светлая',
-  contrast: 'Контрастная',
-};
+export function themeTitle(theme: ThemeId): string {
+  return t(`settings.theme.${theme}`);
+}
 
 export interface Settings {
   readonly theme: ThemeId;

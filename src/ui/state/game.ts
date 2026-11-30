@@ -60,17 +60,7 @@ import {
   setTrainingFocus as setClubTrainingFocus,
   startLiveRound,
 } from '@core/index';
-import type {
-  RebalanceError,
-  AcademyError,
-  ContractOffer,
-  DevChoice,
-  DevError,
-  MissionMonths,
-  Position,
-  ScoutGroup,
-  ScoutingError,
-} from '@core/index';
+import type { ContractOffer, DevChoice, MissionMonths, Position, ScoutGroup } from '@core/index';
 import {
   rebalanceBudget,
   renewContract,
@@ -101,6 +91,8 @@ import {
   talkReplyText,
   verdictText,
 } from '../format.ts';
+import { errorText } from '../i18n/errors.ts';
+import { t } from '../i18n/index.ts';
 import type { Busy, TempoId } from './tempo.ts';
 import { busyDelay, simulatedFixture, skipBusy, stepBusy } from './tempo.ts';
 
@@ -306,11 +298,7 @@ function buildGame(
 }
 
 function slotNote(action: string, id: string): string {
-  return `${action}: ${id}`;
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : 'Неизвестная ошибка';
+  return t('notes.slot', { action, slot: id });
 }
 
 export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED): GameApi {
@@ -369,7 +357,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       return;
     }
     autosaveArmed.current = false;
-    writeSlot(AUTOSAVE_SLOT, game, 'автосохранение');
+    writeSlot(AUTOSAVE_SLOT, game, t('notes.autosave'));
   }, [game, writeSlot]);
 
   const [viewedPlayer, setViewedPlayer] = useState<string | undefined>(undefined);
@@ -555,7 +543,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
 
   const saveTo = useCallback(
     (id: string) => {
-      writeSlot(id, latest.current, 'сохранено');
+      writeSlot(id, latest.current, t('notes.saved'));
     },
     [writeSlot],
   );
@@ -565,7 +553,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       .storage.read(id)
       .then((text) => {
         if (text === null) {
-          setSaveNote(slotNote('слот пуст', id));
+          setSaveNote(slotNote(t('notes.slotEmpty'), id));
           return;
         }
         const loaded = parseSave(text);
@@ -580,7 +568,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
           stop: undefined,
           busy: undefined,
         }));
-        setSaveNote(slotNote('загружено', id));
+        setSaveNote(slotNote(t('notes.loaded'), id));
       })
       .catch((error: unknown) => setSaveNote(errorText(error)));
   }, []);
@@ -594,7 +582,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       platform()
         .storage.remove(id)
         .then(() => {
-          setSaveNote(slotNote('удалено', id));
+          setSaveNote(slotNote(t('notes.removed'), id));
           refreshSlots();
         })
         .catch((error: unknown) => setSaveNote(errorText(error)));
@@ -723,7 +711,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     if (outcome.error === undefined) {
       setGame((value) => ({ ...value, season: runDevelopment(value.season, action).season }));
     }
-    setDevNote(outcome.error === undefined ? DEV_DONE[action.kind] : DEV_ERRORS_TEXT[outcome.error]);
+    setDevNote(outcome.error === undefined ? t(`notes.dev.${action.kind}`) : t(`notes.devError.${outcome.error}`));
   }, []);
 
   const rebalance = useCallback((toWage: number) => {
@@ -731,7 +719,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     if (outcome.error === undefined) {
       setGame((value) => ({ ...value, season: rebalanceBudget(value.season, toWage).season }));
     }
-    setFinanceNote(outcome.error === undefined ? 'бюджет перенесён' : REBALANCE_TEXT[outcome.error]);
+    setFinanceNote(outcome.error === undefined ? t('notes.budgetMoved') : t(`notes.rebalance.${outcome.error}`));
   }, []);
 
   const network = useCallback((action: NetworkAction) => {
@@ -740,7 +728,9 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     if (outcome.error === undefined) {
       setGame((value) => ({ ...value, season: runNetwork(value.season, value.dataset, action).season }));
     }
-    setNetworkNote(outcome.error === undefined ? NETWORK_DONE[action.kind] : NETWORK_ERRORS[outcome.error]);
+    setNetworkNote(
+      outcome.error === undefined ? t(`notes.network.${action.kind}`) : t(`notes.networkError.${outcome.error}`),
+    );
   }, []);
 
   const toggleShortlistOf = useCallback((playerId: string) => {
@@ -753,24 +743,24 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     if (outcome.error === undefined) {
       setGame((value) => ({ ...value, season: runYouth(value.season, value.dataset, action).season }));
     }
-    setYouthNote(outcome.error === undefined ? YOUTH_DONE[action.kind] : YOUTH_ERRORS[outcome.error]);
+    setYouthNote(outcome.error === undefined ? t(`notes.youth.${action.kind}`) : t(`notes.youthError.${outcome.error}`));
   }, []);
 
   const acceptOffer = useCallback((id: string) => {
     setGame((current) => ({ ...current, season: acceptIncoming(current.season, id) }));
-    setTransferNote('предложение принято');
+    setTransferNote(t('notes.offerAccepted'));
   }, []);
 
   const rejectOffer = useCallback((id: string) => {
     setGame((current) => ({ ...current, season: rejectIncoming(current.season, id) }));
-    setTransferNote('предложение отклонено');
+    setTransferNote(t('notes.offerRejected'));
   }, []);
 
   // Клуб предложения нужен и в state, и в подписи, поэтому берётся до setGame.
   const takeJob = useCallback((id: string) => {
     const offer = jobOffer(latest.current.season, id);
     if (offer === undefined) {
-      setCareerNote('предложение уже снято');
+      setCareerNote(t('notes.offerGone'));
       return;
     }
     setGame((current) => ({
@@ -779,12 +769,12 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       season: acceptJob(current.season, id),
     }));
     const club = latest.current.season.world.clubs.find((item) => item.id === offer.clubId);
-    setCareerNote(`новый клуб: ${club?.name ?? offer.clubId}`);
+    setCareerNote(t('notes.newClub', { club: club?.name ?? offer.clubId }));
   }, []);
 
   const declineJob = useCallback((id: string) => {
     setGame((current) => ({ ...current, season: rejectJob(current.season, id) }));
-    setCareerNote('предложение отклонено');
+    setCareerNote(t('notes.offerRejected'));
   }, []);
 
   const answerRequest = useCallback((id: string, promise: boolean) => {
@@ -963,24 +953,6 @@ function runYouth(season: SeasonState, dataset: LeagueDataset, action: YouthActi
   }
 }
 
-const YOUTH_DONE: Record<YouthAction['kind'], string> = {
-  hire: 'скаут нанят',
-  fire: 'скаут уволен',
-  send: 'скаут отправлен на миссию',
-  sign: 'игрок подписан в академию',
-  release: 'игрок отпущен',
-  promote: 'игрок переведён в основу',
-};
-
-const YOUTH_ERRORS: Record<AcademyError, string> = {
-  'scouts-full': 'больше трёх скаутов держать нельзя',
-  budget: 'не хватает трансферного бюджета',
-  unknown: 'запись уже недоступна',
-  busy: 'скаут ещё на миссии',
-  'academy-full': 'в академии нет мест',
-  'too-young': 'в основу переводят с 16 лет',
-  'squad-full': 'в составе нет мест',
-};
 
 export interface Negotiation {
   readonly playerId: string;
@@ -1004,18 +976,6 @@ function runNetwork(season: SeasonState, dataset: LeagueDataset, action: Network
   }
 }
 
-const NETWORK_DONE: Record<NetworkAction['kind'], string> = {
-  hire: 'скаут рынка нанят',
-  fire: 'скаут рынка уволен',
-  assign: 'задание скауту обновлено',
-};
-
-const NETWORK_ERRORS: Record<ScoutingError, string> = {
-  'scouts-full': 'больше трёх скаутов рынка держать нельзя',
-  budget: 'не хватает трансферного бюджета',
-  unknown: 'игрок или скаут недоступен',
-  'own-player': 'своих игроков разведывать не нужно',
-};
 
 /** Действие тренера с планом развития из интерфейса. */
 export type DevAction =
@@ -1034,17 +994,6 @@ function runDevelopment(season: SeasonState, action: DevAction) {
   }
 }
 
-const DEV_DONE: Record<DevAction['kind'], string> = {
-  set: 'план развития сохранён',
-  clear: 'план развития снят',
-  main: 'основная позиция изменена',
-};
-
-const DEV_ERRORS_TEXT: Record<DevError, string> = {
-  unknown: 'игрок не из вашего клуба',
-  focus: 'этот атрибут не тренируется на позиции игрока',
-  position: 'на эту позицию переучить нельзя',
-};
 
 /** Переговоры о контракте: продление своего игрока или предконтракт с чужим. */
 export interface ContractTalk {
@@ -1052,8 +1001,4 @@ export interface ContractTalk {
   readonly kind: 'renew' | 'pre' | 'free';
 }
 
-const REBALANCE_TEXT: Record<RebalanceError, string> = {
-  amount: 'укажите сумму',
-  transfer: 'не хватает трансферного бюджета',
-  wage: 'не хватает свободной ведомости',
-};
+

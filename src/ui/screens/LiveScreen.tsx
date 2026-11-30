@@ -19,6 +19,7 @@ import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../component
 import { matchEventLabel, playerNameMap, playerNumberMap, positionLabel } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { ShirtNumber } from '../components/Identity.tsx';
+import { t } from '../i18n/index.ts';
 
 /** Минута матча в реальном времени при однократной скорости. */
 const MINUTE_MS = 1000;
@@ -66,10 +67,10 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
   const feed = [...live.match.events].reverse();
 
   const slotColumns: readonly Column<PitchSlot>[] = [
-    { key: 'pos', title: 'Слот', render: (slot) => positionLabel(slot.position) },
+    { key: 'pos', title: t('live.slot'), render: (slot) => positionLabel(slot.position) },
     {
       key: 'name',
-      title: 'Игрок',
+      title: t('table.col.player'),
       text: true,
       render: (slot) => (
         <>
@@ -78,28 +79,28 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
         </>
       ),
     },
-    { key: 'rating', title: 'В слоте', render: (slot) => slot.rating },
-    { key: 'fitness', title: 'Готовность', render: (slot) => `${slot.fitness}%` },
-    { key: 'goals', title: 'Голы', render: (slot) => slot.goals },
+    { key: 'rating', title: t('live.inSlot'), render: (slot) => slot.rating },
+    { key: 'fitness', title: t('live.fitness'), render: (slot) => t('live.fitnessValue', { value: slot.fitness }) },
+    { key: 'goals', title: t('live.goals'), render: (slot) => slot.goals },
     {
       key: 'status',
-      title: 'Статус',
+      title: t('table.col.status'),
       text: true,
       render: (slot) => {
         if (slot.outOfPlay) {
-          return <Badge tone="loss">вне игры</Badge>;
+          return <Badge tone="loss">{t('live.outOfPlay')}</Badge>;
         }
-        return slot.yellows > 0 ? <Badge tone="draw">жёлтая</Badge> : '';
+        return slot.yellows > 0 ? <Badge tone="draw">{t('live.yellow')}</Badge> : '';
       },
     },
     {
       key: 'sub',
-      title: 'Замена',
+      title: t('live.sub'),
       text: true,
       render: (slot) => (
         <select
           className="field__control field__control--inline"
-          aria-label={`Замена в слоте ${slot.slot + 1}: ${positionLabel(slot.position)}`}
+          aria-label={t('live.subLabel', { slot: slot.slot + 1, position: positionLabel(slot.position) })}
           value=""
           disabled={finished || subsLeft === 0 || slot.slot === 0 || slot.outOfPlay}
           onChange={(event) => game.liveSub(slot.slot, Number(event.target.value))}
@@ -107,7 +108,11 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
           <option value="">—</option>
           {bench.map((player, index) => (
             <option key={player.id} value={index}>
-              {`${player.name} · ${positionLabel(player.position)} · ${player.overall}`}
+              {t('live.benchOption', {
+                name: player.name,
+                position: positionLabel(player.position),
+                overall: player.overall,
+              })}
             </option>
           ))}
         </select>
@@ -116,22 +121,22 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
   ];
 
   const feedColumns: readonly Column<MatchEvent>[] = [
-    { key: 'minute', title: 'Мин.', render: (event) => `${event.minute}'` },
+    { key: 'minute', title: t('match.col.minute'), render: (event) => t('match.minute', { minute: event.minute }) },
     {
       key: 'kind',
-      title: 'Событие',
+      title: t('match.col.event'),
       render: (event) => <Badge tone={EVENT_TONE[event.kind]}>{matchEventLabel(event.kind)}</Badge>,
     },
-    { key: 'score', title: 'Счёт', render: (event) => `${event.homeGoals}:${event.awayGoals}` },
+    { key: 'score', title: t('table.col.score'), render: (event) => `${event.homeGoals}:${event.awayGoals}` },
     {
       key: 'club',
-      title: 'Клуб',
+      title: t('table.col.club'),
       text: true,
       render: (event) => names.get(event.clubId) ?? event.clubId,
     },
     {
       key: 'player',
-      title: 'Игрок',
+      title: t('table.col.player'),
       text: true,
       render: (event) => (
         <>
@@ -142,23 +147,24 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
     },
   ];
 
-  let clock = `${minute}'`;
+  let clock = t('match.minute', { minute });
   if (finished) {
-    clock = 'матч окончен';
+    clock = t('live.fullTime');
   } else if (halftime) {
-    clock = 'перерыв';
+    clock = t('live.halftime');
   }
+  const teams = t('live.teams', { home: names.get(live.homeId) ?? '', away: names.get(live.awayId) ?? '' });
 
   return (
     <>
       <ScreenHeader
-        title={`${names.get(live.homeId) ?? ''} — ${names.get(live.awayId) ?? ''}`}
-        note={`${clock} · ${minute} из ${MINUTES_PER_MATCH} минут · замен осталось ${subsLeft}`}
+        title={teams}
+        note={t('live.note', { clock, minute, total: MINUTES_PER_MATCH, subs: subsLeft })}
         actions={
           <>
             {halftime ? (
               <Button variant="primary" onClick={() => setResumed(true)}>
-                Второй тайм
+                {t('live.secondHalf')}
               </Button>
             ) : (
               <Button
@@ -166,36 +172,32 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
                 onClick={() => setRunning((current) => !current)}
                 disabled={finished}
               >
-                {running ? 'Пауза' : 'Играть'}
+                {running ? t('live.pause') : t('live.play')}
               </Button>
             )}
             <Button onClick={() => game.liveMinutes()} disabled={finished || halftime}>
-              Минута
+              {t('live.minuteButton')}
             </Button>
             <Button onClick={game.liveToEnd} disabled={finished}>
-              Досимулировать
+              {t('live.toEnd')}
             </Button>
             <Button variant="primary" onClick={game.liveApply} disabled={!finished}>
-              Закрыть матч
+              {t('live.close')}
             </Button>
           </>
         }
       />
 
       <div className="grid">
-        <Tile title="Табло">
-          <Stat
-            big
-            label={`${names.get(live.homeId) ?? ''} — ${names.get(live.awayId) ?? ''}`}
-            value={`${live.match.homeGoals}:${live.match.awayGoals}`}
-          />
-          <Stat label="Время" value={clock} />
-          <Stat label="Тайм" value={minute > HALFTIME ? 'второй' : 'первый'} />
+        <Tile title={t('live.scoreboard')}>
+          <Stat big label={teams} value={`${live.match.homeGoals}:${live.match.awayGoals}`} />
+          <Stat label={t('live.time')} value={clock} />
+          <Stat label={t('live.half')} value={minute > HALFTIME ? t('live.second') : t('live.first')} />
         </Tile>
 
-        <Tile title="Ход матча">
+        <Tile title={t('live.flow')}>
           <label className="field">
-            <span className="field__label">Скорость</span>
+            <span className="field__label">{t('live.speed')}</span>
             <select
               className="field__control"
               value={speed}
@@ -203,13 +205,13 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
             >
               {SPEEDS.map((value) => (
                 <option key={value} value={value}>
-                  {`×${value}`}
+                  {t('live.speedValue', { value })}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            <span className="field__label">Формация</span>
+            <span className="field__label">{t('live.formation')}</span>
             <select
               className="field__control"
               value={liveFormationId(live)}
@@ -223,25 +225,25 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
               ))}
             </select>
           </label>
-          <Stat label="Замен осталось" value={subsLeft} />
-          <Stat label="На скамейке" value={bench.length} />
+          <Stat label={t('live.subsLeft')} value={subsLeft} />
+          <Stat label={t('live.bench')} value={bench.length} />
         </Tile>
       </div>
 
       <DataTable
-        caption="Состав на поле"
+        caption={t('live.onPitch')}
         columns={slotColumns}
         items={slots}
         rowKey={(slot) => String(slot.slot)}
       />
 
       <DataTable
-        caption="Лента матча"
+        caption={t('live.feed')}
         columns={feedColumns}
         items={feed}
         rowKey={(event) => `${event.minute}-${event.kind}-${event.playerId}`}
         highlight={(event) => event.clubId === game.clubId}
-        emptyNote="Событий пока не было"
+        emptyNote={t('live.noEvents')}
       />
     </>
   );

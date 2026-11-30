@@ -6,7 +6,8 @@
 import type { ClubId, CupState, Division, EuropeNames, MatchResult, PenaltyScore, SeasonState, World } from '@core/index';
 import { allDivisions, clubCup, cupRounds, isPlayoffFixture, managedDivision, PLAYOFF_PLACES } from '@core/index';
 import { cupRoundLabel } from './format.ts';
-import { DEFAULT_EURO_NAMES, euroMatches, euroShort, euroStageLabel } from './europe.ts';
+import { defaultEuroNames, euroMatches, euroShort, euroStageLabel } from './europe.ts';
+import { dataName, t } from './i18n/index.ts';
 
 export type CompetitionKind = 'league' | 'playoff' | 'cup' | 'league-cup' | 'euro';
 
@@ -25,18 +26,15 @@ export interface ClubMatch {
   readonly short: string;
 }
 
-const CUP_NAMES: Record<CupState['kind'], string> = { cup: 'Кубок', 'league-cup': 'Кубок лиги' };
-
-const CUP_SHORT: Record<CupState['kind'], string> = { cup: 'кубок', 'league-cup': 'к. лиги' };
-
 /** Стадия плей-офф: полуфиналы — первый матч, финал — второй. */
 export function playoffStage(round: number): string {
-  return round === 1 ? 'полуфинал' : 'финал';
+  return t(round === 1 ? 'competitions.playoff.semi' : 'competitions.playoff.final');
 }
 
 function divisionName(world: World, competitionId: string): string {
   const id = competitionId.replace(/\/playoff$/, '');
-  return allDivisions(world).find((division) => division.id === id)?.name ?? id;
+  const division = allDivisions(world).find((one) => one.id === id);
+  return division === undefined ? id : dataName('division', division.id, division.name);
 }
 
 function cupMatches(cup: CupState | undefined, clubId: ClubId): ClubMatch[] {
@@ -51,14 +49,14 @@ function cupMatches(cup: CupState | undefined, clubId: ClubId): ClubMatch[] {
       return {
         ...tie,
         kind: cup.kind,
-        title: `${CUP_NAMES[cup.kind]} · ${stage}`,
-        short: CUP_SHORT[cup.kind],
+        title: t('competitions.title', { competition: t(`competitions.cup.${cup.kind}`), stage }),
+        short: t(`competitions.cupShort.${cup.kind}`),
       };
     });
 }
 
 /** Все матчи клуба в сезоне по дате; `names` — названия еврокубков мира. */
-export function clubMatches(season: SeasonState, clubId: ClubId, names: EuropeNames = DEFAULT_EURO_NAMES): ClubMatch[] {
+export function clubMatches(season: SeasonState, clubId: ClubId, names: EuropeNames = defaultEuroNames()): ClubMatch[] {
   const league: ClubMatch[] = season.fixtures
     .filter((fixture) => fixture.homeId === clubId || fixture.awayId === clubId)
     .map((fixture) => {
@@ -67,8 +65,10 @@ export function clubMatches(season: SeasonState, clubId: ClubId, names: EuropeNa
       return {
         ...fixture,
         kind: playoff ? 'playoff' : 'league',
-        title: playoff ? `Плей-офф · ${playoffStage(fixture.round)}` : `${name} · тур ${fixture.round}`,
-        short: playoff ? 'плей-офф' : '',
+        title: playoff
+          ? t('competitions.playoffTitle', { stage: playoffStage(fixture.round) })
+          : t('competitions.leagueRound', { division: name, round: fixture.round }),
+        short: playoff ? t('competitions.playoffShort') : '',
       };
     });
   const euro: ClubMatch[] = euroMatches(season.europe)
@@ -76,7 +76,7 @@ export function clubMatches(season: SeasonState, clubId: ClubId, names: EuropeNa
     .map(({ kind, cup, fixture }) => ({
       ...fixture,
       kind: 'euro',
-      title: `${names[kind]} · ${euroStageLabel(cup, fixture)}`,
+      title: t('competitions.title', { competition: names[kind], stage: euroStageLabel(cup, fixture) }),
       short: euroShort(names[kind]),
     }));
   return [
@@ -91,7 +91,7 @@ export function clubMatches(season: SeasonState, clubId: ClubId, names: EuropeNa
 export function nextClubMatch(
   season: SeasonState,
   clubId: ClubId,
-  names: EuropeNames = DEFAULT_EURO_NAMES,
+  names: EuropeNames = defaultEuroNames(),
 ): ClubMatch | undefined {
   return clubMatches(season, clubId, names).find((match) => match.result === undefined);
 }
@@ -109,11 +109,9 @@ export function tableZone(division: Division, position: number): TableZone {
   return position > division.clubIds.length - division.relegate ? 'relegate' : 'none';
 }
 
-export const ZONE_LABELS: Record<Exclude<TableZone, 'none'>, string> = {
-  promote: 'повышение',
-  playoff: 'плей-офф',
-  relegate: 'вылет',
-};
+export function zoneLabel(zone: Exclude<TableZone, 'none'>): string {
+  return t(`competitions.zone.${zone}`);
+}
 
 /** Сколько туров дивизиона сыграно целиком. */
 export function playedRounds(season: SeasonState, division: Division = managedDivision(season)): number {

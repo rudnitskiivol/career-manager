@@ -8,8 +8,11 @@ import { cupRoundLabel, money } from '../format.ts';
 import type { Column } from './index.tsx';
 import { Badge, DataTable, Section } from './index.tsx';
 import { Flag, useFlag } from './Identity.tsx';
+import { i18n, t } from '../i18n/index.ts';
 
-const IMPORTANCE: Record<GoalImportance, string> = { high: 'высокая', medium: 'средняя' };
+function importanceLabel(importance: GoalImportance): string {
+  return t(`career.importance.${importance}`);
+}
 
 function Nation({ nationality }: { readonly nationality: string }): React.JSX.Element {
   const flag = useFlag(nationality);
@@ -27,20 +30,16 @@ function goalText(season: SeasonState, row: GoalProgress): React.ReactNode {
     case 'cup': {
       const cup = clubCup(season, 'cup');
       const rounds = cup === undefined ? 0 : cupRounds(cup.entrants);
-      return `Кубок страны: дойти до стадии «${cupRoundLabel(row.required, rounds)}»`;
+      return t('career.goal.cup', { stage: cupRoundLabel(row.required, rounds) });
     }
     case 'youth':
-      return `Молодёжь: ${goal.target} матчей игроков до ${GOAL_YOUTH_AGE} лет`;
+      return t('career.goal.youth', { target: goal.target, age: GOAL_YOUTH_AGE });
     case 'sales':
-      return `Финансы: продать игроков на ${money(goal.target)}`;
+      return t('career.goal.sales', { amount: money(goal.target) });
     case 'wages':
-      return `Финансы: фонд зарплат не выше ${money(goal.target)} в неделю`;
+      return t('career.goal.wages', { amount: money(goal.target) });
     case 'brand':
-      return (
-        <span>
-          Бренд: игрок нации <Nation nationality={goal.nation ?? ''} /> в составе
-        </span>
-      );
+      return <span>{i18n().rich('career.goal.brand', { nation: <Nation nationality={goal.nation ?? ''} /> })}</span>;
   }
 }
 
@@ -49,16 +48,20 @@ function progressText(season: SeasonState, row: GoalProgress): string {
     case 'cup': {
       const cup = clubCup(season, 'cup');
       const rounds = cup === undefined ? 0 : cupRounds(cup.entrants);
-      return row.current === 0 ? 'ещё не играл' : `сейчас: ${cupRoundLabel(row.current, rounds)}`;
+      return row.current === 0
+        ? t('career.progress.notPlayed')
+        : t('career.progress.cup', { stage: cupRoundLabel(row.current, rounds) });
     }
     case 'youth':
-      return `${row.current} из ${row.required}`;
+      return t('career.progress.of', { current: row.current, required: row.required });
     case 'sales':
-      return `${money(row.current)} из ${money(row.required)}`;
+      return t('career.progress.of', { current: money(row.current), required: money(row.required) });
     case 'wages':
-      return `${money(row.current)} в неделю`;
+      return t('career.progress.weekly', { amount: money(row.current) });
     case 'brand':
-      return row.current === 0 ? 'нет в составе' : `в составе: ${row.current}`;
+      return row.current === 0
+        ? t('career.progress.noneInSquad')
+        : t('career.progress.inSquad', { count: row.current });
   }
 }
 
@@ -67,34 +70,37 @@ export function GoalsSection({ season }: { readonly season: SeasonState }): Reac
   const columns: readonly Column<GoalProgress & { readonly no: number }>[] = [
     {
       key: 'importance',
-      title: 'Важность',
+      title: t('career.goals.importance'),
       text: true,
       render: (row) => (
         <Badge tone={row.goal.importance === 'high' ? 'loss' : 'draw'}>
-          {IMPORTANCE[row.goal.importance]} · ±{GOAL_TRUST[row.goal.importance]}
+          {t('career.goals.importanceValue', {
+            importance: importanceLabel(row.goal.importance),
+            trust: GOAL_TRUST[row.goal.importance],
+          })}
         </Badge>
       ),
     },
-    { key: 'goal', title: 'Задача', text: true, render: (row) => goalText(season, row) },
-    { key: 'progress', title: 'Прогресс', text: true, render: (row) => progressText(season, row) },
+    { key: 'goal', title: t('career.goals.goal'), text: true, render: (row) => goalText(season, row) },
+    { key: 'progress', title: t('career.goals.progress'), text: true, render: (row) => progressText(season, row) },
     {
       key: 'met',
-      title: 'Выполняется',
+      title: t('career.goals.met'),
       text: true,
-      render: (row) => <Badge tone={row.met ? 'win' : 'neutral'}>{row.met ? 'да' : 'пока нет'}</Badge>,
+      render: (row) => (
+        <Badge tone={row.met ? 'win' : 'neutral'}>{row.met ? t('career.goals.yes') : t('career.goals.notYet')}</Badge>
+      ),
     },
   ];
   return (
-    <Section title="Задачи совета">
-      <p className="screen-header__note">
-        Кроме места в таблице совет оценит по итогам сезона эти задачи: выполненная прибавит доверия, проваленная отнимет.
-      </p>
+    <Section title={t('career.goals.title')}>
+      <p className="screen-header__note">{t('career.goals.note')}</p>
       <DataTable
-        caption="Задачи совета"
+        caption={t('career.goals.title')}
         columns={columns}
         items={rows.map((row, no) => ({ ...row, no }))}
         rowKey={(row) => String(row.no)}
-        emptyNote="Совет пока не ставил дополнительных задач"
+        emptyNote={t('career.goals.empty')}
       />
     </Section>
   );

@@ -7,6 +7,7 @@ import type { GameApi } from '../state/game.ts';
 import { AUTOSAVE_SLOT, MANUAL_SLOTS } from '../state/game.ts';
 import type { Column } from './index.tsx';
 import { Button, DataTable } from './index.tsx';
+import { t, useI18n } from '../i18n/index.ts';
 
 interface SlotRow {
   readonly id: string;
@@ -19,8 +20,8 @@ interface SlotRow {
 function slotRows(game: GameApi): readonly SlotRow[] {
   const known = new Map(game.slots.map((slot) => [slot.id, slot]));
   const rows: SlotRow[] = [
-    { id: AUTOSAVE_SLOT, title: 'Автосейв', manual: false },
-    ...MANUAL_SLOTS.map((id, index) => ({ id, title: `Слот ${index + 1}`, manual: true })),
+    { id: AUTOSAVE_SLOT, title: t('menu.slots.autosave'), manual: false },
+    ...MANUAL_SLOTS.map((id, index) => ({ id, title: t('menu.slots.manual', { number: index + 1 }), manual: true })),
   ];
   return rows.map((row) => {
     const found = known.get(row.id);
@@ -32,26 +33,26 @@ function slotRows(game: GameApi): readonly SlotRow[] {
 
 function slotColumns(game: GameApi, canSave: boolean, onLoaded?: () => void): readonly Column<SlotRow>[] {
   return [
-    { key: 'title', title: 'Слот', text: true, render: (row) => row.title },
+    { key: 'title', title: t('menu.slots.slot'), text: true, render: (row) => row.title },
     {
       key: 'updated',
-      title: 'Записан',
+      title: t('menu.slots.written'),
       text: true,
-      render: (row) => (row.updatedAtIso === undefined ? 'пусто' : dateTime(row.updatedAtIso)),
+      render: (row) => (row.updatedAtIso === undefined ? t('menu.slots.empty') : dateTime(row.updatedAtIso)),
     },
     {
       key: 'size',
-      title: 'Размер',
+      title: t('menu.slots.size'),
       render: (row) => (row.sizeBytes === undefined ? '—' : sizeKb(row.sizeBytes)),
     },
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (row) => (
         <span className="screen-header__actions">
           <Button onClick={() => game.saveTo(row.id)} disabled={!row.manual || !canSave}>
-            Сохранить
+            {t('common.save')}
           </Button>
           <Button
             onClick={() => {
@@ -60,10 +61,10 @@ function slotColumns(game: GameApi, canSave: boolean, onLoaded?: () => void): re
             }}
             disabled={row.updatedAtIso === undefined}
           >
-            Загрузить
+            {t('common.load')}
           </Button>
           <Button onClick={() => game.removeSlot(row.id)} disabled={row.updatedAtIso === undefined}>
-            Удалить
+            {t('common.delete')}
           </Button>
         </span>
       ),
@@ -86,13 +87,14 @@ export function SaveSlots({
   defaultNote,
   onLoaded,
 }: SaveSlotsProps): React.JSX.Element {
+  useI18n();
   return (
     <>
       <p className="screen-header__note" data-testid="save-note">
         {game.saveNote === '' ? defaultNote : game.saveNote}
       </p>
       <DataTable
-        caption="Слоты сохранений"
+        caption={t('menu.slots.caption')}
         columns={slotColumns(game, canSave, onLoaded)}
         items={slotRows(game)}
         rowKey={(row) => row.id}

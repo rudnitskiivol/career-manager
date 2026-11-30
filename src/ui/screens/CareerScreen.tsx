@@ -25,7 +25,9 @@ import type { GameApi } from '../state/game.ts';
 import { ClubName } from '../components/Crest.tsx';
 import { FinanceSection } from '../components/FinanceSection.tsx';
 import { GoalsSection } from '../components/GoalsSection.tsx';
-import { clubEuroCup, euroNames, STAGE_LABELS } from '../europe.ts';
+import { clubEuroCup, euroNames, stageLabel } from '../europe.ts';
+import { dataName, t } from '../i18n/index.ts';
+import { managerName } from '../format.ts';
 
 interface EventRow extends CareerEvent {
   readonly no: number;
@@ -46,16 +48,16 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
     .reverse();
 
   const eventColumns: readonly Column<EventRow>[] = [
-    { key: 'season', title: 'Сезон', render: (row) => row.seasonNo },
+    { key: 'season', title: t('career.col.season'), render: (row) => row.seasonNo },
     {
       key: 'club',
-      title: 'Клуб',
+      title: t('table.col.club'),
       text: true,
       render: (row) => <ClubName club={clubs.find((item) => item.id === row.clubId)} short />,
     },
     {
       key: 'kind',
-      title: 'Решение',
+      title: t('career.col.decision'),
       text: true,
       render: (row) => (
         <Badge tone={row.kind === 'fired' || row.kind === 'warned' ? 'loss' : 'neutral'}>
@@ -63,44 +65,47 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
         </Badge>
       ),
     },
-    { key: 'trust', title: 'Доверие', render: (row) => row.trust },
+    { key: 'trust', title: t('career.col.trust'), render: (row) => row.trust },
   ];
 
   const offerColumns: readonly Column<JobOffer>[] = [
     {
       key: 'club',
-      title: 'Клуб',
+      title: t('table.col.club'),
       text: true,
       render: (row) => <ClubName club={clubs.find((item) => item.id === row.clubId)} />,
     },
     {
       key: 'division',
-      title: 'Дивизион',
+      title: t('career.col.division'),
       text: true,
-      render: (row) => divisionOf(season.world, row.clubId).name,
+      render: (row) => {
+        const division = divisionOf(season.world, row.clubId);
+        return dataName('division', division.id, division.name);
+      },
     },
     {
       key: 'reputation',
-      title: 'Репутация',
+      title: t('career.col.reputation'),
       render: (row) => clubs.find((item) => item.id === row.clubId)?.reputation ?? '—',
     },
-    { key: 'season', title: 'Сезон', render: (row) => row.seasonNo },
+    { key: 'season', title: t('career.col.season'), render: (row) => row.seasonNo },
     {
       key: 'target',
-      title: 'Задача',
+      title: t('career.col.target'),
       text: true,
       render: (row) => objectiveText(row.targetPlace, divisionOf(season.world, row.clubId)),
     },
     {
       key: 'actions',
-      title: 'Действия',
+      title: t('menu.slots.actions'),
       text: true,
       render: (row) => (
         <span className="screen-header__actions">
           <Button variant="primary" onClick={() => game.takeJob(row.id)}>
-            Принять
+            {t('career.accept')}
           </Button>
-          <Button onClick={() => game.declineJob(row.id)}>Отказаться</Button>
+          <Button onClick={() => game.declineJob(row.id)}>{t('career.decline')}</Button>
         </span>
       ),
     },
@@ -112,19 +117,19 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
   const euroGoal =
     euroStage === undefined || euroCup === undefined
       ? undefined
-      : `${euroNames(game.dataset)[euroCup.kind]}: ${euroStage === 'playoff' ? 'выйти в плей-офф' : `дойти до стадии «${STAGE_LABELS[euroStage]}»`}`;
-  const defaultNote = career.employed
-    ? `Задача сезона: ${objective}`
-    : 'Выберите клуб из предложений работы';
+      : euroStage === 'playoff'
+        ? t('career.euroPlayoff', { competition: euroNames(game.dataset)[euroCup.kind] })
+        : t('career.euroStage', { competition: euroNames(game.dataset)[euroCup.kind], stage: stageLabel(euroStage) });
+  const defaultNote = career.employed ? t('career.seasonGoal', { objective }) : t('career.chooseOffer');
 
   return (
     <>
       <ScreenHeader
-        title="Совет"
+        title={t('career.title')}
         note={
           career.employed
-            ? `${club.name} · сезон ${season.seasonNo} · ${trustText(career.trust)}`
-            : `${club.name} · тренер свободен: сезоны идут только после нового назначения`
+            ? t('career.noteEmployed', { club: club.name, season: season.seasonNo, trust: trustText(career.trust) })
+            : t('career.noteFree', { club: club.name })
         }
       />
 
@@ -133,19 +138,22 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
       </p>
 
       <div className="grid">
-        <Tile title="Тренер">
+        <Tile title={t('career.manager')}>
           <Stat
             big
-            label={`${avatarGlyph(manager.avatar)} ${nationalityLabel(manager.nationality)}`}
-            value={manager.name}
+            label={t('career.managerLabel', {
+              avatar: avatarGlyph(manager.avatar),
+              nationality: nationalityLabel(manager.nationality),
+            })}
+            value={managerName(manager.name)}
           />
-          <Stat label="Возраст" value={manager.age} />
+          <Stat label={t('career.age')} value={manager.age} />
           <Stat
-            label="Стиль"
+            label={t('career.style')}
             value={
               <select
                 className="field__control field__control--inline"
-                aria-label="Стиль тренера"
+                aria-label={t('career.styleLabel')}
                 value={manager.style}
                 onChange={(event) => game.changeStyle(event.target.value as ManagerStyle)}
               >
@@ -159,24 +167,24 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
           />
         </Tile>
 
-        <Tile title="Доверие совета">
+        <Tile title={t('career.trust')}>
           <Stat
             big
-            label={`из ${TRUST_MAX}`}
+            label={t('career.trustOf', { max: TRUST_MAX })}
             value={<Badge tone={trustTone(career.trust)}>{career.trust}</Badge>}
           />
-          <Stat label="Состояние" value={career.employed ? 'в должности' : 'свободен'} />
-          <Stat label="Репутация тренера" value={career.reputation} />
+          <Stat label={t('career.status')} value={career.employed ? t('career.employed') : t('career.free')} />
+          <Stat label={t('career.reputation')} value={career.reputation} />
         </Tile>
 
-        <Tile title="Задача">
-          <Stat big label="Требуется" value={objective} />
-          <Stat label="Сейчас" value={place(position, managedDivision(season).clubIds.length)} />
+        <Tile title={t('career.objective')}>
+          <Stat big label={t('career.required')} value={objective} />
+          <Stat label={t('career.now')} value={place(position, managedDivision(season).clubIds.length)} />
           <Stat
-            label="Выполняется"
+            label={t('career.met')}
             value={
               <Badge tone={position <= career.objective.targetPlace ? 'win' : 'loss'}>
-                {position <= career.objective.targetPlace ? 'да' : 'нет'}
+                {position <= career.objective.targetPlace ? t('career.yes') : t('career.no')}
               </Badge>
             }
           />
@@ -185,7 +193,7 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
               label={euroGoal}
               value={
                 <Badge tone={europeGoalMet(season.europe, clubId, euroStage) ? 'win' : 'neutral'}>
-                  {europeGoalMet(season.europe, clubId, euroStage) ? 'выполнено' : 'пока нет'}
+                  {europeGoalMet(season.europe, clubId, euroStage) ? t('career.done') : t('career.notYet')}
                 </Badge>
               }
             />
@@ -197,23 +205,23 @@ export function CareerScreen({ game }: { readonly game: GameApi }): React.JSX.El
 
       <FinanceSection game={game} />
 
-      <Section title="Предложения работы">
+      <Section title={t('career.offers')}>
         <DataTable
-          caption="Предложения работы"
+          caption={t('career.offers')}
           columns={offerColumns}
           items={career.offers}
           rowKey={(row) => row.id}
-          emptyNote="Других клубов тренер пока не интересует"
+          emptyNote={t('career.offersEmpty')}
         />
       </Section>
 
-      <Section title="Решения совета">
+      <Section title={t('career.decisions')}>
         <DataTable
-          caption="Решения совета"
+          caption={t('career.decisions')}
           columns={eventColumns}
           items={events}
           rowKey={(row) => String(row.no)}
-          emptyNote="Совет ещё не высказывался"
+          emptyNote={t('career.decisionsEmpty')}
         />
       </Section>
     </>

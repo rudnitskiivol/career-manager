@@ -6,6 +6,7 @@
 import { createContext, useContext } from 'react';
 import type { CrestPattern, CrestShape, CrestStyle } from '../crest.ts';
 import { crestStyle } from '../crest.ts';
+import { t } from '../i18n/index.ts';
 
 export interface ClubLike {
   readonly id: string;
@@ -99,7 +100,7 @@ export function Crest({ club, size = 24, decorative = true }: CrestProps): React
       src={logo ?? crestUrl(club, size)}
       width={Math.round((size * 40) / 48)}
       height={size}
-      alt={decorative ? '' : `Эмблема ${club.name}`}
+      alt={decorative ? '' : t('common.crest', { name: club.name })}
     />
   );
 }

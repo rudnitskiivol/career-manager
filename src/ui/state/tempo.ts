@@ -12,16 +12,15 @@ import {
   MINUTES_PER_MATCH,
   playRound,
 } from '@core/index';
+import { t } from '../i18n/index.ts';
 
 export const TEMPOS = ['instant', 'normal', 'slow'] as const;
 
 export type TempoId = (typeof TEMPOS)[number];
 
-export const TEMPO_TITLES: Record<TempoId, string> = {
-  instant: 'Мгновенно',
-  normal: 'Обычный',
-  slow: 'Неспешный',
-};
+export function tempoTitle(tempo: TempoId): string {
+  return t(`settings.tempo.${tempo}`);
+}
 
 interface TempoTiming {
   /** Один игровой день «Продолжить». */

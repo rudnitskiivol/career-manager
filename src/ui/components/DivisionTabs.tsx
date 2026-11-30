@@ -4,6 +4,8 @@
  * стран нет.
  */
 import type { Country, Division } from '@core/index';
+import type { DataKind } from '../i18n/index.ts';
+import { dataName, useI18n } from '../i18n/index.ts';
 
 export interface ChoiceTabsProps {
   /** Подпись группы для экранного диктора и тестов. */
@@ -11,9 +13,12 @@ export interface ChoiceTabsProps {
   readonly items: readonly { readonly id: string; readonly name: string }[];
   readonly value: string;
   readonly onChange: (id: string) => void;
+  /** Названия встроенного мира переводятся по id. */
+  readonly kind?: DataKind;
 }
 
-export function ChoiceTabs({ label, items, value, onChange }: ChoiceTabsProps): React.JSX.Element | null {
+export function ChoiceTabs({ label, items, value, onChange, kind }: ChoiceTabsProps): React.JSX.Element | null {
+  useI18n();
   // Один вариант переключать не на что.
   if (items.length < 2) {
     return null;
@@ -28,7 +33,7 @@ export function ChoiceTabs({ label, items, value, onChange }: ChoiceTabsProps): 
           aria-pressed={item.id === value}
           onClick={() => onChange(item.id)}
         >
-          {item.name}
+          {kind === undefined ? item.name : dataName(kind, item.id, item.name)}
         </button>
       ))}
     </div>
@@ -42,7 +47,8 @@ export interface DivisionTabsProps {
 }
 
 export function DivisionTabs({ divisions, value, onChange }: DivisionTabsProps): React.JSX.Element | null {
-  return <ChoiceTabs label="Дивизионы" items={divisions} value={value} onChange={onChange} />;
+  const { t } = useI18n();
+  return <ChoiceTabs label={t('common.divisions')} items={divisions} value={value} onChange={onChange} kind="division" />;
 }
 
 export interface CountryTabsProps {
@@ -52,5 +58,6 @@ export interface CountryTabsProps {
 }
 
 export function CountryTabs({ countries, value, onChange }: CountryTabsProps): React.JSX.Element | null {
-  return <ChoiceTabs label="Страны" items={countries} value={value} onChange={onChange} />;
+  const { t } = useI18n();
+  return <ChoiceTabs label={t('common.countries')} items={countries} value={value} onChange={onChange} kind="country" />;
 }

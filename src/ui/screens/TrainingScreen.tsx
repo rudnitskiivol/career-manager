@@ -4,17 +4,18 @@ import { planOf, retrainDaysLeft, retrainNeeded, TRAINING_FOCUS_IDS, XP_PER_POIN
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader, Section, Tile } from '../components/index.tsx';
 import { PlayerLink } from '../components/PlayerLink.tsx';
-import { ATTRIBUTE_LABELS, INTENSITY_LABELS, positionLabel, trainingFocusLabel } from '../format.ts';
+import { attributeLabel, intensityLabel, positionLabel, trainingFocusLabel } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { t } from '../i18n/index.ts';
 
 function statusOf(player: Player): React.JSX.Element {
   if (player.injuryDaysLeft > 0) {
-    return <Badge tone="loss">травма, {player.injuryDaysLeft} дн.</Badge>;
+    return <Badge tone="loss">{t('training.injured', { days: player.injuryDaysLeft })}</Badge>;
   }
   if (player.suspendedMatches > 0) {
-    return <Badge tone="loss">дисквалиф., {player.suspendedMatches} тур.</Badge>;
+    return <Badge tone="loss">{t('training.suspended', { rounds: player.suspendedMatches })}</Badge>;
   }
-  return <Badge tone="win">доступен</Badge>;
+  return <Badge tone="win">{t('training.available')}</Badge>;
 }
 
 export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
@@ -25,11 +26,11 @@ export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.
   );
 
   const columns: readonly Column<Player>[] = [
-    { key: 'pos', title: 'Поз.', render: (player) => positionLabel(player.position) },
-    { key: 'name', title: 'Игрок', text: true, render: (player) => player.name },
-    { key: 'overall', title: 'OVR', render: (player) => player.overall },
-    { key: 'status', title: 'Статус', text: true, render: (player) => statusOf(player) },
-    { key: 'yellow', title: 'Жёлтые', render: (player) => player.yellowCards },
+    { key: 'pos', title: t('table.col.position'), render: (player) => positionLabel(player.position) },
+    { key: 'name', title: t('table.col.player'), text: true, render: (player) => player.name },
+    { key: 'overall', title: t('table.col.ovr'), render: (player) => player.overall },
+    { key: 'status', title: t('table.col.status'), text: true, render: (player) => statusOf(player) },
+    { key: 'yellow', title: t('training.yellow'), render: (player) => player.yellowCards },
   ];
 
   const development = game.season.development;
@@ -39,10 +40,10 @@ export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.
     return byPlan !== 0 ? byPlan : a.age - b.age;
   });
   const planColumns: readonly Column<Player>[] = [
-    { key: 'pos', title: 'Поз.', render: (player) => positionLabel(player.position) },
+    { key: 'pos', title: t('table.col.position'), render: (player) => positionLabel(player.position) },
     {
       key: 'name',
-      title: 'Игрок',
+      title: t('table.col.player'),
       text: true,
       render: (player) => (
         <PlayerLink
@@ -52,28 +53,35 @@ export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.
         />
       ),
     },
-    { key: 'age', title: 'Возраст', render: (player) => player.age },
-    { key: 'ovr', title: 'OVR / POT', render: (player) => `${player.overall} / ${player.potential}` },
+    { key: 'age', title: t('table.col.age'), render: (player) => player.age },
+    {
+      key: 'ovr',
+      title: t('table.col.ovrPot'),
+      render: (player) => t('table.col.ovrPotValue', { overall: player.overall, potential: player.potential }),
+    },
     {
       key: 'plan',
-      title: 'План',
+      title: t('training.plan'),
       text: true,
       render: (player) => {
         const plan = planOf(development, player.id);
         if (plan === undefined) {
-          return <Button onClick={() => game.openPlayer(player.id)}>Назначить</Button>;
+          return <Button onClick={() => game.openPlayer(player.id)}>{t('training.assign')}</Button>;
         }
         return (
           <span data-testid="dev-plan-row">
-            {ATTRIBUTE_LABELS[plan.focus]} · {INTENSITY_LABELS[plan.intensity]} ·{' '}
-            {Math.trunc((plan.xp * 100) / XP_PER_POINT)}%
+            {t('training.planValue', {
+              attribute: attributeLabel(plan.focus),
+              intensity: intensityLabel(plan.intensity),
+              percent: Math.trunc((plan.xp * 100) / XP_PER_POINT),
+            })}
           </span>
         );
       },
     },
     {
       key: 'retrain',
-      title: 'Переучивание',
+      title: t('training.retrain'),
       text: true,
       render: (player) => {
         const plan = planOf(development, player.id);
@@ -81,7 +89,11 @@ export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.
           return '—';
         }
         const pct = Math.trunc((plan.retrain * 100) / retrainNeeded(player.position, plan.position));
-        return `${positionLabel(plan.position)} · ${pct}% · ещё ${retrainDaysLeft(player, plan) ?? 0} дн.`;
+        return t('training.retrainValue', {
+          position: positionLabel(plan.position),
+          percent: pct,
+          days: retrainDaysLeft(player, plan) ?? 0,
+        });
       },
     },
   ];
@@ -89,14 +101,18 @@ export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.
   return (
     <>
       <ScreenHeader
-        title="Тренировки"
-        note={`${club.name} · акцент: ${trainingFocusLabel(club.trainingFocus)} · недоступно игроков: ${unavailable.length}`}
+        title={t('training.title')}
+        note={t('training.note', {
+          club: club.name,
+          focus: trainingFocusLabel(club.trainingFocus),
+          count: unavailable.length,
+        })}
       />
 
       <div className="grid">
-        <Tile title="Акцент тренировок">
+        <Tile title={t('training.focusTitle')}>
           <label className="field">
-            <span className="field__label">Фокус клуба</span>
+            <span className="field__label">{t('training.clubFocus')}</span>
             <select
               className="field__control"
               value={club.trainingFocus}
@@ -112,13 +128,10 @@ export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.
         </Tile>
       </div>
 
-      <Section title="Планы развития">
-        <p className="screen-header__note">
-          Акцентный атрибут растёт по ходу сезона — тем быстрее, чем моложе игрок и выше нагрузка. План
-          назначается в карточке игрока.
-        </p>
+      <Section title={t('training.plans')}>
+        <p className="screen-header__note">{t('training.plansNote')}</p>
         <DataTable
-          caption={`Планы развития клуба ${club.name}`}
+          caption={t('training.plansCaption', { club: club.name })}
           columns={planColumns}
           items={planned}
           rowKey={(player) => player.id}
@@ -126,9 +139,9 @@ export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.
         />
       </Section>
 
-      <Section title="Состояние состава">
+      <Section title={t('training.condition')}>
         <DataTable
-          caption={`Травмы и дисциплина клуба ${club.name}`}
+          caption={t('training.conditionCaption', { club: club.name })}
           columns={columns}
           items={players}
           rowKey={(player) => player.id}

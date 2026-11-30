@@ -21,13 +21,14 @@ import {
 } from '@core/index';
 import type { Column } from '../components/index.tsx';
 import { Badge, Button, DataTable, ScreenHeader } from '../components/index.tsx';
-import { dayMonth, monthTitle, OUTCOME_LABELS, outcomeFor, score, WEEKDAY_SHORT } from '../format.ts';
+import { dayMonth, monthTitle, outcomeLabel, outcomeFor, score, weekdayShort } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import type { ClubLike } from '../components/Crest.tsx';
 import { ClubName, Crest } from '../components/Crest.tsx';
 import type { ClubMatch } from '../competitions.ts';
 import { clubMatches } from '../competitions.ts';
 import { euroNames } from '../europe.ts';
+import { dataName, t } from '../i18n/index.ts';
 
 interface Month {
   readonly year: number;
@@ -87,19 +88,19 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
     day >= seasonStartDay(season.seasonNo) && day <= seasonEndDay(season.seasonNo);
 
   const columns: readonly Column<Fixture>[] = [
-    { key: 'home', title: 'Хозяева', text: true, render: (item) => <ClubName club={names.get(item.homeId)} /> },
-    { key: 'score', title: 'Счёт', render: (item) => score(item.result) },
-    { key: 'away', title: 'Гости', text: true, render: (item) => <ClubName club={names.get(item.awayId)} /> },
+    { key: 'home', title: t('table.col.home'), text: true, render: (item) => <ClubName club={names.get(item.homeId)} /> },
+    { key: 'score', title: t('table.col.score'), render: (item) => score(item.result) },
+    { key: 'away', title: t('table.col.away'), text: true, render: (item) => <ClubName club={names.get(item.awayId)} /> },
     {
       key: 'own',
-      title: 'Ваш матч',
+      title: t('table.col.own'),
       render: (item) => {
         if (item.homeId !== clubId && item.awayId !== clubId) {
           return '';
         }
         const outcome = outcomeFor(item, clubId);
         return (
-          <Badge tone={outcome === 'none' ? 'neutral' : outcome}>{OUTCOME_LABELS[outcome]}</Badge>
+          <Badge tone={outcome === 'none' ? 'neutral' : outcome}>{outcomeLabel(outcome)}</Badge>
         );
       },
     },
@@ -115,12 +116,12 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
     const state = day < today ? 'past' : day === today ? 'today' : 'future';
     const label = [
       dayMonth(day),
-      day === today ? 'сегодня' : '',
-      leagueMatch !== undefined ? `матч, тур ${leagueMatch.round}` : '',
-      match !== undefined && leagueMatch === undefined ? `матч, ${match.title}` : '',
-      training ? 'тренировка' : '',
-      window !== 'closed' ? 'окно открыто' : '',
-      deadline ? 'дедлайн окна' : '',
+      day === today ? t('calendar.today') : '',
+      leagueMatch !== undefined ? t('calendar.dayRound', { round: leagueMatch.round }) : '',
+      match !== undefined && leagueMatch === undefined ? t('calendar.dayMatch', { title: match.title }) : '',
+      training ? t('calendar.training') : '',
+      window !== 'closed' ? t('calendar.windowOpen') : '',
+      deadline ? t('calendar.deadlineFull') : '',
     ]
       .filter((part) => part !== '')
       .join(', ');
@@ -135,7 +136,7 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
           </span>
         )}
         {training && <span className="calendar__training" aria-hidden="true" />}
-        {deadline && <span className="calendar__deadline">дедлайн</span>}
+        {deadline && <span className="calendar__deadline">{t('calendar.deadline')}</span>}
       </>
     );
     return (
@@ -169,16 +170,16 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
   return (
     <>
       <ScreenHeader
-        title="Календарь"
-        note={`${monthTitle(month.year, month.month)} · сегодня ${dayMonth(today)}`}
+        title={t('calendar.title')}
+        note={t('calendar.note', { month: monthTitle(month.year, month.month), date: dayMonth(today) })}
         actions={
           <>
             <Button onClick={() => setShown(monthIndex(month) - 1)} disabled={monthIndex(month) <= first}>
-              Назад
+              {t('calendar.back')}
             </Button>
-            <Button onClick={() => setShown(monthIndex(monthOf(today)))}>Сегодня</Button>
+            <Button onClick={() => setShown(monthIndex(monthOf(today)))}>{t('calendar.todayButton')}</Button>
             <Button onClick={() => setShown(monthIndex(month) + 1)} disabled={monthIndex(month) >= last}>
-              Вперёд
+              {t('calendar.forward')}
             </Button>
           </>
         }
@@ -188,7 +189,7 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
           <caption className="sr-only">{monthTitle(month.year, month.month)}</caption>
           <thead>
             <tr>
-              {WEEKDAY_SHORT.map((name) => (
+              {[0, 1, 2, 3, 4, 5, 6].map(weekdayShort).map((name) => (
                 <th key={name} scope="col">
                   {name}
                 </th>
@@ -205,26 +206,31 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
             ))}
           </tbody>
         </table>
-        <ul className="calendar__legend" aria-label="Обозначения">
+        <ul className="calendar__legend" aria-label={t('calendar.legend')}>
           <li>
-            <span className="calendar__swatch calendar__swatch--match" /> ваш матч
+            <span className="calendar__swatch calendar__swatch--match" /> {t('calendar.legend.match')}
           </li>
           <li>
-            <span className="calendar__training" /> тренировка
+            <span className="calendar__training" /> {t('calendar.legend.training')}
           </li>
           <li>
-            <span className="calendar__swatch calendar__swatch--window" /> трансферное окно
+            <span className="calendar__swatch calendar__swatch--window" /> {t('calendar.legend.window')}
           </li>
           <li>
-            <span className="calendar__deadline">дедлайн</span> последний день окна
+            <span className="calendar__deadline">{t('calendar.deadline')}</span> {t('calendar.legend.deadline')}
           </li>
         </ul>
       </div>
       <h2 className="section__title">
-        {division.name} · тур {round} из {rounds} · {dayMonth(roundDay(round))}
+        {t('calendar.round', {
+          division: dataName('division', division.id, division.name),
+          round,
+          rounds,
+          date: dayMonth(roundDay(round)),
+        })}
       </h2>
       <DataTable
-        caption={`Матчи тура ${round}`}
+        caption={t('calendar.roundMatches', { round })}
         columns={columns}
         items={fixturesOfRound(league, round)}
         rowKey={(item) => item.id}
@@ -252,7 +258,7 @@ function MatchMark({
       <span className="calendar__opponent">
         {rival !== undefined && <Crest club={rival} size={14} />}
         {opponent}
-        <span className="calendar__venue">{home ? ' (д)' : ' (г)'}</span>
+        <span className="calendar__venue"> {home ? t('calendar.home') : t('calendar.away')}</span>
       </span>
       {fixture.result !== undefined && (
         <Badge tone={outcome === 'none' ? 'neutral' : outcome}>{score(fixture.result)}</Badge>

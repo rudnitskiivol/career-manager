@@ -6,21 +6,14 @@
 import type { Club, ClubId, EuropeNames, SeasonState } from '@core/index';
 import { calendarDate, weekday } from '@core/index';
 import { crestStyle } from '../crest.ts';
-import { dayMonth, WEEKDAY_SHORT } from '../format.ts';
+import { dayMonth, weekdayShort } from '../format.ts';
 import type { CompetitionKind } from '../competitions.ts';
 import { clubMatches } from '../competitions.ts';
 import { Crest } from './Crest.tsx';
+import { useI18n } from '../i18n/index.ts';
 
 const DAYS_SHOWN = 7;
 
-const DAY_LABELS: Record<CompetitionKind | 'none', string> = {
-  none: '',
-  league: 'Матч',
-  playoff: 'Плей-офф',
-  cup: 'Кубок',
-  'league-cup': 'К. лиги',
-  euro: 'Европа',
-};
 
 function dayMark(kind: CompetitionKind | undefined): string {
   return kind === undefined || kind === 'league' ? 'days__mark' : 'days__mark days__mark--cup';
@@ -45,6 +38,8 @@ export function NextMatch({
   readonly clubId: ClubId;
   readonly europe: EuropeNames;
 }): React.JSX.Element {
+  const { t } = useI18n();
+  const dayLabel = (kind: CompetitionKind | undefined) => (kind === undefined ? '' : t(`hub.day.${kind}`));
   const clubs = season.world.clubs;
   const matches = clubMatches(season, clubId, europe);
   const match = matches.find((one) => one.result === undefined);
@@ -59,25 +54,27 @@ export function NextMatch({
   } as React.CSSProperties;
 
   return (
-    <section className="hero" aria-label="Следующий матч" style={glow}>
+    <section className="hero" aria-label={t('hub.next.title')} style={glow}>
       <p className="hero__kicker">
-        Следующий матч{match === undefined ? '' : ` · ${match.title} · ${dayMonth(match.date)}`}
+        {match === undefined
+          ? t('hub.next.title')
+          : t('hub.next.kicker', { title: match.title, date: dayMonth(match.date) })}
       </p>
       {match === undefined ? (
-        <p className="screen-header__note">Матчей в сезоне больше нет</p>
+        <p className="screen-header__note">{t('hub.next.none')}</p>
       ) : (
         <div className="hero__match">
-          <Side club={home} note={home?.id === clubId ? 'Ваш клуб · дома' : 'Хозяева'} />
-          <span className="hero__vs">VS</span>
-          <Side club={away} note={away?.id === clubId ? 'Ваш клуб · в гостях' : 'Гости'} />
+          <Side club={home} note={home?.id === clubId ? t('hub.next.ownHome') : t('hub.next.home')} />
+          <span className="hero__vs">{t('hub.next.vs')}</span>
+          <Side club={away} note={away?.id === clubId ? t('hub.next.ownAway') : t('hub.next.away')} />
         </div>
       )}
-      <ol className="days" aria-label="Ближайшие дни">
+      <ol className="days" aria-label={t('hub.next.days')}>
         {days.map((day) => (
           <li key={day} className="days__day" data-today={day === season.date}>
-            <span>{WEEKDAY_SHORT[weekday(day)]}</span>
+            <span>{weekdayShort(weekday(day))}</span>
             <strong>{calendarDate(day).day}</strong>
-            <span className={dayMark(byDay.get(day)?.kind)}>{DAY_LABELS[byDay.get(day)?.kind ?? 'none']}</span>
+            <span className={dayMark(byDay.get(day)?.kind)}>{dayLabel(byDay.get(day)?.kind)}</span>
           </li>
         ))}
       </ol>

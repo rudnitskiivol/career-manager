@@ -4,7 +4,8 @@
  */
 import type { Club, MatchBriefing, PlayerId, SideBriefing } from '@core/index';
 import { Badge, Stat, Tile } from './index.tsx';
-import { dayMonth, OUTCOME_LABELS, plural } from '../format.ts';
+import { dayMonth, outcomeLabel } from '../format.ts';
+import { t } from '../i18n/index.ts';
 import { ClubName } from './Crest.tsx';
 import { PlayerLink } from './PlayerLink.tsx';
 
@@ -52,8 +53,8 @@ function Side({
     playerId: one.playerId,
     note:
       one.reason === 'injury'
-        ? `травма, ${one.value} ${plural(one.value, 'день', 'дня', 'дней')}`
-        : `дисквалификация, ${one.value} ${plural(one.value, 'матч', 'матча', 'матчей')}`,
+        ? t('briefing.injury', { count: one.value })
+        : t('briefing.suspension', { count: one.value }),
   }));
   const list = (title: string, items: readonly Entry[], empty?: string) => (
     <BriefingList title={title} items={items} empty={empty} nameOf={nameOf} nationOf={nationOf} onPlayer={onPlayer} />
@@ -61,9 +62,9 @@ function Side({
   return (
     <Tile title={title}>
       {club !== undefined && <ClubName club={club} size={32} />}
-      <Stat big label="Место" value={`${side.place} · ${side.points} ${plural(side.points, 'очко', 'очка', 'очков')}`} />
+      <Stat big label={t('briefing.placeLabel')} value={t('briefing.place', { place: side.place, count: side.points })} />
       <Stat
-        label="Последние матчи"
+        label={t('briefing.recent')}
         value={
           side.recent.length === 0 ? (
             '—'
@@ -71,40 +72,46 @@ function Side({
             <span className="briefing__recent">
               {side.recent.map((outcome, index) => (
                 <Badge key={index} tone={outcome}>
-                  {OUTCOME_LABELS[outcome]}
+                  {outcomeLabel(outcome)}
                 </Badge>
               ))}
             </span>
           )
         }
       />
-      <Stat label="Схема" value={side.formation} />
-      <Stat label="Сыгранность" value={<span data-testid="briefing-chemistry">{side.chemistry}%</span>} />
+      <Stat label={t('briefing.formation')} value={side.formation} />
+      <Stat
+        label={t('briefing.chemistry')}
+        value={<span data-testid="briefing-chemistry">{t('briefing.percent', { value: side.chemistry })}</span>}
+      />
       {club !== undefined && (
         <Stat
-          label="Мораль состава"
+          label={t('briefing.morale')}
           value={Math.round(club.squad.reduce((sum, player) => sum + player.morale, 0) / club.squad.length)}
         />
       )}
       <Stat
-        label="Атака · центр · оборона"
+        label={t('briefing.lines')}
         value={`${side.strength.attack} · ${side.strength.midfield} · ${side.strength.defence}`}
       />
       {side.topScorer !== undefined && (
-        <Stat label="Бомбардир" value={`${nameOf(side.topScorer.playerId)}, ${side.topScorer.value}`} />
+        <Stat
+          label={t('briefing.scorer')}
+          value={t('briefing.scorerValue', { player: nameOf(side.topScorer.playerId), goals: side.topScorer.value })}
+        />
       )}
-      {list('Не сыграют', absences, 'все в строю')}
+      {list(t('briefing.absent'), absences, t('briefing.allFit'))}
       {list(
-        'Устали',
-        side.tired.map((one) => ({ playerId: one.playerId, note: `${one.value}%` })),
-        'состав свеж',
+        t('briefing.tired'),
+        side.tired.map((one) => ({ playerId: one.playerId, note: t('briefing.percent', { value: one.value }) })),
+        t('briefing.fresh'),
       )}
       {list(
-        'В форме',
+        t('briefing.inForm'),
         side.inForm.map((one) => ({ playerId: one.playerId, note: signedForm(one.value) })),
       )}
       {list(
-        'Без формы',
+        t('briefing.outOfForm'),
         side.outOfForm.map((one) => ({ playerId: one.playerId, note: signedForm(one.value) })),
       )}
     </Tile>
@@ -158,30 +165,32 @@ export function Briefing({ briefing, clubs, onSquad, onPlayer }: BriefingProps):
   const clubName = (id: string) => clubs.find((club) => club.id === id)?.name ?? id;
   const opponent = clubName(briefing.opponent.clubId);
   return (
-    <section className="section briefing" aria-label="Предматч" data-testid="briefing">
+    <section className="section briefing" aria-label={t('briefing.title')} data-testid="briefing">
       <h2 className="section__title">
-        Предматч · тур {briefing.fixture.round}, {dayMonth(briefing.fixture.date)} ·{' '}
-        {briefing.home ? 'дома' : 'в гостях'} против {opponent}
+        {t(briefing.home ? 'briefing.heading.home' : 'briefing.heading.away', {
+          round: briefing.fixture.round,
+          date: dayMonth(briefing.fixture.date),
+          opponent,
+        })}
       </h2>
       {briefing.replaced.length > 0 && (
         <p className="briefing__warning" role="alert">
-          Из заявленного состава выпадут: {briefing.replaced.map(nameOf).join(', ')} — их заменят
-          автоматически.{' '}
+          {t('briefing.replaced', { players: briefing.replaced.map(nameOf).join(', ') })}{' '}
           <button type="button" className="briefing__link" onClick={onSquad}>
-            Открыть состав
+            {t('briefing.openSquad')}
           </button>
         </p>
       )}
       <div className="grid grid--wide">
         <Side
-          title="Ваш клуб"
+          title={t('briefing.own')}
           club={clubs.find((club) => club.id === briefing.own.clubId)}
           side={briefing.own}
           nameOf={nameOf} nationOf={nationOf}
           onPlayer={onPlayer}
         />
         <Side
-          title="Соперник"
+          title={t('briefing.opponent')}
           club={clubs.find((club) => club.id === briefing.opponent.clubId)}
           side={briefing.opponent}
           nameOf={nameOf} nationOf={nationOf}

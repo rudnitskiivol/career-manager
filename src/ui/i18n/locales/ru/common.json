@@ -1,1 +1,19 @@
-{}
+{
+  "cancel": "Отмена",
+  "close": "Закрыть",
+  "settings": "Настройки",
+  "keys": "Клавиши",
+  "save": "Сохранить",
+  "load": "Загрузить",
+  "delete": "Удалить",
+  "skip": "Пропустить",
+  "dash": "—",
+  "divisions": "Дивизионы",
+  "countries": "Страны",
+  "flag": "Флаг: {name}",
+  "shirtNumber": "Номер {number}",
+  "portrait": "Портрет: {name}",
+  "crest": "Эмблема {name}",
+  "noData": "Пока нет данных",
+  "managerDefault": "Новый тренер"
+}

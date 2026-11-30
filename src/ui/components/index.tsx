@@ -3,6 +3,7 @@
  * Классы описаны в src/ui/styles/components.css.
  */
 import type { ReactNode } from 'react';
+import { useI18n } from '../i18n/index.ts';
 
 export interface ScreenHeaderProps {
   readonly title: string;
@@ -129,10 +130,11 @@ export function DataTable<T>({
   items,
   rowKey,
   highlight,
-  emptyNote = 'Пока нет данных',
+  emptyNote,
 }: DataTableProps<T>): React.JSX.Element {
+  const { t } = useI18n();
   if (items.length === 0) {
-    return <p className="empty">{emptyNote}</p>;
+    return <p className="empty">{emptyNote ?? t('common.noData')}</p>;
   }
   return (
     <div className="table-wrap">
