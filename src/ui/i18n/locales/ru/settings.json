@@ -1,11 +1,12 @@
 {
+  "title": "Настройки",
+  "language": "Язык",
   "tempo.instant": "Мгновенно",
   "tempo.normal": "Обычный",
   "tempo.slow": "Неспешный",
   "theme.dark": "Тёмная",
   "theme.light": "Светлая",
   "theme.contrast": "Контрастная",
-  "title": "Настройки",
   "theme": "Тема",
   "tempo": "Темп симуляции",
   "sound": "Звук",

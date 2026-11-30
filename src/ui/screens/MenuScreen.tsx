@@ -21,16 +21,18 @@ interface MenuCardProps {
   readonly onClick: () => void;
   readonly primary?: boolean;
   readonly disabled?: boolean;
+  readonly testId?: string;
 }
 
 /** Пункт меню — крупная плитка, как в главном меню консольной игры. */
-function MenuCard({ title, note, onClick, primary = false, disabled = false }: MenuCardProps): React.JSX.Element {
+function MenuCard({ title, note, onClick, primary = false, disabled = false, testId }: MenuCardProps): React.JSX.Element {
   return (
     <button
       type="button"
       className={primary ? 'menu-card menu-card--primary' : 'menu-card'}
       onClick={onClick}
       disabled={disabled}
+      data-testid={testId}
     >
       <span className="menu-card__title">{title}</span>
       <span className="menu-card__note">{note}</span>
@@ -70,7 +72,12 @@ export function MenuScreen({ game, onSettings }: MenuScreenProps): React.JSX.Ele
           note={t('menu.loadNote')}
           onClick={() => setSlotsOpen((current) => !current)}
         />
-        <MenuCard title={t('menu.settings')} note={t('menu.settingsNote')} onClick={onSettings} />
+        <MenuCard
+          title={t('menu.settings')}
+          note={t('menu.settingsNote')}
+          onClick={onSettings}
+          testId="menu-settings"
+        />
       </div>
 
       {slotsOpen && (

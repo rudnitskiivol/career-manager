@@ -118,10 +118,16 @@ export async function initI18n(): Promise<void> {
   }
 }
 
-/** Выбор языка игроком: сохраняется и применяется без перезапуска. */
+let requested = 0;
+
+/** Выбор языка игроком: сохраняется и применяется без перезапуска; побеждает последний выбор. */
 export async function setLocale(locale: Locale): Promise<void> {
   platform().preferences.set(LOCALE_PREF, locale);
-  activate(await translatorFor(locale));
+  const ticket = ++requested;
+  const translator = await translatorFor(locale);
+  if (ticket === requested) {
+    activate(translator);
+  }
 }
 
 export type DataKind = 'world' | 'country' | 'division' | 'nation' | 'europe';

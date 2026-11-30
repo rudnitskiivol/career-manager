@@ -1,10 +1,11 @@
-/** Панель настроек: тема, звук, анимации. Значения живут в src/ui/state/settings.ts. */
+/** Панель настроек: язык, тема, звук, анимации. Значения живут в src/ui/state/settings.ts и src/ui/i18n. */
 import type { SettingsApi, ThemeId } from '../state/settings.ts';
 import { themeTitle, THEMES } from '../state/settings.ts';
 import type { TempoId } from '../state/tempo.ts';
 import { tempoTitle, TEMPOS } from '../state/tempo.ts';
 import { Button } from './index.tsx';
-import { useI18n } from '../i18n/index.ts';
+import type { Locale } from '../i18n/index.ts';
+import { LOCALES, localeInfo, setLocale, useI18n } from '../i18n/index.ts';
 
 export interface SettingsProps {
   readonly settings: SettingsApi;
@@ -12,11 +13,27 @@ export interface SettingsProps {
 }
 
 export function Settings({ settings, onClose }: SettingsProps): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <div className="overlay" data-testid="settings">
       <div className="overlay__panel" role="dialog" aria-modal="true" aria-label={t('settings.title')}>
         <h2 className="section__title">{t('settings.title')}</h2>
+        {/* Языки подписаны самоназваниями: свой язык узнаётся при любом языке интерфейса. */}
+        <label className="field">
+          <span className="field__label">{t('settings.language')}</span>
+          <select
+            className="field__control"
+            data-testid="locale-select"
+            value={locale}
+            onChange={(event) => void setLocale(event.target.value as Locale)}
+          >
+            {LOCALES.map((code) => (
+              <option key={code} value={code} lang={code} dir={localeInfo(code).dir}>
+                {localeInfo(code).endonym}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="field">
           <span className="field__label">{t('settings.theme')}</span>
           <select

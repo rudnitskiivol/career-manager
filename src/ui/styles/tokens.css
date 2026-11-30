@@ -46,10 +46,39 @@
    * иначе обычный — вёрстка от этого не ломается.
    */
   --font-display: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'DIN Condensed', 'Roboto Condensed',
-    'Arial Narrow', system-ui, sans-serif;
+    'Arial Narrow', system-ui, var(--font-script), sans-serif;
+  /*
+   * Запасные системные шрифты письменностей, которых нет в латинских шрифтах
+   * выше. Для CJK набор зависит от языка (:lang ниже): у иероглифов в Китае,
+   * Тайване, Японии и Корее разное начертание.
+   */
+  --font-script: 'Noto Sans', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Microsoft YaHei', 'PingFang SC',
+    'Noto Sans CJK SC', 'Yu Gothic UI', 'Hiragino Sans', 'Malgun Gothic', 'Apple SD Gothic Neo';
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, var(--font-script), sans-serif;
   color-scheme: dark;
+}
+
+/* Шрифты письменности по языку интерфейса: `lang` на <html> ставит i18n. */
+:root:lang(ar) {
+  --font-script: 'Segoe UI', 'Noto Sans Arabic', 'Geeza Pro', Tahoma, 'Arial';
+}
+
+:root:lang(ja) {
+  --font-script: 'Yu Gothic UI', Meiryo, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP',
+    'Noto Sans JP';
+}
+
+:root:lang(ko) {
+  --font-script: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Noto Sans KR';
+}
+
+:root:lang(zh-Hans) {
+  --font-script: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC';
+}
+
+:root:lang(zh-Hant) {
+  --font-script: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans CJK TC', 'Noto Sans TC';
 }
 
 /** Светлая тема: те же токены, другие цвета. Разметка и размеры не меняются. */
