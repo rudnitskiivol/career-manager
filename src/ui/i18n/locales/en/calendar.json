@@ -1,0 +1,23 @@
+{
+  "today": "today",
+  "dayRound": "match, matchday {round}",
+  "dayMatch": "match, {title}",
+  "training": "training",
+  "windowOpen": "window open",
+  "deadlineFull": "window deadline",
+  "deadline": "deadline",
+  "title": "Calendar",
+  "note": "{month} · today {date}",
+  "back": "Back",
+  "todayButton": "Today",
+  "forward": "Forward",
+  "legend": "Key",
+  "legend.match": "your match",
+  "legend.training": "training",
+  "legend.window": "transfer window",
+  "legend.deadline": "deadline day",
+  "round": "{division} · matchday {round} of {rounds} · {date}",
+  "roundMatches": "Matchday {round} fixtures",
+  "home": "(H)",
+  "away": "(A)"
+}

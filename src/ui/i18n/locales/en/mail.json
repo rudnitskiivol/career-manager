@@ -1,0 +1,18 @@
+{
+  "title": "Mail",
+  "note": "Unread: {unread} · awaiting reply: {awaiting}",
+  "readAll": "Mark all read",
+  "categories": "Categories",
+  "all": "All",
+  "empty": "No letters",
+  "letters": "Letters",
+  "letter": "Letter",
+  "meta": "{date} · {category}",
+  "promise": "Promise a place",
+  "refuse": "Refuse",
+  "praise": "Praise the team",
+  "demand": "Demand more",
+  "silent": "Say nothing",
+  "accept": "Accept",
+  "reject": "Decline"
+}

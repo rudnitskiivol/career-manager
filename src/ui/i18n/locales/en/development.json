@@ -1,0 +1,21 @@
+{
+  "title": "Development plan",
+  "focus": "Focus",
+  "intensity": "Workload",
+  "retrainTo": "Retrain to position",
+  "noRetrain": "no retraining",
+  "option.near": "{position} · OVR {overall} · adjacent",
+  "option.far": "{position} · OVR {overall} · distant",
+  "xpLabel": "Experience: {attribute}",
+  "xpValue": "{percent}% to +1",
+  "retrainLabel": "Retraining: {position}",
+  "retrainValue": {
+    "one": "{percent}% · {count} day left",
+    "other": "{percent}% · {count} days left"
+  },
+  "assign": "Assign plan",
+  "update": "Update plan",
+  "clear": "Remove plan",
+  "makeMain": "Main: {position} ({overall})",
+  "hint": "A heavy workload builds faster but eats into rest: on high, a player recovers half as fast"
+}

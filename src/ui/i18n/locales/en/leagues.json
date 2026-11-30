@@ -1,0 +1,5 @@
+{
+  "loaded": "League \"{name}\" loaded",
+  "removed": "Pack {id} removed",
+  "notFound": "Pack {id} not found"
+}

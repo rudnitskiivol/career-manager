@@ -1,0 +1,16 @@
+{
+  "title": "Settings",
+  "language": "Language",
+  "tempo.instant": "Instant",
+  "tempo.normal": "Normal",
+  "tempo.slow": "Relaxed",
+  "theme.dark": "Dark",
+  "theme.light": "Light",
+  "theme.contrast": "High contrast",
+  "theme": "Theme",
+  "tempo": "Sim speed",
+  "sound": "Sound",
+  "volume.ui": "Interface: {volume}",
+  "volume.match": "Match: {volume}",
+  "motion": "Interface animations"
+}

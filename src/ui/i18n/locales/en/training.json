@@ -1,0 +1,20 @@
+{
+  "injured": "injured, {days} d",
+  "suspended": "suspended, {rounds} md",
+  "available": "available",
+  "yellow": "Yellows",
+  "plan": "Plan",
+  "assign": "Assign",
+  "planValue": "{attribute} · {intensity} · {percent}%",
+  "retrain": "Retraining",
+  "retrainValue": "{position} · {percent}% · {days} d left",
+  "title": "Training",
+  "note": "{club} · focus: {focus} · unavailable players: {count}",
+  "focusTitle": "Training focus",
+  "clubFocus": "Club focus",
+  "plans": "Development plans",
+  "plansNote": "The focus attribute grows through the season, faster for younger players and heavier workloads. Plans are assigned on the player card.",
+  "plansCaption": "{club} development plans",
+  "condition": "Squad condition",
+  "conditionCaption": "{club} injuries and discipline"
+}

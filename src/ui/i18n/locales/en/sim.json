@@ -1,0 +1,14 @@
+{
+  "days": "Days passing",
+  "label": "Simulation",
+  "quick": "Quick sim",
+  "roundRunning": "Matchday in progress",
+  "fullTime": "Full time",
+  "minute": "{minute}′",
+  "season": "Season simulation",
+  "round": "Matchday {round} of {total}",
+  "datePlace": "{date} · position {place}",
+  "stop": "Stop",
+  "offseason": "Off-season",
+  "summary": "Wrapping up the season"
+}

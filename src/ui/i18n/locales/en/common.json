@@ -1,0 +1,19 @@
+{
+  "cancel": "Cancel",
+  "close": "Close",
+  "settings": "Settings",
+  "keys": "Controls",
+  "save": "Save",
+  "load": "Load",
+  "delete": "Delete",
+  "skip": "Skip",
+  "dash": "—",
+  "divisions": "Divisions",
+  "countries": "Countries",
+  "flag": "Flag: {name}",
+  "shirtNumber": "Number {number}",
+  "portrait": "Portrait: {name}",
+  "crest": "{name} crest",
+  "noData": "No data yet",
+  "managerDefault": "New Manager"
+}
