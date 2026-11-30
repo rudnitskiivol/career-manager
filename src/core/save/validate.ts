@@ -3,6 +3,8 @@
  * поле проверяется: иначе битый сейв упадёт где-то в середине симуляции,
  * а не при загрузке. Ошибка указывает путь до поля.
  */
+import type { ErrorParams, SaveErrorCode } from '../errors.ts';
+import { CodedError } from '../errors.ts';
 import type { BoardGoal, GoalImportance, GoalKind } from '../career/goals.ts';
 import { GOAL_IMPORTANCE, GOAL_KINDS } from '../career/goals.ts';
 import type { ScoutingState } from '../scouting/scouting.ts';
@@ -91,48 +93,53 @@ import { MANAGER_AVATARS, MANAGER_NATIONALITIES, MANAGER_STYLES } from '../caree
 
 type Rec = Record<string, unknown>;
 
-function fail(path: string, expected: string): never {
-  throw new Error(`Сохранение повреждено: ${path} — ожидается ${expected}`);
+function fail(path: string, code: SaveErrorCode, expected: string, params: ErrorParams = {}): never {
+  throw new CodedError(code, { path, ...params }, `Сохранение повреждено: ${path} — ожидается ${expected}`);
+}
+
+/** Повреждение, которое не сводится к типу поля. */
+function corrupt(code: SaveErrorCode, params: ErrorParams, detail: string): never {
+  throw new CodedError(code, params, `Сохранение повреждено: ${detail}`);
 }
 
 export function readObject(value: unknown, path: string): Rec {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    fail(path, 'объект');
+    fail(path, 'save.object', 'объект');
   }
   return value as Rec;
 }
 
 function readArray(value: unknown, path: string): unknown[] {
   if (!Array.isArray(value)) {
-    fail(path, 'массив');
+    fail(path, 'save.array', 'массив');
   }
   return value;
 }
 
 export function readString(value: unknown, path: string): string {
   if (typeof value !== 'string' || value.length === 0) {
-    fail(path, 'непустая строка');
+    fail(path, 'save.string', 'непустая строка');
   }
   return value;
 }
 
 export function readInt(value: unknown, path: string): number {
   if (typeof value !== 'number' || !Number.isInteger(value)) {
-    fail(path, 'целое число');
+    fail(path, 'save.int', 'целое число');
   }
   return value;
 }
 
 function readBool(value: unknown, path: string): boolean {
   if (typeof value !== 'boolean') {
-    fail(path, 'true или false');
+    fail(path, 'save.bool', 'true или false');
   }
   return value;
 }
 
 function readEnum<T extends string>(value: unknown, allowed: readonly T[], path: string): T {
   if (typeof value !== 'string' || !allowed.includes(value as T)) {
-    fail(path, `одно из: ${allowed.join(', ')}`);
+    fail(path, 'save.one-of', `одно из: ${allowed.join(', ')}`, { allowed: allowed.join(', ') });
   }
   return value as T;
 }
@@ -154,7 +161,7 @@ function readAttributes(value: unknown, path: string): Attributes {
 function readTraits(value: unknown, path: string): Trait[] {
   const traits = readArray(value, path).map((item, index) => readEnum<Trait>(item, TRAITS, `${path}[${index}]`));
   if (traits.length > MAX_TRAITS || new Set(traits).size !== traits.length) {
-    fail(path, `до ${MAX_TRAITS} разных черт`);
+    fail(path, 'save.traits', `до ${MAX_TRAITS} разных черт`, { max: MAX_TRAITS });
   }
   return TRAITS.filter((trait) => traits.includes(trait));
 }
@@ -176,10 +183,10 @@ function readPlayer(value: unknown, path: string): Player {
   const loan = source.loan;
   const integration = source.integration === undefined ? undefined : readInt(source.integration, `${path}.integration`);
   if (integration !== undefined && (integration < 0 || integration > 1000)) {
-    throw new Error(`Сохранение повреждено: ${path}.integration вне 0–1000`);
+    corrupt('save.integration', { path: `${path}.integration` }, `${path}.integration вне 0–1000`);
   }
   if (source.retiring !== undefined && source.retiring !== true) {
-    throw new Error(`Сохранение повреждено: ${path}.retiring может быть только true`);
+    corrupt('save.retiring', { path: `${path}.retiring` }, `${path}.retiring может быть только true`);
   }
   return {
     ...(source.retiring === true ? { retiring: true as const } : {}),
@@ -240,7 +247,7 @@ function readClub(value: unknown, path: string): Club {
   const budget = readObject(source.budget, `${path}.budget`);
   const squad = readArray(source.squad, `${path}.squad`).map((item, index) => readPlayer(item, `${path}.squad[${index}]`));
   if (!numbersValid({ squad })) {
-    fail(`${path}.squad`, 'номера игроков 1–99 без повторов');
+    fail(`${path}.squad`, 'save.numbers', 'номера игроков 1–99 без повторов');
   }
   return {
     id: readString(source.id, `${path}.id`),
@@ -321,10 +328,10 @@ function readWorld(value: unknown, path: string): World {
   );
   const unknown = placed.find((id) => !known.has(id));
   if (unknown !== undefined) {
-    throw new Error(`Сохранение повреждено: дивизион ссылается на неизвестный клуб ${unknown}`);
+    corrupt('save.unknown-club', { club: unknown }, `дивизион ссылается на неизвестный клуб ${unknown}`);
   }
   if (new Set(placed).size !== placed.length || placed.length !== known.size) {
-    throw new Error('Сохранение повреждено: клуб должен играть ровно в одном дивизионе');
+    corrupt('save.club-division', {}, 'клуб должен играть ровно в одном дивизионе');
   }
   return world;
 }
@@ -859,7 +866,7 @@ function readProspect(value: unknown, path: string): Prospect {
     potentialHigh: readInt(source.potentialHigh, `${path}.potentialHigh`),
   };
   if (prospect.potentialLow > prospect.potentialHigh) {
-    throw new Error(`Сохранение повреждено: ${path} — диапазон потенциала перевёрнут`);
+    corrupt('save.potential', { path }, `${path} — диапазон потенциала перевёрнут`);
   }
   return prospect;
 }
@@ -956,7 +963,7 @@ export function readSeasonState(value: unknown, path: string): SeasonState {
   const countryIds = new Set(world.countries.map((country) => country.id));
   const stray = cups.find((cup) => !countryIds.has(cup.countryId));
   if (stray !== undefined) {
-    throw new Error(`Сохранение повреждено: кубок ссылается на неизвестную страну ${stray.countryId}`);
+    corrupt('save.unknown-country', { country: stray.countryId }, `кубок ссылается на неизвестную страну ${stray.countryId}`);
   }
   return {
     world,
@@ -1027,7 +1034,7 @@ function readEuroCup(value: unknown, path: string, world: World): EuroCup {
     const clubId = readString(entrant.clubId, `${path}.entrants[${index}].clubId`);
     const countryId = readString(entrant.countryId, `${path}.entrants[${index}].countryId`);
     if (!known.has(clubId) || !countries.has(countryId)) {
-      throw new Error(`Сохранение повреждено: участник еврокубка ${clubId} вне мира`);
+      corrupt('save.euro-club', { club: clubId }, `участник еврокубка ${clubId} вне мира`);
     }
     return { clubId, countryId };
   });

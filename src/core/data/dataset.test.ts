@@ -56,8 +56,8 @@ describe('parseLeagueDataset', () => {
     const raw = validRaw();
     raw.name = '   ';
     expect(() => parseLeagueDataset(raw)).toThrow(/name/);
-    expect(() => parseLeagueDataset(null)).toThrow(/корень/);
-    expect(() => parseLeagueDataset([])).toThrow(/корень/);
+    expect(() => parseLeagueDataset(null)).toThrow(/root/);
+    expect(() => parseLeagueDataset([])).toThrow(/root/);
   });
 });
 

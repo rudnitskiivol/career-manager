@@ -5,7 +5,8 @@
  * проверяет ядро (`parseLeagueDataset`), а интерфейс решает, что с ним делать.
  */
 import { unzipSync } from 'fflate';
-import { seedPlayerId } from '@core/index';
+import type { ErrorParams } from '@core/index';
+import { CodedError, seedPlayerId } from '@core/index';
 import type { IStorage } from './types.ts';
 
 /**
@@ -51,8 +52,35 @@ export interface ILeaguePacks {
   remove(id: string): Promise<void>;
 }
 
-function fail(message: string): never {
-  throw new Error(`Пакет лиги: ${message}`);
+/** Ошибки распаковки пакета: код и параметры, текст для игрока — в каталоге интерфейса. */
+export type PackErrorCode =
+  | 'pack.utf8'
+  | 'pack.json'
+  | 'pack.logo-size'
+  | 'pack.png'
+  | 'pack.svg'
+  | 'pack.photo-size'
+  | 'pack.photo-format'
+  | 'pack.many-main'
+  | 'pack.no-main'
+  | 'pack.league-clubs'
+  | 'pack.country-divisions'
+  | 'pack.world-countries'
+  | 'pack.zip-size'
+  | 'pack.too-many'
+  | 'pack.not-zip'
+  | 'pack.unpacked-size'
+  | 'pack.unknown-club'
+  | 'pack.outside'
+  | 'pack.squad-twice'
+  | 'pack.logo-twice'
+  | 'pack.unknown-file'
+  | 'pack.photo-field'
+  | 'pack.photo-missing'
+  | 'pack.photo-unused';
+
+function fail(code: PackErrorCode, params: ErrorParams, message: string): never {
+  throw new CodedError(code, params, `Пакет лиги: ${message}`);
 }
 
 /** Служебные файлы архиваторов: их кладут в zip без ведома автора. */
@@ -66,13 +94,13 @@ function decodeJson(bytes: Uint8Array, path: string): unknown {
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   } catch {
-    fail(`${path} не в кодировке UTF-8`);
+    fail('pack.utf8', { path }, `${path} не в кодировке UTF-8`);
   }
   try {
     // BOM от «Блокнота» не должен ломать разбор.
     return JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text) as unknown;
   } catch (error) {
-    fail(`${path} не является корректным JSON (${error instanceof Error ? error.message : ''})`);
+    fail('pack.json', { path, detail: error instanceof Error ? error.message : '' }, `${path} не является корректным JSON (${error instanceof Error ? error.message : ''})`);
   }
 }
 
@@ -89,17 +117,17 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 function logoUrl(bytes: Uint8Array, path: string, extension: 'png' | 'svg'): string {
   if (bytes.length > PACK_MAX_LOGO_BYTES) {
-    fail(`${path} больше ${PACK_MAX_LOGO_BYTES / 1024} КБ`);
+    fail('pack.logo-size', { path, max: PACK_MAX_LOGO_BYTES / 1024 }, `${path} больше ${PACK_MAX_LOGO_BYTES / 1024} КБ`);
   }
   if (extension === 'png') {
     if (!PNG_SIGNATURE.every((value, index) => bytes[index] === value)) {
-      fail(`${path} не является PNG-файлом`);
+      fail('pack.png', { path }, `${path} не является PNG-файлом`);
     }
     return `data:image/png;base64,${base64(bytes)}`;
   }
   const head = new TextDecoder().decode(bytes.subarray(0, 4096));
   if (!/<svg[\s>]/i.test(head)) {
-    fail(`${path} не является SVG-файлом`);
+    fail('pack.svg', { path }, `${path} не является SVG-файлом`);
   }
   return `data:image/svg+xml;base64,${base64(bytes)}`;
 }
@@ -108,7 +136,7 @@ const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
 
 function photoUrl(bytes: Uint8Array, path: string): string {
   if (bytes.length > PACK_MAX_PHOTO_BYTES) {
-    fail(`${path} больше ${PACK_MAX_PHOTO_BYTES / 1024} КБ`);
+    fail('pack.photo-size', { path, max: PACK_MAX_PHOTO_BYTES / 1024 }, `${path} больше ${PACK_MAX_PHOTO_BYTES / 1024} КБ`);
   }
   if (PNG_SIGNATURE.every((value, index) => bytes[index] === value)) {
     return `data:image/png;base64,${base64(bytes)}`;
@@ -116,7 +144,7 @@ function photoUrl(bytes: Uint8Array, path: string): string {
   if (JPEG_SIGNATURE.every((value, index) => bytes[index] === value)) {
     return `data:image/jpeg;base64,${base64(bytes)}`;
   }
-  fail(`${path} не является PNG- или JPEG-файлом`);
+  fail('pack.photo-format', { path }, `${path} не является PNG- или JPEG-файлом`);
 }
 
 /** Главный файл пакета: страна с дивизионами (v2) или одна лига (v1). */
@@ -134,13 +162,13 @@ function findMain(paths: readonly string[]): { readonly root: string; readonly m
   for (const root of candidates) {
     const found = MAIN_FILES.filter((main) => paths.includes(`${root}${main}`));
     if (found.length > 1) {
-      fail(`в архиве одновременно ${found.join(' и ')} — оставьте один главный файл`);
+      fail('pack.many-main', { files: found.join(', ') }, `в архиве одновременно ${found.join(' и ')} — оставьте один главный файл`);
     }
     if (found[0] !== undefined) {
       return { root, main: found[0] };
     }
   }
-  fail('в корне архива нет world.json, country.json или league.json');
+  fail('pack.no-main', {}, 'в корне архива нет world.json, country.json или league.json');
 }
 
 function asRecordOrEmpty(value: unknown): Record<string, unknown> {
@@ -164,18 +192,18 @@ function clubRecords(main: MainFile, data: unknown): Record<string, unknown>[] {
   const record = asRecordOrEmpty(data);
   if (main === 'league.json') {
     if (!Array.isArray(record.clubs)) {
-      fail('league.json должен содержать массив clubs');
+      fail('pack.league-clubs', {}, 'league.json должен содержать массив clubs');
     }
     return record.clubs.map(asRecordOrEmpty);
   }
   if (main === 'country.json') {
     if (!Array.isArray(record.divisions)) {
-      fail('country.json должен содержать массив divisions');
+      fail('pack.country-divisions', {}, 'country.json должен содержать массив divisions');
     }
     return divisionClubs(record.divisions);
   }
   if (!Array.isArray(record.countries)) {
-    fail('world.json должен содержать массив countries');
+    fail('pack.world-countries', {}, 'world.json должен содержать массив countries');
   }
   return record.countries.flatMap((country) => divisionClubs(asRecordOrEmpty(country).divisions));
 }
@@ -198,7 +226,7 @@ function withPlayers(data: unknown, players: ReadonlyMap<object, unknown>): unkn
 /** Распаковывает zip пакета и раскладывает составы и эмблемы по клубам. */
 export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
   if (zip.length > PACK_MAX_ZIP_BYTES) {
-    fail(`архив больше ${PACK_MAX_ZIP_BYTES / 1024 / 1024} МБ`);
+    fail('pack.zip-size', { max: PACK_MAX_ZIP_BYTES / 1024 / 1024 }, `архив больше ${PACK_MAX_ZIP_BYTES / 1024 / 1024} МБ`);
   }
   let files: Record<string, Uint8Array>;
   let declared = 0;
@@ -213,20 +241,20 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
         count += 1;
         declared += file.originalSize;
         if (count > PACK_MAX_FILES || declared > PACK_MAX_UNPACKED_BYTES) {
-          fail(`в архиве больше ${PACK_MAX_FILES} файлов или больше ${PACK_MAX_UNPACKED_BYTES / 1024 / 1024} МБ данных`);
+          fail('pack.too-many', { files: PACK_MAX_FILES, max: PACK_MAX_UNPACKED_BYTES / 1024 / 1024 }, `в архиве больше ${PACK_MAX_FILES} файлов или больше ${PACK_MAX_UNPACKED_BYTES / 1024 / 1024} МБ данных`);
         }
         return true;
       },
     });
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith('Пакет лиги')) {
+    if (error instanceof CodedError) {
       throw error;
     }
-    fail('файл не является zip-архивом или повреждён');
+    fail('pack.not-zip', {}, 'файл не является zip-архивом или повреждён');
   }
   const unpacked = Object.values(files).reduce((sum, bytes) => sum + bytes.length, 0);
   if (unpacked > PACK_MAX_UNPACKED_BYTES) {
-    fail(`распакованные данные больше ${PACK_MAX_UNPACKED_BYTES / 1024 / 1024} МБ`);
+    fail('pack.unpacked-size', { max: PACK_MAX_UNPACKED_BYTES / 1024 / 1024 }, `распакованные данные больше ${PACK_MAX_UNPACKED_BYTES / 1024 / 1024} МБ`);
   }
 
   const { root, main } = findMain(Object.keys(files));
@@ -240,7 +268,7 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
   const clubOf = (short: string, path: string): Record<string, unknown> => {
     const club = byShort.get(short.toLowerCase());
     if (club === undefined) {
-      fail(`${path}: в ${main} нет клуба с shortName «${short}»`);
+      fail('pack.unknown-club', { path, main, club: short }, `${path}: в ${main} нет клуба с shortName «${short}»`);
     }
     return club;
   };
@@ -250,7 +278,7 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
   const photoFiles = new Map<string, Uint8Array>();
   for (const [fullPath, bytes] of Object.entries(files)) {
     if (!fullPath.startsWith(root)) {
-      fail(`${fullPath} лежит вне папки пакета`);
+      fail('pack.outside', { path: fullPath }, `${fullPath} лежит вне папки пакета`);
     }
     const path = fullPath.slice(root.length);
     if (path === main) {
@@ -260,7 +288,7 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
     if (squad !== null) {
       const club = clubOf(squad[1] as string, path);
       if (club.players !== undefined) {
-        fail(`${path}: игроки клуба уже заданы в ${main}`);
+        fail('pack.squad-twice', { path, main }, `${path}: игроки клуба уже заданы в ${main}`);
       }
       players.set(club, decodeJson(bytes, path));
       continue;
@@ -270,7 +298,7 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
       const club = clubOf(logo[1] as string, path);
       const key = (club.shortName as string).toLowerCase();
       if (logos[key] !== undefined) {
-        fail(`${path}: у клуба уже есть эмблема`);
+        fail('pack.logo-twice', { path }, `${path}: у клуба уже есть эмблема`);
       }
       logos[key] = logoUrl(bytes, path, (logo[2] as string).toLowerCase() as 'png' | 'svg');
       continue;
@@ -281,6 +309,8 @@ export function readLeaguePack(zip: Uint8Array): RawLeaguePack {
       continue;
     }
     fail(
+      'pack.unknown-file',
+      { path, main },
       `неизвестный файл ${path}; ожидаются ${main}, squads/<shortName>.json, logos/<shortName>.png|svg, photos/<файл>.png|jpg`,
     );
   }
@@ -313,12 +343,12 @@ function takePhotos(
       }
       const at = `${shortName}.players[${index}].photo`;
       if (typeof player.photo !== 'string' || player.photo === '') {
-        fail(`${at} должно быть именем файла из photos/`);
+        fail('pack.photo-field', { path: at }, `${at} должно быть именем файла из photos/`);
       }
       const name = player.photo.replace(/^photos\//i, '').toLowerCase();
       const bytes = files.get(name);
       if (bytes === undefined) {
-        fail(`${at}: в архиве нет файла photos/${player.photo.replace(/^photos\//i, '')}`);
+        fail('pack.photo-missing', { path: at, file: `photos/${player.photo.replace(/^photos\//i, '')}` }, `${at}: в архиве нет файла photos/${player.photo.replace(/^photos\//i, '')}`);
       }
       photos[seedPlayerId(shortName, index)] = photoUrl(bytes, `photos/${name}`);
       used.add(name);
@@ -330,7 +360,7 @@ function takePhotos(
   }
   for (const name of files.keys()) {
     if (!used.has(name)) {
-      fail(`photos/${name} не указан ни у одного игрока в поле photo`);
+      fail('pack.photo-unused', { file: `photos/${name}` }, `photos/${name} не указан ни у одного игрока в поле photo`);
     }
   }
   return photos;

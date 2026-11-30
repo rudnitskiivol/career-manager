@@ -61,6 +61,13 @@ describe('readLeaguePack', () => {
     );
   });
 
+  it('ошибка пакета — код и параметры для каталога интерфейса', () => {
+    expect(() => readLeaguePack(strToU8('не архив'))).toThrow(expect.objectContaining({ code: 'pack.not-zip' }));
+    expect(() => readLeaguePack(zip({ 'league.json': strToU8('{') }))).toThrow(
+      expect.objectContaining({ code: 'pack.json', params: expect.objectContaining({ path: 'league.json' }) }),
+    );
+  });
+
   it('отвергает неизвестные файлы и клубы, которых нет в лиге', () => {
     expect(() =>
       readLeaguePack(zip({ 'league.json': json(league), 'notes.txt': strToU8('x') })),

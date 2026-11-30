@@ -13,6 +13,8 @@ import type { Trait } from '../model/traits.ts';
 import { MAX_TRAITS, TRAITS, traitsConflict } from '../model/traits.ts';
 import { isValidNumber, NUMBER_MAX, NUMBER_MIN } from '../model/numbers.ts';
 import { nationIds } from '../model/nations.ts';
+import type { DatasetErrorCode, ErrorParams } from '../errors.ts';
+import { CodedError } from '../errors.ts';
 
 /** Размер состава после того, как генератор достроит квоты позиций. */
 export function filledSquadSize(players: readonly PlayerSeed[]): number {
@@ -125,45 +127,45 @@ export interface LeagueDataset {
   readonly lastNames: readonly string[];
 }
 
-function fail(path: string, expectation: string): never {
-  throw new Error(`Датасет: поле «${path}» ${expectation}`);
+function fail(path: string, code: DatasetErrorCode, expectation: string, params: ErrorParams = {}): never {
+  throw new CodedError(code, { path, ...params }, `Датасет: поле «${path}» ${expectation}`);
 }
 
 function asRecord(value: unknown, path: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    fail(path, 'должно быть объектом');
+    fail(path, 'dataset.object', 'должно быть объектом');
   }
   return value as Record<string, unknown>;
 }
 
 function asNonEmptyString(value: unknown, path: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    fail(path, 'должно быть непустой строкой');
+    fail(path, 'dataset.string', 'должно быть непустой строкой');
   }
   return value;
 }
 
 function asIntInRange(value: unknown, path: string, min: number, max: number): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max) {
-    fail(path, `должно быть целым в диапазоне ${min}..${max}`);
+    fail(path, 'dataset.int-range', `должно быть целым в диапазоне ${min}..${max}`, { min, max });
   }
   return value;
 }
 
 function asStringPool(value: unknown, path: string, minSize: number): string[] {
   if (!Array.isArray(value) || value.length < minSize) {
-    fail(path, `должно быть массивом минимум из ${minSize} строк`);
+    fail(path, 'dataset.strings', `должно быть массивом минимум из ${minSize} строк`, { min: minSize });
   }
   const pool = value.map((item, index) => asNonEmptyString(item, `${path}[${index}]`));
   if (new Set(pool).size !== pool.length) {
-    fail(path, 'не должно содержать повторов');
+    fail(path, 'dataset.unique', 'не должно содержать повторов');
   }
   return pool;
 }
 
 function asPosition(value: unknown, path: string): Position {
   if (!(POSITIONS as readonly unknown[]).includes(value)) {
-    fail(path, `должно быть одной из позиций ${POSITIONS.join(', ')}`);
+    fail(path, 'dataset.position', `должно быть одной из позиций ${POSITIONS.join(', ')}`, { allowed: POSITIONS.join(', ') });
   }
   return value as Position;
 }
@@ -176,7 +178,7 @@ function asAttributes(value: unknown, path: string): Attributes {
   }
   for (const key of Object.keys(record)) {
     if (!(ATTRIBUTE_KEYS as readonly string[]).includes(key)) {
-      fail(`${path}.${key}`, `не является атрибутом; допустимы ${ATTRIBUTE_KEYS.join(', ')}`);
+      fail(`${path}.${key}`, 'dataset.attribute', `не является атрибутом; допустимы ${ATTRIBUTE_KEYS.join(', ')}`, { allowed: ATTRIBUTE_KEYS.join(', ') });
     }
   }
   return attributes;
@@ -201,24 +203,24 @@ function asPlayerSeed(value: unknown, path: string): PlayerSeed {
   const raw = asRecord(value, path);
   for (const key of Object.keys(raw)) {
     if (!(PLAYER_FIELDS as readonly string[]).includes(key)) {
-      fail(`${path}.${key}`, `не поддерживается; допустимы ${PLAYER_FIELDS.join(', ')}`);
+      fail(`${path}.${key}`, 'dataset.player-field', `не поддерживается; допустимы ${PLAYER_FIELDS.join(', ')}`, { allowed: PLAYER_FIELDS.join(', ') });
     }
   }
   if (raw.overall !== undefined && raw.attributes !== undefined) {
-    fail(path, 'должно задавать либо overall, либо attributes, но не оба сразу');
+    fail(path, 'dataset.overall-or-attributes', 'должно задавать либо overall, либо attributes, но не оба сразу');
   }
 
   const position = asPosition(raw.position, `${path}.position`);
   let altPositions: Position[] | undefined;
   if (raw.altPositions !== undefined) {
     if (!Array.isArray(raw.altPositions) || raw.altPositions.length > 3) {
-      fail(`${path}.altPositions`, 'должно быть массивом не длиннее 3 позиций');
+      fail(`${path}.altPositions`, 'dataset.alt-positions-size', 'должно быть массивом не длиннее 3 позиций', { max: 3 });
     }
     altPositions = raw.altPositions.map((item, index) =>
       asPosition(item, `${path}.altPositions[${index}]`),
     );
     if (new Set(altPositions).size !== altPositions.length || altPositions.includes(position)) {
-      fail(`${path}.altPositions`, 'не должно повторяться и совпадать с position');
+      fail(`${path}.altPositions`, 'dataset.alt-positions-unique', 'не должно повторяться и совпадать с position');
     }
   }
 
@@ -229,32 +231,32 @@ function asPlayerSeed(value: unknown, path: string): PlayerSeed {
       ? undefined
       : asIntInRange(raw.potential, `${path}.potential`, 1, 99);
   if (overall !== undefined && potential !== undefined && potential < overall) {
-    fail(`${path}.potential`, 'не должно быть ниже overall');
+    fail(`${path}.potential`, 'dataset.potential', 'не должно быть ниже overall');
   }
 
   let traits: Trait[] | undefined;
   if (raw.traits !== undefined) {
     if (!Array.isArray(raw.traits) || raw.traits.length > MAX_TRAITS) {
-      fail(`${path}.traits`, `должно быть массивом не длиннее ${MAX_TRAITS} черт`);
+      fail(`${path}.traits`, 'dataset.traits-size', `должно быть массивом не длиннее ${MAX_TRAITS} черт`, { max: MAX_TRAITS });
     }
     raw.traits.forEach((trait, index) => {
       if (!(TRAITS as readonly unknown[]).includes(trait)) {
-        fail(`${path}.traits[${index}]`, `должно быть одной из черт ${TRAITS.join(', ')}`);
+        fail(`${path}.traits[${index}]`, 'dataset.trait', `должно быть одной из черт ${TRAITS.join(', ')}`, { allowed: TRAITS.join(', ') });
       }
     });
     const given = raw.traits as Trait[];
     if (new Set(given).size !== given.length) {
-      fail(`${path}.traits`, 'не должно повторяться');
+      fail(`${path}.traits`, 'dataset.traits-unique', 'не должно повторяться');
     }
     const conflict = traitsConflict(given);
     if (conflict !== undefined) {
-      fail(`${path}.traits`, `не может сочетать ${conflict[0]} и ${conflict[1]}`);
+      fail(`${path}.traits`, 'dataset.traits-conflict', `не может сочетать ${conflict[0]} и ${conflict[1]}`, { a: conflict[0], b: conflict[1] });
     }
     // Порядок — как в списке черт, как у сгенерированных игроков.
     traits = TRAITS.filter((trait) => given.includes(trait));
   }
   if (raw.number !== undefined && !isValidNumber(raw.number as number)) {
-    fail(`${path}.number`, `должно быть целым числом от ${NUMBER_MIN} до ${NUMBER_MAX}`);
+    fail(`${path}.number`, 'dataset.number', `должно быть целым числом от ${NUMBER_MIN} до ${NUMBER_MAX}`, { min: NUMBER_MIN, max: NUMBER_MAX });
   }
 
   // Необязательные поля в объект не попадают вовсе: так сейв остаётся каноничным.
@@ -284,19 +286,21 @@ function asPlayerSeed(value: unknown, path: string): PlayerSeed {
 
 function asPlayerSeeds(value: unknown, path: string): PlayerSeed[] {
   if (!Array.isArray(value)) {
-    fail(path, 'должно быть массивом игроков');
+    fail(path, 'dataset.players', 'должно быть массивом игроков');
   }
   const players = value.map((item, index) => asPlayerSeed(item, `${path}[${index}]`));
   const numbers = players.flatMap((player) => (player.number === undefined ? [] : [player.number]));
   if (new Set(numbers).size !== numbers.length) {
-    fail(path, 'не должно содержать игроков с одинаковыми number');
+    fail(path, 'dataset.numbers-unique', 'не должно содержать игроков с одинаковыми number');
   }
   // Иначе клуб начнёт с составом, в который по трансферным правилам нельзя никого купить.
   const size = filledSquadSize(players);
   if (size > MAX_SQUAD_SIZE) {
     fail(
       path,
+      'dataset.squad-size',
       `вместе с достроенными по квотам позициями даёт ${size} игроков, а допустимо не больше ${MAX_SQUAD_SIZE}`,
+      { size, max: MAX_SQUAD_SIZE },
     );
   }
   return players;
@@ -304,7 +308,7 @@ function asPlayerSeeds(value: unknown, path: string): PlayerSeed[] {
 
 function asClubs(value: unknown, path: string, minSize: number): ClubSeed[] {
   if (!Array.isArray(value) || value.length < minSize || value.length % 2 !== 0) {
-    fail(path, 'должно быть массивом с чётным числом клубов (нужно для календаря)');
+    fail(path, 'dataset.clubs-even', 'должно быть массивом с чётным числом клубов (нужно для календаря)');
   }
   return value.map((item, index): ClubSeed => {
     const at = `${path}[${index}]`;
@@ -321,7 +325,7 @@ function asClubs(value: unknown, path: string, minSize: number): ClubSeed[] {
 
 function asBool(value: unknown, path: string): boolean {
   if (typeof value !== 'boolean') {
-    fail(path, 'должно быть true или false');
+    fail(path, 'dataset.bool', 'должно быть true или false');
   }
   return value;
 }
@@ -332,7 +336,7 @@ function asDivisions(
   base = 'divisions',
 ): { divisions: DivisionSeed[]; clubs: ClubSeed[]; paths: string[] } {
   if (!Array.isArray(value) || value.length === 0) {
-    fail(base, 'должно быть непустым массивом дивизионов');
+    fail(base, 'dataset.divisions', 'должно быть непустым массивом дивизионов');
   }
   const divisions: DivisionSeed[] = [];
   const clubs: ClubSeed[] = [];
@@ -356,7 +360,7 @@ function asDivisions(
   });
   const ids = divisions.map((division) => division.id);
   if (new Set(ids).size !== ids.length) {
-    fail(base, 'не должно содержать дивизионов с одинаковыми id');
+    fail(base, 'dataset.division-ids', 'не должно содержать дивизионов с одинаковыми id');
   }
   return { divisions, clubs, paths };
 }
@@ -364,14 +368,14 @@ function asDivisions(
 /** Очки стартового коэффициента: в пакете — с дробью, в датасете — в тысячных. */
 function asCoefficients(value: unknown, path: string, milli: boolean): number[] {
   if (!Array.isArray(value) || value.length > COEFFICIENT_SEASONS) {
-    fail(path, `должно быть массивом не длиннее ${COEFFICIENT_SEASONS} чисел`);
+    fail(path, 'dataset.coefficients', `должно быть массивом не длиннее ${COEFFICIENT_SEASONS} чисел`, { max: COEFFICIENT_SEASONS });
   }
   return value.map((item, index) => {
     if (milli) {
       return asIntInRange(item, `${path}[${index}]`, 0, 100_000);
     }
     if (typeof item !== 'number' || !Number.isFinite(item) || item < 0 || item > 100) {
-      fail(`${path}[${index}]`, 'должно быть числом очков 0..100');
+      fail(`${path}[${index}]`, 'dataset.coefficient', 'должно быть числом очков 0..100');
     }
     return Math.round(item * 1000);
   });
@@ -380,11 +384,11 @@ function asCoefficients(value: unknown, path: string, milli: boolean): number[] 
 function uniqueCountries(countries: CountrySeed[]): CountrySeed[] {
   const ids = countries.map((country) => country.id);
   if (new Set(ids).size !== ids.length) {
-    fail('countries', 'не должно содержать стран с одинаковыми id');
+    fail('countries', 'dataset.country-ids', 'не должно содержать стран с одинаковыми id');
   }
   const divisions = countries.flatMap((country) => country.divisions.map((division) => division.id));
   if (new Set(divisions).size !== divisions.length) {
-    fail('countries', 'не должно содержать дивизионов с одинаковыми id даже в разных странах');
+    fail('countries', 'dataset.division-ids-world', 'не должно содержать дивизионов с одинаковыми id даже в разных странах');
   }
   return countries;
 }
@@ -392,7 +396,7 @@ function uniqueCountries(countries: CountrySeed[]): CountrySeed[] {
 /** Страны формата v3: их пирамиды и клубы подряд по странам. */
 function asCountries(value: unknown): { countries: CountrySeed[]; clubs: ClubSeed[]; paths: string[] } {
   if (!Array.isArray(value) || value.length === 0) {
-    fail('countries', 'должно быть непустым массивом стран');
+    fail('countries', 'dataset.countries', 'должно быть непустым массивом стран');
   }
   const countries: CountrySeed[] = [];
   const clubs: ClubSeed[] = [];
@@ -419,7 +423,7 @@ function asCountries(value: unknown): { countries: CountrySeed[]; clubs: ClubSee
 /** Страны разобранной формы: дивизионы по shortName, коэффициенты в тысячных. */
 function asLinkedCountries(value: unknown, clubs: readonly ClubSeed[]): CountrySeed[] {
   if (!Array.isArray(value) || value.length === 0) {
-    fail('countries', 'должно быть непустым массивом стран');
+    fail('countries', 'dataset.countries', 'должно быть непустым массивом стран');
   }
   return uniqueCountries(
     value.map((item, index): CountrySeed => {
@@ -442,25 +446,25 @@ const NATION_POOL_MIN = 10;
 
 function asNations(value: unknown): NationSeed[] {
   if (!Array.isArray(value) || value.length === 0) {
-    fail('nations', 'должно быть непустым массивом наций');
+    fail('nations', 'dataset.nations', 'должно быть непустым массивом наций');
   }
   const nations = value.map((item, index): NationSeed => {
     const at = `nations[${index}]`;
     const raw = asRecord(item, at);
     if (!Array.isArray(raw.colors) || raw.colors.length < 2 || raw.colors.length > 3) {
-      fail(`${at}.colors`, 'должно быть массивом из 2–3 цветов');
+      fail(`${at}.colors`, 'dataset.colors', 'должно быть массивом из 2–3 цветов');
     }
     const colors = raw.colors.map((color, colorIndex) => {
       if (typeof color !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(color)) {
-        fail(`${at}.colors[${colorIndex}]`, 'должно быть цветом вида #rrggbb');
+        fail(`${at}.colors[${colorIndex}]`, 'dataset.color', 'должно быть цветом вида #rrggbb');
       }
       return color.toLowerCase();
     });
     if (!(FLAG_PATTERNS as readonly unknown[]).includes(raw.pattern)) {
-      fail(`${at}.pattern`, `должно быть одним из узоров ${FLAG_PATTERNS.join(', ')}`);
+      fail(`${at}.pattern`, 'dataset.pattern', `должно быть одним из узоров ${FLAG_PATTERNS.join(', ')}`, { allowed: FLAG_PATTERNS.join(', ') });
     }
     if ((raw.firstNames === undefined) !== (raw.lastNames === undefined)) {
-      fail(at, 'должно задавать firstNames и lastNames вместе или не задавать их');
+      fail(at, 'dataset.name-pools', 'должно задавать firstNames и lastNames вместе или не задавать их');
     }
     return {
       id: asNonEmptyString(raw.id, `${at}.id`),
@@ -481,7 +485,7 @@ function asNations(value: unknown): NationSeed[] {
   });
   const ids = nations.map((nation) => nation.id);
   if (new Set(ids).size !== ids.length) {
-    fail('nations', 'не должно содержать наций с одинаковыми id');
+    fail('nations', 'dataset.nation-ids', 'не должно содержать наций с одинаковыми id');
   }
   return nations;
 }
@@ -494,22 +498,22 @@ function asEuropeNames(value: unknown): EuropeNames {
 /** Дивизионы разобранной формы: клубы по shortName из общего списка. */
 function asLinkedDivisions(value: unknown, clubs: readonly ClubSeed[], base = 'divisions'): DivisionSeed[] {
   if (!Array.isArray(value) || value.length === 0) {
-    fail(base, 'должно быть непустым массивом дивизионов');
+    fail(base, 'dataset.divisions', 'должно быть непустым массивом дивизионов');
   }
   const known = new Set(clubs.map((club) => club.shortName));
   const divisions = value.map((item, index): DivisionSeed => {
     const at = `${base}[${index}]`;
     const raw = asRecord(item, at);
     if (raw.clubs !== undefined) {
-      fail('корень', 'должно задавать либо clubs, либо divisions с клубами, но не оба сразу');
+      fail('root', 'dataset.clubs-or-divisions', 'должно задавать либо clubs, либо divisions с клубами, но не оба сразу');
     }
     if (!Array.isArray(raw.clubShortNames)) {
-      fail(`${at}.clubShortNames`, 'должно быть массивом shortName клубов');
+      fail(`${at}.clubShortNames`, 'dataset.club-short-names', 'должно быть массивом shortName клубов');
     }
     const shortNames = raw.clubShortNames.map((name, nameIndex) => {
       const shortName = asNonEmptyString(name, `${at}.clubShortNames[${nameIndex}]`);
       if (!known.has(shortName)) {
-        fail(`${at}.clubShortNames[${nameIndex}]`, `ссылается на неизвестный клуб «${shortName}»`);
+        fail(`${at}.clubShortNames[${nameIndex}]`, 'dataset.unknown-club', `ссылается на неизвестный клуб «${shortName}»`, { club: shortName });
       }
       return shortName;
     });
@@ -524,7 +528,7 @@ function asLinkedDivisions(value: unknown, clubs: readonly ClubSeed[], base = 'd
   });
   const ids = divisions.map((division) => division.id);
   if (new Set(ids).size !== ids.length) {
-    fail(base, 'не должно содержать дивизионов с одинаковыми id');
+    fail(base, 'dataset.division-ids', 'не должно содержать дивизионов с одинаковыми id');
   }
   return divisions;
 }
@@ -535,9 +539,9 @@ function asLinkedDivisions(value: unknown, clubs: readonly ClubSeed[], base = 'd
  * v3 — `countries`, у каждой свои дивизионы и стартовый коэффициент.
  */
 export function parseLeagueDataset(raw: unknown): LeagueDataset {
-  const root = asRecord(raw, 'корень');
+  const root = asRecord(raw, 'root');
   if (root.divisions !== undefined && root.countries !== undefined) {
-    fail('корень', 'должно задавать либо divisions, либо countries, но не оба сразу');
+    fail('root', 'dataset.divisions-or-countries', 'должно задавать либо divisions, либо countries, но не оба сразу');
   }
   const normalized = root.clubs !== undefined && (root.divisions !== undefined || root.countries !== undefined);
   const v3 = root.countries === undefined || normalized ? undefined : asCountries(root.countries);
@@ -559,7 +563,9 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
       if (playerNames.has(player.name)) {
         fail(
           `${pathOf(clubIndex)}.players[${playerIndex}].name`,
+          'dataset.player-name',
           `не должно повторять имя другого игрока лиги («${player.name}»)`,
+          { name: player.name },
         );
       }
       playerNames.add(player.name);
@@ -568,13 +574,13 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
 
   const names = clubs.map((club) => club.name);
   if (new Set(names).size !== names.length) {
-    fail(listPath, 'не должно содержать клубов с одинаковыми названиями');
+    fail(listPath, 'dataset.club-names', 'не должно содержать клубов с одинаковыми названиями');
   }
 
   // shortName служит идентификатором клуба, поэтому обязан быть уникальным.
   const shortNames = clubs.map((club) => club.shortName.toLowerCase());
   if (new Set(shortNames).size !== shortNames.length) {
-    fail(listPath, 'не должно содержать клубов с одинаковыми shortName');
+    fail(listPath, 'dataset.club-short-unique', 'не должно содержать клубов с одинаковыми shortName');
   }
 
   const dataset: LeagueDataset = {
@@ -595,11 +601,11 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
     (dataset.countries ?? []).forEach((country, index) => {
       const nation = country.nation ?? country.id;
       if (!known.has(nation)) {
-        fail(`countries[${index}].nation`, `должно ссылаться на нацию из nations, а «${nation}» там нет`);
+        fail(`countries[${index}].nation`, 'dataset.nation', `должно ссылаться на нацию из nations, а «${nation}» там нет`, { nation });
       }
     });
   } else if (dataset.countries?.some((country) => country.nation !== undefined) === true) {
-    fail('countries', 'задают nation, но списка nations нет');
+    fail('countries', 'dataset.no-nations', 'задают nation, но списка nations нет');
   }
   checkPlayerNations(dataset);
   if (dataset.divisions !== undefined || dataset.countries !== undefined) {
@@ -607,10 +613,10 @@ export function parseLeagueDataset(raw: unknown): LeagueDataset {
     try {
       checkWorld(worldShapeOf(dataset));
     } catch (error) {
-      fail(
-        dataset.countries === undefined ? 'divisions' : 'countries',
-        `нарушают пирамиду: ${(error as Error).message.replace(/^Мир: /, '')}`,
-      );
+      // Код ошибки — пирамиды мира: игроку важнее, что именно не сходится.
+      const path = dataset.countries === undefined ? 'divisions' : 'countries';
+      const message = `Датасет: поле «${path}» нарушают пирамиду: ${(error as Error).message.replace(/^Мир: /, '')}`;
+      throw error instanceof CodedError ? new CodedError(error.code, { ...error.params, path }, message) : new Error(message);
     }
   }
   return dataset;
@@ -624,7 +630,9 @@ function checkPlayerNations(dataset: LeagueDataset): void {
       if (player.nationality !== undefined && !known.has(player.nationality)) {
         fail(
           `${club.shortName}.players[${index}].nationality`,
+          'dataset.player-nation',
           `должно ссылаться на нацию мира (${[...known].join(', ')}), а «${player.nationality}» нет`,
+          { known: [...known].join(', '), nation: player.nationality },
         );
       }
     });

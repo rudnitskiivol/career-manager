@@ -4,6 +4,7 @@
  * один и тот же текст независимо от порядка полей в коде и от платформы,
  * а сейвы можно сравнивать побайтово (см. docs/plan.md, раздел 4, пункт 6).
  */
+import { CodedError } from '../errors.ts';
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
@@ -57,6 +58,6 @@ export function parseJson(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    throw new Error('Файл сохранения повреждён: это не JSON');
+    throw new CodedError('save.not-json', {}, 'Файл сохранения повреждён: это не JSON');
   }
 }

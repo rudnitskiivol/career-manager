@@ -2,6 +2,7 @@
  * Мир карьеры: страны → дивизионы → ссылки на клубы из общего списка.
  * Здесь только навигация по структуре; правила сезона живут в season/.
  */
+import { CodedError } from '../errors.ts';
 import type { Club, ClubId, Country, Division, League, World } from '../model/types.ts';
 
 /**
@@ -149,44 +150,48 @@ export function checkWorld(world: World): void {
   const known = new Set(world.clubs.map((club) => club.id));
   const placed = allDivisions(world).flatMap((division) => division.clubIds);
   if (new Set(placed).size !== placed.length || placed.length !== known.size || placed.some((id) => !known.has(id))) {
-    throw new Error('Мир: каждый клуб должен играть ровно в одном дивизионе');
+    throw new CodedError('world.club-division', {}, 'Мир: каждый клуб должен играть ровно в одном дивизионе');
   }
   const countryIds = world.countries.map((country) => country.id);
   if (countryIds.length === 0 || new Set(countryIds).size !== countryIds.length) {
-    throw new Error('Мир: нужна хотя бы одна страна, id стран не повторяются');
+    throw new CodedError('world.countries', {}, 'Мир: нужна хотя бы одна страна, id стран не повторяются');
   }
   const divisionIds = allDivisions(world).map((division) => division.id);
   if (new Set(divisionIds).size !== divisionIds.length) {
-    throw new Error('Мир: id дивизионов не повторяются во всём мире');
+    throw new CodedError('world.division-ids', {}, 'Мир: id дивизионов не повторяются во всём мире');
   }
   for (const country of world.countries) {
     const divisions = country.divisions;
     divisions.forEach((division, index) => {
       const where = `${country.name}, ${division.name}`;
+      const at = { country: country.name, division: division.name };
       if (division.tier !== index + 1) {
-        throw new Error(`Мир: ${where} — уровни дивизионов должны идти подряд с 1`);
+        throw new CodedError('world.tiers', at, `Мир: ${where} — уровни дивизионов должны идти подряд с 1`);
       }
       const size = division.clubIds.length;
       if (size < 2 || size % 2 !== 0) {
-        throw new Error(`Мир: ${where} — нужно чётное число клубов, не меньше 2`);
+        throw new CodedError('world.even', at, `Мир: ${where} — нужно чётное число клубов, не меньше 2`);
       }
       const upper = divisions[index - 1];
       const lower = divisions[index + 1];
       const goingUp = division.promote + (division.playoff ? 1 : 0);
       if (upper === undefined && goingUp > 0) {
-        throw new Error(`Мир: ${where} — из высшего дивизиона некуда подниматься`);
+        throw new CodedError('world.top-promote', at, `Мир: ${where} — из высшего дивизиона некуда подниматься`);
       }
       if (lower === undefined && division.relegate > 0) {
-        throw new Error(`Мир: ${where} — из низшего дивизиона некуда вылетать`);
+        throw new CodedError('world.bottom-relegate', at, `Мир: ${where} — из низшего дивизиона некуда вылетать`);
       }
       if (lower !== undefined && division.relegate !== lower.promote + (lower.playoff ? 1 : 0)) {
-        throw new Error(
-          `Мир: ${where} — вылетают ${division.relegate}, а из дивизиона ниже поднимаются ${lower.promote + (lower.playoff ? 1 : 0)}`,
+        const promote = lower.promote + (lower.playoff ? 1 : 0);
+        throw new CodedError(
+          'world.balance',
+          { ...at, relegate: division.relegate, promote },
+          `Мир: ${where} — вылетают ${division.relegate}, а из дивизиона ниже поднимаются ${promote}`,
         );
       }
       const used = division.promote + (division.playoff ? PLAYOFF_PLACES : 0) + division.relegate;
       if (used > size) {
-        throw new Error(`Мир: ${where} — мест повышения, плей-офф и вылета больше, чем клубов`);
+        throw new CodedError('world.places', at, `Мир: ${where} — мест повышения, плей-офф и вылета больше, чем клубов`);
       }
     });
   }

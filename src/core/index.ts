@@ -1,3 +1,6 @@
+export type { CoreErrorCode, DatasetErrorCode, ErrorParams, SaveErrorCode, WorldErrorCode } from './errors.ts';
+export { CodedError, isCodedError } from './errors.ts';
+
 export type { Rng } from './random/rng.ts';
 export { createRng, pick, seedFromString, shuffle } from './random/rng.ts';
 
