@@ -91,7 +91,8 @@ export function activate(translator: Translator): I18n {
 /** Переводчик языка с запасными: язык → английский → русский. */
 export async function translatorFor(locale: Locale): Promise<Translator> {
   const catalogs: Partial<Record<Locale, LocaleData>> = { ru: RU_DATA };
-  const extra = [...new Set([locale, DEFAULT_LOCALE])].filter((code) => code !== SOURCE_LOCALE);
+  // Русский полон и в бандле: запасной английский нужен только остальным языкам.
+  const extra = locale === SOURCE_LOCALE ? [] : [...new Set([locale, DEFAULT_LOCALE])];
   const loaded = await Promise.all(extra.map(async (code) => [code, await loadLocale(code)] as const));
   for (const [code, data] of loaded) {
     catalogs[code] = data;
