@@ -1,0 +1,23 @@
+{
+  "title": "Plán rozvoje",
+  "focus": "Zaměření",
+  "intensity": "Zátěž",
+  "retrainTo": "Přeškolit na pozici",
+  "noRetrain": "bez přeškolení",
+  "option.near": "{position} · OVR {overall} · blízká",
+  "option.far": "{position} · OVR {overall} · vzdálená",
+  "xpLabel": "Zkušenosti: {attribute}",
+  "xpValue": "{percent} % do +1",
+  "retrainLabel": "Přeškolení: {position}",
+  "retrainValue": {
+    "one": "{percent} % · zbývá {count} den",
+    "few": "{percent} % · zbývají {count} dny",
+    "many": "{percent} % · zbývá {count} dne",
+    "other": "{percent} % · zbývá {count} dní"
+  },
+  "assign": "Přidělit plán",
+  "update": "Změnit plán",
+  "clear": "Zrušit plán",
+  "makeMain": "Hlavní: {position} ({overall})",
+  "hint": "Vysoká zátěž rozvíjí rychleji, ale ubírá odpočinek: při vysoké se hráč regeneruje poloviční rychlostí"
+}

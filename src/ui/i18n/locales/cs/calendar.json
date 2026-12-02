@@ -1,0 +1,23 @@
+{
+  "today": "dnes",
+  "dayRound": "zápas, {round}. kolo",
+  "dayMatch": "zápas, {title}",
+  "training": "trénink",
+  "windowOpen": "okno otevřeno",
+  "deadlineFull": "konec okna",
+  "deadline": "konec okna",
+  "title": "Kalendář",
+  "note": "{month} · dnes {date}",
+  "back": "Zpět",
+  "todayButton": "Dnes",
+  "forward": "Vpřed",
+  "legend": "Legenda",
+  "legend.match": "váš zápas",
+  "legend.training": "trénink",
+  "legend.window": "přestupové okno",
+  "legend.deadline": "poslední den okna",
+  "round": "{division} · {round}. kolo z {rounds} · {date}",
+  "roundMatches": "Zápasy {round}. kola",
+  "home": "(D)",
+  "away": "(V)"
+}

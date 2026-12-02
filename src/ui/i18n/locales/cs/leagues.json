@@ -1,0 +1,5 @@
+{
+  "loaded": "Liga \"{name}\" načtena",
+  "removed": "Balíček {id} odstraněn",
+  "notFound": "Balíček {id} nenalezen"
+}

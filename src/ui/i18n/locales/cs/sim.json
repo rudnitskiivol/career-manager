@@ -1,0 +1,14 @@
+{
+  "days": "Plynou dny",
+  "label": "Simulace",
+  "quick": "Rychlá simulace",
+  "roundRunning": "Kolo probíhá",
+  "fullTime": "Konec zápasu",
+  "minute": "{minute}′",
+  "season": "Simulace sezóny",
+  "round": "{round}. kolo z {total}",
+  "datePlace": "{date} · pozice {place}",
+  "stop": "Zastavit",
+  "offseason": "Přestávka mezi sezónami",
+  "summary": "Uzavírání sezóny"
+}

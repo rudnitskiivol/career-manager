@@ -1,0 +1,18 @@
+{
+  "title": "Pošta",
+  "note": "Nepřečtené: {unread} · čeká na odpověď: {awaiting}",
+  "readAll": "Označit vše jako přečtené",
+  "categories": "Kategorie",
+  "all": "Vše",
+  "empty": "Žádné dopisy",
+  "letters": "Dopisy",
+  "letter": "Dopis",
+  "meta": "{date} · {category}",
+  "promise": "Slíbit místo",
+  "refuse": "Odmítnout",
+  "praise": "Pochválit tým",
+  "demand": "Žádat víc",
+  "silent": "Mlčet",
+  "accept": "Přijmout",
+  "reject": "Odmítnout"
+}

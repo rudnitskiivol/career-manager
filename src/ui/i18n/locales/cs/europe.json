@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Ligová fáze",
+  "leagueTable": "Tabulka ligové fáze",
+  "knockoutOnly": "Méně než 16 týmů: turnaj se hraje jen vyřazovacím způsobem.",
+  "playoff": "Play-off",
+  "bracketLater": "Pavouk se objeví po ligové fázi.",
+  "penalties": " (pen. {home}:{away})",
+  "score": "Skóre",
+  "firstLeg": "1. zápas",
+  "secondLeg": "2. zápas",
+  "aggregate": "Celk.",
+  "through": "Postup",
+  "ties": "Dvojzápasy: {stage}",
+  "country": "Země",
+  "bySeason": "Po sezónách",
+  "total": "Celkem",
+  "current": "Tato sezóna",
+  "coefficients": "Koeficienty zemí",
+  "coefficientsNote": "Body země za sezónu jsou průměrem bodů jejích klubů v kontinentálních pohárech: 2 za výhru, 1 za remízu, plus 1 za postup do každé fáze pavouka a za titul. Místa se přidělují podle součtu posledních pěti sezón."
+}

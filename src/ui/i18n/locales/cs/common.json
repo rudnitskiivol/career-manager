@@ -1,0 +1,19 @@
+{
+  "cancel": "Zrušit",
+  "close": "Zavřít",
+  "settings": "Nastavení",
+  "keys": "Ovládání",
+  "save": "Uložit",
+  "load": "Načíst",
+  "delete": "Smazat",
+  "skip": "Přeskočit",
+  "dash": "—",
+  "divisions": "Divize",
+  "countries": "Země",
+  "flag": "Vlajka: {name}",
+  "shirtNumber": "Číslo {number}",
+  "portrait": "Portrét: {name}",
+  "crest": "Znak: {name}",
+  "noData": "Zatím žádná data",
+  "managerDefault": "Nový trenér"
+}

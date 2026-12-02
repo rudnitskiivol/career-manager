@@ -1,0 +1,42 @@
+{
+  "injury": {
+    "one": "zraněn, {count} den",
+    "few": "zraněn, {count} dny",
+    "many": "zraněn, {count} dne",
+    "other": "zraněn, {count} dní"
+  },
+  "suspension": {
+    "one": "vyloučen, {count} zápas",
+    "few": "vyloučen, {count} zápasy",
+    "many": "vyloučen, {count} zápasu",
+    "other": "vyloučen, {count} zápasů"
+  },
+  "place": {
+    "one": "{place}. místo · {count} bod",
+    "few": "{place}. místo · {count} body",
+    "many": "{place}. místo · {count} bodu",
+    "other": "{place}. místo · {count} bodů"
+  },
+  "placeLabel": "Pozice",
+  "recent": "Poslední zápasy",
+  "formation": "Formace",
+  "chemistry": "Souhra",
+  "morale": "Morálka kádru",
+  "lines": "Útok · záloha · obrana",
+  "scorer": "Nejlepší střelec",
+  "scorerValue": "{player}, {goals}",
+  "absent": "Nedostupní",
+  "allFit": "všichni k dispozici",
+  "tired": "Unavení",
+  "fresh": "kádr je svěží",
+  "inForm": "Ve formě",
+  "outOfForm": "Mimo formu",
+  "title": "Před zápasem",
+  "heading.home": "Před zápasem · {round}. kolo, {date} · doma s {opponent}",
+  "heading.away": "Před zápasem · {round}. kolo, {date} · venku u {opponent}",
+  "replaced": "Tito hráči vypadnou z oznámené sestavy: {players}. Budou automaticky nahrazeni.",
+  "openSquad": "Otevřít kádr",
+  "own": "Váš klub",
+  "opponent": "Soupeř",
+  "percent": "{value} %"
+}

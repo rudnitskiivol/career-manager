@@ -1,0 +1,16 @@
+{
+  "title": "Nastavení",
+  "language": "Jazyk",
+  "tempo.instant": "Okamžitě",
+  "tempo.normal": "Běžně",
+  "tempo.slow": "Pomalu",
+  "theme.dark": "Tmavý",
+  "theme.light": "Světlý",
+  "theme.contrast": "Vysoký kontrast",
+  "theme": "Motiv",
+  "tempo": "Rychlost simulace",
+  "sound": "Zvuk",
+  "volume.ui": "Rozhraní: {volume}",
+  "volume.match": "Zápas: {volume}",
+  "motion": "Animace rozhraní"
+}
