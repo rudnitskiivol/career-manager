@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Fase de liga",
+  "leagueTable": "Clasificación de la fase de liga",
+  "knockoutOnly": "Menos de 16 equipos: el torneo es solo de eliminatorias.",
+  "playoff": "Eliminatoria previa",
+  "bracketLater": "El cuadro aparecerá tras la fase de liga.",
+  "penalties": " (pen. {home}:{away})",
+  "score": "Resultado",
+  "firstLeg": "Ida",
+  "secondLeg": "Vuelta",
+  "aggregate": "Global",
+  "through": "Pasa",
+  "ties": "Eliminatorias: {stage}",
+  "country": "País",
+  "bySeason": "Por temporada",
+  "total": "Total",
+  "current": "Esta temporada",
+  "coefficients": "Coeficientes de países",
+  "coefficientsNote": "Los puntos de un país en una temporada son la media de puntos de sus clubes en las copas continentales: 2 por victoria, 1 por empate, más 1 por llegar a cada ronda del cuadro y por el título. Las plazas se reparten según la suma de las últimas cinco temporadas."
+}

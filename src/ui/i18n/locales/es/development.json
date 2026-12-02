@@ -1,0 +1,22 @@
+{
+  "title": "Plan de desarrollo",
+  "focus": "Enfoque",
+  "intensity": "Carga",
+  "retrainTo": "Reconvertir a la posición",
+  "noRetrain": "sin reconversión",
+  "option.near": "{position} · MED {overall} · cercana",
+  "option.far": "{position} · MED {overall} · lejana",
+  "xpLabel": "Experiencia: {attribute}",
+  "xpValue": "{percent} % para +1",
+  "retrainLabel": "Reconversión: {position}",
+  "retrainValue": {
+    "one": "{percent} % · queda {count} día",
+    "many": "{percent} % · quedan {count} de días",
+    "other": "{percent} % · quedan {count} días"
+  },
+  "assign": "Asignar plan",
+  "update": "Actualizar plan",
+  "clear": "Quitar plan",
+  "makeMain": "Principal: {position} ({overall})",
+  "hint": "Una carga alta acelera el progreso pero resta descanso: con carga alta, el jugador se recupera la mitad de rápido"
+}

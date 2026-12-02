@@ -1,0 +1,18 @@
+{
+  "title": "Correo",
+  "note": "Sin leer: {unread} · pendientes de respuesta: {awaiting}",
+  "readAll": "Marcar todo como leído",
+  "categories": "Categorías",
+  "all": "Todos",
+  "empty": "No hay cartas",
+  "letters": "Cartas",
+  "letter": "Carta",
+  "meta": "{date} · {category}",
+  "promise": "Prometer un puesto",
+  "refuse": "Negarse",
+  "praise": "Elogiar al equipo",
+  "demand": "Exigir más",
+  "silent": "No decir nada",
+  "accept": "Aceptar",
+  "reject": "Rechazar"
+}
