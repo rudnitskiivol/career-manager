@@ -1,0 +1,16 @@
+{
+  "title": "الإعدادات",
+  "language": "اللغة",
+  "tempo.instant": "فوري",
+  "tempo.normal": "عادي",
+  "tempo.slow": "هادئ",
+  "theme.dark": "داكن",
+  "theme.light": "فاتح",
+  "theme.contrast": "تباين عالٍ",
+  "theme": "المظهر",
+  "tempo": "سرعة المحاكاة",
+  "sound": "الصوت",
+  "volume.ui": "الواجهة: {volume}",
+  "volume.match": "المباراة: {volume}",
+  "motion": "حركات الواجهة"
+}

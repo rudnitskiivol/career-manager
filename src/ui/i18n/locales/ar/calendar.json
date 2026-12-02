@@ -1,0 +1,23 @@
+{
+  "today": "اليوم",
+  "dayRound": "مباراة، الجولة {round}",
+  "dayMatch": "مباراة، {title}",
+  "training": "تدريب",
+  "windowOpen": "الفترة مفتوحة",
+  "deadlineFull": "نهاية فترة الانتقالات",
+  "deadline": "النهاية",
+  "title": "التقويم",
+  "note": "{month} · اليوم {date}",
+  "back": "السابق",
+  "todayButton": "اليوم",
+  "forward": "التالي",
+  "legend": "الدليل",
+  "legend.match": "مباراتك",
+  "legend.training": "تدريب",
+  "legend.window": "فترة الانتقالات",
+  "legend.deadline": "يوم الإغلاق",
+  "round": "{division} · الجولة {round} من {rounds} · {date}",
+  "roundMatches": "مباريات الجولة {round}",
+  "home": "(أرض)",
+  "away": "(خارج)"
+}

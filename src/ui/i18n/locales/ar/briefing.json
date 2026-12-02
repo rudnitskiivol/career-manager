@@ -1,0 +1,48 @@
+{
+  "injury": {
+    "zero": "مصاب، {count} يوم",
+    "one": "مصاب، يوم واحد",
+    "two": "مصاب، يومان",
+    "few": "مصاب، {count} أيام",
+    "many": "مصاب، {count} يومًا",
+    "other": "مصاب، {count} يوم"
+  },
+  "suspension": {
+    "zero": "موقوف، {count} مباراة",
+    "one": "موقوف، مباراة واحدة",
+    "two": "موقوف، مباراتان",
+    "few": "موقوف، {count} مباريات",
+    "many": "موقوف، {count} مباراة",
+    "other": "موقوف، {count} مباراة"
+  },
+  "place": {
+    "zero": "المركز {place} · {count} نقطة",
+    "one": "المركز {place} · نقطة واحدة",
+    "two": "المركز {place} · نقطتان",
+    "few": "المركز {place} · {count} نقاط",
+    "many": "المركز {place} · {count} نقطة",
+    "other": "المركز {place} · {count} نقطة"
+  },
+  "placeLabel": "المركز",
+  "recent": "المباريات الأخيرة",
+  "formation": "الخطة",
+  "chemistry": "الانسجام",
+  "morale": "معنويات الفريق",
+  "lines": "الهجوم · الوسط · الدفاع",
+  "scorer": "الهداف",
+  "scorerValue": "{player}، {goals}",
+  "absent": "غائبون",
+  "allFit": "الجميع جاهز",
+  "tired": "مرهقون",
+  "fresh": "الفريق في كامل لياقته",
+  "inForm": "في أفضل حال",
+  "outOfForm": "في تراجع",
+  "title": "ملخص ما قبل المباراة",
+  "heading.home": "ملخص ما قبل المباراة · الجولة {round}، {date} · على أرضك أمام {opponent}",
+  "heading.away": "ملخص ما قبل المباراة · الجولة {round}، {date} · خارج أرضك أمام {opponent}",
+  "replaced": "سيغادر هؤلاء اللاعبون التشكيلة المعلنة: {players}. وسيُستبدلون تلقائيًا.",
+  "openSquad": "فتح التشكيلة",
+  "own": "ناديك",
+  "opponent": "المنافس",
+  "percent": "{value}%"
+}

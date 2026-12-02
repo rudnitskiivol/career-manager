@@ -1,0 +1,20 @@
+{
+  "injured": "مصاب، {days} ي",
+  "suspended": "موقوف، {rounds} ج",
+  "available": "متاح",
+  "yellow": "الصفراء",
+  "plan": "الخطة",
+  "assign": "تعيين",
+  "planValue": "{attribute} · {intensity} · {percent}%",
+  "retrain": "إعادة التأهيل",
+  "retrainValue": "{position} · {percent}% · متبقٍ {days} ي",
+  "title": "التدريب",
+  "note": "{club} · التركيز: {focus} · لاعبون غير متاحين: {count}",
+  "focusTitle": "تركيز التدريب",
+  "clubFocus": "تركيز النادي",
+  "plans": "خطط التطوير",
+  "plansNote": "تنمو السمة المركَّز عليها على مدى الموسم، أسرع لدى الأصغر سنًا ومع الحِمل الأثقل. تُعيَّن الخطط من بطاقة اللاعب.",
+  "plansCaption": "خطط تطوير {club}",
+  "condition": "حالة التشكيلة",
+  "conditionCaption": "إصابات {club} وانضباطه"
+}

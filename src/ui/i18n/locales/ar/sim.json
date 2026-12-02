@@ -1,0 +1,14 @@
+{
+  "days": "مرور الأيام",
+  "label": "المحاكاة",
+  "quick": "محاكاة سريعة",
+  "roundRunning": "الجولة جارية",
+  "fullTime": "نهاية المباراة",
+  "minute": "{minute}′",
+  "season": "محاكاة الموسم",
+  "round": "الجولة {round} من {total}",
+  "datePlace": "{date} · المركز {place}",
+  "stop": "إيقاف",
+  "offseason": "ما بين المواسم",
+  "summary": "ختام الموسم"
+}

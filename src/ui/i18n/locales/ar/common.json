@@ -1,0 +1,19 @@
+{
+  "cancel": "إلغاء",
+  "close": "إغلاق",
+  "settings": "الإعدادات",
+  "keys": "عناصر التحكم",
+  "save": "حفظ",
+  "load": "تحميل",
+  "delete": "حذف",
+  "skip": "تخطي",
+  "dash": "—",
+  "divisions": "الدرجات",
+  "countries": "الدول",
+  "flag": "العلم: {name}",
+  "shirtNumber": "الرقم {number}",
+  "portrait": "صورة: {name}",
+  "crest": "شعار {name}",
+  "noData": "لا بيانات بعد",
+  "managerDefault": "مدرب جديد"
+}

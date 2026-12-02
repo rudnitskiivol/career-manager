@@ -1,0 +1,18 @@
+{
+  "title": "البريد",
+  "note": "غير مقروءة: {unread} · بانتظار الرد: {awaiting}",
+  "readAll": "تعليم الكل كمقروء",
+  "categories": "التصنيفات",
+  "all": "الكل",
+  "empty": "لا رسائل",
+  "letters": "الرسائل",
+  "letter": "الرسالة",
+  "meta": "{date} · {category}",
+  "promise": "وعد بمكان",
+  "refuse": "رفض",
+  "praise": "مدح الفريق",
+  "demand": "المطالبة بالمزيد",
+  "silent": "التزام الصمت",
+  "accept": "قبول",
+  "reject": "رفض"
+}

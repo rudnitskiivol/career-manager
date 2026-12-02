@@ -1,0 +1,25 @@
+{
+  "title": "خطة التطوير",
+  "focus": "التركيز",
+  "intensity": "الحِمل",
+  "retrainTo": "إعادة التأهيل لمركز",
+  "noRetrain": "بلا إعادة تأهيل",
+  "option.near": "{position} · OVR {overall} · قريب",
+  "option.far": "{position} · OVR {overall} · بعيد",
+  "xpLabel": "الخبرة: {attribute}",
+  "xpValue": "{percent}% حتى +1",
+  "retrainLabel": "إعادة التأهيل: {position}",
+  "retrainValue": {
+    "zero": "{percent}% · متبقٍ {count} يوم",
+    "one": "{percent}% · متبقٍ يوم واحد",
+    "two": "{percent}% · متبقٍ يومان",
+    "few": "{percent}% · متبقٍ {count} أيام",
+    "many": "{percent}% · متبقٍ {count} يومًا",
+    "other": "{percent}% · متبقٍ {count} يوم"
+  },
+  "assign": "تعيين الخطة",
+  "update": "تحديث الخطة",
+  "clear": "إلغاء الخطة",
+  "makeMain": "الأساسي: {position} ({overall})",
+  "hint": "الحِمل الثقيل يبني أسرع لكنه يستهلك الراحة: عند المستوى العالي يتعافى اللاعب بنصف السرعة"
+}
