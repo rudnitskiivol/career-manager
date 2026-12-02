@@ -1,0 +1,19 @@
+{
+  "cancel": "Avbryt",
+  "close": "Lukk",
+  "settings": "Innstillinger",
+  "keys": "Kontroller",
+  "save": "Lagre",
+  "load": "Last inn",
+  "delete": "Slett",
+  "skip": "Hopp over",
+  "dash": "—",
+  "divisions": "Divisjoner",
+  "countries": "Land",
+  "flag": "Flagg: {name}",
+  "shirtNumber": "Nummer {number}",
+  "portrait": "Portrett: {name}",
+  "crest": "Emblem for {name}",
+  "noData": "Ingen data ennå",
+  "managerDefault": "Ny trener"
+}

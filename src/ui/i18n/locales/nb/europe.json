@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Ligafase",
+  "leagueTable": "Tabell for ligafasen",
+  "knockoutOnly": "Færre enn 16 lag: turneringen spilles kun som utslagsrunder.",
+  "playoff": "Play-off",
+  "bracketLater": "Sluttspilltreet vises etter ligafasen.",
+  "penalties": " (str. {home}:{away})",
+  "score": "Resultat",
+  "firstLeg": "1. kamp",
+  "secondLeg": "2. kamp",
+  "aggregate": "Sum",
+  "through": "Videre",
+  "ties": "Oppgjør: {stage}",
+  "country": "Land",
+  "bySeason": "Per sesong",
+  "total": "Totalt",
+  "current": "Denne sesongen",
+  "coefficients": "Landskoeffisienter",
+  "coefficientsNote": "Et lands poeng for en sesong er gjennomsnittet av klubbenes poeng i de kontinentale cupene: 2 for seier, 1 for uavgjort, pluss 1 for hver runde i sluttspilltreet og for tittelen. Plassene fordeles etter summen av de siste fem sesongene."
+}

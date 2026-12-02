@@ -1,0 +1,36 @@
+{
+  "injury": {
+    "one": "skadet, {count} dag",
+    "other": "skadet, {count} dager"
+  },
+  "suspension": {
+    "one": "suspendert, {count} kamp",
+    "other": "suspendert, {count} kamper"
+  },
+  "place": {
+    "one": "{place}. plass · {count} poeng",
+    "other": "{place}. plass · {count} poeng"
+  },
+  "placeLabel": "Plassering",
+  "recent": "Siste kamper",
+  "formation": "Formasjon",
+  "chemistry": "Kjemi",
+  "morale": "Lagmoral",
+  "lines": "Angrep · midtbane · forsvar",
+  "scorer": "Toppscorer",
+  "scorerValue": "{player}, {goals}",
+  "absent": "Utilgjengelig",
+  "allFit": "alle tilgjengelige",
+  "tired": "Slitne",
+  "fresh": "troppen er uthvilt",
+  "inForm": "I form",
+  "outOfForm": "Ute av form",
+  "title": "Kampforhåndsvisning",
+  "heading.home": "Kampforhåndsvisning · runde {round}, {date} · hjemme mot {opponent}",
+  "heading.away": "Kampforhåndsvisning · runde {round}, {date} · borte mot {opponent}",
+  "replaced": "Disse spillerne faller ut av den annonserte startoppstillingen: {players}. De erstattes automatisk.",
+  "openSquad": "Åpne tropp",
+  "own": "Din klubb",
+  "opponent": "Motstander",
+  "percent": "{value} %"
+}

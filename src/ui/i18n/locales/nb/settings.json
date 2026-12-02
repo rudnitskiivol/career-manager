@@ -1,0 +1,16 @@
+{
+  "title": "Innstillinger",
+  "language": "Språk",
+  "tempo.instant": "Umiddelbart",
+  "tempo.normal": "Normal",
+  "tempo.slow": "Rolig",
+  "theme.dark": "Mørk",
+  "theme.light": "Lys",
+  "theme.contrast": "Høy kontrast",
+  "theme": "Tema",
+  "tempo": "Simuleringsfart",
+  "sound": "Lyd",
+  "volume.ui": "Grensesnitt: {volume}",
+  "volume.match": "Kamp: {volume}",
+  "motion": "Animasjoner i grensesnittet"
+}

@@ -1,0 +1,14 @@
+{
+  "days": "Dager går",
+  "label": "Simulering",
+  "quick": "Hurtigsim",
+  "roundRunning": "Kampdagen pågår",
+  "fullTime": "Full tid",
+  "minute": "{minute}′",
+  "season": "Sesongsimulering",
+  "round": "Runde {round} av {total}",
+  "datePlace": "{date} · plass {place}",
+  "stop": "Stopp",
+  "offseason": "Mellomsesong",
+  "summary": "Avslutter sesongen"
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Post",
+  "note": "Uleste: {unread} · venter på svar: {awaiting}",
+  "readAll": "Merk alle som lest",
+  "categories": "Kategorier",
+  "all": "Alle",
+  "empty": "Ingen brev",
+  "letters": "Brev",
+  "letter": "Brev",
+  "meta": "{date} · {category}",
+  "promise": "Lov en plass",
+  "refuse": "Avslå",
+  "praise": "Ros laget",
+  "demand": "Krev mer",
+  "silent": "Si ingenting",
+  "accept": "Godta",
+  "reject": "Avslå"
+}
