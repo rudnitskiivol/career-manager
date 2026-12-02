@@ -1,0 +1,18 @@
+{
+  "title": "信箱",
+  "note": "未讀：{unread}・待回覆：{awaiting}",
+  "readAll": "全部標為已讀",
+  "categories": "分類",
+  "all": "全部",
+  "empty": "沒有信件",
+  "letters": "信件",
+  "letter": "信件",
+  "meta": "{date}・{category}",
+  "promise": "承諾位置",
+  "refuse": "拒絕",
+  "praise": "稱讚球隊",
+  "demand": "要求更多",
+  "silent": "保持沉默",
+  "accept": "接受",
+  "reject": "拒絕"
+}

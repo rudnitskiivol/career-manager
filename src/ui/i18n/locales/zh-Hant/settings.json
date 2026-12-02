@@ -1,0 +1,16 @@
+{
+  "title": "設定",
+  "language": "語言",
+  "tempo.instant": "即時",
+  "tempo.normal": "標準",
+  "tempo.slow": "悠閒",
+  "theme.dark": "深色",
+  "theme.light": "淺色",
+  "theme.contrast": "高對比",
+  "theme": "主題",
+  "tempo": "模擬速度",
+  "sound": "音效",
+  "volume.ui": "介面：{volume}",
+  "volume.match": "比賽：{volume}",
+  "motion": "介面動畫"
+}

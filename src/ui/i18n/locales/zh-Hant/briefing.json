@@ -1,0 +1,33 @@
+{
+  "injury": {
+    "other": "傷停，{count} 天"
+  },
+  "suspension": {
+    "other": "停賽，{count} 場"
+  },
+  "place": {
+    "other": "{place}・{count} 分"
+  },
+  "placeLabel": "排名",
+  "recent": "近期賽事",
+  "formation": "陣型",
+  "chemistry": "默契",
+  "morale": "球隊士氣",
+  "lines": "攻擊・中場・防守",
+  "scorer": "最佳射手",
+  "scorerValue": "{player}，{goals}",
+  "absent": "缺陣",
+  "allFit": "全員可出賽",
+  "tired": "疲憊",
+  "fresh": "球隊狀態飽滿",
+  "inForm": "狀態火熱",
+  "outOfForm": "狀態低迷",
+  "title": "賽前簡報",
+  "heading.home": "賽前簡報・第 {round} 輪，{date}・主場對 {opponent}",
+  "heading.away": "賽前簡報・第 {round} 輪，{date}・客場對 {opponent}",
+  "replaced": "以下球員將退出已公布的先發陣容：{players}。系統會自動替補。",
+  "openSquad": "開啟陣容",
+  "own": "我方球會",
+  "opponent": "對手",
+  "percent": "{value}%"
+}

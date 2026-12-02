@@ -1,0 +1,20 @@
+{
+  "title": "培養計畫",
+  "focus": "重點",
+  "intensity": "訓練強度",
+  "retrainTo": "改練位置",
+  "noRetrain": "不改練位置",
+  "option.near": "{position}・OVR {overall}・相鄰位置",
+  "option.far": "{position}・OVR {overall}・遠位置",
+  "xpLabel": "經驗：{attribute}",
+  "xpValue": "距 +1 還差 {percent}%",
+  "retrainLabel": "改練：{position}",
+  "retrainValue": {
+    "other": "{percent}%・還剩 {count} 天"
+  },
+  "assign": "指派計畫",
+  "update": "更新計畫",
+  "clear": "取消計畫",
+  "makeMain": "主位置：{position} ({overall})",
+  "hint": "高強度訓練成長較快，但會壓縮休息：強度高時，球員恢復速度減半"
+}

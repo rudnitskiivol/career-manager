@@ -1,0 +1,5 @@
+{
+  "loaded": "已載入聯賽「{name}」",
+  "removed": "已移除聯賽包 {id}",
+  "notFound": "找不到聯賽包 {id}"
+}

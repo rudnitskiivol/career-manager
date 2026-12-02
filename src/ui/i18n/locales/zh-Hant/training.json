@@ -1,0 +1,20 @@
+{
+  "injured": "傷停，{days} 天",
+  "suspended": "停賽，{rounds} 輪",
+  "available": "可出賽",
+  "yellow": "黃牌",
+  "plan": "計畫",
+  "assign": "指派",
+  "planValue": "{attribute}・{intensity}・{percent}%",
+  "retrain": "改練位置",
+  "retrainValue": "{position}・{percent}%・還剩 {days} 天",
+  "title": "訓練",
+  "note": "{club}・重點：{focus}・無法出賽球員：{count}",
+  "focusTitle": "訓練重點",
+  "clubFocus": "球會重點",
+  "plans": "培養計畫",
+  "plansNote": "重點屬性會在整個賽季中成長，球員越年輕、強度越高，成長越快。計畫在球員卡上指派。",
+  "plansCaption": "{club} 培養計畫",
+  "condition": "陣容狀況",
+  "conditionCaption": "{club} 傷病與紀律"
+}

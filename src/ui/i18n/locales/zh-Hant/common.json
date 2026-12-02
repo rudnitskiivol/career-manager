@@ -1,0 +1,19 @@
+{
+  "cancel": "取消",
+  "close": "關閉",
+  "settings": "設定",
+  "keys": "操作",
+  "save": "存檔",
+  "load": "讀檔",
+  "delete": "刪除",
+  "skip": "跳過",
+  "dash": "—",
+  "divisions": "級別",
+  "countries": "國家",
+  "flag": "國旗：{name}",
+  "shirtNumber": "背號 {number}",
+  "portrait": "肖像：{name}",
+  "crest": "{name} 隊徽",
+  "noData": "暫無資料",
+  "managerDefault": "新任總教練"
+}

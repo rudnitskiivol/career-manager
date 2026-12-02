@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "聯賽階段",
+  "leagueTable": "聯賽階段積分榜",
+  "knockoutOnly": "球隊不足 16 支：本賽事僅採淘汰賽制。",
+  "playoff": "淘汰附加賽",
+  "bracketLater": "賽程樹狀圖將在聯賽階段結束後顯示。",
+  "penalties": "（點球 {home}:{away}）",
+  "score": "比分",
+  "firstLeg": "首回合",
+  "secondLeg": "次回合",
+  "aggregate": "總比分",
+  "through": "晉級",
+  "ties": "對戰：{stage}",
+  "country": "國家",
+  "bySeason": "各賽季",
+  "total": "總計",
+  "current": "本賽季",
+  "coefficients": "國家係數",
+  "coefficientsNote": "一個國家在單一賽季的積分，是其各球會在洲際盃賽的平均積分：勝 2 分、平 1 分，每晉級一個淘汰賽階段及奪冠各加 1 分。名額依最近五個賽季的積分總和分配。"
+}
