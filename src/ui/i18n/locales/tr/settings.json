@@ -1,0 +1,16 @@
+{
+  "title": "Ayarlar",
+  "language": "Dil",
+  "tempo.instant": "Anında",
+  "tempo.normal": "Normal",
+  "tempo.slow": "Rahat",
+  "theme.dark": "Koyu",
+  "theme.light": "Açık",
+  "theme.contrast": "Yüksek kontrast",
+  "theme": "Tema",
+  "tempo": "Simülasyon hızı",
+  "sound": "Ses",
+  "volume.ui": "Arayüz: {volume}",
+  "volume.match": "Maç: {volume}",
+  "motion": "Arayüz animasyonları"
+}

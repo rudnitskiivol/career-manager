@@ -1,0 +1,36 @@
+{
+  "injury": {
+    "one": "sakat, {count} gün",
+    "other": "sakat, {count} gün"
+  },
+  "suspension": {
+    "one": "cezalı, {count} maç",
+    "other": "cezalı, {count} maç"
+  },
+  "place": {
+    "one": "{place}. sıra · {count} puan",
+    "other": "{place}. sıra · {count} puan"
+  },
+  "placeLabel": "Sıra",
+  "recent": "Son maçlar",
+  "formation": "Diziliş",
+  "chemistry": "Uyum",
+  "morale": "Kadro morali",
+  "lines": "Hücum · orta saha · defans",
+  "scorer": "Gol kralı",
+  "scorerValue": "{player}, {goals}",
+  "absent": "Yok",
+  "allFit": "herkes hazır",
+  "tired": "Yorgun",
+  "fresh": "kadro dinç",
+  "inForm": "Formda",
+  "outOfForm": "Formsuz",
+  "title": "Maç öncesi",
+  "heading.home": "Maç öncesi · {round}. hafta, {date} · evinde {opponent}",
+  "heading.away": "Maç öncesi · {round}. hafta, {date} · deplasmanda {opponent}",
+  "replaced": "Bu oyuncular açıklanan ilk 11'den çıkacak: {players}. Yerlerine otomatik olarak yenileri girecek.",
+  "openSquad": "Kadroyu aç",
+  "own": "Kulübünüz",
+  "opponent": "Rakip",
+  "percent": "%{value}"
+}

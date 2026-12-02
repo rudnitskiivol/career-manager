@@ -1,0 +1,20 @@
+{
+  "injured": "sakat, {days} gün",
+  "suspended": "cezalı, {rounds} hafta",
+  "available": "müsait",
+  "yellow": "Sarı kart",
+  "plan": "Plan",
+  "assign": "Ata",
+  "planValue": "{attribute} · {intensity} · %{percent}",
+  "retrain": "Pozisyon eğitimi",
+  "retrainValue": "{position} · %{percent} · {days} gün kaldı",
+  "title": "Antrenman",
+  "note": "{club} · odak: {focus} · müsait olmayan oyuncu: {count}",
+  "focusTitle": "Antrenman odağı",
+  "clubFocus": "Kulüp odağı",
+  "plans": "Gelişim planları",
+  "plansNote": "Odak özellik sezon boyunca gelişir; genç oyuncularda ve yüksek yükte daha hızlı. Planlar oyuncu kartında atanır.",
+  "plansCaption": "{club} gelişim planları",
+  "condition": "Kadronun durumu",
+  "conditionCaption": "{club} sakatlıklar ve disiplin"
+}

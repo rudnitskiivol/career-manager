@@ -1,0 +1,21 @@
+{
+  "title": "Gelişim planı",
+  "focus": "Odak",
+  "intensity": "Yük",
+  "retrainTo": "Pozisyon değişimi",
+  "noRetrain": "pozisyon değişimi yok",
+  "option.near": "{position} · OVR {overall} · yakın",
+  "option.far": "{position} · OVR {overall} · uzak",
+  "xpLabel": "Tecrübe: {attribute}",
+  "xpValue": "+1'e %{percent}",
+  "retrainLabel": "Pozisyon eğitimi: {position}",
+  "retrainValue": {
+    "one": "%{percent} · {count} gün kaldı",
+    "other": "%{percent} · {count} gün kaldı"
+  },
+  "assign": "Plan ata",
+  "update": "Planı güncelle",
+  "clear": "Planı kaldır",
+  "makeMain": "Ana pozisyon: {position} ({overall})",
+  "hint": "Yüksek yük daha hızlı gelişim sağlar ama dinlenmeyi azaltır: yüksekte oyuncu yarı hızda toparlanır"
+}

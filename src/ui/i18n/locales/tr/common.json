@@ -1,0 +1,19 @@
+{
+  "cancel": "İptal",
+  "close": "Kapat",
+  "settings": "Ayarlar",
+  "keys": "Kontroller",
+  "save": "Kaydet",
+  "load": "Yükle",
+  "delete": "Sil",
+  "skip": "Atla",
+  "dash": "—",
+  "divisions": "Ligler",
+  "countries": "Ülkeler",
+  "flag": "Bayrak: {name}",
+  "shirtNumber": "Numara {number}",
+  "portrait": "Portre: {name}",
+  "crest": "{name} arması",
+  "noData": "Henüz veri yok",
+  "managerDefault": "Yeni teknik direktör"
+}

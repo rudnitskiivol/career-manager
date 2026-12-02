@@ -1,0 +1,23 @@
+{
+  "today": "bugün",
+  "dayRound": "maç, {round}. hafta",
+  "dayMatch": "maç, {title}",
+  "training": "antrenman",
+  "windowOpen": "transfer dönemi açık",
+  "deadlineFull": "transfer dönemi sonu",
+  "deadline": "son gün",
+  "title": "Takvim",
+  "note": "{month} · bugün {date}",
+  "back": "Geri",
+  "todayButton": "Bugün",
+  "forward": "İleri",
+  "legend": "Açıklama",
+  "legend.match": "maçınız",
+  "legend.training": "antrenman",
+  "legend.window": "transfer dönemi",
+  "legend.deadline": "son gün",
+  "round": "{division} · {round}/{rounds}. hafta · {date}",
+  "roundMatches": "{round}. hafta maçları",
+  "home": "(İ)",
+  "away": "(D)"
+}

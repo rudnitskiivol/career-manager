@@ -1,0 +1,5 @@
+{
+  "loaded": "\"{name}\" ligi yüklendi",
+  "removed": "{id} paketi kaldırıldı",
+  "notFound": "{id} paketi bulunamadı"
+}

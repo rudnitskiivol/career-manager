@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Lig aşaması",
+  "leagueTable": "Lig aşaması puan durumu",
+  "knockoutOnly": "16'dan az takım var: turnuva yalnızca eleme usulü.",
+  "playoff": "Play-off",
+  "bracketLater": "Eleme tablosu lig aşamasından sonra görünecek.",
+  "penalties": " (pen. {home}-{away})",
+  "score": "Skor",
+  "firstLeg": "İlk maç",
+  "secondLeg": "Rövanş",
+  "aggregate": "Topl.",
+  "through": "Tur atlayan",
+  "ties": "Eşleşmeler: {stage}",
+  "country": "Ülke",
+  "bySeason": "Sezonlara göre",
+  "total": "Toplam",
+  "current": "Bu sezon",
+  "coefficients": "Ülke katsayıları",
+  "coefficientsNote": "Bir ülkenin sezonluk puanı, kulüplerinin kıta kupalarındaki ortalama puanıdır: galibiyet 2, beraberlik 1, ayrıca eleme tablosunun her aşamasına ve şampiyonluğa ulaşmak için 1. Kontenjanlar son beş sezonun toplamına göre dağıtılır."
+}

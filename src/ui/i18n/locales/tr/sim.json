@@ -1,0 +1,14 @@
+{
+  "days": "Günler geçiyor",
+  "label": "Simülasyon",
+  "quick": "Hızlı sim.",
+  "roundRunning": "Maç günü sürüyor",
+  "fullTime": "Maç sonu",
+  "minute": "{minute}′",
+  "season": "Sezon simülasyonu",
+  "round": "{round}/{total}. hafta",
+  "datePlace": "{date} · sıra {place}",
+  "stop": "Durdur",
+  "offseason": "Sezon arası",
+  "summary": "Sezon tamamlanıyor"
+}
