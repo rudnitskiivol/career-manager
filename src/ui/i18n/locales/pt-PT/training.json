@@ -1,0 +1,20 @@
+{
+  "injured": "lesionado, {days} d",
+  "suspended": "suspenso, {rounds} j.",
+  "available": "disponível",
+  "yellow": "Amarelos",
+  "plan": "Plano",
+  "assign": "Atribuir",
+  "planValue": "{attribute} · {intensity} · {percent}%",
+  "retrain": "Readaptação",
+  "retrainValue": "{position} · {percent}% · faltam {days} d",
+  "title": "Treino",
+  "note": "{club} · foco: {focus} · jogadores indisponíveis: {count}",
+  "focusTitle": "Foco do treino",
+  "clubFocus": "Foco do clube",
+  "plans": "Planos de desenvolvimento",
+  "plansNote": "O atributo em foco cresce ao longo da época, mais depressa nos jogadores jovens e com cargas mais pesadas. Os planos atribuem-se na ficha do jogador.",
+  "plansCaption": "Planos de desenvolvimento do {club}",
+  "condition": "Estado do plantel",
+  "conditionCaption": "Lesões e disciplina do {club}"
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Plano de desenvolvimento",
+  "focus": "Foco",
+  "intensity": "Carga",
+  "retrainTo": "Readaptar para a posição",
+  "noRetrain": "sem readaptação",
+  "option.near": "{position} · OVR {overall} · próxima",
+  "option.far": "{position} · OVR {overall} · distante",
+  "xpLabel": "Experiência: {attribute}",
+  "xpValue": "{percent}% para +1",
+  "retrainLabel": "Readaptação: {position}",
+  "retrainValue": {
+    "one": "{percent}% · falta {count} dia",
+    "many": "{percent}% · faltam {count} de dias",
+    "other": "{percent}% · faltam {count} dias"
+  },
+  "assign": "Atribuir plano",
+  "update": "Atualizar plano",
+  "clear": "Remover plano",
+  "makeMain": "Principal: {position} ({overall})",
+  "hint": "Uma carga elevada faz evoluir mais depressa, mas consome descanso: com carga alta, o jogador recupera metade da velocidade"
+}

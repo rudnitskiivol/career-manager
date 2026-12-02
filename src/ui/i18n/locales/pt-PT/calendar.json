@@ -1,0 +1,23 @@
+{
+  "today": "hoje",
+  "dayRound": "jogo, jornada {round}",
+  "dayMatch": "jogo, {title}",
+  "training": "treino",
+  "windowOpen": "mercado aberto",
+  "deadlineFull": "fecho do mercado",
+  "deadline": "fecho",
+  "title": "Calendário",
+  "note": "{month} · hoje {date}",
+  "back": "Anterior",
+  "todayButton": "Hoje",
+  "forward": "Seguinte",
+  "legend": "Legenda",
+  "legend.match": "o teu jogo",
+  "legend.training": "treino",
+  "legend.window": "mercado de transferências",
+  "legend.deadline": "último dia do mercado",
+  "round": "{division} · jornada {round} de {rounds} · {date}",
+  "roundMatches": "Jogos da jornada {round}",
+  "home": "(C)",
+  "away": "(F)"
+}

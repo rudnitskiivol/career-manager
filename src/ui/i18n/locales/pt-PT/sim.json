@@ -1,0 +1,14 @@
+{
+  "days": "Dias a passar",
+  "label": "Simulação",
+  "quick": "Simulação rápida",
+  "roundRunning": "Jornada em curso",
+  "fullTime": "Fim do jogo",
+  "minute": "{minute}′",
+  "season": "Simulação da época",
+  "round": "Jornada {round} de {total}",
+  "datePlace": "{date} · posição {place}",
+  "stop": "Parar",
+  "offseason": "Pausa entre épocas",
+  "summary": "A fechar a época"
+}

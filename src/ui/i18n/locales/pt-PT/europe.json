@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Fase de liga",
+  "leagueTable": "Classificação da fase de liga",
+  "knockoutOnly": "Menos de 16 equipas: o torneio é só a eliminar.",
+  "playoff": "Play-offs",
+  "bracketLater": "O quadro surgirá após a fase de liga.",
+  "penalties": " (g.p. {home}:{away})",
+  "score": "Resultado",
+  "firstLeg": "1.ª mão",
+  "secondLeg": "2.ª mão",
+  "aggregate": "Agr.",
+  "through": "Apurado",
+  "ties": "Eliminatórias: {stage}",
+  "country": "País",
+  "bySeason": "Por época",
+  "total": "Total",
+  "current": "Esta época",
+  "coefficients": "Coeficientes dos países",
+  "coefficientsNote": "Os pontos de um país numa época são a média de pontos dos seus clubes nas taças continentais: 2 por vitória, 1 por empate, mais 1 por cada fase do quadro alcançada e pelo título. As vagas são atribuídas pela soma das últimas cinco épocas."
+}
