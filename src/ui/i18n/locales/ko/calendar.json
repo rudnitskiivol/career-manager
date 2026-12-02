@@ -1,0 +1,23 @@
+{
+  "today": "오늘",
+  "dayRound": "경기, {round}라운드",
+  "dayMatch": "경기, {title}",
+  "training": "훈련",
+  "windowOpen": "이적 시장 열림",
+  "deadlineFull": "이적 시장 마감",
+  "deadline": "마감",
+  "title": "캘린더",
+  "note": "{month} · 오늘 {date}",
+  "back": "이전",
+  "todayButton": "오늘",
+  "forward": "다음",
+  "legend": "범례",
+  "legend.match": "우리 경기",
+  "legend.training": "훈련",
+  "legend.window": "이적 시장",
+  "legend.deadline": "마감일",
+  "round": "{division} · {round}/{rounds}라운드 · {date}",
+  "roundMatches": "{round}라운드 경기 일정",
+  "home": "(홈)",
+  "away": "(원정)"
+}

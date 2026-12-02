@@ -1,0 +1,18 @@
+{
+  "title": "메일",
+  "note": "읽지 않음: {unread} · 답장 대기: {awaiting}",
+  "readAll": "모두 읽음 처리",
+  "categories": "분류",
+  "all": "전체",
+  "empty": "편지 없음",
+  "letters": "편지함",
+  "letter": "편지",
+  "meta": "{date} · {category}",
+  "promise": "주전 약속",
+  "refuse": "거절",
+  "praise": "팀 칭찬",
+  "demand": "더 요구",
+  "silent": "답변 없음",
+  "accept": "수락",
+  "reject": "거절"
+}

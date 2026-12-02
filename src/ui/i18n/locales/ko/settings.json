@@ -1,0 +1,16 @@
+{
+  "title": "설정",
+  "language": "언어",
+  "tempo.instant": "즉시",
+  "tempo.normal": "보통",
+  "tempo.slow": "느긋하게",
+  "theme.dark": "다크",
+  "theme.light": "라이트",
+  "theme.contrast": "고대비",
+  "theme": "테마",
+  "tempo": "시뮬레이션 속도",
+  "sound": "사운드",
+  "volume.ui": "인터페이스: {volume}",
+  "volume.match": "경기: {volume}",
+  "motion": "인터페이스 애니메이션"
+}

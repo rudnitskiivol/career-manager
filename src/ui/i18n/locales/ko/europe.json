@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "리그 페이즈",
+  "leagueTable": "리그 페이즈 순위표",
+  "knockoutOnly": "참가팀이 16팀 미만이어서 토너먼트로만 진행됩니다.",
+  "playoff": "플레이오프",
+  "bracketLater": "대진표는 리그 페이즈 종료 후 공개됩니다.",
+  "penalties": " (승부차기 {home}:{away})",
+  "score": "스코어",
+  "firstLeg": "1차전",
+  "secondLeg": "2차전",
+  "aggregate": "합계",
+  "through": "진출",
+  "ties": "대진: {stage}",
+  "country": "국가",
+  "bySeason": "시즌별",
+  "total": "합계",
+  "current": "이번 시즌",
+  "coefficients": "국가 계수",
+  "coefficientsNote": "국가의 시즌 점수는 소속 구단들의 대륙 컵 평균 점수입니다. 승리 2점, 무승부 1점에 토너먼트 라운드 진출 및 우승 시 각 1점이 추가됩니다. 출전권은 최근 5시즌 합계로 배분됩니다."
+}

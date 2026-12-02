@@ -1,0 +1,20 @@
+{
+  "injured": "부상, {days}일",
+  "suspended": "출장 정지, {rounds}라운드",
+  "available": "출전 가능",
+  "yellow": "옐로카드",
+  "plan": "계획",
+  "assign": "지정",
+  "planValue": "{attribute} · {intensity} · {percent}%",
+  "retrain": "포지션 전환",
+  "retrainValue": "{position} · {percent}% · {days}일 남음",
+  "title": "훈련",
+  "note": "{club} · 중점: {focus} · 결장 선수: {count}명",
+  "focusTitle": "훈련 중점",
+  "clubFocus": "구단 중점",
+  "plans": "성장 계획",
+  "plansNote": "집중 능력치는 시즌 내내 성장하며, 어린 선수일수록, 훈련 강도가 높을수록 더 빠릅니다. 계획은 선수 카드에서 지정합니다.",
+  "plansCaption": "{club} 성장 계획",
+  "condition": "스쿼드 상태",
+  "conditionCaption": "{club} 부상 및 징계 현황"
+}

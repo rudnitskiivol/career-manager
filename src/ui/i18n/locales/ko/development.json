@@ -1,0 +1,20 @@
+{
+  "title": "성장 계획",
+  "focus": "집중 능력치",
+  "intensity": "훈련 강도",
+  "retrainTo": "포지션 전환",
+  "noRetrain": "전환 안 함",
+  "option.near": "{position} · OVR {overall} · 인접",
+  "option.far": "{position} · OVR {overall} · 먼 포지션",
+  "xpLabel": "경험치: {attribute}",
+  "xpValue": "+1까지 {percent}%",
+  "retrainLabel": "포지션 전환: {position}",
+  "retrainValue": {
+    "other": "{percent}% · {count}일 남음"
+  },
+  "assign": "계획 지정",
+  "update": "계획 수정",
+  "clear": "계획 해제",
+  "makeMain": "주 포지션: {position} ({overall})",
+  "hint": "훈련 강도가 높으면 성장이 빠르지만 휴식이 줄어듭니다. 강도가 높으면 선수의 회복 속도가 절반이 됩니다"
+}

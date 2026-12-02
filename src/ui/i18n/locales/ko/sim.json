@@ -1,0 +1,14 @@
+{
+  "days": "시간 경과 중",
+  "label": "시뮬레이션",
+  "quick": "빠른 시뮬레이션",
+  "roundRunning": "경기일 진행 중",
+  "fullTime": "경기 종료",
+  "minute": "{minute}′",
+  "season": "시즌 시뮬레이션",
+  "round": "{total}라운드 중 {round}라운드",
+  "datePlace": "{date} · {place}위",
+  "stop": "중지",
+  "offseason": "시즌 오프",
+  "summary": "시즌 마무리 중"
+}

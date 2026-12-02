@@ -1,0 +1,33 @@
+{
+  "injury": {
+    "other": "부상, {count}일"
+  },
+  "suspension": {
+    "other": "출장 정지, {count}경기"
+  },
+  "place": {
+    "other": "{place}위 · {count}점"
+  },
+  "placeLabel": "순위",
+  "recent": "최근 경기",
+  "formation": "포메이션",
+  "chemistry": "케미스트리",
+  "morale": "스쿼드 사기",
+  "lines": "공격 · 미드필드 · 수비",
+  "scorer": "최다 득점자",
+  "scorerValue": "{player}, {goals}",
+  "absent": "결장",
+  "allFit": "전원 출전 가능",
+  "tired": "피로",
+  "fresh": "스쿼드 컨디션 양호",
+  "inForm": "상승세",
+  "outOfForm": "부진",
+  "title": "경기 프리뷰",
+  "heading.home": "경기 프리뷰 · {round}라운드, {date} · 홈 vs {opponent}",
+  "heading.away": "경기 프리뷰 · {round}라운드, {date} · 원정 vs {opponent}",
+  "replaced": "다음 선수들은 발표된 라인업에서 제외됩니다: {players}. 자동으로 교체됩니다.",
+  "openSquad": "스쿼드 열기",
+  "own": "우리 팀",
+  "opponent": "상대",
+  "percent": "{value}%"
+}
