@@ -1,0 +1,20 @@
+{
+  "injured": "verletzt, {days} T.",
+  "suspended": "gesperrt, {rounds} Spt.",
+  "available": "verfügbar",
+  "yellow": "Gelbe",
+  "plan": "Plan",
+  "assign": "Zuweisen",
+  "planValue": "{attribute} · {intensity} · {percent} %",
+  "retrain": "Umschulung",
+  "retrainValue": "{position} · {percent} % · noch {days} T.",
+  "title": "Training",
+  "note": "{club} · Schwerpunkt: {focus} · nicht verfügbare Spieler: {count}",
+  "focusTitle": "Trainingsschwerpunkt",
+  "clubFocus": "Vereinsschwerpunkt",
+  "plans": "Entwicklungspläne",
+  "plansNote": "Das Schwerpunktattribut wächst über die Saison, schneller bei jüngeren Spielern und höherer Belastung. Pläne werden auf der Spielerkarte zugewiesen.",
+  "plansCaption": "Entwicklungspläne von {club}",
+  "condition": "Zustand des Kaders",
+  "conditionCaption": "Verletzungen und Disziplin bei {club}"
+}

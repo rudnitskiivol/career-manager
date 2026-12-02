@@ -1,0 +1,19 @@
+{
+  "cancel": "Abbrechen",
+  "close": "Schließen",
+  "settings": "Einstellungen",
+  "keys": "Steuerung",
+  "save": "Speichern",
+  "load": "Laden",
+  "delete": "Löschen",
+  "skip": "Überspringen",
+  "dash": "—",
+  "divisions": "Ligen",
+  "countries": "Länder",
+  "flag": "Flagge: {name}",
+  "shirtNumber": "Nummer {number}",
+  "portrait": "Porträt: {name}",
+  "crest": "Wappen von {name}",
+  "noData": "Noch keine Daten",
+  "managerDefault": "Neuer Trainer"
+}

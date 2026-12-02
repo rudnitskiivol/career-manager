@@ -1,0 +1,18 @@
+{
+  "title": "Postfach",
+  "note": "Ungelesen: {unread} · Antwort ausstehend: {awaiting}",
+  "readAll": "Alle als gelesen markieren",
+  "categories": "Kategorien",
+  "all": "Alle",
+  "empty": "Keine Briefe",
+  "letters": "Briefe",
+  "letter": "Brief",
+  "meta": "{date} · {category}",
+  "promise": "Platz versprechen",
+  "refuse": "Ablehnen",
+  "praise": "Team loben",
+  "demand": "Mehr fordern",
+  "silent": "Nichts sagen",
+  "accept": "Annehmen",
+  "reject": "Ablehnen"
+}

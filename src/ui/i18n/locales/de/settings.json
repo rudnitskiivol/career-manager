@@ -1,0 +1,16 @@
+{
+  "title": "Einstellungen",
+  "language": "Sprache",
+  "tempo.instant": "Sofort",
+  "tempo.normal": "Normal",
+  "tempo.slow": "Entspannt",
+  "theme.dark": "Dunkel",
+  "theme.light": "Hell",
+  "theme.contrast": "Hoher Kontrast",
+  "theme": "Design",
+  "tempo": "Simulationstempo",
+  "sound": "Ton",
+  "volume.ui": "Oberfläche: {volume}",
+  "volume.match": "Spiel: {volume}",
+  "motion": "Animationen der Oberfläche"
+}

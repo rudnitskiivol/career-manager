@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Ligaphase",
+  "leagueTable": "Tabelle der Ligaphase",
+  "knockoutOnly": "Weniger als 16 Teams: Das Turnier wird nur im K.-o.-Modus gespielt.",
+  "playoff": "Play-offs",
+  "bracketLater": "Der Turnierbaum erscheint nach der Ligaphase.",
+  "penalties": " (i. E. {home}:{away})",
+  "score": "Ergebnis",
+  "firstLeg": "Hinspiel",
+  "secondLeg": "Rückspiel",
+  "aggregate": "Ges.",
+  "through": "Weiter",
+  "ties": "Paarungen: {stage}",
+  "country": "Land",
+  "bySeason": "Nach Saison",
+  "total": "Gesamt",
+  "current": "Diese Saison",
+  "coefficients": "Länderwertung",
+  "coefficientsNote": "Die Punkte eines Landes für eine Saison sind der Durchschnitt der Punkte seiner Vereine in den kontinentalen Wettbewerben: 2 für einen Sieg, 1 für ein Remis, plus 1 für das Erreichen jeder K.-o.-Runde und für den Titel. Die Startplätze werden nach der Summe der letzten fünf Saisons vergeben."
+}

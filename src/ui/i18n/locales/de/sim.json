@@ -1,0 +1,14 @@
+{
+  "days": "Tage vergehen",
+  "label": "Simulation",
+  "quick": "Schnellsim.",
+  "roundRunning": "Spieltag läuft",
+  "fullTime": "Abpfiff",
+  "minute": "{minute}′",
+  "season": "Saisonsimulation",
+  "round": "Spieltag {round} von {total}",
+  "datePlace": "{date} · Platz {place}",
+  "stop": "Stopp",
+  "offseason": "Sommerpause",
+  "summary": "Saisonabschluss"
+}

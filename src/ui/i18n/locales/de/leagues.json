@@ -1,0 +1,5 @@
+{
+  "loaded": "Liga \"{name}\" geladen",
+  "removed": "Paket {id} entfernt",
+  "notFound": "Paket {id} nicht gefunden"
+}

@@ -1,0 +1,21 @@
+{
+  "title": "Entwicklungsplan",
+  "focus": "Schwerpunkt",
+  "intensity": "Belastung",
+  "retrainTo": "Umschulen auf Position",
+  "noRetrain": "keine Umschulung",
+  "option.near": "{position} · OVR {overall} · benachbart",
+  "option.far": "{position} · OVR {overall} · weit entfernt",
+  "xpLabel": "Erfahrung: {attribute}",
+  "xpValue": "{percent} % bis +1",
+  "retrainLabel": "Umschulung: {position}",
+  "retrainValue": {
+    "one": "{percent} % · noch {count} Tag",
+    "other": "{percent} % · noch {count} Tage"
+  },
+  "assign": "Plan zuweisen",
+  "update": "Plan ändern",
+  "clear": "Plan entfernen",
+  "makeMain": "Hauptposition: {position} ({overall})",
+  "hint": "Hohe Belastung bringt schnelleren Fortschritt, geht aber auf die Erholung: Bei hoher Belastung erholt sich ein Spieler nur halb so schnell"
+}
