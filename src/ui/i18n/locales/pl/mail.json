@@ -1,0 +1,18 @@
+{
+  "title": "Poczta",
+  "note": "Nieprzeczytane: {unread} · czeka na odpowiedź: {awaiting}",
+  "readAll": "Oznacz jako przeczytane",
+  "categories": "Kategorie",
+  "all": "Wszystkie",
+  "empty": "Brak listów",
+  "letters": "Listy",
+  "letter": "List",
+  "meta": "{date} · {category}",
+  "promise": "Obiecaj miejsce",
+  "refuse": "Odmów",
+  "praise": "Pochwal drużynę",
+  "demand": "Żądaj więcej",
+  "silent": "Milcz",
+  "accept": "Przyjmij",
+  "reject": "Odrzuć"
+}

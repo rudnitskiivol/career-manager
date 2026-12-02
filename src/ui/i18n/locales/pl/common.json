@@ -1,0 +1,19 @@
+{
+  "cancel": "Anuluj",
+  "close": "Zamknij",
+  "settings": "Ustawienia",
+  "keys": "Sterowanie",
+  "save": "Zapisz",
+  "load": "Wczytaj",
+  "delete": "Usuń",
+  "skip": "Pomiń",
+  "dash": "—",
+  "divisions": "Ligi",
+  "countries": "Kraje",
+  "flag": "Flaga: {name}",
+  "shirtNumber": "Numer {number}",
+  "portrait": "Portret: {name}",
+  "crest": "Herb: {name}",
+  "noData": "Brak danych",
+  "managerDefault": "Nowy trener"
+}

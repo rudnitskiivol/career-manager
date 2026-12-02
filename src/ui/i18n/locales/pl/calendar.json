@@ -1,0 +1,23 @@
+{
+  "today": "dziś",
+  "dayRound": "mecz, kolejka {round}",
+  "dayMatch": "mecz, {title}",
+  "training": "trening",
+  "windowOpen": "okno otwarte",
+  "deadlineFull": "koniec okna",
+  "deadline": "termin",
+  "title": "Kalendarz",
+  "note": "{month} · dziś {date}",
+  "back": "Wstecz",
+  "todayButton": "Dziś",
+  "forward": "Dalej",
+  "legend": "Legenda",
+  "legend.match": "twój mecz",
+  "legend.training": "trening",
+  "legend.window": "okno transferowe",
+  "legend.deadline": "ostatni dzień okna",
+  "round": "{division} · kolejka {round} z {rounds} · {date}",
+  "roundMatches": "Mecze kolejki {round}",
+  "home": "(D)",
+  "away": "(W)"
+}

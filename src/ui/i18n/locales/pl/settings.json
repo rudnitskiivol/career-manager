@@ -1,0 +1,16 @@
+{
+  "title": "Ustawienia",
+  "language": "Język",
+  "tempo.instant": "Natychmiast",
+  "tempo.normal": "Normalne",
+  "tempo.slow": "Spokojne",
+  "theme.dark": "Ciemny",
+  "theme.light": "Jasny",
+  "theme.contrast": "Wysoki kontrast",
+  "theme": "Motyw",
+  "tempo": "Tempo symulacji",
+  "sound": "Dźwięk",
+  "volume.ui": "Interfejs: {volume}",
+  "volume.match": "Mecz: {volume}",
+  "motion": "Animacje interfejsu"
+}

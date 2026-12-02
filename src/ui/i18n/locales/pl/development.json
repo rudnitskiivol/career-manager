@@ -1,0 +1,23 @@
+{
+  "title": "Plan rozwoju",
+  "focus": "Akcent",
+  "intensity": "Obciążenie",
+  "retrainTo": "Przekwalifikuj na pozycję",
+  "noRetrain": "bez przekwalifikowania",
+  "option.near": "{position} · OVR {overall} · pokrewna",
+  "option.far": "{position} · OVR {overall} · odległa",
+  "xpLabel": "Doświadczenie: {attribute}",
+  "xpValue": "{percent}% do +1",
+  "retrainLabel": "Przekwalifikowanie: {position}",
+  "retrainValue": {
+    "one": "{percent}% · zostaje {count} dzień",
+    "few": "{percent}% · zostają {count} dni",
+    "many": "{percent}% · zostaje {count} dni",
+    "other": "{percent}% · zostaje {count} dnia"
+  },
+  "assign": "Przypisz plan",
+  "update": "Zmień plan",
+  "clear": "Usuń plan",
+  "makeMain": "Główna: {position} ({overall})",
+  "hint": "Duże obciążenie przyspiesza rozwój, ale kosztuje odpoczynek: przy wysokim zawodnik regeneruje się o połowę wolniej"
+}

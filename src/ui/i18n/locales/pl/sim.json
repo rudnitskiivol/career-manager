@@ -1,0 +1,14 @@
+{
+  "days": "Mijają dni",
+  "label": "Symulacja",
+  "quick": "Szybka symulacja",
+  "roundRunning": "Kolejka w toku",
+  "fullTime": "Koniec meczu",
+  "minute": "{minute}′",
+  "season": "Symulacja sezonu",
+  "round": "Kolejka {round} z {total}",
+  "datePlace": "{date} · pozycja {place}",
+  "stop": "Stop",
+  "offseason": "Przerwa między sezonami",
+  "summary": "Podsumowanie sezonu"
+}

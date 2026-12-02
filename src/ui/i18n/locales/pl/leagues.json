@@ -1,0 +1,5 @@
+{
+  "loaded": "Wczytano ligę „{name}”",
+  "removed": "Usunięto pakiet {id}",
+  "notFound": "Nie znaleziono pakietu {id}"
+}

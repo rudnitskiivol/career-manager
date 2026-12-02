@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Faza ligowa",
+  "leagueTable": "Tabela fazy ligowej",
+  "knockoutOnly": "Mniej niż 16 drużyn: turniej rozgrywany wyłącznie systemem pucharowym.",
+  "playoff": "Baraże",
+  "bracketLater": "Drabinka pojawi się po fazie ligowej.",
+  "penalties": " (k. {home}:{away})",
+  "score": "Wynik",
+  "firstLeg": "1. mecz",
+  "secondLeg": "2. mecz",
+  "aggregate": "Łącznie",
+  "through": "Awans",
+  "ties": "Pary: {stage}",
+  "country": "Kraj",
+  "bySeason": "Według sezonów",
+  "total": "Razem",
+  "current": "Ten sezon",
+  "coefficients": "Współczynniki krajów",
+  "coefficientsNote": "Punkty kraju za sezon to średnia punktów jego klubów w pucharach kontynentalnych: 2 za zwycięstwo, 1 za remis, plus 1 za każdy etap drabinki i za tytuł. Miejsca przyznaje się według sumy z ostatnich pięciu sezonów."
+}

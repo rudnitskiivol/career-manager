@@ -1,0 +1,42 @@
+{
+  "injury": {
+    "one": "kontuzja, {count} dzień",
+    "few": "kontuzja, {count} dni",
+    "many": "kontuzja, {count} dni",
+    "other": "kontuzja, {count} dnia"
+  },
+  "suspension": {
+    "one": "zawieszony, {count} mecz",
+    "few": "zawieszony, {count} mecze",
+    "many": "zawieszony, {count} meczów",
+    "other": "zawieszony, {count} meczu"
+  },
+  "place": {
+    "one": "{place} · {count} punkt",
+    "few": "{place} · {count} punkty",
+    "many": "{place} · {count} punktów",
+    "other": "{place} · {count} punktu"
+  },
+  "placeLabel": "Pozycja",
+  "recent": "Ostatnie mecze",
+  "formation": "Ustawienie",
+  "chemistry": "Zgranie",
+  "morale": "Morale kadry",
+  "lines": "Atak · pomoc · obrona",
+  "scorer": "Najlepszy strzelec",
+  "scorerValue": "{player}, {goals}",
+  "absent": "Niedostępni",
+  "allFit": "wszyscy dostępni",
+  "tired": "Zmęczeni",
+  "fresh": "kadra jest wypoczęta",
+  "inForm": "W formie",
+  "outOfForm": "Poza formą",
+  "title": "Zapowiedź meczu",
+  "heading.home": "Zapowiedź meczu · kolejka {round}, {date} · u siebie z {opponent}",
+  "heading.away": "Zapowiedź meczu · kolejka {round}, {date} · na wyjeździe: {opponent}",
+  "replaced": "Ci zawodnicy wypadną z ogłoszonego składu: {players}. Zostaną zastąpieni automatycznie.",
+  "openSquad": "Otwórz kadrę",
+  "own": "Twój klub",
+  "opponent": "Rywal",
+  "percent": "{value}%"
+}
