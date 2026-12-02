@@ -1,0 +1,23 @@
+{
+  "today": "oggi",
+  "dayRound": "partita, giornata {round}",
+  "dayMatch": "partita, {title}",
+  "training": "allenamento",
+  "windowOpen": "mercato aperto",
+  "deadlineFull": "chiusura del mercato",
+  "deadline": "ultimo giorno",
+  "title": "Calendario",
+  "note": "{month} · oggi {date}",
+  "back": "Indietro",
+  "todayButton": "Oggi",
+  "forward": "Avanti",
+  "legend": "Legenda",
+  "legend.match": "la tua partita",
+  "legend.training": "allenamento",
+  "legend.window": "calciomercato",
+  "legend.deadline": "ultimo giorno di mercato",
+  "round": "{division} · giornata {round} di {rounds} · {date}",
+  "roundMatches": "Partite della giornata {round}",
+  "home": "(C)",
+  "away": "(T)"
+}

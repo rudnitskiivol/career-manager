@@ -1,0 +1,16 @@
+{
+  "title": "Impostazioni",
+  "language": "Lingua",
+  "tempo.instant": "Istantanea",
+  "tempo.normal": "Normale",
+  "tempo.slow": "Rilassata",
+  "theme.dark": "Scuro",
+  "theme.light": "Chiaro",
+  "theme.contrast": "Alto contrasto",
+  "theme": "Tema",
+  "tempo": "Velocità di simulazione",
+  "sound": "Audio",
+  "volume.ui": "Interfaccia: {volume}",
+  "volume.match": "Partita: {volume}",
+  "motion": "Animazioni dell'interfaccia"
+}

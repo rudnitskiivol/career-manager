@@ -1,0 +1,14 @@
+{
+  "days": "Giorni in corso",
+  "label": "Simulazione",
+  "quick": "Sim. rapida",
+  "roundRunning": "Giornata in corso",
+  "fullTime": "Fine partita",
+  "minute": "{minute}′",
+  "season": "Simulazione della stagione",
+  "round": "Giornata {round} di {total}",
+  "datePlace": "{date} · posizione {place}",
+  "stop": "Stop",
+  "offseason": "Pausa estiva",
+  "summary": "Chiusura della stagione"
+}

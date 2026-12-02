@@ -1,0 +1,22 @@
+{
+  "title": "Piano di sviluppo",
+  "focus": "Focus",
+  "intensity": "Carico di lavoro",
+  "retrainTo": "Riqualifica nel ruolo",
+  "noRetrain": "nessuna riqualificazione",
+  "option.near": "{position} · OVR {overall} · vicino",
+  "option.far": "{position} · OVR {overall} · lontano",
+  "xpLabel": "Esperienza: {attribute}",
+  "xpValue": "{percent}% a +1",
+  "retrainLabel": "Riqualificazione: {position}",
+  "retrainValue": {
+    "one": "{percent}% · {count} giorno rimasto",
+    "many": "{percent}% · {count} di giorni rimasti",
+    "other": "{percent}% · {count} giorni rimasti"
+  },
+  "assign": "Assegna piano",
+  "update": "Aggiorna piano",
+  "clear": "Rimuovi piano",
+  "makeMain": "Principale: {position} ({overall})",
+  "hint": "Un carico elevato fa crescere più in fretta ma sottrae riposo: con carico alto il giocatore recupera la metà più lentamente"
+}

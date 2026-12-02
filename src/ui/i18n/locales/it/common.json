@@ -1,0 +1,19 @@
+{
+  "cancel": "Annulla",
+  "close": "Chiudi",
+  "settings": "Impostazioni",
+  "keys": "Comandi",
+  "save": "Salva",
+  "load": "Carica",
+  "delete": "Elimina",
+  "skip": "Salta",
+  "dash": "—",
+  "divisions": "Divisioni",
+  "countries": "Paesi",
+  "flag": "Bandiera: {name}",
+  "shirtNumber": "Numero {number}",
+  "portrait": "Ritratto: {name}",
+  "crest": "Stemma {name}",
+  "noData": "Ancora nessun dato",
+  "managerDefault": "Nuovo allenatore"
+}

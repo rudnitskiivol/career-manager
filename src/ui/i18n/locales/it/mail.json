@@ -1,0 +1,18 @@
+{
+  "title": "Posta",
+  "note": "Non lette: {unread} · in attesa di risposta: {awaiting}",
+  "readAll": "Segna tutto come letto",
+  "categories": "Categorie",
+  "all": "Tutte",
+  "empty": "Nessuna lettera",
+  "letters": "Lettere",
+  "letter": "Lettera",
+  "meta": "{date} · {category}",
+  "promise": "Promettigli un posto",
+  "refuse": "Rifiuta",
+  "praise": "Elogia la squadra",
+  "demand": "Pretendi di più",
+  "silent": "Non dire nulla",
+  "accept": "Accetta",
+  "reject": "Rifiuta"
+}
