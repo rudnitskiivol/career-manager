@@ -1,0 +1,18 @@
+{
+  "title": "Messagerie",
+  "note": "Non lus : {unread} · en attente de réponse : {awaiting}",
+  "readAll": "Tout marquer lu",
+  "categories": "Catégories",
+  "all": "Tous",
+  "empty": "Aucun message",
+  "letters": "Messages",
+  "letter": "Message",
+  "meta": "{date} · {category}",
+  "promise": "Promettre une place",
+  "refuse": "Refuser",
+  "praise": "Féliciter l'équipe",
+  "demand": "En exiger plus",
+  "silent": "Ne rien dire",
+  "accept": "Accepter",
+  "reject": "Refuser"
+}

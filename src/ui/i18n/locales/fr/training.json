@@ -1,0 +1,20 @@
+{
+  "injured": "blessé, {days} j",
+  "suspended": "suspendu, {rounds} j.",
+  "available": "disponible",
+  "yellow": "Jaunes",
+  "plan": "Plan",
+  "assign": "Assigner",
+  "planValue": "{attribute} · {intensity} · {percent} %",
+  "retrain": "Reconversion",
+  "retrainValue": "{position} · {percent} % · {days} j restants",
+  "title": "Entraînement",
+  "note": "{club} · axe : {focus} · joueurs indisponibles : {count}",
+  "focusTitle": "Axe d'entraînement",
+  "clubFocus": "Axe du club",
+  "plans": "Plans de développement",
+  "plansNote": "L'attribut ciblé progresse au fil de la saison, plus vite chez les jeunes et avec une charge élevée. Les plans s'assignent sur la fiche du joueur.",
+  "plansCaption": "Plans de développement de {club}",
+  "condition": "État de l'effectif",
+  "conditionCaption": "Blessures et discipline de {club}"
+}

@@ -1,0 +1,19 @@
+{
+  "cancel": "Annuler",
+  "close": "Fermer",
+  "settings": "Paramètres",
+  "keys": "Commandes",
+  "save": "Sauvegarder",
+  "load": "Charger",
+  "delete": "Supprimer",
+  "skip": "Passer",
+  "dash": "—",
+  "divisions": "Divisions",
+  "countries": "Pays",
+  "flag": "Drapeau : {name}",
+  "shirtNumber": "Numéro {number}",
+  "portrait": "Portrait : {name}",
+  "crest": "Écusson de {name}",
+  "noData": "Pas encore de données",
+  "managerDefault": "Nouvel entraîneur"
+}

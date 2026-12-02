@@ -1,0 +1,22 @@
+{
+  "title": "Plan de développement",
+  "focus": "Axe",
+  "intensity": "Charge",
+  "retrainTo": "Reconversion au poste",
+  "noRetrain": "pas de reconversion",
+  "option.near": "{position} · OVR {overall} · proche",
+  "option.far": "{position} · OVR {overall} · éloigné",
+  "xpLabel": "Expérience : {attribute}",
+  "xpValue": "{percent} % vers +1",
+  "retrainLabel": "Reconversion : {position}",
+  "retrainValue": {
+    "one": "{percent} % · {count} jour restant",
+    "many": "{percent} % · {count} de jours restants",
+    "other": "{percent} % · {count} jours restants"
+  },
+  "assign": "Assigner le plan",
+  "update": "Modifier le plan",
+  "clear": "Retirer le plan",
+  "makeMain": "Principal : {position} ({overall})",
+  "hint": "Une charge élevée fait progresser plus vite mais empiète sur le repos : à haute intensité, le joueur récupère deux fois moins vite"
+}

@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Phase de ligue",
+  "leagueTable": "Classement de la phase de ligue",
+  "knockoutOnly": "Moins de 16 équipes : le tournoi se joue en élimination directe.",
+  "playoff": "Barrages",
+  "bracketLater": "Le tableau apparaîtra après la phase de ligue.",
+  "penalties": " (t.a.b. {home}:{away})",
+  "score": "Score",
+  "firstLeg": "Aller",
+  "secondLeg": "Retour",
+  "aggregate": "Cumul",
+  "through": "Qualifié",
+  "ties": "Confrontations : {stage}",
+  "country": "Pays",
+  "bySeason": "Par saison",
+  "total": "Total",
+  "current": "Cette saison",
+  "coefficients": "Coefficients des pays",
+  "coefficientsNote": "Les points d'un pays pour une saison sont la moyenne des points de ses clubs en coupes continentales : 2 par victoire, 1 par nul, plus 1 pour chaque tour atteint et pour le titre. Les places sont attribuées selon la somme des cinq dernières saisons."
+}
