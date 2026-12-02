@@ -1,0 +1,14 @@
+{
+  "days": "Pasan los días",
+  "label": "Simulación",
+  "quick": "Sim. rápida",
+  "roundRunning": "Jornada en curso",
+  "fullTime": "Final del partido",
+  "minute": "{minute}′",
+  "season": "Simulación de la temporada",
+  "round": "Jornada {round} de {total}",
+  "datePlace": "{date} · posición {place}",
+  "stop": "Detener",
+  "offseason": "Pretemporada",
+  "summary": "Cerrando la temporada"
+}

@@ -1,0 +1,20 @@
+{
+  "injured": "lesionado, {days} d",
+  "suspended": "suspendido, {rounds} j.",
+  "available": "disponible",
+  "yellow": "Amarillas",
+  "plan": "Plan",
+  "assign": "Asignar",
+  "planValue": "{attribute} · {intensity} · {percent}%",
+  "retrain": "Reentrenamiento",
+  "retrainValue": "{position} · {percent}% · faltan {days} d",
+  "title": "Entrenamiento",
+  "note": "{club} · enfoque: {focus} · jugadores no disponibles: {count}",
+  "focusTitle": "Enfoque de entrenamiento",
+  "clubFocus": "Enfoque del club",
+  "plans": "Planes de desarrollo",
+  "plansNote": "El atributo de enfoque crece durante la temporada, más rápido en jugadores jóvenes y con cargas más altas. Los planes se asignan en la ficha del jugador.",
+  "plansCaption": "Planes de desarrollo de {club}",
+  "condition": "Estado del plantel",
+  "conditionCaption": "Lesiones y disciplina de {club}"
+}

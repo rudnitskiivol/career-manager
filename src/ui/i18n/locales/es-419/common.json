@@ -1,0 +1,19 @@
+{
+  "cancel": "Cancelar",
+  "close": "Cerrar",
+  "settings": "Ajustes",
+  "keys": "Controles",
+  "save": "Guardar",
+  "load": "Cargar",
+  "delete": "Eliminar",
+  "skip": "Omitir",
+  "dash": "—",
+  "divisions": "Divisiones",
+  "countries": "Países",
+  "flag": "Bandera: {name}",
+  "shirtNumber": "Número {number}",
+  "portrait": "Retrato: {name}",
+  "crest": "Escudo de {name}",
+  "noData": "Aún no hay datos",
+  "managerDefault": "Nuevo DT"
+}
