@@ -1,0 +1,19 @@
+{
+  "cancel": "Cancelar",
+  "close": "Fechar",
+  "settings": "Configurações",
+  "keys": "Controles",
+  "save": "Salvar",
+  "load": "Carregar",
+  "delete": "Excluir",
+  "skip": "Pular",
+  "dash": "—",
+  "divisions": "Divisões",
+  "countries": "Países",
+  "flag": "Bandeira: {name}",
+  "shirtNumber": "Número {number}",
+  "portrait": "Retrato: {name}",
+  "crest": "Escudo do {name}",
+  "noData": "Sem dados ainda",
+  "managerDefault": "Novo técnico"
+}
