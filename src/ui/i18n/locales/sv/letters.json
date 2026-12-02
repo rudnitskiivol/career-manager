@@ -80,14 +80,14 @@
   "euroOutcome.finalLost": "Finalen är förlorad.",
   "euroOutcome.through": "Klubben går vidare.",
   "euroOutcome.out": "Klubben är utslagen ur turneringen.",
-  "euroOutcome.direct": "Ligafasen är slut: slutade {place}, klubben går direkt till {stage}.",
-  "euroOutcome.playoff": "Ligafasen är slut: slutade {place}, klubben spelar playoff.",
-  "euroOutcome.eliminated": "Ligafasen är slut: slutade {place}, klubben är utslagen.",
+  "euroOutcome.direct": "Ligafasen är slut: plats {place}, klubben går direkt till {stage}.",
+  "euroOutcome.playoff": "Ligafasen är slut: plats {place}, klubben spelar playoff.",
+  "euroOutcome.eliminated": "Ligafasen är slut: plats {place}, klubben är utslagen.",
   "match-result.body": "Omgång {round}: {line}.{star}",
   "match-result.star": " Matchens spelare: {player}.",
   "match-result.starRated": " Matchens spelare: {player} ({rating}).",
   "season-summary.subject": "Säsongsresumé",
-  "season-summary.body": "Mästare: {club}. Din klubb slutade {place}.",
+  "season-summary.body": "Mästare: {club}. Din klubb slutade på plats {place}.",
   "development-summary.subject": "Utvecklingsresumé för mellansäsongen",
   "development-summary.body": "Förbättrade: {up}, försämrade: {down}. Största ökningen: {best}. Största tappet: {worst}. Detaljer finns på säsongssidan.",
   "growthLine": "{player} {before} → {after}",
@@ -108,8 +108,8 @@
   "playoff-result.body.promoted": "Playoff-finalen är vunnen: {line}. Klubben spelar en division högre nästa säsong.",
   "playoff-result.body.final": "Playoff-semifinal: {line}. Nu väntar finalen om en plats i högre division.",
   "playoff-result.body.out": "Playoff: {line}. Klubben lyckades inte ta sig upp i år.",
-  "objective-set.subject": "Styrelsens mål: sluta {place} eller högre",
-  "objective-set.body": "Styrelsen i {club} förväntar sig en slutplacering på {place} eller högre vid säsongens slut.{goals}",
+  "objective-set.subject": "Styrelsens mål: sluta på plats {place} eller bättre",
+  "objective-set.body": "Styrelsen i {club} förväntar sig plats {place} eller bättre vid säsongens slut.{goals}",
   "goalsNote": {
     "one": " Det finns {count} mål till på styrelsesidan; ditt förtroende hänger också på det.",
     "other": " Det finns {count} mål till på styrelsesidan; ditt förtroende hänger också på dem."
@@ -118,7 +118,7 @@
   "career-event.decision": "beslut",
   "career-event.body": "{club}. Styrelsens förtroende: {trust}.",
   "job-offer.subject": "Jobberbjudande: {club}",
-  "job-offer.body": "{club} bjuder in dig att bli huvudtränare. Mål: sluta {place} eller högre.{deadline}",
+  "job-offer.body": "{club} bjuder in dig att bli huvudtränare. Mål: sluta på plats {place} eller bättre.{deadline}",
   "scout-report.subject": {
     "one": "Scoutrapport: {count} talang",
     "other": "Scoutrapport: {count} talanger"

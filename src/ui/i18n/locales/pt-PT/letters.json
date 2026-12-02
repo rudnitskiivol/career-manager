@@ -91,7 +91,7 @@
   "match-result.star": " Melhor em campo: {player}.",
   "match-result.starRated": " Melhor em campo: {player} ({rating}).",
   "season-summary.subject": "Balanço da época",
-  "season-summary.body": "Campeão: {club}. O teu clube terminou em {place}.",
+  "season-summary.body": "Campeão: {club}. O teu clube terminou em {place}.º lugar.",
   "development-summary.subject": "Balanço da evolução na pausa entre épocas",
   "development-summary.body": "Melhoraram: {up}, pioraram: {down}. Maior subida: {best}. Maior descida: {worst}. Os detalhes estão no ecrã da Época.",
   "growthLine": "{player} {before} → {after}",
@@ -112,8 +112,8 @@
   "playoff-result.body.promoted": "A final dos play-offs está ganha: {line}. O clube jogará numa divisão acima na próxima época.",
   "playoff-result.body.final": "Meia-final dos play-offs: {line}. Segue-se a final por um lugar na divisão acima.",
   "playoff-result.body.out": "Play-offs: {line}. O clube não conseguiu a subida esta época.",
-  "objective-set.subject": "Objetivo da direção: terminar em {place} ou melhor",
-  "objective-set.body": "A direção do {club} espera um final de época em {place} ou melhor.{goals}",
+  "objective-set.subject": "Objetivo da direção: terminar em {place}.º lugar ou melhor",
+  "objective-set.body": "A direção do {club} espera o {place}.º lugar ou melhor no final da época.{goals}",
   "goalsNote": {
     "one": " Há mais {count} objetivo no ecrã da Direção; a tua confiança também depende dele.",
     "many": " Há mais {count} de objetivos no ecrã da Direção; a tua confiança também depende deles.",
@@ -123,7 +123,7 @@
   "career-event.decision": "decisão",
   "career-event.body": "{club}. Confiança da direção: {trust}.",
   "job-offer.subject": "Proposta de trabalho: {club}",
-  "job-offer.body": "{club} convida-te a ser o treinador principal. Objetivo: terminar em {place} ou melhor.{deadline}",
+  "job-offer.body": "{club} convida-te a ser o treinador principal. Objetivo: terminar em {place}.º lugar ou melhor.{deadline}",
   "scout-report.subject": {
     "one": "Relatório do olheiro: {count} talento",
     "many": "Relatório do olheiro: {count} de talentos",

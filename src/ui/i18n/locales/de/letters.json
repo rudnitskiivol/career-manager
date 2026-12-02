@@ -87,7 +87,7 @@
   "match-result.star": " Spieler des Spiels: {player}.",
   "match-result.starRated": " Spieler des Spiels: {player} ({rating}).",
   "season-summary.subject": "Saisonrückblick",
-  "season-summary.body": "Meister: {club}. Dein Verein wurde {place}.",
+  "season-summary.body": "Meister: {club}. Dein Verein landete auf Platz {place}.",
   "development-summary.subject": "Entwicklungsbilanz der Sommerpause",
   "development-summary.body": "Verbessert: {up}, verschlechtert: {down}. Größter Zuwachs: {best}. Größter Rückgang: {worst}. Details findest du im Bildschirm Saison.",
   "growthLine": "{player} {before} → {after}",

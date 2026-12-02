@@ -80,14 +80,14 @@
   "euroOutcome.finalLost": "The final is lost.",
   "euroOutcome.through": "The club goes through.",
   "euroOutcome.out": "The club is out of the tournament.",
-  "euroOutcome.direct": "The league phase is over: finished {place}, the club goes straight to the {stage}.",
-  "euroOutcome.playoff": "The league phase is over: finished {place}, the club will play in the play-offs.",
-  "euroOutcome.eliminated": "The league phase is over: finished {place}, the club is eliminated.",
+  "euroOutcome.direct": "The league phase is over: position {place}, the club goes straight to the {stage}.",
+  "euroOutcome.playoff": "The league phase is over: position {place}, the club will play in the play-offs.",
+  "euroOutcome.eliminated": "The league phase is over: position {place}, the club is eliminated.",
   "match-result.body": "Matchday {round}: {line}.{star}",
   "match-result.star": " Player of the match: {player}.",
   "match-result.starRated": " Player of the match: {player} ({rating}).",
   "season-summary.subject": "Season review",
-  "season-summary.body": "Champions: {club}. Your club finished {place}.",
+  "season-summary.body": "Champions: {club}. Your club finished in position {place}.",
   "development-summary.subject": "Off-season development review",
   "development-summary.body": "Improved: {up}, declined: {down}. Biggest gain: {best}. Biggest decline: {worst}. Details are on the Season screen.",
   "growthLine": "{player} {before} → {after}",
@@ -108,8 +108,8 @@
   "playoff-result.body.promoted": "The play-off final is won: {line}. The club plays a division higher next season.",
   "playoff-result.body.final": "Play-off semi-final: {line}. The final for a place in the division above is next.",
   "playoff-result.body.out": "Play-offs: {line}. The club failed to win promotion this season.",
-  "objective-set.subject": "Board objective: finish {place} or higher",
-  "objective-set.body": "The {club} board expect a finish of {place} or higher at the end of the season.{goals}",
+  "objective-set.subject": "Board objective: finish in the top {place}",
+  "objective-set.body": "The {club} board expect a top-{place} finish at the end of the season.{goals}",
   "goalsNote": {
     "one": " There is {count} more objective on the Board screen; your confidence depends on it too.",
     "other": " There are {count} more objectives on the Board screen; your confidence depends on them too."
@@ -118,7 +118,7 @@
   "career-event.decision": "decision",
   "career-event.body": "{club}. Board confidence: {trust}.",
   "job-offer.subject": "Job offer: {club}",
-  "job-offer.body": "{club} invite you to become head coach. Objective: finish {place} or higher.{deadline}",
+  "job-offer.body": "{club} invite you to become head coach. Objective: finish in the top {place}.{deadline}",
   "scout-report.subject": {
     "one": "Scout report: {count} talent",
     "other": "Scout report: {count} talents"
