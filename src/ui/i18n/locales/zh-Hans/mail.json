@@ -1,0 +1,18 @@
+{
+  "title": "邮件",
+  "note": "未读：{unread} · 待回复：{awaiting}",
+  "readAll": "全部已读",
+  "categories": "分类",
+  "all": "全部",
+  "empty": "暂无邮件",
+  "letters": "邮件",
+  "letter": "邮件",
+  "meta": "{date} · {category}",
+  "promise": "承诺主力位置",
+  "refuse": "拒绝",
+  "praise": "称赞球队",
+  "demand": "要求更多",
+  "silent": "保持沉默",
+  "accept": "接受",
+  "reject": "拒绝"
+}

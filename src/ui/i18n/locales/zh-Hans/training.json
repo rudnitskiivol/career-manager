@@ -1,0 +1,20 @@
+{
+  "injured": "伤病，{days}天",
+  "suspended": "停赛，{rounds}轮",
+  "available": "可用",
+  "yellow": "黄牌",
+  "plan": "计划",
+  "assign": "制定",
+  "planValue": "{attribute} · {intensity} · {percent}%",
+  "retrain": "转练",
+  "retrainValue": "{position} · {percent}% · 还剩{days}天",
+  "title": "训练",
+  "note": "{club} · 重点：{focus} · 不可用球员：{count}",
+  "focusTitle": "训练重点",
+  "clubFocus": "俱乐部重点",
+  "plans": "培养计划",
+  "plansNote": "重点属性会在赛季中持续成长，球员越年轻、强度越高成长越快。计划在球员卡上制定。",
+  "plansCaption": "{club}培养计划",
+  "condition": "球队状况",
+  "conditionCaption": "{club}伤病与纪律"
+}

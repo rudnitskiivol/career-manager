@@ -1,0 +1,16 @@
+{
+  "title": "设置",
+  "language": "语言",
+  "tempo.instant": "即时",
+  "tempo.normal": "正常",
+  "tempo.slow": "悠闲",
+  "theme.dark": "深色",
+  "theme.light": "浅色",
+  "theme.contrast": "高对比度",
+  "theme": "主题",
+  "tempo": "模拟速度",
+  "sound": "音效",
+  "volume.ui": "界面：{volume}",
+  "volume.match": "比赛：{volume}",
+  "motion": "界面动画"
+}

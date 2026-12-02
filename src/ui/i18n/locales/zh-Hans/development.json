@@ -1,0 +1,20 @@
+{
+  "title": "培养计划",
+  "focus": "重点",
+  "intensity": "训练强度",
+  "retrainTo": "转练位置",
+  "noRetrain": "不转练",
+  "option.near": "{position} · OVR {overall} · 相邻位置",
+  "option.far": "{position} · OVR {overall} · 跨度较大",
+  "xpLabel": "经验：{attribute}",
+  "xpValue": "距+1还差{percent}%",
+  "retrainLabel": "转练：{position}",
+  "retrainValue": {
+    "other": "{percent}% · 还剩{count}天"
+  },
+  "assign": "制定计划",
+  "update": "更新计划",
+  "clear": "取消计划",
+  "makeMain": "主位置：{position}（{overall}）",
+  "hint": "高强度训练成长更快，但会挤占休息：强度高时球员恢复速度减半"
+}

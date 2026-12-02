@@ -1,0 +1,23 @@
+{
+  "today": "今天",
+  "dayRound": "比赛，第{round}轮",
+  "dayMatch": "比赛，{title}",
+  "training": "训练",
+  "windowOpen": "窗口开启",
+  "deadlineFull": "转会窗口截止",
+  "deadline": "截止日",
+  "title": "日历",
+  "note": "{month} · 今天 {date}",
+  "back": "上一页",
+  "todayButton": "今天",
+  "forward": "下一页",
+  "legend": "图例",
+  "legend.match": "我方比赛",
+  "legend.training": "训练",
+  "legend.window": "转会窗口",
+  "legend.deadline": "截止日",
+  "round": "{division} · 第{round}/{rounds}轮 · {date}",
+  "roundMatches": "第{round}轮赛程",
+  "home": "（主）",
+  "away": "（客）"
+}

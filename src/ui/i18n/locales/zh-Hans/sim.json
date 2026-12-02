@@ -1,0 +1,14 @@
+{
+  "days": "时间推进中",
+  "label": "模拟",
+  "quick": "快速模拟",
+  "roundRunning": "比赛日进行中",
+  "fullTime": "全场结束",
+  "minute": "{minute}′",
+  "season": "赛季模拟",
+  "round": "第{round}/{total}轮",
+  "datePlace": "{date} · 排名第{place}",
+  "stop": "停止",
+  "offseason": "休赛期",
+  "summary": "赛季收尾中"
+}

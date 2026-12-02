@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "联赛阶段",
+  "leagueTable": "联赛阶段积分榜",
+  "knockoutOnly": "不足16支球队：本赛事仅设淘汰赛。",
+  "playoff": "附加赛",
+  "bracketLater": "联赛阶段结束后将生成对阵表。",
+  "penalties": "（点球 {home}:{away}）",
+  "score": "比分",
+  "firstLeg": "首回合",
+  "secondLeg": "次回合",
+  "aggregate": "总比分",
+  "through": "晋级",
+  "ties": "对阵：{stage}",
+  "country": "国家",
+  "bySeason": "按赛季",
+  "total": "总计",
+  "current": "本赛季",
+  "coefficients": "国家系数",
+  "coefficientsNote": "一国本赛季的积分为其各俱乐部在洲际杯赛中的平均积分：胜得2分，平得1分，晋级每个淘汰赛阶段及夺冠各加1分。名额按近五个赛季的积分总和分配。"
+}

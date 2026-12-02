@@ -1,0 +1,5 @@
+{
+  "loaded": "已载入联赛“{name}”",
+  "removed": "已移除联赛包 {id}",
+  "notFound": "未找到联赛包 {id}"
+}

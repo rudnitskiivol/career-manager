@@ -1,0 +1,19 @@
+{
+  "cancel": "取消",
+  "close": "关闭",
+  "settings": "设置",
+  "keys": "操作",
+  "save": "保存",
+  "load": "读取",
+  "delete": "删除",
+  "skip": "跳过",
+  "dash": "—",
+  "divisions": "联赛",
+  "countries": "国家",
+  "flag": "国旗：{name}",
+  "shirtNumber": "{number}号",
+  "portrait": "肖像：{name}",
+  "crest": "{name}队徽",
+  "noData": "暂无数据",
+  "managerDefault": "新任主教练"
+}
