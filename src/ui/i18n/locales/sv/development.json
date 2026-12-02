@@ -1,0 +1,21 @@
+{
+  "title": "Utvecklingsplan",
+  "focus": "Fokus",
+  "intensity": "Belastning",
+  "retrainTo": "Omskola till position",
+  "noRetrain": "ingen omskolning",
+  "option.near": "{position} · OVR {overall} · närliggande",
+  "option.far": "{position} · OVR {overall} · avlägsen",
+  "xpLabel": "Erfarenhet: {attribute}",
+  "xpValue": "{percent} % till +1",
+  "retrainLabel": "Omskolning: {position}",
+  "retrainValue": {
+    "one": "{percent} % · {count} dag kvar",
+    "other": "{percent} % · {count} dagar kvar"
+  },
+  "assign": "Tilldela plan",
+  "update": "Uppdatera plan",
+  "clear": "Ta bort plan",
+  "makeMain": "Huvudposition: {position} ({overall})",
+  "hint": "Hög belastning ger snabbare utveckling men tär på vilan: på hög nivå återhämtar sig spelaren hälften så fort"
+}

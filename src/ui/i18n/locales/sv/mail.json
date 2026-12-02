@@ -1,0 +1,18 @@
+{
+  "title": "Post",
+  "note": "Olästa: {unread} · väntar på svar: {awaiting}",
+  "readAll": "Markera alla som lästa",
+  "categories": "Kategorier",
+  "all": "Alla",
+  "empty": "Inga brev",
+  "letters": "Brev",
+  "letter": "Brev",
+  "meta": "{date} · {category}",
+  "promise": "Lova en plats",
+  "refuse": "Avslå",
+  "praise": "Berömma laget",
+  "demand": "Kräva mer",
+  "silent": "Säga ingenting",
+  "accept": "Acceptera",
+  "reject": "Avböj"
+}

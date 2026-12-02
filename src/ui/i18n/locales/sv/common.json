@@ -1,0 +1,19 @@
+{
+  "cancel": "Avbryt",
+  "close": "Stäng",
+  "settings": "Inställningar",
+  "keys": "Kontroller",
+  "save": "Spara",
+  "load": "Ladda",
+  "delete": "Radera",
+  "skip": "Hoppa över",
+  "dash": "—",
+  "divisions": "Divisioner",
+  "countries": "Länder",
+  "flag": "Flagga: {name}",
+  "shirtNumber": "Nummer {number}",
+  "portrait": "Porträtt: {name}",
+  "crest": "{name}s emblem",
+  "noData": "Inga data än",
+  "managerDefault": "Ny tränare"
+}

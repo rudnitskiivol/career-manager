@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Ligafas",
+  "leagueTable": "Tabell för ligafasen",
+  "knockoutOnly": "Färre än 16 lag: turneringen spelas som ren utslagsturnering.",
+  "playoff": "Playoff",
+  "bracketLater": "Slutspelsträdet visas efter ligafasen.",
+  "penalties": " (str. {home}:{away})",
+  "score": "Resultat",
+  "firstLeg": "Match 1",
+  "secondLeg": "Match 2",
+  "aggregate": "Agg.",
+  "through": "Vidare",
+  "ties": "Dueller: {stage}",
+  "country": "Land",
+  "bySeason": "Per säsong",
+  "total": "Totalt",
+  "current": "Denna säsong",
+  "coefficients": "Landskoefficienter",
+  "coefficientsNote": "Ett lands poäng för en säsong är snittpoängen för dess klubbar i de kontinentala cuperna: 2 för seger, 1 för oavgjort, plus 1 för varje nådd slutspelsrunda och för titeln. Platserna fördelas efter summan för de fem senaste säsongerna."
+}

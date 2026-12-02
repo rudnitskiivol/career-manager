@@ -1,0 +1,23 @@
+{
+  "today": "idag",
+  "dayRound": "match, omgång {round}",
+  "dayMatch": "match, {title}",
+  "training": "träning",
+  "windowOpen": "fönstret öppet",
+  "deadlineFull": "fönstrets sista dag",
+  "deadline": "deadline",
+  "title": "Kalender",
+  "note": "{month} · idag {date}",
+  "back": "Bakåt",
+  "todayButton": "Idag",
+  "forward": "Framåt",
+  "legend": "Teckenförklaring",
+  "legend.match": "din match",
+  "legend.training": "träning",
+  "legend.window": "transferfönster",
+  "legend.deadline": "deadline-dagen",
+  "round": "{division} · omgång {round} av {rounds} · {date}",
+  "roundMatches": "Omgång {round}: matcher",
+  "home": "(H)",
+  "away": "(B)"
+}

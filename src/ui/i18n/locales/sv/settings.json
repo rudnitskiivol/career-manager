@@ -1,0 +1,16 @@
+{
+  "title": "Inställningar",
+  "language": "Språk",
+  "tempo.instant": "Omedelbart",
+  "tempo.normal": "Normalt",
+  "tempo.slow": "Lugnt",
+  "theme.dark": "Mörkt",
+  "theme.light": "Ljust",
+  "theme.contrast": "Hög kontrast",
+  "theme": "Tema",
+  "tempo": "Simuleringshastighet",
+  "sound": "Ljud",
+  "volume.ui": "Gränssnitt: {volume}",
+  "volume.match": "Match: {volume}",
+  "motion": "Gränssnittsanimationer"
+}

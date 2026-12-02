@@ -1,0 +1,5 @@
+{
+  "loaded": "Ligan \"{name}\" har lästs in",
+  "removed": "Paketet {id} har tagits bort",
+  "notFound": "Paketet {id} hittades inte"
+}
