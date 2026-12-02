@@ -1,0 +1,16 @@
+{
+  "title": "設定",
+  "language": "言語",
+  "tempo.instant": "即時",
+  "tempo.normal": "標準",
+  "tempo.slow": "ゆっくり",
+  "theme.dark": "ダーク",
+  "theme.light": "ライト",
+  "theme.contrast": "ハイコントラスト",
+  "theme": "テーマ",
+  "tempo": "シミュレーション速度",
+  "sound": "サウンド",
+  "volume.ui": "インターフェース: {volume}",
+  "volume.match": "試合: {volume}",
+  "motion": "インターフェースのアニメーション"
+}

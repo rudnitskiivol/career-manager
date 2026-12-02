@@ -1,0 +1,19 @@
+{
+  "cancel": "キャンセル",
+  "close": "閉じる",
+  "settings": "設定",
+  "keys": "操作",
+  "save": "セーブ",
+  "load": "ロード",
+  "delete": "削除",
+  "skip": "スキップ",
+  "dash": "—",
+  "divisions": "ディビジョン",
+  "countries": "国",
+  "flag": "国旗: {name}",
+  "shirtNumber": "背番号 {number}",
+  "portrait": "顔写真: {name}",
+  "crest": "{name}のエンブレム",
+  "noData": "データなし",
+  "managerDefault": "新任監督"
+}

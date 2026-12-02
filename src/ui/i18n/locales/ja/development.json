@@ -1,0 +1,20 @@
+{
+  "title": "育成プラン",
+  "focus": "重点",
+  "intensity": "負荷",
+  "retrainTo": "コンバート先ポジション",
+  "noRetrain": "コンバートなし",
+  "option.near": "{position} · OVR {overall} · 近い",
+  "option.far": "{position} · OVR {overall} · 遠い",
+  "xpLabel": "経験値: {attribute}",
+  "xpValue": "+1まで{percent}%",
+  "retrainLabel": "コンバート: {position}",
+  "retrainValue": {
+    "other": "{percent}% · 残り{count}日"
+  },
+  "assign": "プランを設定",
+  "update": "プランを更新",
+  "clear": "プランを解除",
+  "makeMain": "メイン: {position} ({overall})",
+  "hint": "負荷が高いほど成長は早まりますが休養が削られます。高負荷では回復が半分の速さになります"
+}

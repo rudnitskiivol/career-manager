@@ -1,0 +1,33 @@
+{
+  "injury": {
+    "other": "負傷、{count}日"
+  },
+  "suspension": {
+    "other": "出場停止、{count}試合"
+  },
+  "place": {
+    "other": "{place}位 · {count}pt"
+  },
+  "placeLabel": "順位",
+  "recent": "直近の試合",
+  "formation": "フォーメーション",
+  "chemistry": "ケミストリー",
+  "morale": "チームの士気",
+  "lines": "攻撃 · 中盤 · 守備",
+  "scorer": "得点王",
+  "scorerValue": "{player}、{goals}",
+  "absent": "出場不可",
+  "allFit": "全員出場可能",
+  "tired": "疲労",
+  "fresh": "チームは万全",
+  "inForm": "好調",
+  "outOfForm": "不調",
+  "title": "試合プレビュー",
+  "heading.home": "試合プレビュー · 第{round}節、{date} · ホーム vs {opponent}",
+  "heading.away": "試合プレビュー · 第{round}節、{date} · アウェイ @ {opponent}",
+  "replaced": "発表済みのスタメンから外れる選手: {players}。自動的に交代されます。",
+  "openSquad": "スカッドを開く",
+  "own": "自クラブ",
+  "opponent": "対戦相手",
+  "percent": "{value}%"
+}

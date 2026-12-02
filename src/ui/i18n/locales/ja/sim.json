@@ -1,0 +1,14 @@
+{
+  "days": "日数経過中",
+  "label": "シミュレーション",
+  "quick": "クイックシム",
+  "roundRunning": "試合日を進行中",
+  "fullTime": "試合終了",
+  "minute": "{minute}′",
+  "season": "シーズンシミュレーション",
+  "round": "第{round}節/全{total}節",
+  "datePlace": "{date} · {place}位",
+  "stop": "停止",
+  "offseason": "オフシーズン",
+  "summary": "シーズンを締めくくり中"
+}

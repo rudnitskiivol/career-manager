@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "リーグフェーズ",
+  "leagueTable": "リーグフェーズ順位表",
+  "knockoutOnly": "参加チームが16未満のため、ノックアウト方式のみで行われます。",
+  "playoff": "プレーオフ",
+  "bracketLater": "トーナメント表はリーグフェーズ終了後に表示されます。",
+  "penalties": " (PK {home}-{away})",
+  "score": "スコア",
+  "firstLeg": "第1戦",
+  "secondLeg": "第2戦",
+  "aggregate": "合計",
+  "through": "勝ち抜け",
+  "ties": "対戦: {stage}",
+  "country": "国",
+  "bySeason": "シーズン別",
+  "total": "合計",
+  "current": "今季",
+  "coefficients": "国別係数",
+  "coefficientsNote": "各国のシーズンポイントは、大陸カップに出場したクラブの平均ポイントです。勝利で2、引き分けで1、各ラウンドへの進出と優勝でそれぞれ1が加わります。出場枠は直近5シーズンの合計で配分されます。"
+}

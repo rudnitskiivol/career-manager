@@ -1,0 +1,23 @@
+{
+  "today": "今日",
+  "dayRound": "試合、第{round}節",
+  "dayMatch": "試合、{title}",
+  "training": "トレーニング",
+  "windowOpen": "ウィンドウ開放中",
+  "deadlineFull": "ウィンドウ最終日",
+  "deadline": "最終日",
+  "title": "カレンダー",
+  "note": "{month} · 今日 {date}",
+  "back": "前へ",
+  "todayButton": "今日",
+  "forward": "次へ",
+  "legend": "凡例",
+  "legend.match": "自チームの試合",
+  "legend.training": "トレーニング",
+  "legend.window": "移籍ウィンドウ",
+  "legend.deadline": "デッドラインデイ",
+  "round": "{division} · 第{round}節/全{rounds}節 · {date}",
+  "roundMatches": "第{round}節の対戦カード",
+  "home": "(H)",
+  "away": "(A)"
+}

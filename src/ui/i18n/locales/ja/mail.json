@@ -1,0 +1,18 @@
+{
+  "title": "メール",
+  "note": "未読: {unread} · 返信待ち: {awaiting}",
+  "readAll": "すべて既読にする",
+  "categories": "カテゴリ",
+  "all": "すべて",
+  "empty": "メールはありません",
+  "letters": "メール一覧",
+  "letter": "メール",
+  "meta": "{date} · {category}",
+  "promise": "起用を約束",
+  "refuse": "断る",
+  "praise": "チームを称える",
+  "demand": "さらなる奮起を求める",
+  "silent": "コメントしない",
+  "accept": "承諾",
+  "reject": "辞退"
+}
