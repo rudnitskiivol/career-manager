@@ -1,0 +1,14 @@
+{
+  "days": "Dage går",
+  "label": "Simulering",
+  "quick": "Hurtigsim",
+  "roundRunning": "Spillerunde i gang",
+  "fullTime": "Slutfløjt",
+  "minute": "{minute}′",
+  "season": "Sæsonsimulering",
+  "round": "Spillerunde {round} af {total}",
+  "datePlace": "{date} · plads {place}",
+  "stop": "Stop",
+  "offseason": "Off-season",
+  "summary": "Sæsonen gøres op"
+}

@@ -1,0 +1,5 @@
+{
+  "loaded": "Ligaen \"{name}\" er indlæst",
+  "removed": "Pakken {id} er fjernet",
+  "notFound": "Pakken {id} blev ikke fundet"
+}

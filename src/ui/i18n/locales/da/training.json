@@ -1,0 +1,20 @@
+{
+  "injured": "skadet, {days} d",
+  "suspended": "suspenderet, {rounds} r",
+  "available": "tilgængelig",
+  "yellow": "Gule kort",
+  "plan": "Plan",
+  "assign": "Tildel",
+  "planValue": "{attribute} · {intensity} · {percent} %",
+  "retrain": "Omskoling",
+  "retrainValue": "{position} · {percent} % · {days} d tilbage",
+  "title": "Træning",
+  "note": "{club} · fokus: {focus} · utilgængelige spillere: {count}",
+  "focusTitle": "Træningsfokus",
+  "clubFocus": "Klubbens fokus",
+  "plans": "Udviklingsplaner",
+  "plansNote": "Fokusegenskaben vokser gennem sæsonen, hurtigere hos yngre spillere og ved højere belastning. Planer tildeles på spillerkortet.",
+  "plansCaption": "Udviklingsplaner for {club}",
+  "condition": "Truppens tilstand",
+  "conditionCaption": "Skader og disciplin i {club}"
+}

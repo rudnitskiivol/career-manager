@@ -1,0 +1,23 @@
+{
+  "today": "i dag",
+  "dayRound": "kamp, spillerunde {round}",
+  "dayMatch": "kamp, {title}",
+  "training": "træning",
+  "windowOpen": "vindue åbent",
+  "deadlineFull": "vinduets deadline",
+  "deadline": "deadline",
+  "title": "Kalender",
+  "note": "{month} · i dag {date}",
+  "back": "Tilbage",
+  "todayButton": "I dag",
+  "forward": "Frem",
+  "legend": "Forklaring",
+  "legend.match": "din kamp",
+  "legend.training": "træning",
+  "legend.window": "transfervindue",
+  "legend.deadline": "deadline day",
+  "round": "{division} · spillerunde {round} af {rounds} · {date}",
+  "roundMatches": "Kampe i spillerunde {round}",
+  "home": "(H)",
+  "away": "(U)"
+}

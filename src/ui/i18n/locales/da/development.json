@@ -1,0 +1,21 @@
+{
+  "title": "Udviklingsplan",
+  "focus": "Fokus",
+  "intensity": "Belastning",
+  "retrainTo": "Omskol til position",
+  "noRetrain": "ingen omskoling",
+  "option.near": "{position} · OVR {overall} · nærliggende",
+  "option.far": "{position} · OVR {overall} · fjern",
+  "xpLabel": "Erfaring: {attribute}",
+  "xpValue": "{percent} % til +1",
+  "retrainLabel": "Omskoling: {position}",
+  "retrainValue": {
+    "one": "{percent} % · {count} dag tilbage",
+    "other": "{percent} % · {count} dage tilbage"
+  },
+  "assign": "Tildel plan",
+  "update": "Opdater plan",
+  "clear": "Fjern plan",
+  "makeMain": "Hovedposition: {position} ({overall})",
+  "hint": "Høj belastning giver hurtigere udvikling, men æder af hvilen: ved høj belastning restituerer spilleren halvt så hurtigt"
+}

@@ -1,0 +1,19 @@
+{
+  "cancel": "Annuller",
+  "close": "Luk",
+  "settings": "Indstillinger",
+  "keys": "Styring",
+  "save": "Gem",
+  "load": "Indlæs",
+  "delete": "Slet",
+  "skip": "Spring over",
+  "dash": "—",
+  "divisions": "Divisioner",
+  "countries": "Lande",
+  "flag": "Flag: {name}",
+  "shirtNumber": "Nummer {number}",
+  "portrait": "Portræt: {name}",
+  "crest": "Klubmærke: {name}",
+  "noData": "Ingen data endnu",
+  "managerDefault": "Ny træner"
+}
