@@ -1,0 +1,20 @@
+{
+  "leaguePhase": "Competitiefase",
+  "leagueTable": "Stand competitiefase",
+  "knockoutOnly": "Minder dan 16 teams: het toernooi is alleen knock-out.",
+  "playoff": "Play-offs",
+  "bracketLater": "Het schema verschijnt na de competitiefase.",
+  "penalties": " (pen. {home}:{away})",
+  "score": "Uitslag",
+  "firstLeg": "Heen",
+  "secondLeg": "Terug",
+  "aggregate": "Totaal",
+  "through": "Door",
+  "ties": "Duels: {stage}",
+  "country": "Land",
+  "bySeason": "Per seizoen",
+  "total": "Totaal",
+  "current": "Dit seizoen",
+  "coefficients": "Landencoëfficiënten",
+  "coefficientsNote": "De punten van een land voor een seizoen zijn het gemiddelde aantal punten van zijn clubs in continentale bekers: 2 voor een zege, 1 voor een gelijkspel, plus 1 voor elke bereikte ronde in het schema en voor de titel. Plaatsen worden verdeeld op basis van de som van de laatste vijf seizoenen."
+}

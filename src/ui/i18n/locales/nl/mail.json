@@ -1,0 +1,18 @@
+{
+  "title": "Post",
+  "note": "Ongelezen: {unread} · wacht op antwoord: {awaiting}",
+  "readAll": "Alles als gelezen markeren",
+  "categories": "Categorieën",
+  "all": "Alles",
+  "empty": "Geen brieven",
+  "letters": "Brieven",
+  "letter": "Brief",
+  "meta": "{date} · {category}",
+  "promise": "Plek beloven",
+  "refuse": "Weigeren",
+  "praise": "Team prijzen",
+  "demand": "Meer eisen",
+  "silent": "Niets zeggen",
+  "accept": "Accepteren",
+  "reject": "Afwijzen"
+}

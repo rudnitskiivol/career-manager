@@ -1,0 +1,21 @@
+{
+  "title": "Ontwikkelplan",
+  "focus": "Focus",
+  "intensity": "Belasting",
+  "retrainTo": "Omscholen naar positie",
+  "noRetrain": "geen omscholing",
+  "option.near": "{position} · OVR {overall} · aangrenzend",
+  "option.far": "{position} · OVR {overall} · ver weg",
+  "xpLabel": "Ervaring: {attribute}",
+  "xpValue": "{percent}% tot +1",
+  "retrainLabel": "Omscholing: {position}",
+  "retrainValue": {
+    "one": "{percent}% · nog {count} dag",
+    "other": "{percent}% · nog {count} dagen"
+  },
+  "assign": "Plan toewijzen",
+  "update": "Plan bijwerken",
+  "clear": "Plan verwijderen",
+  "makeMain": "Hoofdpositie: {position} ({overall})",
+  "hint": "Een hoge belasting laat sneller groeien, maar gaat ten koste van rust: bij hoog herstelt een speler half zo snel"
+}

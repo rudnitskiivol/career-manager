@@ -1,0 +1,23 @@
+{
+  "today": "vandaag",
+  "dayRound": "wedstrijd, speelronde {round}",
+  "dayMatch": "wedstrijd, {title}",
+  "training": "training",
+  "windowOpen": "transferperiode open",
+  "deadlineFull": "einde transferperiode",
+  "deadline": "deadline",
+  "title": "Agenda",
+  "note": "{month} · vandaag {date}",
+  "back": "Terug",
+  "todayButton": "Vandaag",
+  "forward": "Vooruit",
+  "legend": "Legenda",
+  "legend.match": "jouw wedstrijd",
+  "legend.training": "training",
+  "legend.window": "transferperiode",
+  "legend.deadline": "deadlineday",
+  "round": "{division} · speelronde {round} van {rounds} · {date}",
+  "roundMatches": "Wedstrijden speelronde {round}",
+  "home": "(T)",
+  "away": "(U)"
+}

@@ -1,0 +1,14 @@
+{
+  "days": "Dagen verstrijken",
+  "label": "Simulatie",
+  "quick": "Snel simuleren",
+  "roundRunning": "Speelronde bezig",
+  "fullTime": "Einde wedstrijd",
+  "minute": "{minute}′",
+  "season": "Seizoenssimulatie",
+  "round": "Speelronde {round} van {total}",
+  "datePlace": "{date} · positie {place}",
+  "stop": "Stoppen",
+  "offseason": "Zomerstop",
+  "summary": "Seizoen afronden"
+}

@@ -1,0 +1,19 @@
+{
+  "cancel": "Annuleren",
+  "close": "Sluiten",
+  "settings": "Instellingen",
+  "keys": "Besturing",
+  "save": "Opslaan",
+  "load": "Laden",
+  "delete": "Verwijderen",
+  "skip": "Overslaan",
+  "dash": "—",
+  "divisions": "Divisies",
+  "countries": "Landen",
+  "flag": "Vlag: {name}",
+  "shirtNumber": "Nummer {number}",
+  "portrait": "Portret: {name}",
+  "crest": "Embleem {name}",
+  "noData": "Nog geen gegevens",
+  "managerDefault": "Nieuwe trainer"
+}

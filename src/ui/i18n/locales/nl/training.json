@@ -1,0 +1,20 @@
+{
+  "injured": "geblesseerd, {days} d",
+  "suspended": "geschorst, {rounds} wed.",
+  "available": "beschikbaar",
+  "yellow": "Geel",
+  "plan": "Plan",
+  "assign": "Toewijzen",
+  "planValue": "{attribute} · {intensity} · {percent}%",
+  "retrain": "Omscholing",
+  "retrainValue": "{position} · {percent}% · nog {days} d",
+  "title": "Training",
+  "note": "{club} · focus: {focus} · niet beschikbare spelers: {count}",
+  "focusTitle": "Trainingsfocus",
+  "clubFocus": "Focus van de club",
+  "plans": "Ontwikkelplannen",
+  "plansNote": "Het focusattribuut groeit gedurende het seizoen, sneller bij jongere spelers en een hogere belasting. Plannen worden toegewezen op de spelerskaart.",
+  "plansCaption": "Ontwikkelplannen {club}",
+  "condition": "Conditie van de selectie",
+  "conditionCaption": "Blessures en discipline {club}"
+}

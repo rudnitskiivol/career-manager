@@ -1,0 +1,16 @@
+{
+  "title": "Instellingen",
+  "language": "Taal",
+  "tempo.instant": "Direct",
+  "tempo.normal": "Normaal",
+  "tempo.slow": "Rustig",
+  "theme.dark": "Donker",
+  "theme.light": "Licht",
+  "theme.contrast": "Hoog contrast",
+  "theme": "Thema",
+  "tempo": "Simulatiesnelheid",
+  "sound": "Geluid",
+  "volume.ui": "Interface: {volume}",
+  "volume.match": "Wedstrijd: {volume}",
+  "motion": "Animaties in de interface"
+}
