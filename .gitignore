@@ -11,3 +11,5 @@ playwright-report/
 test-results/
 # Пакеты, собранные из чужих баз (tools/fc-pack): только локально.
 packs-local/
+# Скриншоты EA FC для сверки интерфейса (docs/fc-ui-reference.md): только локально.
+reference-local/
