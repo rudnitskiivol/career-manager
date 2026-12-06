@@ -35,11 +35,14 @@ import {
   stopText,
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
+import { seasonActions } from '../state/actions.ts';
+import { useScreenActions } from '../state/layers.ts';
 import { ClubName, Crest } from '../components/Crest.tsx';
 import { clubEuroCup, euroLeagueTable, euroNames, euroStageLabel } from '../europe.ts';
 import { dataName, i18n, t } from '../i18n/index.ts';
 
 export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
+  useScreenActions(seasonActions(game));
   const { season, clubId } = game;
   const clubs = season.world.clubs;
   const club = clubs.find((item) => item.id === clubId) as Club;
@@ -130,7 +133,7 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
         <Briefing
           briefing={briefing}
           clubs={clubs}
-          onSquad={() => game.openScreen('squad')}
+          onSquad={() => game.openScreen('teamManagement')}
           onPlayer={game.openPlayer}
         />
       )}
@@ -143,6 +146,9 @@ export function HubScreen({ game }: { readonly game: GameApi }): React.JSX.Eleme
 
       <div className="grid">
         <Tile title={t('hub.last')}>
+          <Button onClick={() => game.openScreen('postmatch')}>
+            {t('nav.screen.postmatch')}
+          </Button>
           {last === undefined ? (
             <Stat label={t('hub.notStarted')} value="—" />
           ) : (

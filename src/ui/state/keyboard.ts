@@ -18,12 +18,7 @@ const ARROWS: Readonly<Record<string, Direction>> = {
 /** Поля ввода забирают клавиши себе: иначе не набрать текст и не выбрать пункт. */
 function isTextField(element: Element): boolean {
   const tag = element.tagName;
-  return (
-    tag === 'INPUT' ||
-    tag === 'TEXTAREA' ||
-    tag === 'SELECT' ||
-    (element as HTMLElement).isContentEditable
-  );
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (element as HTMLElement).isContentEditable;
 }
 
 /** Пробел на кнопке или ссылке — это её нажатие, горячая клавиша не мешает. */
@@ -38,7 +33,7 @@ function isActivatable(element: Element): boolean {
 function findAction(actions: readonly UiAction[], event: KeyboardEvent): UiAction | undefined {
   // Одна клавиша может вести к разным действиям по контексту: доступное — первым.
   const byCode = actions
-    .filter((action) => action.code === event.code)
+    .filter((action) => action.code === event.code || action.alt === event.code)
     .sort((a, b) => Number(b.enabled) - Number(a.enabled));
   return (
     byCode.find((action) => (action.shift === true) === event.shiftKey) ??
@@ -46,7 +41,8 @@ function findAction(actions: readonly UiAction[], event: KeyboardEvent): UiActio
   );
 }
 
-export function useKeyboard(actions: readonly UiAction[]): void {
+/** `actions` — геттер: слои экранов отдают свежие обработчики в момент нажатия. */
+export function useKeyboard(actions: () => readonly UiAction[]): void {
   // Обработчик ставится один раз и читает действия из ref. Если переставлять его
   // при каждой отрисовке, нажатие между отрисовкой и эффектом под нагрузкой
   // попадало к старому обработчику с устаревшими действиями и терялось.
@@ -80,7 +76,7 @@ export function useKeyboard(actions: readonly UiAction[]): void {
       if (event.repeat) {
         return;
       }
-      const action = findAction(latest.current, event);
+      const action = findAction(latest.current(), event);
       if (action === undefined || !action.enabled) {
         return;
       }

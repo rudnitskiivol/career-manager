@@ -38,7 +38,7 @@ const coreDeterminism = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'release/**', 'node_modules/**', 'artifacts/**'] },
+  { ignores: ['dist/**', 'release/**', 'node_modules/**', 'artifacts/**', 'reference-local/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

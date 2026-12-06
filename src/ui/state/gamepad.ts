@@ -7,32 +7,26 @@
  */
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { platform } from '@platform/index';
-import type { UiAction } from './actions.ts';
+import type { PadButton, UiAction } from './actions.ts';
 import type { Direction } from './spatial.ts';
 import { pickInDirection } from './spatial.ts';
-
-export const PAD_ACTIVATE = 'pad:activate';
-export const PAD_BACK = 'pad:back';
 
 export interface PadBinding {
   /** Индекс кнопки стандартной раскладки. */
   readonly index: number;
-  readonly label: string;
-  /** Действия по очереди: срабатывает первое доступное. */
-  readonly targets: readonly string[];
+  readonly button: PadButton;
 }
 
+/** Кнопки стандартной раскладки: A и крестовина работают с фокусом, остальные — через действия. */
 export const PAD_BINDINGS: readonly PadBinding[] = [
-  { index: 0, label: 'A', targets: [PAD_ACTIVATE] },
-  { index: 1, label: 'B', targets: ['sim:skip', PAD_BACK] },
-  // X — главная кнопка дня: «Продолжить», а в день тура — выход на матч.
-  { index: 2, label: 'X', targets: ['season:continue', 'season:live'] },
-  { index: 3, label: 'Y', targets: ['season:round'] },
-  { index: 4, label: 'LB', targets: ['screen:prev'] },
-  { index: 5, label: 'RB', targets: ['screen:next'] },
-  { index: 8, label: 'View', targets: ['ui:help'] },
-  // Menu — пауза; открытую панель та же кнопка закрывает.
-  { index: 9, label: 'Menu', targets: ['ui:pause', 'ui:close'] },
+  { index: 0, button: 'A' },
+  { index: 1, button: 'B' },
+  { index: 2, button: 'X' },
+  { index: 3, button: 'Y' },
+  { index: 4, button: 'L1' },
+  { index: 5, button: 'R1' },
+  { index: 8, button: 'VIEW' },
+  { index: 9, button: 'MENU' },
 ];
 
 /** Крестовина: индексы 12–15 стандартной раскладки. */
@@ -49,13 +43,6 @@ const STICK_DEADZONE = 0.5;
 const REPEAT_DELAY_MS = 380;
 const REPEAT_EVERY_MS = 110;
 
-/** Подпись кнопок геймпада для действия: нужна панели справки. */
-export function padLabel(actionId: string): string {
-  return PAD_BINDINGS.filter((binding) => binding.targets.includes(actionId))
-    .map((binding) => binding.label)
-    .join(' / ');
-}
-
 const FOCUSABLE =
   'button:not([disabled]), select:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href]';
 
@@ -70,7 +57,11 @@ function scope(): ParentNode {
 
 /** Видимые элементы области: скрытые табы узкой раскладки пропускаются. */
 function focusables(): readonly HTMLElement[] {
+  // tabindex=-1 — кнопки для мыши (стрелки строки, подсказки): фокус по ним не ходит.
   return [...scope().querySelectorAll<HTMLElement>(FOCUSABLE)].filter((element) => {
+    if (element.getAttribute('tabindex') === '-1') {
+      return false;
+    }
     const rect = element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   });
@@ -84,7 +75,9 @@ function focus(element: HTMLElement): void {
 
 /** Первый элемент экрана: главная кнопка раздела, если она есть. */
 function focusFirst(items: readonly HTMLElement[]): void {
-  const primary = items.find((item) => item.classList.contains('button--primary'));
+  const primary = items.find(
+    (item) => item.dataset.primary !== undefined || item.classList.contains('button--primary'),
+  );
   const inMain = items.find((item) => item.closest('main') !== null);
   const target = primary ?? inMain ?? items[0];
   if (target !== undefined) {
@@ -97,6 +90,12 @@ function focusFirst(items: readonly HTMLElement[]): void {
  * фокус: выбрать тему или громкость можно, не открывая системный список.
  */
 function adjust(element: Element, step: number): boolean {
+  // Строка «◄ значение ►»: стрелки нажимают соседние кнопки строки.
+  if (element instanceof HTMLElement && element.dataset.stepper !== undefined) {
+    const arrows = element.parentElement?.querySelectorAll<HTMLButtonElement>('.arr');
+    arrows?.[step > 0 ? 1 : 0]?.click();
+    return true;
+  }
   if (element instanceof HTMLSelectElement) {
     const next = element.selectedIndex + step;
     if (next < 0 || next >= element.options.length) {
@@ -153,29 +152,13 @@ function activate(): void {
   focusFirst(items);
 }
 
-/** «Назад»: закрыть верхнюю панель, а без панелей — вернуться в хаб. */
-function back(actions: readonly UiAction[]): void {
-  const open = document.querySelector('[aria-modal="true"]') !== null;
-  const id = open ? 'ui:close' : 'screen:hub';
-  actions.find((action) => action.id === id && action.enabled)?.run();
-}
-
-function run(targets: readonly string[], actions: readonly UiAction[]): void {
-  for (const target of targets) {
-    if (target === PAD_ACTIVATE) {
-      activate();
-      return;
-    }
-    if (target === PAD_BACK) {
-      back(actions);
-      return;
-    }
-    const action = actions.find((item) => item.id === target);
-    if (action?.enabled === true) {
-      action.run();
-      return;
-    }
+/** Кнопка геймпада: A нажимает элемент под фокусом, остальные — первое доступное действие кнопки. */
+function press(button: PadButton, actions: readonly UiAction[]): void {
+  if (button === 'A') {
+    activate();
+    return;
   }
+  actions.find((item) => item.pad === button && item.enabled)?.run();
 }
 
 /** Направление по крестовине и левому стику; одновременно — первое найденное. */
@@ -200,11 +183,12 @@ function heldDirection(buttons: readonly boolean[], axes: readonly number[]): Di
  * Опрос геймпада. `onInput` сообщает о любом нажатии или наклоне стика:
  * по нему интерфейс переходит в режим геймпада.
  */
-export function useGamepad(actions: readonly UiAction[], onInput?: () => void): void {
+export function useGamepad(actions: () => readonly UiAction[], onInput?: () => void): void {
   // Нажатия предыдущего кадра живут между перерисовками: иначе удержание
   // кнопки повторяет действие каждый кадр.
   const pressed = useRef<readonly boolean[]>([]);
   const held = useRef<{ direction: Direction; next: number } | undefined>(undefined);
+  const stick = useRef(0);
   // Цикл кадров запускается один раз и берёт свежие действия из ref, как и клавиатура.
   const latest = useRef({ actions, onInput });
   useLayoutEffect(() => {
@@ -225,10 +209,19 @@ export function useGamepad(actions: readonly UiAction[], onInput?: () => void): 
           const now = snapshot.buttons[binding.index] === true;
           if (now && pressed.current[binding.index] !== true) {
             input = true;
-            run(binding.targets, latest.current.actions);
+            press(binding.button, latest.current.actions());
           }
         }
         pressed.current = snapshot.buttons;
+
+        // Правый стик вбок листает карточки: срабатывает на отклонении, не на удержании.
+        const rs = snapshot.axes[2] ?? 0;
+        const side = rs > STICK_DEADZONE ? 1 : rs < -STICK_DEADZONE ? -1 : 0;
+        if (side !== 0 && side !== stick.current) {
+          input = true;
+          press(side > 0 ? 'RS_RIGHT' : 'RS_LEFT', latest.current.actions());
+        }
+        stick.current = side;
 
         const direction = heldDirection(snapshot.buttons, snapshot.axes);
         if (direction === undefined) {

@@ -3,19 +3,37 @@
  * экраны и компоненты обращаются только к переменным.
  */
 :root {
-  --color-bg: #070b14;
-  --color-surface: #0f1726;
-  --color-surface-2: #172238;
-  --color-line: #24314a;
-  --color-text: #eef2f8;
-  --color-muted: #93a0b5;
-  --color-accent: #2ee88a;
-  --color-accent-text: #03210f;
+  /* Тёмно-бирюзовая тема FC 26: фон с радиальной подсветкой, полупрозрачные панели. */
+  --color-bg: #0a1316;
+  --color-bg-glow: #1d3a42;
+  --color-bg-top: #0c171b;
+  --color-surface: rgba(22, 36, 41, 0.88);
+  --color-surface-2: rgba(255, 255, 255, 0.05);
+  --color-surface-3: rgba(255, 255, 255, 0.08);
+  --color-line: #27383e;
+  --color-rule: #34454b;
+  --color-text: #e8eef0;
+  --color-muted: #a3b5bb;
+  --color-dim: #6c8189;
+  --color-accent: #35d49a;
+  --color-accent-soft: rgba(53, 212, 154, 0.12);
+  --color-accent-ink: #7fe3bd;
+  --color-accent-text: #06231a;
+  --pill-from: #1f8f6a;
+  --pill-to: #2bb383;
   /** Второй акцент — холодный: подсветка фона и вторичные метки, не кнопки. */
-  --color-accent-2: #38c6ff;
-  --color-win: #3ddc84;
-  --color-draw: #d8c15a;
-  --color-loss: #e2685f;
+  --color-accent-2: #8fb3ff;
+  --color-win: #35d49a;
+  --color-draw: #e6c34a;
+  --color-loss: #ef6a5f;
+  --shadow-panel: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 16px 40px rgba(0, 0, 0, 0.4);
+
+  /* Пороги рейтинга (ui/rating.ts): 80+, 70-е, 60-е, 50-е, ниже. */
+  --rating-elite: #35d49a;
+  --rating-good: #b7d65a;
+  --rating-fair: #e6c34a;
+  --rating-poor: #ec8a3c;
+  --rating-bad: #ef6a5f;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -45,8 +63,8 @@
    * Файлов шрифтов в сборке нет: берётся системный (Bahnschrift есть в Windows),
    * иначе обычный — вёрстка от этого не ломается.
    */
-  --font-display: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'DIN Condensed', 'Roboto Condensed',
-    'Arial Narrow', system-ui, var(--font-script), sans-serif;
+  --font-display: 'Unbounded', 'Bahnschrift', system-ui, var(--font-script), sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, var(--font-script), sans-serif;
   /*
    * Запасные системные шрифты письменностей, которых нет в латинских шрифтах
    * выше. Для CJK набор зависит от языка (:lang ниже): у иероглифов в Китае,
@@ -55,7 +73,7 @@
   --font-script: 'Noto Sans', 'Segoe UI', Tahoma, 'Noto Sans Arabic', 'Microsoft YaHei', 'PingFang SC',
     'Noto Sans CJK SC', 'Yu Gothic UI', 'Hiragino Sans', 'Malgun Gothic', 'Apple SD Gothic Neo';
 
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, var(--font-script), sans-serif;
+  font-family: var(--font-body);
   color-scheme: dark;
 }
 
@@ -83,18 +101,33 @@
 
 /** Светлая тема: те же токены, другие цвета. Разметка и размеры не меняются. */
 :root[data-theme='light'] {
-  --color-bg: #f4f6f9;
-  --color-surface: #ffffff;
-  --color-surface-2: #e9edf3;
-  --color-line: #cdd5e0;
-  --color-text: #161a21;
-  --color-muted: #5a6473;
-  --color-accent: #0a7d40;
+  --color-bg: #eef3f4;
+  --color-bg-glow: #d3e7e6;
+  --color-bg-top: #f6f9f9;
+  --color-surface: rgba(255, 255, 255, 0.94);
+  --color-surface-2: rgba(10, 40, 45, 0.05);
+  --color-surface-3: rgba(10, 40, 45, 0.09);
+  --color-line: #cfdcdf;
+  --color-rule: #b8c9cd;
+  --color-text: #122024;
+  --color-muted: #4d6168;
+  --color-dim: #6f8288;
+  --color-accent: #0f8a5f;
+  --color-accent-soft: rgba(15, 138, 95, 0.12);
+  --color-accent-ink: #0b6e4b;
   --color-accent-text: #ffffff;
-  --color-accent-2: #0b6fa8;
-  --color-win: #0a7d40;
+  --pill-from: #0f7d57;
+  --pill-to: #149a6c;
+  --color-accent-2: #2a5bb8;
+  --color-win: #0f8a5f;
   --color-draw: #8a6d10;
   --color-loss: #b3261e;
+  --shadow-panel: 0 0 0 1px rgba(10, 40, 45, 0.1), 0 10px 24px rgba(10, 40, 45, 0.08);
+  --rating-elite: #0f8a5f;
+  --rating-good: #5f7d12;
+  --rating-fair: #8a6d10;
+  --rating-poor: #b05a14;
+  --rating-bad: #b3261e;
 
   color-scheme: light;
 }
@@ -102,17 +135,33 @@
 /** Контрастная тема: максимальная разница яркости для плохой видимости экрана. */
 :root[data-theme='contrast'] {
   --color-bg: #000000;
+  --color-bg-glow: #000000;
+  --color-bg-top: #000000;
   --color-surface: #000000;
   --color-surface-2: #1a1a1a;
+  --color-surface-3: #262626;
   --color-line: #ffffff;
+  --color-rule: #ffffff;
   --color-text: #ffffff;
   --color-muted: #d0d0d0;
+  --color-dim: #bdbdbd;
   --color-accent: #ffe100;
+  --color-accent-soft: rgba(255, 225, 0, 0.18);
+  --color-accent-ink: #ffe100;
   --color-accent-text: #000000;
+  --pill-from: #ffe100;
+  --pill-to: #ffe100;
+  --pill-ink: #000000;
   --color-accent-2: #00e5ff;
   --color-win: #59ff8f;
   --color-draw: #ffe100;
   --color-loss: #ff7a70;
+  --shadow-panel: 0 0 0 2px #ffffff;
+  --rating-elite: #59ff8f;
+  --rating-good: #c8ff59;
+  --rating-fair: #ffe100;
+  --rating-poor: #ffb04d;
+  --rating-bad: #ff7a70;
 
   color-scheme: dark;
 }

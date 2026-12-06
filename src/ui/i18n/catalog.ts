@@ -35,6 +35,7 @@ import academy from './locales/ru/academy.json';
 import squad from './locales/ru/squad.json';
 import season from './locales/ru/season.json';
 import transfers from './locales/ru/transfers.json';
+import shell from './locales/ru/shell.json';
 // @imports
 
 export const RU = {
@@ -69,6 +70,7 @@ export const RU = {
   squad,
   season,
   transfers,
+  shell,
   // @namespaces
 } as const;
 

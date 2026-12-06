@@ -6,6 +6,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { open } from './nav.ts';
 import { strToU8, zipSync } from 'fflate';
 
 const EXAMPLE = 'data/packs/example';
@@ -68,13 +69,7 @@ test('пример пакета загружается, карьера идёт 
   await expect(page.getByText('Прибрежная лига').first()).toBeVisible();
   await expect(page.locator('img.crest--logo').filter({ visible: true }).first()).toBeVisible();
 
-  const squad = page.getByRole('navigation').getByRole('button', { name: 'Состав' });
-  if (await squad.isVisible()) {
-    await squad.click();
-  } else {
-    await page.getByTestId('more-button').click();
-    await page.getByTestId('more-menu').getByRole('button', { name: 'Состав' }).click();
-  }
+  await open(page, 'Состав');
   await expect(page.getByText('Mikael Strand').filter({ visible: true }).first()).toBeVisible();
   // Фото из пакета — у двух игроков, остальные с процедурными портретами; флаг — у каждого.
   const table = page.locator('table').filter({ hasText: 'Mikael Strand' }).first();

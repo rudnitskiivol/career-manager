@@ -17,7 +17,7 @@ export function Onboarding({ clubName, onDone }: OnboardingProps): React.JSX.Ele
       <div className="overlay__panel" role="dialog" aria-modal="true" aria-label={t('menu.onboarding.title')}>
         <h2 className="section__title">{t('menu.onboarding.title')}</h2>
         <p className="screen-header__note">{t('menu.onboarding.intro', { club: clubName })}</p>
-        <ul className="hints">
+        <ul className="onboarding__hints">
           <li>{t('menu.onboarding.time')}</li>
           <li>{t('menu.onboarding.matchDay')}</li>
           <li>{t('menu.onboarding.mail')}</li>

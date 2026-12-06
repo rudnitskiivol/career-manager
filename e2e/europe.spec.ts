@@ -5,18 +5,9 @@
  * экране «Таблица» до и после этапа лиги, рейтинг стран и письмо об итоге
  * этапа. Если смена движка или баланса сдвинет этот исход, клуб выбирается заново.
  */
-import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { open } from './nav.ts';
 
-async function open(page: Page, tab: string): Promise<void> {
-  const button = page.getByRole('navigation').getByRole('button', { name: tab });
-  if (await button.isVisible()) {
-    await button.click();
-    return;
-  }
-  await page.getByTestId('more-button').click();
-  await page.getByTestId('more-menu').getByRole('button', { name: tab }).click();
-}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

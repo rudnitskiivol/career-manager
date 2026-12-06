@@ -86,31 +86,79 @@ import {
 } from '@core/index';
 import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
-import {
-  renewalReplyText,
-  talkReplyText,
-  verdictText,
-} from '../format.ts';
+import { renewalReplyText, talkReplyText, verdictText } from '../format.ts';
 import { errorText } from '../i18n/errors.ts';
 import { t } from '../i18n/index.ts';
 import type { Busy, TempoId } from './tempo.ts';
 import { busyDelay, simulatedFixture, skipBusy, stepBusy } from './tempo.ts';
 
+/**
+ * Разделы FC 26: Центр, Уведомления, Состав, Трансферы, Академия, Офис. L1/R1
+ * переключают их по кругу; внутри раздела — карусель карточек экранов.
+ */
+export const SECTIONS = ['hub', 'inbox', 'squad', 'transfers', 'academy', 'office'] as const;
+
+export type SectionId = (typeof SECTIONS)[number];
+
+/** Экраны: разделы первого уровня и экраны второго уровня внутри них. */
 export const SCREENS = [
-  'hub',
-  'mail',
-  'match',
-  'table',
+  ...SECTIONS,
+  'prematch',
+  'postmatch',
+  'squadHub',
+  'teamManagement',
+  'tactics',
+  'development',
+  'search',
+  'results',
+  'transferHub',
+  'scouts',
+  'youthSquad',
+  'youthScouts',
+  'objectives',
+  'standings',
   'calendar',
-  'squad',
-  'training',
-  'transfers',
-  'season',
+  'finances',
+  'tournaments',
   'career',
-  'academy',
+  'summary',
 ] as const;
 
 export type ScreenId = (typeof SCREENS)[number];
+
+/** Раздел экрана второго уровня: «Назад» ведёт в него, шапка пишет его имя серым. */
+export const SECTION_OF: Readonly<Record<ScreenId, SectionId>> = {
+  hub: 'hub',
+  inbox: 'inbox',
+  squad: 'squad',
+  transfers: 'transfers',
+  academy: 'academy',
+  office: 'office',
+  prematch: 'hub',
+  postmatch: 'hub',
+  squadHub: 'squad',
+  teamManagement: 'squad',
+  tactics: 'squad',
+  development: 'squad',
+  search: 'transfers',
+  results: 'transfers',
+  transferHub: 'transfers',
+  scouts: 'transfers',
+  youthSquad: 'academy',
+  youthScouts: 'academy',
+  objectives: 'office',
+  standings: 'office',
+  calendar: 'office',
+  finances: 'office',
+  tournaments: 'office',
+  career: 'office',
+  summary: 'office',
+};
+
+/** Экран первого уровня: раздел целиком, на нём L1/R1 листают разделы. */
+export function isSection(screen: ScreenId): screen is SectionId {
+  return (SECTIONS as readonly ScreenId[]).includes(screen);
+}
 
 /**
  * Фаза приложения: меню, создание карьеры, игра. Разделы и горячие клавиши
@@ -143,6 +191,8 @@ export interface Game {
   readonly season: SeasonState;
   readonly clubId: ClubId;
   readonly screen: ScreenId;
+  /** Подвкладка экрана второго уровня; undefined — первая. */
+  readonly tab: string | undefined;
   readonly seed: number;
   /** Лига карьеры: из неё межсезонье берёт пулы имён, сейв хранит её копию. */
   readonly dataset: LeagueDataset;
@@ -159,7 +209,9 @@ export interface Game {
 }
 
 export interface GameApi extends Game {
-  readonly openScreen: (screen: ScreenId) => void;
+  /** Открыть экран, при необходимости сразу на подвкладке (карточка «Контракты» → «Игроки · Контракты»). */
+  readonly openScreen: (screen: ScreenId, tab?: string) => void;
+  readonly setTab: (tab: string) => void;
   /** Игрок, чей экран открыт поверх раздела; undefined — экран закрыт. */
   readonly viewedPlayer: string | undefined;
   readonly openPlayer: (playerId: string) => void;
@@ -288,6 +340,7 @@ function buildGame(
     season: createSeason(worldOfDataset(dataset, league), seed, id, 1, manager, datasetCoefficients(dataset)),
     clubId: id,
     screen: 'hub',
+    tab: undefined,
     seed,
     dataset,
     phase,
@@ -365,9 +418,13 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const closePlayer = useCallback(() => setViewedPlayer(undefined), []);
 
   // Переход в другой раздел закрывает экран игрока: он открыт поверх прежнего.
-  const openScreen = useCallback((screen: ScreenId) => {
+  const openScreen = useCallback((screen: ScreenId, tab?: string) => {
     setViewedPlayer(undefined);
-    setGame((current) => ({ ...current, screen }));
+    setGame((current) => ({ ...current, screen, tab }));
+  }, []);
+
+  const setTab = useCallback((tab: string) => {
+    setGame((current) => ({ ...current, tab }));
   }, []);
 
   const openMenu = useCallback(() => {
@@ -392,11 +449,17 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   }, []);
 
   const changeStyle = useCallback((style: ManagerStyle) => {
-    setGame((current) => ({ ...current, season: setManagerStyle(current.season, style) }));
+    setGame((current) => ({
+      ...current,
+      season: setManagerStyle(current.season, style),
+    }));
   }, []);
 
   const changeNumber = useCallback((playerId: string, number: number) => {
-    setGame((current) => ({ ...current, season: setShirtNumber(current.season, playerId, number) }));
+    setGame((current) => ({
+      ...current,
+      season: setShirtNumber(current.season, playerId, number),
+    }));
   }, []);
 
   const readLetter = useCallback((id: string) => {
@@ -420,18 +483,19 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     if (busy === undefined) {
       return;
     }
-    const id = setTimeout(() => {
-      setGame((current) => (current.busy === undefined ? current : { ...current, ...stepBusy(current) }));
-    }, busyDelay(busy, tempo));
+    const id = setTimeout(
+      () => {
+        setGame((current) => (current.busy === undefined ? current : { ...current, ...stepBusy(current) }));
+      },
+      busyDelay(busy, tempo),
+    );
     return () => clearTimeout(id);
   }, [game.busy, game.season, tempo]);
 
   /** Запуск симуляции; новая не начинается поверх идущей. */
   const begin = useCallback((make: (current: Game) => Busy) => {
     autosaveArmed.current = true;
-    setGame((current) =>
-      current.busy === undefined ? { ...current, stop: undefined, busy: make(current) } : current,
-    );
+    setGame((current) => (current.busy === undefined ? { ...current, stop: undefined, busy: make(current) } : current));
   }, []);
 
   const continueDay = useCallback(() => {
@@ -460,21 +524,35 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       return;
     }
     autosaveArmed.current = true;
-    setGame((current) => ({ ...current, season: playRound(current.season), stop: undefined }));
+    setGame((current) => ({
+      ...current,
+      season: playRound(current.season),
+      stop: undefined,
+    }));
   }, [paced, begin]);
 
   const wholeSeason = useCallback(() => {
     if (paced) {
-      begin((current) => ({ kind: 'season', fromRound: current.season.nextRound }));
+      begin((current) => ({
+        kind: 'season',
+        fromRound: current.season.nextRound,
+      }));
       return;
     }
     autosaveArmed.current = true;
-    setGame((current) => ({ ...current, season: playSeason(current.season), stop: undefined }));
+    setGame((current) => ({
+      ...current,
+      season: playSeason(current.season),
+      stop: undefined,
+    }));
   }, [paced, begin]);
 
   const newSeason = useCallback(() => {
     if (paced) {
-      begin((current) => ({ kind: 'offseason', target: runOffseason(current.season, current.dataset) }));
+      begin((current) => ({
+        kind: 'offseason',
+        target: runOffseason(current.season, current.dataset),
+      }));
       return;
     }
     autosaveArmed.current = true;
@@ -498,16 +576,12 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
 
   const liveMinutes = useCallback((minutes = 1) => {
     setGame((current) =>
-      current.live === undefined
-        ? current
-        : { ...current, live: advanceLive(current.live, minutes) },
+      current.live === undefined ? current : { ...current, live: advanceLive(current.live, minutes) },
     );
   }, []);
 
   const liveToEnd = useCallback(() => {
-    setGame((current) =>
-      current.live === undefined ? current : { ...current, live: finishLive(current.live) },
-    );
+    setGame((current) => (current.live === undefined ? current : { ...current, live: finishLive(current.live) }));
   }, []);
 
   const liveApply = useCallback(() => {
@@ -527,17 +601,13 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
 
   const liveSub = useCallback((slot: number, benchIndex: number) => {
     setGame((current) =>
-      current.live === undefined
-        ? current
-        : { ...current, live: liveSubstitute(current.live, slot, benchIndex) },
+      current.live === undefined ? current : { ...current, live: liveSubstitute(current.live, slot, benchIndex) },
     );
   }, []);
 
   const liveShape = useCallback((formation: FormationId) => {
     setGame((current) =>
-      current.live === undefined
-        ? current
-        : { ...current, live: liveFormation(current.live, formation) },
+      current.live === undefined ? current : { ...current, live: liveFormation(current.live, formation) },
     );
   }, []);
 
@@ -563,6 +633,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
           seed: loaded.seed,
           dataset: loaded.dataset ?? LEGACY_DATASET,
           screen: current.screen,
+          tab: current.tab,
           phase: 'play',
           live: loaded.live === undefined ? undefined : restoreLive(loaded.season, loaded.live),
           stop: undefined,
@@ -593,13 +664,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   // Сброс начинает ту же карьеру заново: тренер и клуб сохраняются.
   const restart = useCallback(() => {
     setGame((current) =>
-      buildGame(
-        current.seed,
-        'play',
-        current.clubId,
-        current.season.career.manager,
-        current.dataset,
-      ),
+      buildGame(current.seed, 'play', current.clubId, current.season.career.manager, current.dataset),
     );
   }, []);
 
@@ -701,7 +766,10 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     if (negotiation === undefined) return;
     const talk = talkFor(latest.current.season, negotiation.playerId);
     if (talk !== undefined) {
-      setGame((current) => ({ ...current, season: cancelTalk(current.season, talk.id) }));
+      setGame((current) => ({
+        ...current,
+        season: cancelTalk(current.season, talk.id),
+      }));
     }
     setNegotiation(undefined);
   }, [negotiation]);
@@ -709,7 +777,10 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const development = useCallback((action: DevAction) => {
     const outcome = runDevelopment(latest.current.season, action);
     if (outcome.error === undefined) {
-      setGame((value) => ({ ...value, season: runDevelopment(value.season, action).season }));
+      setGame((value) => ({
+        ...value,
+        season: runDevelopment(value.season, action).season,
+      }));
     }
     setDevNote(outcome.error === undefined ? t(`notes.dev.${action.kind}`) : t(`notes.devError.${outcome.error}`));
   }, []);
@@ -717,7 +788,10 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const rebalance = useCallback((toWage: number) => {
     const outcome = rebalanceBudget(latest.current.season, toWage);
     if (outcome.error === undefined) {
-      setGame((value) => ({ ...value, season: rebalanceBudget(value.season, toWage).season }));
+      setGame((value) => ({
+        ...value,
+        season: rebalanceBudget(value.season, toWage).season,
+      }));
     }
     setFinanceNote(outcome.error === undefined ? t('notes.budgetMoved') : t(`notes.rebalance.${outcome.error}`));
   }, []);
@@ -726,7 +800,10 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     const current = latest.current;
     const outcome = runNetwork(current.season, current.dataset, action);
     if (outcome.error === undefined) {
-      setGame((value) => ({ ...value, season: runNetwork(value.season, value.dataset, action).season }));
+      setGame((value) => ({
+        ...value,
+        season: runNetwork(value.season, value.dataset, action).season,
+      }));
     }
     setNetworkNote(
       outcome.error === undefined ? t(`notes.network.${action.kind}`) : t(`notes.networkError.${outcome.error}`),
@@ -734,25 +811,39 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   }, []);
 
   const toggleShortlistOf = useCallback((playerId: string) => {
-    setGame((current) => ({ ...current, season: toggleShortlist(current.season, playerId) }));
+    setGame((current) => ({
+      ...current,
+      season: toggleShortlist(current.season, playerId),
+    }));
   }, []);
 
   const youth = useCallback((action: YouthAction) => {
     const current = latest.current;
     const outcome = runYouth(current.season, current.dataset, action);
     if (outcome.error === undefined) {
-      setGame((value) => ({ ...value, season: runYouth(value.season, value.dataset, action).season }));
+      setGame((value) => ({
+        ...value,
+        season: runYouth(value.season, value.dataset, action).season,
+      }));
     }
-    setYouthNote(outcome.error === undefined ? t(`notes.youth.${action.kind}`) : t(`notes.youthError.${outcome.error}`));
+    setYouthNote(
+      outcome.error === undefined ? t(`notes.youth.${action.kind}`) : t(`notes.youthError.${outcome.error}`),
+    );
   }, []);
 
   const acceptOffer = useCallback((id: string) => {
-    setGame((current) => ({ ...current, season: acceptIncoming(current.season, id) }));
+    setGame((current) => ({
+      ...current,
+      season: acceptIncoming(current.season, id),
+    }));
     setTransferNote(t('notes.offerAccepted'));
   }, []);
 
   const rejectOffer = useCallback((id: string) => {
-    setGame((current) => ({ ...current, season: rejectIncoming(current.season, id) }));
+    setGame((current) => ({
+      ...current,
+      season: rejectIncoming(current.season, id),
+    }));
     setTransferNote(t('notes.offerRejected'));
   }, []);
 
@@ -773,22 +864,32 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   }, []);
 
   const declineJob = useCallback((id: string) => {
-    setGame((current) => ({ ...current, season: rejectJob(current.season, id) }));
+    setGame((current) => ({
+      ...current,
+      season: rejectJob(current.season, id),
+    }));
     setCareerNote(t('notes.offerRejected'));
   }, []);
 
   const answerRequest = useCallback((id: string, promise: boolean) => {
-    setGame((current) => ({ ...current, season: answerPlayerRequest(current.season, id, promise) }));
+    setGame((current) => ({
+      ...current,
+      season: answerPlayerRequest(current.season, id, promise),
+    }));
   }, []);
 
   const answerPress = useCallback((id: string, answer: PressAnswer) => {
-    setGame((current) => ({ ...current, season: answerConference(current.season, id, answer) }));
+    setGame((current) => ({
+      ...current,
+      season: answerConference(current.season, id, answer),
+    }));
   }, []);
 
   return useMemo(
     () => ({
       ...game,
       openScreen,
+      setTab,
       viewedPlayer,
       openPlayer,
       closePlayer,
@@ -856,6 +957,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     [
       game,
       openScreen,
+      setTab,
       viewedPlayer,
       openPlayer,
       closePlayer,
@@ -925,7 +1027,12 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
 
 /** Действие тренера с академией из интерфейса. */
 export type YouthAction =
-  | { readonly kind: 'hire'; readonly nationality: string; readonly experience: number; readonly judgement: number }
+  | {
+      readonly kind: 'hire';
+      readonly nationality: string;
+      readonly experience: number;
+      readonly judgement: number;
+    }
   | { readonly kind: 'fire'; readonly scoutId: string }
   | {
       readonly kind: 'send';
@@ -934,7 +1041,10 @@ export type YouthAction =
       readonly group: ScoutGroup;
       readonly months: MissionMonths;
     }
-  | { readonly kind: 'sign' | 'release' | 'promote'; readonly playerId: string };
+  | {
+      readonly kind: 'sign' | 'release' | 'promote';
+      readonly playerId: string;
+    };
 
 function runYouth(season: SeasonState, dataset: LeagueDataset, action: YouthAction) {
   switch (action.kind) {
@@ -953,7 +1063,6 @@ function runYouth(season: SeasonState, dataset: LeagueDataset, action: YouthActi
   }
 }
 
-
 export interface Negotiation {
   readonly playerId: string;
   readonly kind: TransferKind;
@@ -961,9 +1070,17 @@ export interface Negotiation {
 
 /** Действие тренера со скаутами рынка из интерфейса. */
 export type NetworkAction =
-  | { readonly kind: 'hire'; readonly nationality: string; readonly level: number }
+  | {
+      readonly kind: 'hire';
+      readonly nationality: string;
+      readonly level: number;
+    }
   | { readonly kind: 'fire'; readonly scoutId: string }
-  | { readonly kind: 'assign'; readonly scoutId: string; readonly playerId: string | undefined };
+  | {
+      readonly kind: 'assign';
+      readonly scoutId: string;
+      readonly playerId: string | undefined;
+    };
 
 function runNetwork(season: SeasonState, dataset: LeagueDataset, action: NetworkAction) {
   switch (action.kind) {
@@ -976,12 +1093,19 @@ function runNetwork(season: SeasonState, dataset: LeagueDataset, action: Network
   }
 }
 
-
 /** Действие тренера с планом развития из интерфейса. */
 export type DevAction =
-  | { readonly kind: 'set'; readonly playerId: string; readonly choice: DevChoice }
+  | {
+      readonly kind: 'set';
+      readonly playerId: string;
+      readonly choice: DevChoice;
+    }
   | { readonly kind: 'clear'; readonly playerId: string }
-  | { readonly kind: 'main'; readonly playerId: string; readonly position: Position };
+  | {
+      readonly kind: 'main';
+      readonly playerId: string;
+      readonly position: Position;
+    };
 
 function runDevelopment(season: SeasonState, action: DevAction) {
   switch (action.kind) {
@@ -994,11 +1118,8 @@ function runDevelopment(season: SeasonState, action: DevAction) {
   }
 }
 
-
 /** Переговоры о контракте: продление своего игрока или предконтракт с чужим. */
 export interface ContractTalk {
   readonly playerId: string;
   readonly kind: 'renew' | 'pre' | 'free';
 }
-
-

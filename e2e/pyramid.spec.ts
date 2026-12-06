@@ -7,18 +7,9 @@
  * (итерация 29), мораль от трансферов (итерация 35) и вес класса в xG
  * (итерация 38).
  */
-import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { open } from './nav.ts';
 
-async function open(page: Page, tab: string): Promise<void> {
-  const button = page.getByRole('navigation').getByRole('button', { name: tab });
-  if (await button.isVisible()) {
-    await button.click();
-    return;
-  }
-  await page.getByTestId('more-button').click();
-  await page.getByTestId('more-menu').getByRole('button', { name: tab }).click();
-}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {

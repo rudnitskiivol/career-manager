@@ -1,9 +1,8 @@
 /** Оболочка приложения: навигация, активный экран, справка по клавишам и настройки. */
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { unreadCount } from '@core/index';
 import { Hotkeys } from './components/Hotkeys.tsx';
-import { MoreMenu } from './components/MoreMenu.tsx';
-import { Nav } from './components/Nav.tsx';
+import { HintBar, ScreenHeader, SectionHeader, SectionTabs } from './components/Shell.tsx';
 import { Onboarding } from './components/Onboarding.tsx';
 import { Settings } from './components/Settings.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
@@ -22,9 +21,16 @@ import { SquadScreen } from './screens/SquadScreen.tsx';
 import { TableScreen } from './screens/TableScreen.tsx';
 import { TrainingScreen } from './screens/TrainingScreen.tsx';
 import { TransfersScreen } from './screens/TransfersScreen.tsx';
+import type { UiAction } from './state/actions.ts';
 import { uiActions } from './state/actions.ts';
-import type { ScreenId } from './state/game.ts';
+import { isSection, SECTION_OF } from './state/game.ts';
+import type { GameApi } from './state/game.ts';
 import { useGame } from './state/game.ts';
+import { flatten, freshLayers, useLayers } from './state/layers.ts';
+import { SquadSection } from './screens/SquadSection.tsx';
+import { TransfersSection } from './screens/TransfersSection.tsx';
+import { AcademySection } from './screens/AcademySection.tsx';
+import { OfficeSection } from './screens/OfficeSection.tsx';
 import { useLeagueArt, useLeagues } from './state/leagues.ts';
 import { PlayerArtContext } from './components/Identity.tsx';
 import { nationFlags } from './flag.ts';
@@ -32,26 +38,124 @@ import { LogosContext } from './components/Crest.tsx';
 import { useGamepad } from './state/gamepad.ts';
 import { useKeyboard } from './state/keyboard.ts';
 import { useSettings } from './state/settings.ts';
-import {
-  useClickSound,
-  useLiveSound,
-  useMailSound,
-  useMatchSound,
-  withClickSound,
-} from './state/sound.ts';
+import { useClickSound, useLiveSound, useMailSound, useMatchSound, withClickSound } from './state/sound.ts';
 import { PlayerPanel } from './components/PlayerPanel.tsx';
 import { SimStatus } from './components/SimStatus.tsx';
-import { PromptBar } from './components/PromptBar.tsx';
 import { PauseMenu } from './components/PauseMenu.tsx';
 import { useInputMode } from './state/input.ts';
 import { useI18n } from './i18n/index.ts';
 
 /** Поверх оболочки открыта не более одной панели. */
-type PanelId = 'none' | 'help' | 'settings' | 'more' | 'pause';
+type PanelId = 'none' | 'help' | 'settings' | 'pause';
+
+/**
+ * Экран второго уровня, ещё не переделанный под FC: старое содержимое под
+ * новой шапкой «Раздел · Экран».
+ */
+function LegacyScreen({
+  game,
+  children,
+}: {
+  readonly game: GameApi;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <>
+      <ScreenHeader screen={game.screen} onSection={() => game.openScreen(SECTION_OF[game.screen])} plain />
+      <div className="legacy">{children}</div>
+    </>
+  );
+}
+
+/** Экран раздела или второго уровня по id. */
+function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
+  switch (game.screen) {
+    case 'hub':
+      return <HubScreen game={game} />;
+    case 'inbox':
+      return (
+        <LegacyScreen game={game}>
+          <MailScreen game={game} />
+        </LegacyScreen>
+      );
+    case 'squad':
+      return <SquadSection game={game} />;
+    case 'transfers':
+      return <TransfersSection game={game} />;
+    case 'academy':
+      return <AcademySection game={game} />;
+    case 'office':
+      return <OfficeSection game={game} />;
+    case 'prematch':
+    case 'postmatch':
+      return (
+        <LegacyScreen game={game}>
+          <MatchScreen game={game} />
+        </LegacyScreen>
+      );
+    case 'squadHub':
+    case 'teamManagement':
+    case 'tactics':
+      return (
+        <LegacyScreen game={game}>
+          <SquadScreen game={game} />
+        </LegacyScreen>
+      );
+    case 'development':
+      return (
+        <LegacyScreen game={game}>
+          <TrainingScreen game={game} />
+        </LegacyScreen>
+      );
+    case 'search':
+    case 'results':
+    case 'transferHub':
+    case 'scouts':
+      return (
+        <LegacyScreen game={game}>
+          <TransfersScreen game={game} />
+        </LegacyScreen>
+      );
+    case 'youthSquad':
+    case 'youthScouts':
+      return (
+        <LegacyScreen game={game}>
+          <AcademyScreen game={game} />
+        </LegacyScreen>
+      );
+    case 'objectives':
+    case 'finances':
+    case 'career':
+      return (
+        <LegacyScreen game={game}>
+          <CareerScreen game={game} />
+        </LegacyScreen>
+      );
+    case 'standings':
+    case 'tournaments':
+      return (
+        <LegacyScreen game={game}>
+          <TableScreen game={game} />
+        </LegacyScreen>
+      );
+    case 'calendar':
+      return (
+        <LegacyScreen game={game}>
+          <CalendarScreen game={game} />
+        </LegacyScreen>
+      );
+    case 'summary':
+      return (
+        <LegacyScreen game={game}>
+          <SeasonScreen game={game} />
+        </LegacyScreen>
+      );
+  }
+}
 
 export function App(): React.JSX.Element {
   // Язык — подписка всего дерева: смена перерисовывает интерфейс без перезапуска.
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const settings = useSettings();
   const game = useGame(settings.tempo);
   const leagues = useLeagues();
@@ -68,27 +172,26 @@ export function App(): React.JSX.Element {
   const [panel, setPanel] = useState<PanelId>('none');
   const club = game.season.world.clubs.find((item) => item.id === game.clubId);
 
-  const toggleHelp = useCallback(
-    () => setPanel((current) => (current === 'help' ? 'none' : 'help')),
-    [],
-  );
-  const toggleSettings = useCallback(
-    () => setPanel((current) => (current === 'settings' ? 'none' : 'settings')),
-    [],
-  );
+  const toggleHelp = useCallback(() => setPanel((current) => (current === 'help' ? 'none' : 'help')), []);
+  const toggleSettings = useCallback(() => setPanel((current) => (current === 'settings' ? 'none' : 'settings')), []);
   const openPause = useCallback(() => setPanel('pause'), []);
-  const toggleMore = useCallback(
-    () => setPanel((current) => (current === 'more' ? 'none' : 'more')),
-    [],
-  );
   const closePlayer = game.closePlayer;
   const closeTalk = game.closeTalk;
+  const closeContract = game.closeContract;
   // Esc закрывает и панели, и экран игрока: он тоже открыт поверх раздела.
   const closePanel = useCallback(() => {
     setPanel('none');
     closePlayer();
     closeTalk();
-  }, [closePlayer, closeTalk]);
+    closeContract();
+  }, [closePlayer, closeTalk, closeContract]);
+  // Подсказка первого запуска тоже поверх экрана: пауза под ней не открывается.
+  const panelOpen =
+    panel !== 'none' ||
+    game.viewedPlayer !== undefined ||
+    game.negotiation !== undefined ||
+    game.contractTalk !== undefined ||
+    (game.phase === 'play' && !settings.onboarded);
   const playing = game.phase === 'play' && game.live === undefined;
   const busy = game.busy !== undefined;
   const all = useMemo(
@@ -98,12 +201,10 @@ export function App(): React.JSX.Element {
         toggleSettings,
         closePanel,
         openPause,
-        // Подсказка первого запуска тоже поверх экрана: пауза под ней не открывается.
-        panelOpen:
-          panel !== 'none' || game.viewedPlayer !== undefined || game.negotiation !== undefined || !settings.onboarded,
+        panelOpen,
       }),
     // Подписи действий собираются на языке интерфейса.
-    [game, toggleHelp, toggleSettings, closePanel, openPause, panel, settings.onboarded, locale],
+    [game, toggleHelp, toggleSettings, closePanel, openPause, panelOpen, locale],
   );
   // Вне игры и по ходу матча остаются только панели: тур сезона считается один раз.
   // Пока идёт симуляция, слушается только «Пропустить».
@@ -116,87 +217,74 @@ export function App(): React.JSX.Element {
           : all.filter((action) => action.id.startsWith('ui:')),
     [all, playing, busy],
   );
-  const keyActions = useMemo(
-    () => withClickSound(actions, settings.sound),
-    [actions, settings.sound],
+  // Кнопки экранов — слоями поверх общих: верхний слой перекрывает те же кнопки.
+  const layers = useLayers();
+  const shown = useMemo(
+    () => (busy ? actions : [...flatten(layers, panelOpen), ...actions]),
+    [busy, layers, panelOpen, actions],
   );
+  // Справка перечисляет и кнопки экрана под ней: сама она слоя не открывает.
+  const listed = useMemo(() => (busy ? actions : [...flatten(layers, false), ...actions]), [busy, layers, actions]);
+  const latest = useRef({ actions, busy, panelOpen, sound: settings.sound });
+  latest.current = { actions, busy, panelOpen, sound: settings.sound };
+  const pressable = useCallback((): readonly UiAction[] => {
+    const now = latest.current;
+    return withClickSound(
+      now.busy ? now.actions : [...flatten(freshLayers(), now.panelOpen), ...now.actions],
+      now.sound,
+    );
+  }, []);
   const input = useInputMode();
-  useKeyboard(keyActions);
-  useGamepad(keyActions, input.onPad);
+  useKeyboard(pressable);
+  useGamepad(pressable, input.onPad);
   useClickSound(settings.sound);
   useMatchSound(game, settings.sound);
   useLiveSound(game.live, game.clubId, settings.sound);
   useMailSound(game.stop, game.season.date, settings.sound);
 
-  // Раздел из панели «Ещё» открывается вместе с её закрытием: иначе экран под ней не виден.
-  const openFromMore = useCallback(
-    (screen: ScreenId) => {
-      game.openScreen(screen);
-      closePanel();
-    },
-    [game, closePanel],
-  );
-
   if (game.phase !== 'play') {
     return withLogos(
-      <div className="shell shell--plain">
-        <main className="shell__main" key={game.phase}>
+      <div className="app app--plain">
+        <main className="app__main" key={game.phase}>
           {game.phase === 'menu' ? (
             <MenuScreen game={game} onSettings={toggleSettings} />
           ) : (
             <NewCareerScreen game={game} leagues={leagues} />
           )}
         </main>
-        {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
+        {panel === 'help' && <Hotkeys actions={listed} onClose={closePanel} />}
         {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
-        <PromptBar mode={input.mode} actions={actions} />
-      </div>
+        <HintBar mode={input.mode} actions={shown} />
+      </div>,
     );
   }
 
   // Начатый матч занимает экран целиком: разделы сезона открываются после свистка.
   if (game.live !== undefined) {
     return withLogos(
-      <div className="shell shell--plain">
-        <main className="shell__main">
+      <div className="app app--plain">
+        <main className="app__main">
           <LiveScreen game={game} live={game.live} />
         </main>
-        {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
+        {panel === 'help' && <Hotkeys actions={listed} onClose={closePanel} />}
         {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
-        <PromptBar mode={input.mode} actions={actions} />
-      </div>
+        <HintBar mode={input.mode} actions={shown} />
+      </div>,
     );
   }
 
+  const unread = unreadCount(game.season.mail);
   return withLogos(
-    <div className="shell">
-      <div className="shell__nav">
-        <Nav
-          current={game.screen}
-          club={club}
-          unread={unreadCount(game.season.mail)}
-          onOpen={game.openScreen}
-          onHelp={toggleHelp}
-          onSettings={toggleSettings}
-          onMore={toggleMore}
-          onPause={openPause}
-        />
-      </div>
-      {/* Ключ по разделу: React пересоздаёт область, и переход проигрывается заново. */}
-      <main className="shell__main" key={game.screen}>
-        {game.screen === 'hub' && <HubScreen game={game} />}
-        {game.screen === 'mail' && <MailScreen game={game} />}
-        {game.screen === 'match' && <MatchScreen game={game} />}
-        {game.screen === 'table' && <TableScreen game={game} />}
-        {game.screen === 'calendar' && <CalendarScreen game={game} />}
-        {game.screen === 'squad' && <SquadScreen game={game} />}
-        {game.screen === 'training' && <TrainingScreen game={game} />}
-        {game.screen === 'transfers' && <TransfersScreen game={game} />}
-        {game.screen === 'season' && <SeasonScreen game={game} />}
-        {game.screen === 'career' && <CareerScreen game={game} />}
-        {game.screen === 'academy' && <AcademyScreen game={game} />}
+    <div className="app">
+      {isSection(game.screen) && game.screen !== 'inbox' && <SectionHeader game={game} unread={unread} club={club} />}
+      {/* Ключ по экрану: React пересоздаёт область, и переход проигрывается заново. */}
+      <main className="app__main" key={game.screen}>
+        <Screen game={game} />
       </main>
-      {panel === 'help' && <Hotkeys actions={actions} onClose={closePanel} />}
+      <div className="dock">
+        <SectionTabs current={SECTION_OF[game.screen]} unread={unread} onOpen={game.openScreen} />
+      </div>
+      {panel === 'help' && <Hotkeys actions={listed} onClose={closePanel} />}
       {panel === 'settings' && <Settings settings={settings} onClose={closePanel} />}
       {game.viewedPlayer !== undefined && (
         <PlayerPanel
@@ -214,23 +302,19 @@ export function App(): React.JSX.Element {
       {panel === 'pause' && (
         <PauseMenu game={game} onSettings={toggleSettings} onHelp={toggleHelp} onClose={closePanel} />
       )}
-      {panel === 'more' && (
-        <MoreMenu
-          current={game.screen}
-          onOpen={openFromMore}
-          onHelp={toggleHelp}
-          onSettings={toggleSettings}
-          onPause={openPause}
-          onClose={closePanel}
-        />
-      )}
-      {game.busy !== undefined && (
-        <SimStatus busy={game.busy} season={game.season} onSkip={game.skipSim} />
-      )}
-      <PromptBar mode={input.mode} actions={actions} />
-      {!settings.onboarded && (
-        <Onboarding clubName={club?.name ?? ''} onDone={settings.finishOnboarding} />
-      )}
-    </div>
+      {game.busy !== undefined && <SimStatus busy={game.busy} season={game.season} onSkip={game.skipSim} />}
+      <HintBar
+        mode={input.mode}
+        actions={shown}
+        aside={
+          game.screen === 'hub' && unread > 0 ? (
+            <>
+              {t('shell.mail')} <b>{unread}</b>
+            </>
+          ) : undefined
+        }
+      />
+      {!settings.onboarded && <Onboarding clubName={club?.name ?? ''} onDone={settings.finishOnboarding} />}
+    </div>,
   );
 }

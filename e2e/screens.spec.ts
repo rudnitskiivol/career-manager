@@ -4,6 +4,7 @@
  */
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
+import { open } from './nav.ts';
 
 const MIN_TAP = 44;
 
@@ -12,20 +13,6 @@ async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
     path: `artifacts/screens/${info.project.name}/${name}.png`,
     fullPage: true,
   });
-}
-
-/**
- * Раздел открывается кнопкой рельса, а в узкой раскладке второстепенные разделы
- * спрятаны в панель «Ещё»: тесты ходят одинаково в обеих раскладках.
- */
-async function open(page: Page, tab: string): Promise<void> {
-  const button = page.getByRole('navigation').getByRole('button', { name: tab });
-  if (await button.isVisible()) {
-    await button.click();
-    return;
-  }
-  await page.getByTestId('more-button').click();
-  await page.getByTestId('more-menu').getByRole('button', { name: tab }).click();
 }
 
 /**
@@ -814,19 +801,28 @@ test('совет ставит задачу и пишет решение по и�
 });
 
 test('клавиши открывают разделы и панель справки', async ({ page }, info) => {
+  // Цифры — разделы по порядку, Q/E (L1/R1) листают их по кругу, Esc ведёт назад.
   await page.keyboard.press('Digit4');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Таблица');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Трансферы');
   await page.keyboard.press('KeyE');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Календарь');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Академия');
   await page.keyboard.press('KeyQ');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Таблица');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Трансферы');
+  // Любой экран — за два нажатия: раздел и карточка.
+  await page.getByTestId('carousel-enter').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Трансферы');
+  await expect(page.getByTestId('card-search')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('card-search')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
 
   await page.keyboard.press('Slash');
   const help = page.getByTestId('hotkeys');
   await expect(help).toBeVisible();
   await expect(help.getByText('Выйти на матч')).toBeVisible();
   // Кнопки геймпада перечислены рядом с клавишами: управление одно и то же.
-  await expect(help.getByText('Menu', { exact: true }).first()).toBeVisible();
+  await expect(help.getByText('≡', { exact: true }).first()).toBeVisible();
   await shot(page, info, 'hotkeys');
 
   await page.keyboard.press('Escape');
@@ -910,7 +906,7 @@ test('сезон проходится с клавиатуры', async ({ page })
 
   await page.keyboard.press('KeyN');
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
-  await page.keyboard.press('Digit9');
+  await open(page, 'Сезон');
   await expect(page.getByText('сезон 2 · тур 1 из 38')).toBeVisible();
 });
 
@@ -985,7 +981,8 @@ test('на пресс-конференцию отвечают из письма'
 
 test('почта копит письма, предложение принимается из письма', async ({ page }, info) => {
   // Назначение и задача совета приходят письмами с первого дня.
-  await expect(page.getByTestId('unread-count')).toHaveText('2');
+  // Счётчик есть и в шапке, и в нижней полосе узкой раскладки: виден один.
+  await expect(page.getByTestId('unread-count').filter({ visible: true })).toHaveText('2');
 
   // «Продолжить» идёт до письма, которое ждёт ответа: туры играются по пути. Первым
   // может прийти и пресс-конференция — тогда время идёт дальше, до предложения.
@@ -1035,7 +1032,10 @@ test('почта копит письма, предложение принима�
 test('раскладка соответствует форм-фактору, область нажатия не меньше 44px', async ({
   page,
 }, info) => {
-  const nav = await page.getByRole('navigation').boundingBox();
+  // Одна навигация разделов на раскладку: в шапке на широком экране, внизу — на узком.
+  const sections = page.getByRole('navigation', { name: 'Разделы' }).filter({ visible: true });
+  await expect(sections).toHaveCount(1);
+  const nav = await sections.boundingBox();
   const main = await page.getByRole('main').boundingBox();
   expect(nav).not.toBeNull();
   expect(main).not.toBeNull();
@@ -1044,18 +1044,16 @@ test('раскладка соответствует форм-фактору, о�
   }
 
   if (info.project.name === 'wide') {
-    // Широкая раскладка — полоса разделов сверху во всю ширину, экран под ней.
-    expect(nav.y).toBe(0);
-    expect(nav.width).toBeGreaterThan(main.width - 1);
-    // Полоса липкая: страница могла прокрутиться, поэтому сравнивается позиция в документе.
-    const mainTop = await page.getByRole('main').evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    expect(mainTop).toBeGreaterThanOrEqual(nav.height);
+    // Широкая раскладка — вкладки разделов в шапке над экраном.
+    expect(nav.y + nav.height).toBeLessThanOrEqual(main.y);
   } else {
+    // Узкая — полоса табов у нижнего края во всю ширину.
     expect(nav.y).toBeGreaterThan(main.y);
     expect(nav.width).toBeGreaterThan(main.width - 1);
   }
 
-  const buttons = page.getByRole('navigation').getByRole('button');
+  const buttons = sections.getByRole('button');
+  await expect(buttons).toHaveCount(6);
   for (let i = 0; i < (await buttons.count()); i += 1) {
     const box = await buttons.nth(i).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(MIN_TAP);
@@ -1089,50 +1087,40 @@ test('подсказка первого запуска показывается 
   await expect(onboarding).toBeHidden();
 });
 
-test('узкая раскладка прячет второстепенные разделы в «Ещё»', async ({ page }, info) => {
+test('узкая раскладка: все шесть разделов внизу, без «Ещё»', async ({ page }, info) => {
   test.skip(info.project.name !== 'narrow', 'проверка про нижние табы');
 
-  const nav = page.getByRole('navigation');
-  // Четыре раздела и «Ещё»: строка табов помещается целиком и не прокручивается.
-  await expect(nav.getByRole('button')).toHaveCount(5);
-  await expect(nav.getByRole('button', { name: 'Совет' })).toBeHidden();
+  const nav = page.getByRole('navigation', { name: 'Разделы' }).filter({ visible: true });
+  // Шесть разделов FC: строка табов помещается целиком и не прокручивается.
+  await expect(nav.getByRole('button')).toHaveCount(6);
   const overflow = await nav.getByRole('list').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+  await shot(page, info, 'dock');
 
-  await page.getByTestId('more-button').click();
-  const sheet = page.getByTestId('more-menu');
-  await expect(sheet.getByRole('button', { name: 'Тренировки' })).toBeVisible();
-  await shot(page, info, 'more-menu');
-
-  await sheet.getByRole('button', { name: 'Совет' }).click();
-  await expect(sheet).toBeHidden();
+  await nav.getByRole('button', { name: 'Офис' }).click();
+  await page.getByTestId('card-career').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Совет');
+  // На экране второго уровня табы разделов остаются внизу.
+  await expect(nav.getByRole('button')).toHaveCount(6);
 });
 
 test('на 1024×768 полоса разделов помещается, страница не прокручивается вбок', async ({ page }, info) => {
   test.skip(info.project.name !== 'wide', 'проверка про верхнюю полосу');
-  // Окно ноутбука уже 1280: широкая раскладка, но всем вкладкам и значкам тесно.
+  // Окно ноутбука уже 1280: широкая раскладка, но шапке тесно.
   await page.setViewportSize({ width: 1024, height: 768 });
 
-  const nav = page.getByRole('navigation');
-  const strip = nav.getByRole('list');
-  for (const tab of ['Хаб', 'Почта', 'Матч', 'Таблица', 'Календарь', 'Состав', 'Тренировки', 'Трансферы', 'Сезон', 'Совет', 'Академия']) {
+  for (const tab of ['Хаб', 'Почта', 'Матч', 'Таблица', 'Календарь', 'Состав', 'Тренировки', 'Трансферы', 'Сезон', 'Совет', 'Академия', 'Финансы']) {
     await open(page, tab);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow, tab).toBeLessThanOrEqual(0);
   }
-  // Значки справа видны без прокрутки полосы, вкладки не мельче 44px.
-  expect(await strip.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-  await expect(page.getByTestId('settings-button')).toBeInViewport({ ratio: 1 });
-  const buttons = nav.getByRole('button');
-  for (let i = 0; i < (await buttons.count()); i += 1) {
-    const box = await buttons.nth(i).boundingBox();
-    if (box !== null) {
-      expect(box.width).toBeGreaterThanOrEqual(MIN_TAP);
-    }
-  }
+  await open(page, 'Хаб');
+  const nav = page.getByRole('navigation', { name: 'Разделы' }).filter({ visible: true });
+  // Вкладки не переносятся и не прокручиваются, клуб справа виден целиком.
+  expect(await nav.getByRole('list').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(page.locator('.top__club')).toBeInViewport({ ratio: 1 });
   await shot(page, info, 'nav-1024');
 });
 
@@ -1240,12 +1228,8 @@ test('пауза: перезапуск сезона с подтверждени�
   await expect(page.getByRole('button', { name: 'Сбросить' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'В меню' })).toHaveCount(0);
 
-  if (info.project.name === 'wide') {
-    await page.getByTestId('pause-button').click();
-  } else {
-    await page.getByTestId('more-button').click();
-    await page.getByTestId('more-menu').getByRole('button', { name: 'Пауза и сохранения' }).click();
-  }
+  // Пауза — в полосе подсказок кнопок, как ≡ в FC: мышью и пальцем тоже.
+  await page.getByTestId('prompts').getByText('Пауза').click();
   const pause = page.getByTestId('pause-menu');
   await expect(pause).toBeVisible();
   await shot(page, info, 'pause');

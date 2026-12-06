@@ -1,8 +1,8 @@
 /** Панель справки: действия с их клавишами и кнопками геймпада. */
 import type { UiAction } from '../state/actions.ts';
 import { keyLabel } from '../state/actions.ts';
-import { padLabel } from '../state/gamepad.ts';
 import { Button } from './index.tsx';
+import { padGlyph } from './Shell.tsx';
 import { useI18n } from '../i18n/index.ts';
 
 export interface HotkeysProps {
@@ -21,7 +21,7 @@ export function Hotkeys({ actions, onClose }: HotkeysProps): React.JSX.Element {
           {listed.map((action) => (
             <li key={action.id} className="hotkeys__row" data-enabled={action.enabled}>
               <kbd className="hotkeys__key">{keyLabel(action)}</kbd>
-              <kbd className="hotkeys__key hotkeys__key--pad">{padLabel(action.id)}</kbd>
+              <kbd className="hotkeys__key hotkeys__key--pad">{padGlyph(action.pad)}</kbd>
               <span className="hotkeys__title">{action.title}</span>
             </li>
           ))}
