@@ -19,7 +19,7 @@ import { MenuScreen } from './screens/MenuScreen.tsx';
 import { NewCareerScreen } from './screens/NewCareerScreen.tsx';
 import { SeasonScreen } from './screens/SeasonScreen.tsx';
 import { SquadHubScreen } from './screens/SquadHubScreen.tsx';
-import { SquadScreen } from './screens/SquadScreen.tsx';
+import { TacticsScreen, TeamManagementScreen } from './screens/TeamScreens.tsx';
 import { TableScreen } from './screens/TableScreen.tsx';
 import { TrainingScreen } from './screens/TrainingScreen.tsx';
 import { TransfersScreen } from './screens/TransfersScreen.tsx';
@@ -99,12 +99,9 @@ function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
     case 'squadHub':
       return <SquadHubScreen game={game} />;
     case 'teamManagement':
+      return <TeamManagementScreen game={game} />;
     case 'tactics':
-      return (
-        <LegacyScreen game={game}>
-          <SquadScreen game={game} />
-        </LegacyScreen>
-      );
+      return <TacticsScreen game={game} />;
     case 'development':
       return (
         <LegacyScreen game={game}>

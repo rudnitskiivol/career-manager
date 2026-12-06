@@ -1,0 +1,52 @@
+{
+  "tab.squad": "Состав",
+  "tab.tactics": "Тактика",
+  "plate": "{name} · {position} · {rating}",
+  "injury": {
+    "one": "травма · {count} день",
+    "few": "травма · {count} дня",
+    "many": "травма · {count} дней",
+    "other": "травма · {count} дня"
+  },
+  "ban": {
+    "one": "дисквал. · {count} матч",
+    "few": "дисквал. · {count} матча",
+    "many": "дисквал. · {count} матчей",
+    "other": "дисквал. · {count} матча"
+  },
+  "info.title": "Информация",
+  "info.traits": "Особенности",
+  "info.energy": "Энергия",
+  "info.inSquad": "В составе",
+  "info.starter": "основа",
+  "info.sub": "запас",
+  "info.positions": "Позиции",
+  "pick": "Выбрать / заменить",
+  "editTactics": "Изменить тактику",
+  "formation": "Схема",
+  "strength": "Сила",
+  "chemistry": "Сыгранность",
+  "bench": "Запасные",
+  "reserves": "Резерв",
+  "hint": "нажмите на двух игроков, чтобы поменять их",
+  "hintFrom": "выберите, с кем поменять {name}",
+  "readiness": "Готовность {fitness}% · сыгранность {chemistry}%",
+  "prevFormation": "Предыдущая схема",
+  "nextFormation": "Следующая схема",
+  "counter": "{index} из {count}",
+  "placement": "Расстановка {formation}",
+  "fromPosition": "с позиции {position}",
+  "schemes": "Схемы",
+  "schemesNote": "Сила команды в каждой схеме — с лучшими доступными игроками.",
+  "inScheme": "Состав в схеме",
+  "offPosition": "Не на своей позиции",
+  "offCount": {
+    "one": "{count} игр.",
+    "few": "{count} игр.",
+    "many": "{count} игр.",
+    "other": "{count} игр."
+  },
+  "none": "нет",
+  "unavailable": "Недоступны",
+  "offNote": "Игрок не на своей позиции теряет в рейтинге: на соседней меньше, на дальней больше."
+}

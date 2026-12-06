@@ -294,7 +294,8 @@ test('состав показывает расстановку, основу и 
   // Расстановка — 11 слотов на поле в «Управлении командой».
   await open(page, 'Управление командой');
   const pitch = page.getByRole('region', { name: /^Расстановка клуба / });
-  await expect(pitch.getByRole('combobox')).toHaveCount(11);
+  await expect(pitch.getByRole('button')).toHaveCount(11);
+  await shot(page, info, 'team');
 });
 
 test('экран игрока открывается из состава и матча, Esc закрывает', async ({ page }, info) => {
@@ -445,7 +446,7 @@ test('номера и черты видны, номер меняется на э
   await expect(page.locator('.shirt-number').first()).toHaveText(/^\d+$/);
 
   await open(page, 'Управление командой');
-  await expect(page.locator('.pitch .shirt-number[data-number="1"]')).toBeVisible();
+  await expect(page.locator('.pitch-fc .shirt-number[data-number="1"]')).toBeVisible();
   await open(page, 'Состав');
   const table = page.getByRole('table', { name: /^Состав клуба / });
   const links = table.locator('.player-link');
@@ -469,22 +470,25 @@ test('номера и черты видны, номер меняется на э
 
 test('перестановка в слоте и автосостав меняют силу линий', async ({ page }, info) => {
   await open(page, 'Управление командой');
-  const attack = page.getByText('Атака').locator('..').getByText(/^\d+$/);
-  const before = Number(await attack.innerText());
+  const strength = page.getByTestId('team-strength');
+  const before = Number(await strength.innerText());
 
-  // В слот форварда ставится вратарь: атака обязана просесть.
-  const slot = page.getByRole('combobox', { name: /^Слот 11/ });
-  const keeperOption = slot.locator('option', { hasText: 'ВРТ' }).first();
-  await slot.selectOption((await keeperOption.getAttribute('value')) ?? '');
-  const spoiled = Number(await attack.innerText());
-  expect(spoiled).toBeLessThan(before);
+  // Форварда меняют на вратаря со скамейки: сила обязана просесть.
+  const pitch = page.getByRole('region', { name: /^Расстановка клуба / });
+  await pitch.getByRole('button', { name: / · ФРВ · / }).first().click();
+  await page.locator('.benchcard').filter({ hasText: 'ВРТ' }).first().click();
+  await expect(pitch.getByRole('button', { name: / · ФРВ · / }).first()).toBeVisible();
+  await expect.poll(async () => Number(await strength.innerText())).toBeLessThan(before);
+  const spoiled = Number(await strength.innerText());
   await shot(page, info, 'squad-spoiled');
 
   await page.getByRole('button', { name: 'Автосостав' }).click();
-  expect(Number(await attack.innerText())).toBeGreaterThan(spoiled);
+  await expect.poll(async () => Number(await strength.innerText())).toBeGreaterThan(spoiled);
 
-  await page.getByRole('combobox', { name: 'Формация' }).selectOption('4-2-3-1');
-  await expect(page.getByRole('combobox', { name: /АПЗ/ })).toBeVisible();
+  // Тактика — соседняя подвкладка: схемы листаются, расстановка следует за схемой.
+  await page.getByRole('navigation', { name: 'Вкладки экрана' }).getByRole('button', { name: 'Тактика' }).click();
+  await page.getByRole('button', { name: /^4-2-3-1/ }).click();
+  await expect(page.getByRole('region', { name: 'Расстановка 4-2-3-1' })).toContainText('АПЗ');
   await shot(page, info, 'squad-tactics');
 });
 
