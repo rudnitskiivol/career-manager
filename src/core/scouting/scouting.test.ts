@@ -25,6 +25,7 @@ import {
   MAX_MARKET_SCOUTS,
   OVERALL_RANGE,
   POTENTIAL_RANGE,
+  reportDaysLeft,
 } from './scouting.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
@@ -140,6 +141,13 @@ describe('скауты рынка', () => {
   it('своего игрока разведывать нельзя', () => {
     const state = scouted(3);
     expect(scoutPlayer(state, state.scouting.scouts[0]?.id as string, ownClub.squad[0]?.id).error).toBe('own-player');
+  });
+
+  it('дни до отчёта: с нуля — как калибровка, с частичным знанием — меньше, при полном — ноль', () => {
+    expect(reportDaysLeft(5, 0)).toBe(5);
+    expect(reportDaysLeft(1, 0)).toBe(13);
+    expect(reportDaysLeft(3, 60)).toBe(3);
+    expect(reportDaysLeft(3, FULL_KNOWLEDGE)).toBe(0);
   });
 
   it('калибровка: уровень 5 доводит до отчёта за 5 дней, уровень 1 — за 13', () => {

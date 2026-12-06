@@ -81,6 +81,12 @@ export function dailyGain(level: number): number {
   return GAIN_BASE + GAIN_PER_LEVEL * clampInt(level, 1, 5);
 }
 
+/** Дней до полного отчёта скаута этого уровня при текущем знании. */
+export function reportDaysLeft(level: number, pct: number): number {
+  const gain = dailyGain(level);
+  return Math.trunc((Math.max(FULL_KNOWLEDGE - pct, 0) + gain - 1) / gain);
+}
+
 export function marketScoutFee(level: number): number {
   return clampInt(level, 1, 5) * MARKET_SCOUT_FEE_PER_LEVEL;
 }

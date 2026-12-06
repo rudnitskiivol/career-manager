@@ -678,6 +678,7 @@ export {
   OVERALL_RANGE,
   POTENTIAL_RANGE,
   ratingRange,
+  reportDaysLeft,
   SCOUTING_ERRORS,
 } from './scouting/scouting.ts';
 export type { NetworkOutcome } from './season/network.ts';
