@@ -2082,3 +2082,254 @@ h3 {
     display: none;
   }
 }
+
+/* ------------------------------------------------------------- «Игроки» */
+
+.lines {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.lines b {
+  color: var(--color-text);
+}
+
+.lines__total {
+  width: 40px;
+  height: 40px;
+  color: var(--color-accent);
+}
+
+.squadhub__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
+  align-items: start;
+  padding-top: 12px;
+}
+
+.hub-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+
+.hub-table th {
+  height: 32px;
+  padding: 0 8px;
+  color: var(--color-dim);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: start;
+}
+
+.hub-table td {
+  height: 46px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--color-line);
+  white-space: nowrap;
+}
+
+.hub-row {
+  cursor: pointer;
+}
+
+.hub-row:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.hub-row.is-sel td {
+  background: rgba(53, 212, 154, 0.14);
+  border-bottom-color: transparent;
+  box-shadow: inset 0 1px 0 var(--color-accent), inset 0 -1px 0 var(--color-accent);
+}
+
+.hub-row.is-sel td:first-child {
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
+  box-shadow: inset 1px 1px 0 var(--color-accent), inset 0 -1px 0 var(--color-accent);
+}
+
+.hub-row.is-sel td:last-child {
+  border-start-end-radius: 6px;
+  border-end-end-radius: 6px;
+  box-shadow: inset -1px 1px 0 var(--color-accent), inset 0 -1px 0 var(--color-accent);
+}
+
+.hub-row[data-unavailable] {
+  opacity: 0.7;
+}
+
+.trend {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.trend[data-trend='up'] {
+  color: var(--color-accent);
+}
+
+.trend[data-trend='flat'] {
+  color: var(--color-muted);
+}
+
+.trend[data-trend='down'] {
+  color: var(--rating-poor);
+}
+
+.mood {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-draw);
+}
+
+.mood[data-tone='win'] {
+  background: var(--color-accent);
+}
+
+.mood[data-tone='loss'] {
+  background: var(--color-loss);
+}
+
+b[data-tone='win'] {
+  color: var(--color-accent);
+}
+
+b[data-tone='loss'] {
+  color: var(--color-loss);
+}
+
+/* Меню действий под строкой, тремя группами, как в FC. */
+.rowmenu td {
+  height: auto;
+  padding: 10px 8px 14px;
+  background: rgba(7, 13, 16, 0.55);
+}
+
+.rowmenu__groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+
+.rowmenu__group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rowmenu__title {
+  color: var(--color-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rowmenu__item {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-surface-3);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rowmenu__item:hover,
+.rowmenu__item:focus-visible {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+.hub-side {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+}
+
+.hub-side__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.hub-side__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hub-side__ovr {
+  font-size: 24px;
+}
+
+.hub-side__last {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.hub-side__title {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hub-side__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 18px;
+}
+
+.hub-side .prow {
+  min-height: 32px;
+}
+
+.hub-side__traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 1100px) {
+  .squadhub__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hub-side {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .squadhub__list {
+    overflow-x: auto;
+  }
+
+  .lines__count {
+    display: none;
+  }
+
+  /* Атмосфера раздевалки остаётся в шапке и на телефоне. */
+  .squadhub .top__right {
+    display: flex;
+    margin-inline-start: auto;
+  }
+}

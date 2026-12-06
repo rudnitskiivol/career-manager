@@ -144,7 +144,7 @@ test('навигация открывает все экраны', async ({ page 
     ['Почта', 'Почта'],
     ['Таблица', 'Таблица'],
     ['Календарь', 'Календарь'],
-    ['Состав', 'Состав'],
+    ['Состав', 'Игроки'],
     ['Тренировки', 'Тренировки'],
     ['Трансферы', 'Трансферы'],
     ['Сезон', 'Сезон'],
@@ -279,13 +279,22 @@ test('бомбардиры лиги заполняются за сезон', asy
 
 test('состав показывает расстановку, основу и стоимость', async ({ page }, info) => {
   await open(page, 'Состав');
-  // Расстановка — 11 слотов на поле, ниже таблица из 25 игроков с шапкой.
+  // «Игроки»: 25 строк с шапкой, основа и запас помечены у строк.
+  const list = page.getByRole('table', { name: /^Состав клуба / });
+  await expect(list.getByRole('row')).toHaveCount(26);
+  await expect(list.locator('tr[data-lineup="xi"]')).toHaveCount(11);
+  await expect(list.locator('tr[data-lineup="bench"]')).toHaveCount(7);
+  // Выбранная строка раскрывает меню действий тремя группами.
+  await list.getByRole('row').nth(2).getByRole('cell').nth(3).click();
+  await expect(page.getByRole('menu', { name: /^Действия: / })).toBeVisible();
+  await shot(page, info, 'squad');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu', { name: /^Действия: / })).toHaveCount(0);
+
+  // Расстановка — 11 слотов на поле в «Управлении командой».
+  await open(page, 'Управление командой');
   const pitch = page.getByRole('region', { name: /^Расстановка клуба / });
   await expect(pitch.getByRole('combobox')).toHaveCount(11);
-  await expect(page.getByRole('row')).toHaveCount(26);
-  await expect(page.getByText('да', { exact: true })).toHaveCount(11);
-  await expect(page.getByText('зап.', { exact: true })).toHaveCount(7);
-  await shot(page, info, 'squad');
 });
 
 test('экран игрока открывается из состава и матча, Esc закрывает', async ({ page }, info) => {
@@ -293,7 +302,7 @@ test('экран игрока открывается из состава и ма
   await quickSim(page);
   await open(page, 'Состав');
   const first = page.getByRole('table', { name: /^Состав клуба / }).locator('.player-link').first();
-  const name = await first.innerText();
+  const name = (await first.getAttribute('aria-label')) ?? '';
   await first.click();
   await expect(panel.getByRole('heading', { name })).toBeVisible();
   await expect(panel.getByRole('heading', { name: 'Атрибуты' })).toBeVisible();
@@ -318,10 +327,11 @@ test('экран игрока открывается из состава и ма
 
 test('контракт своего игрока продлевается переговорами', async ({ page }, info) => {
   await open(page, 'Состав');
-  await expect(page.getByRole('heading', { name: 'Истекающие контракты' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Вкладки экрана' }).getByRole('button', { name: 'Контракты' }).click();
   const squad = page.getByRole('table', { name: /^Состав клуба / });
+  await expect(squad.getByRole('columnheader', { name: 'Контракт' })).toBeVisible();
   const first = squad.locator('.player-link').first();
-  const name = await first.innerText();
+  const name = (await first.getAttribute('aria-label')) ?? '';
   await first.click();
   const panel = page.getByTestId('player-panel');
   await panel.getByRole('button', { name: 'Продлить контракт' }).click();
@@ -418,8 +428,8 @@ test('мораль объясняет себя: причины в карточк
     await quickSim(page);
   }
   await open(page, 'Состав');
-  await expect(page.getByText(/ · атмосфера \d+/)).toBeVisible();
-  const lineup = page.getByRole('table', { name: /^Состав клуба / }).getByRole('row').filter({ hasText: 'да' }).first();
+  await expect(page.getByText(/атмосфера \d+/)).toBeVisible();
+  const lineup = page.getByRole('table', { name: /^Состав клуба / }).locator('tr[data-lineup="xi"]').first();
   await lineup.locator('.player-link').click();
   const panel = page.getByTestId('player-panel');
   const reasons = panel.getByTestId('morale-reasons');
@@ -434,14 +444,15 @@ test('номера и черты видны, номер меняется на э
   await open(page, 'Матч');
   await expect(page.locator('.shirt-number').first()).toHaveText(/^\d+$/);
 
-  await open(page, 'Состав');
+  await open(page, 'Управление командой');
   await expect(page.locator('.pitch .shirt-number[data-number="1"]')).toBeVisible();
+  await open(page, 'Состав');
   const table = page.getByRole('table', { name: /^Состав клуба / });
   const links = table.locator('.player-link');
   // Черты есть не у каждого: ищем первого игрока с ними.
   let name = '';
   for (let i = 0; i < (await links.count()); i += 1) {
-    name = await links.nth(i).innerText();
+    name = (await links.nth(i).getAttribute('aria-label')) ?? '';
     await links.nth(i).click();
     if (await panel.getByTestId('player-traits').isVisible()) break;
     await page.keyboard.press('Escape');
@@ -457,7 +468,7 @@ test('номера и черты видны, номер меняется на э
 });
 
 test('перестановка в слоте и автосостав меняют силу линий', async ({ page }, info) => {
-  await open(page, 'Состав');
+  await open(page, 'Управление командой');
   const attack = page.getByText('Атака').locator('..').getByText(/^\d+$/);
   const before = Number(await attack.innerText());
 
@@ -625,13 +636,18 @@ test('новичок из-за границы приходит несыгран�
   await expect(panel.getByTestId('talk-note')).toHaveText('контракт подписан, игрок в команде');
   await panel.getByRole('button', { name: 'Закрыть' }).click();
 
-  await open(page, 'Состав');
-  const squadTable = page.getByRole('table').filter({ hasText: name }).first();
-  const header = await squadTable.getByRole('columnheader').allInnerTexts();
-  const column = header.findIndex((title) => title.trim() === 'Сыгр.');
-  expect(column).toBeGreaterThan(-1);
-  const cell = squadTable.getByRole('row').filter({ hasText: name }).getByRole('cell').nth(column);
-  const before = Number((await cell.innerText()).replace('%', ''));
+  // Сыгранность — в карточке выбранного игрока справа от списка.
+  const chemistryOf = async () => {
+    await open(page, 'Состав');
+    const squadTable = page.getByRole('table', { name: /^Состав клуба / });
+    await squadTable.getByRole('row').filter({ hasText: name }).getByRole('cell').nth(3).click();
+    await page.keyboard.press('Escape');
+    const side = page.getByRole('complementary', { name: 'Выбранный игрок' });
+    await expect(side).toContainText(name.split(' ').pop() ?? name, { ignoreCase: true });
+    const value = await side.locator('.prow').filter({ hasText: 'Сыгранность' }).locator('b').innerText();
+    return Number(value.replace('%', ''));
+  };
+  const before = await chemistryOf();
   expect(before).toBeLessThan(100);
   await shot(page, info, 'chemistry');
 
@@ -640,10 +656,7 @@ test('новичок из-за границы приходит несыгран�
     await toMatchDay(page);
     await quickSim(page);
   }
-  await open(page, 'Состав');
-  await expect
-    .poll(async () => Number((await cell.innerText()).replace('%', '')))
-    .toBeGreaterThan(before);
+  expect(await chemistryOf()).toBeGreaterThan(before);
 });
 
 test('скаут рынка разведывает иностранца: диапазон сменяется точной силой', async ({ page }, info) => {

@@ -74,7 +74,7 @@ test('пример пакета загружается, карьера идёт 
   // Фото из пакета — у двух игроков, остальные с процедурными портретами; флаг — у каждого.
   const table = page.locator('table').filter({ hasText: 'Mikael Strand' }).first();
   await expect(table.locator('img.portrait--photo')).toHaveCount(2);
-  await expect(table.locator('img.flag').first()).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Выбранный игрок' }).locator('img.flag')).toBeVisible();
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/league-pack-squad.png`, fullPage: true });
 
   await page.getByRole('button', { name: 'Mikael Strand' }).filter({ visible: true }).first().click();

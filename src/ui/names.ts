@@ -8,12 +8,19 @@ export interface NameParts {
   readonly last: string;
 }
 
+/** Приставки фамилий со строчной буквы: «Gijs de Vries» → фамилия «de Vries». */
+const PARTICLES = new Set(['de', 'da', 'di', 'do', 'dos', 'das', 'del', 'della', 'der', 'den', 'van', 'von', 'le', 'la', 'du', 'ter', 'ten', 'bin', 'al', 'el']);
+
 export function nameParts(name: string): NameParts {
   const words = name.trim().split(/\s+/);
   if (words.length <= 1) {
     return { first: '', last: words[0] ?? '' };
   }
-  return { first: words.slice(0, -1).join(' '), last: words[words.length - 1] ?? '' };
+  let start = words.length - 1;
+  while (start > 1 && PARTICLES.has(words[start - 1] ?? '')) {
+    start -= 1;
+  }
+  return { first: words.slice(0, start).join(' '), last: words.slice(start).join(' ') };
 }
 
 /** «Marco Calvo» → «M. Calvo». */

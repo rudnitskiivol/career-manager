@@ -18,6 +18,7 @@ import { MatchScreen } from './screens/MatchScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
 import { NewCareerScreen } from './screens/NewCareerScreen.tsx';
 import { SeasonScreen } from './screens/SeasonScreen.tsx';
+import { SquadHubScreen } from './screens/SquadHubScreen.tsx';
 import { SquadScreen } from './screens/SquadScreen.tsx';
 import { TableScreen } from './screens/TableScreen.tsx';
 import { TrainingScreen } from './screens/TrainingScreen.tsx';
@@ -96,6 +97,7 @@ function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
         </LegacyScreen>
       );
     case 'squadHub':
+      return <SquadHubScreen game={game} />;
     case 'teamManagement':
     case 'tactics':
       return (

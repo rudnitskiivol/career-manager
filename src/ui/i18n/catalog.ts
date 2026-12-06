@@ -38,6 +38,7 @@ import transfers from './locales/ru/transfers.json';
 import shell from './locales/ru/shell.json';
 import central from './locales/ru/central.json';
 import prematch from './locales/ru/prematch.json';
+import squadHub from './locales/ru/squadHub.json';
 // @imports
 
 export const RU = {
@@ -75,6 +76,7 @@ export const RU = {
   shell,
   central,
   prematch,
+  squadHub,
   // @namespaces
 } as const;
 
