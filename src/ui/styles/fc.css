@@ -2905,6 +2905,19 @@ b[data-tone='loss'] {
   min-width: 0;
 }
 
+.talks__club {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.talks__clubname {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
 .talks__reply {
   margin: 0;
   padding: 16px 20px;

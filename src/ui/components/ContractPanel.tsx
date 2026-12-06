@@ -30,7 +30,7 @@ import { PlayerCard } from './PlayerPanel.tsx';
 import { Pill, ScreenHeader, ValueRow } from './Shell.tsx';
 
 /** Деньги строкой FC: «◄ сумма ►» и поле, куда сумму можно вписать. */
-function MoneyRow({
+export function MoneyRow({
   label,
   note,
   value,

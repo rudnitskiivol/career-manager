@@ -77,5 +77,22 @@
     "other": "Терпения на {count} предложения"
   },
   "patienceOut": "Терпение кончилось",
-  "agentSays": "Агент: игрок рассчитывает на роль «{role}» и {amount} в неделю."
+  "agentSays": "Агент: игрок рассчитывает на роль «{role}» и {amount} в неделю.",
+  "tab.club": "Клуб",
+  "tab.player": "Игрок",
+  "headLine": "{kind} · {club}",
+  "roleThere": "Роль в клубе",
+  "integrationLabel": "Вживание",
+  "integrationValue": "{bond} · {pct}%",
+  "stepClub": "Шаг 1 из 2: сумма с клубом",
+  "stepPlayer": "Шаг 2 из 2: контракт с игроком",
+  "budgetNote": "Бюджет {amount}",
+  "sellOnNote": "Клубу проще согласиться",
+  "bidsTitle": "Ставки",
+  "patienceLeftBids": {
+    "one": "Терпения на {count} ставку",
+    "few": "Терпения на {count} ставки",
+    "many": "Терпения на {count} ставок",
+    "other": "Терпения на {count} ставки"
+  }
 }
