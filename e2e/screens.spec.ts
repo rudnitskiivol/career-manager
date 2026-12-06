@@ -296,9 +296,16 @@ test('экран игрока открывается из состава и ма
   const name = await first.innerText();
   await first.click();
   await expect(panel.getByRole('heading', { name })).toBeVisible();
-  await expect(panel.getByText('Атрибуты')).toBeVisible();
-  await expect(panel.getByText('Средняя оценка')).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Атрибуты' })).toBeVisible();
+  await expect(panel.getByText('средняя', { exact: true })).toBeVisible();
   await shot(page, info, 'player');
+  // Подвкладки листаются L1/R1 (Q/E), соседи по составу — ◄ ►.
+  await page.keyboard.press('KeyE');
+  await page.keyboard.press('KeyE');
+  await expect(panel.getByRole('heading', { name: 'Оценки за сезон' })).toBeVisible();
+  await shot(page, info, 'player-stats');
+  await panel.getByRole('button', { name: 'Следующий игрок' }).click();
+  await expect(panel.getByRole('heading', { name })).toHaveCount(0);
   await panel.getByRole('button', { name: 'Закрыть' }).click();
   await expect(panel).toBeHidden();
 

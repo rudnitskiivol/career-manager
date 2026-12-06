@@ -208,13 +208,18 @@ export interface Game {
   readonly busy: Busy | undefined;
 }
 
+/** Подвкладки профиля игрока. */
+export type PlayerTab = 'overview' | 'attributes' | 'stats';
+
 export interface GameApi extends Game {
   /** Открыть экран, при необходимости сразу на подвкладке (карточка «Контракты» → «Игроки · Контракты»). */
   readonly openScreen: (screen: ScreenId, tab?: string) => void;
   readonly setTab: (tab: string) => void;
   /** Игрок, чей экран открыт поверх раздела; undefined — экран закрыт. */
   readonly viewedPlayer: string | undefined;
-  readonly openPlayer: (playerId: string) => void;
+  /** Подвкладка профиля при открытии. */
+  readonly playerTab: PlayerTab;
+  readonly openPlayer: (playerId: string, tab?: PlayerTab) => void;
   readonly closePlayer: () => void;
   /** Выйти в главное меню: карьера остаётся в состоянии и в автосейве. */
   readonly openMenu: () => void;
@@ -414,7 +419,11 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   }, [game, writeSlot]);
 
   const [viewedPlayer, setViewedPlayer] = useState<string | undefined>(undefined);
-  const openPlayer = useCallback((playerId: string) => setViewedPlayer(playerId), []);
+  const [playerTab, setPlayerTab] = useState<PlayerTab>('overview');
+  const openPlayer = useCallback((playerId: string, tab: PlayerTab = 'overview') => {
+    setViewedPlayer(playerId);
+    setPlayerTab(tab);
+  }, []);
   const closePlayer = useCallback(() => setViewedPlayer(undefined), []);
 
   // Переход в другой раздел закрывает экран игрока: он открыт поверх прежнего.
@@ -891,6 +900,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       openScreen,
       setTab,
       viewedPlayer,
+      playerTab,
       openPlayer,
       closePlayer,
       openMenu,
@@ -959,6 +969,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       openScreen,
       setTab,
       viewedPlayer,
+      playerTab,
       openPlayer,
       closePlayer,
       openMenu,

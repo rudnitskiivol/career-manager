@@ -66,7 +66,7 @@ export function TrainingScreen({ game }: { readonly game: GameApi }): React.JSX.
       render: (player) => {
         const plan = planOf(development, player.id);
         if (plan === undefined) {
-          return <Button onClick={() => game.openPlayer(player.id)}>{t('training.assign')}</Button>;
+          return <Button onClick={() => game.openPlayer(player.id, 'attributes')}>{t('training.assign')}</Button>;
         }
         return (
           <span data-testid="dev-plan-row">

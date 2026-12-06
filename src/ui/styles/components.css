@@ -776,13 +776,6 @@ button.calendar__cell:hover {
   min-width: 0;
 }
 
-.player-card__nation {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-sm);
-}
-
 /** Имя клуба с эмблемой: в таблицах, плитках и заголовках. */
 .club-name {
   display: inline-flex;
@@ -912,101 +905,6 @@ button.calendar__cell:hover {
   .pitch__meta {
     display: none;
   }
-}
-
-/** Карточка игрока: сила и позиция слева крупно, имя и состояние справа. */
-.player-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.player-card__rating {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 72px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-2);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--color-accent) 30%, var(--color-surface-2)), var(--color-surface-2));
-  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, var(--color-line));
-}
-
-.player-card__overall {
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.player-card__position {
-  color: var(--color-muted);
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.player-card__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.player-card__name {
-  margin: 0;
-  font-size: var(--font-lg);
-}
-
-.player-card__meta {
-  color: var(--color-muted);
-  font-size: var(--font-sm);
-}
-
-.player-panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  width: min(760px, 100%);
-}
-
-.attribute {
-  display: grid;
-  grid-template-columns: 76px 1fr 28px;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.attribute__bar {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--color-surface-2);
-  overflow: hidden;
-}
-
-.attribute__bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--color-accent);
-}
-
-.player-panel__recent {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--font-sm);
-}
-
-.player-panel__recent li {
-  display: grid;
-  grid-template-columns: 100px 1fr auto auto;
-  align-items: center;
-  gap: var(--space-3);
 }
 
 /** Имя игрока как ссылка на его экран. */
@@ -1263,12 +1161,3 @@ button.calendar__cell:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.player-panel__traits {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--font-sm);
-}

@@ -1681,3 +1681,404 @@ h3 {
     flex-wrap: wrap;
   }
 }
+
+/* ---------------------------------------------------------- профиль игрока */
+
+/** Профиль — во весь экран поверх раздела, как экран игрока в FC. */
+.profile {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding-bottom: 72px;
+  background:
+    radial-gradient(ellipse 70% 55% at 60% 42%, #1d3a42 0%, rgba(13, 28, 33, 0) 70%),
+    linear-gradient(180deg, #0c171b 0%, #0a1316 100%);
+}
+
+/* Оверлей вне `.app`: поля шапки — свои. */
+.profile > .top {
+  padding: 0 48px;
+}
+
+.profile__nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.profile__nav .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.profile__body {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 420px) minmax(0, 376px);
+  gap: 24px;
+  align-items: start;
+  padding: 20px 48px 0;
+}
+
+.profile__body[data-tab='stats'] {
+  grid-template-columns: 340px minmax(0, 420px) minmax(0, 376px);
+}
+
+.profile__card {
+  display: flex;
+  flex-direction: column;
+  min-height: 560px;
+  padding: 26px;
+}
+
+.profile__card .player-card {
+  flex: 1;
+}
+
+.profile__rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+
+.profile__rows .prow {
+  min-height: 38px;
+  font-size: 14px;
+}
+
+.profile__rows .prow:last-child {
+  border-bottom: 0;
+}
+
+.player-number {
+  max-width: 120px;
+  min-height: 32px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+}
+
+.profile__attrs,
+.profile__history {
+  padding: 24px 26px;
+}
+
+.profile__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.profile__attrs .profile__title + * {
+  margin-top: 16px;
+}
+
+.profile__attr-list + .profile__title,
+.profile__attrs .empty + .profile__title {
+  margin-top: 26px;
+}
+
+.profile__attr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.attr__head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.profile__traits,
+.profile__reasons,
+.profile__games {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile__traits li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.profile__traits .chip {
+  flex: none;
+}
+
+.profile__side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profile__season,
+.profile__morale,
+.profile__state {
+  padding: 20px 22px;
+}
+
+.profile__state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.profile__state .bar {
+  margin: 2px 0 8px;
+}
+
+.profile__figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+  text-align: center;
+}
+
+.profile__figures > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile__figures b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.profile__figures .mut {
+  font-size: 11px;
+}
+
+.profile__sub {
+  display: block;
+  margin-top: 16px;
+  font-size: 12px;
+}
+
+.profile__recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.rating-chip {
+  display: inline-block;
+  min-width: 46px;
+  padding: 5px 0;
+  border-radius: 5px;
+  color: #0d1a1e;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.profile__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile__reasons li {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.profile__games li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 14px;
+}
+
+.profile__actions {
+  display: flex;
+  gap: 12px;
+  padding: 16px 48px 0;
+}
+
+.profile .tile {
+  padding: 20px 22px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+/* Карточка игрока: «OVR | POS», имя мелко, ФАМИЛИЯ крупно, портрет. */
+.player-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.player-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.player-card__overall {
+  font-variant-numeric: tabular-nums;
+}
+
+.player-card__bar {
+  color: var(--color-dim);
+}
+
+.player-card__rating .shirt-number {
+  margin-inline-start: auto;
+  font-family: var(--font-body, inherit);
+  font-size: 14px;
+}
+
+.player-card__name {
+  display: flex;
+  flex-direction: column;
+  margin: 14px 0 0;
+  font-weight: 400;
+}
+
+.player-card__first {
+  color: var(--color-muted);
+  font-size: 15px;
+}
+
+.player-card__last {
+  overflow-wrap: anywhere;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.player-card__nation,
+.player-card__club {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.player-card__face {
+  align-self: center;
+  margin: 22px 0;
+}
+
+.player-card__meta {
+  font-size: 13px;
+}
+
+/* В панелях переговоров карточка — строкой: портрет слева, имя рядом. */
+.player-card--compact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: center;
+}
+
+.player-card--compact > * {
+  grid-column: 2;
+}
+
+.player-card--compact .player-card__face {
+  grid-row: 1 / span 5;
+  grid-column: 1;
+  margin: 0;
+}
+
+.player-card--compact .player-card__rating {
+  font-size: 22px;
+}
+
+.player-card--compact .player-card__name {
+  flex-direction: row;
+  gap: 8px;
+  align-items: baseline;
+  margin-top: 4px;
+}
+
+.player-card--compact .player-card__last {
+  font-size: 18px;
+}
+
+@media (max-width: 1180px) {
+  .profile__body,
+  .profile__body[data-tab='stats'] {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .profile__side {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .profile__body,
+  .profile__body[data-tab='stats'] {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .profile__card {
+    min-height: 0;
+  }
+
+  .profile__actions {
+    padding: 16px;
+  }
+
+  .profile > .top {
+    padding: 12px 16px;
+  }
+
+  /* Соседи по составу остаются в шапке профиля и на телефоне. */
+  .profile .top__right {
+    display: flex;
+    margin-inline-start: auto;
+  }
+
+  .profile__nav > .mut {
+    display: none;
+  }
+}

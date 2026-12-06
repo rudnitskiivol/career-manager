@@ -122,7 +122,7 @@ function Terms({
       {owner === undefined ? (
         <h2 className="player-card__name">{player.name}</h2>
       ) : (
-        <PlayerCard player={player} club={owner} />
+        <PlayerCard player={player} club={owner} compact />
       )}
       <p className="screen-header__note">
         {renew

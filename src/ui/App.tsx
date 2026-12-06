@@ -292,6 +292,8 @@ export function App(): React.JSX.Element {
         <PlayerPanel
           season={game.season}
           playerId={game.viewedPlayer}
+          tab={game.playerTab}
+          onOpen={game.openPlayer}
           onNumber={(number) => game.changeNumber(game.viewedPlayer as string, number)}
           onDevelopment={game.development}
           onRenew={() => game.openContract(game.viewedPlayer as string, 'renew')}

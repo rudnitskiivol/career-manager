@@ -125,7 +125,7 @@ function Steps({
 
   return (
     <>
-      <PlayerCard player={player} club={seller} estimate={estimate} />
+      <PlayerCard player={player} club={seller} estimate={estimate} compact />
       <p className="screen-header__note">
         {t(stage === 'player' ? 'contract.step.player' : 'contract.step.club', {
           kind: transferKindLabel(kind),
