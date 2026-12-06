@@ -1,0 +1,61 @@
+{
+  "date": "{weekday}, {date}",
+  "when": "{weekday}, {date}",
+  "nextIn": {
+    "one": "Следующий матч через {count} день",
+    "few": "Следующий матч через {count} дня",
+    "many": "Следующий матч через {count} дней",
+    "other": "Следующий матч через {count} дня"
+  },
+  "matchToday": "Сегодня матч",
+  "seasonOver": "Все туры сыграны",
+  "windowLast": "последний день трансферного окна",
+  "windowOpen": {
+    "one": "трансферное окно: ещё {count} день",
+    "few": "трансферное окно: ещё {count} дня",
+    "many": "трансферное окно: ещё {count} дней",
+    "other": "трансферное окно: ещё {count} дня"
+  },
+  "next": "Следующий матч",
+  "noMatches": "Матчей в сезоне больше нет",
+  "toMatch": "К матчу",
+  "simMenu": "Симуляция",
+  "tasks": "Задачи",
+  "noTasks": "Задач нет",
+  "taskCount": {
+    "one": "{count} задача",
+    "few": "{count} задачи",
+    "many": "{count} задач",
+    "other": "{count} задачи"
+  },
+  "task.injury": {
+    "one": "{player} травмирован — вернётся через {count} день",
+    "few": "{player} травмирован — вернётся через {count} дня",
+    "many": "{player} травмирован — вернётся через {count} дней",
+    "other": "{player} травмирован — вернётся через {count} дня"
+  },
+  "task.ban": {
+    "one": "{player} дисквалифицирован на {count} матч",
+    "few": "{player} дисквалифицирован на {count} матча",
+    "many": "{player} дисквалифицирован на {count} матчей",
+    "other": "{player} дисквалифицирован на {count} матча"
+  },
+  "task.contract": "Продлить контракт: {player}",
+  "task.unread": {
+    "one": "{count} новое письмо",
+    "few": "{count} новых письма",
+    "many": "{count} новых писем",
+    "other": "{count} новых письма"
+  },
+  "cards": "Карточки",
+  "prevCard": "Предыдущая карточка",
+  "nextCard": "Следующая карточка",
+  "flip": "Листать карточки",
+  "fullTable": "Вся таблица",
+  "seasonCard": "Сезон",
+  "objective": "Задача совета",
+  "clubs": "Клубов в лиге",
+  "firstMatch": "Первый матч",
+  "goal": "{club} — {player}",
+  "minute": "{minute}'"
+}

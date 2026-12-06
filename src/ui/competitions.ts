@@ -3,7 +3,19 @@
  * страны, кубок лиги и еврокубки. Календарь, плитка следующего матча и хаб подписывают
  * турнир одинаково.
  */
-import type { ClubId, CupState, Division, EuropeNames, MatchResult, PenaltyScore, SeasonState, World } from '@core/index';
+import type {
+  ClubId,
+  CupState,
+  Division,
+  EuropeNames,
+  MatchEvent,
+  MatchResult,
+  PenaltyScore,
+  PlayerId,
+  PlayerRating,
+  SeasonState,
+  World,
+} from '@core/index';
 import { allDivisions, clubCup, cupRounds, isPlayoffFixture, managedDivision, PLAYOFF_PLACES } from '@core/index';
 import { cupRoundLabel } from './format.ts';
 import { defaultEuroNames, euroMatches, euroShort, euroStageLabel } from './europe.ts';
@@ -20,6 +32,10 @@ export interface ClubMatch {
   readonly awayId: ClubId;
   readonly result?: MatchResult;
   readonly penalties?: PenaltyScore;
+  /** Лента, игрок матча и оценки — у сыгранных матчей, где движок их пишет. */
+  readonly events?: readonly MatchEvent[];
+  readonly playerOfMatch?: PlayerId;
+  readonly ratings?: readonly PlayerRating[];
   /** Подпись турнира и стадии: «Первый дивизион · тур 3», «Кубок лиги · финал». */
   readonly title: string;
   /** Короткая подпись для клетки календаря. */

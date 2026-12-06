@@ -5,7 +5,6 @@
  * русской клавиатуре. Кнопка геймпада — по стандартной раскладке (A/B/X/Y,
  * L1/R1, Menu), как в подсказках FC.
  */
-import { atSeasonEnd, isMatchDay, isSeasonFinished } from '@core/index';
 import type { GameApi, ScreenId, SectionId } from './game.ts';
 import { isSection, SECTION_OF, SECTIONS } from './game.ts';
 import { t } from '../i18n/index.ts';
@@ -153,47 +152,6 @@ function back(game: GameApi, options: UiActionsOptions): void {
     return;
   }
   options.openPause();
-}
-
-/**
- * Действия сезона в Центре: X — «Продолжить» (пробел — та же кнопка), в день
- * тура — выход на матч, Y — быстрая симуляция. Сезон целиком — Shift+пробел.
- * В полосе подсказок их нет, как в FC: кнопки дня стоят на самом экране.
- */
-export function seasonActions(game: GameApi): readonly UiAction[] {
-  const finished = isSeasonFinished(game.season);
-  const idle = !game.season.career.employed;
-  const matchDay = isMatchDay(game.season);
-  return [
-    {
-      ...padAction('X', 'season:continue', t('nav.action.continue'), game.continueDay, true, false),
-      alt: 'Space',
-      enabled: !matchDay && !atSeasonEnd(game.season) && !idle,
-    },
-    {
-      ...padAction('X', 'season:live', t('nav.action.play'), game.beginLive, true, false),
-      alt: 'Space',
-      enabled: matchDay && !idle,
-    },
-    {
-      ...padAction('Y', 'season:round', t('nav.action.quick'), game.nextRound, true, false),
-      alt: 'KeyF',
-      enabled: matchDay && !idle,
-    },
-    {
-      id: 'season:whole',
-      title: t('nav.action.season'),
-      code: 'Space',
-      shift: true,
-      enabled: !finished && !idle,
-      run: game.wholeSeason,
-    },
-    {
-      ...padAction('X', 'season:new', t('nav.action.newSeason'), game.newSeason, true, false),
-      alt: 'KeyN',
-      enabled: finished && !idle,
-    },
-  ];
 }
 
 /** Общие действия карьеры; кнопки экранов приходят слоями поверх (layers.ts). */

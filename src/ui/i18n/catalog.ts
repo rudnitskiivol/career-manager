@@ -36,6 +36,8 @@ import squad from './locales/ru/squad.json';
 import season from './locales/ru/season.json';
 import transfers from './locales/ru/transfers.json';
 import shell from './locales/ru/shell.json';
+import central from './locales/ru/central.json';
+import prematch from './locales/ru/prematch.json';
 // @imports
 
 export const RU = {
@@ -71,6 +73,8 @@ export const RU = {
   season,
   transfers,
   shell,
+  central,
+  prematch,
   // @namespaces
 } as const;
 

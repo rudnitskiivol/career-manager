@@ -185,7 +185,9 @@ export function SectionHeader({
         <div className="top__club">
           <Crest club={club} size={36} />
           <span className="top__club-text">
-            <span className="top__club-name">{club.name}</span>
+            <span className="top__club-name" data-testid="club-name">
+              {club.name}
+            </span>
             <SecurityBar trust={game.season.career.trust} />
           </span>
         </div>

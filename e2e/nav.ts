@@ -52,6 +52,7 @@ export async function open(page: Page, name: string): Promise<void> {
   }
   if (name === 'Матч') {
     await openSection(page, 'Центр');
+    // Итоги матча — по карточке последнего матча в Центре.
     await page.getByRole('button', { name: 'Итоги матча' }).click();
     return;
   }
@@ -64,4 +65,52 @@ export async function open(page: Page, name: string): Promise<void> {
   if (card !== undefined) {
     await page.getByTestId(`card-${card}`).click();
   }
+}
+
+/** Главная кнопка Центра: «Продолжить», «К матчу» или «Новый сезон». */
+export function advanceButton(page: Page) {
+  return page.getByTestId('advance');
+}
+
+/** День тура: в Центре главная кнопка ведёт к матчу. */
+export function matchDayButton(page: Page) {
+  return page.getByRole('button', { name: 'К матчу', exact: true });
+}
+
+/** Быстрая симуляция тура — из предматча, как в FC; из Центра — через «К матчу». */
+export async function quickSim(page: Page): Promise<void> {
+  const matchDay = matchDayButton(page);
+  if (await matchDay.isVisible()) {
+    await matchDay.click();
+  }
+  await page.getByRole('button', { name: 'Быстрая симуляция', exact: true }).click();
+}
+
+/** Живой матч — «Играть матч» на предматче. */
+export async function playLive(page: Page): Promise<void> {
+  const matchDay = matchDayButton(page);
+  if (await matchDay.isVisible()) {
+    await matchDay.click();
+  }
+  await page.getByRole('button', { name: 'Играть матч', exact: true }).click();
+}
+
+/** Вторичные действия симуляции — в меню рядом с «Продолжить». */
+export async function simMenu(page: Page, item: 'Сыграть сезон' | 'Новый сезон') {
+  await page.getByTestId('sim-menu').click();
+  return page.getByRole('menuitem', { name: item });
+}
+
+export async function wholeSeason(page: Page): Promise<void> {
+  await (await simMenu(page, 'Сыграть сезон')).click();
+}
+
+/** Новый сезон: главная кнопка после последнего дня сезона, раньше — пункт меню. */
+export async function newSeason(page: Page): Promise<void> {
+  const advance = page.getByRole('button', { name: 'Новый сезон', exact: true });
+  if (await advance.isVisible()) {
+    await advance.click();
+    return;
+  }
+  await (await simMenu(page, 'Новый сезон')).click();
 }

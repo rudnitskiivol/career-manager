@@ -8,7 +8,7 @@
  * (итерация 38).
  */
 import { expect, test } from '@playwright/test';
-import { open } from './nav.ts';
+import { open, openSection, wholeSeason } from './nav.ts';
 
 
 test.beforeEach(async ({ page }) => {
@@ -36,11 +36,14 @@ test('сезон во втором дивизионе заканчивается
   await onboarding.getByRole('button', { name: 'Начать' }).click();
   await expect(onboarding).toBeHidden();
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bramley Town');
-  await expect(page.getByText(/ · Первый дивизион · сезон тур 1 из 38/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Кубок лиги' })).toBeVisible();
+  await expect(page.getByTestId('club-name')).toHaveText('Bramley Town');
+  await expect(page.getByText(/ · Первый дивизион · тур 1 из 38/)).toBeVisible();
+  // Кубки клуба — на карточке «Турниры» в Офисе.
+  await openSection(page, 'Офис');
+  await expect(page.getByTestId('card-tournaments')).toContainText('Кубок лиги');
+  await openSection(page, 'Центр');
 
-  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await wholeSeason(page);
   await expect(page.getByText('сезон завершён')).toBeVisible();
 
   await open(page, 'Таблица');
@@ -72,5 +75,5 @@ test('сезон во втором дивизионе заканчивается
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/season-promotion.png`, fullPage: true });
 
   await open(page, 'Хаб');
-  await expect(page.getByText(/ · Высший дивизион · сезон тур 1 из 38/)).toBeVisible();
+  await expect(page.getByText(/ · Высший дивизион · тур 1 из 38/)).toBeVisible();
 });

@@ -6,7 +6,7 @@
  * этапа. Если смена движка или баланса сдвинет этот исход, клуб выбирается заново.
  */
 import { expect, test } from '@playwright/test';
-import { open } from './nav.ts';
+import { open, openSection, wholeSeason } from './nav.ts';
 
 
 test.beforeEach(async ({ page }) => {
@@ -33,9 +33,9 @@ test('клуб проходит этап лиги еврокубка', async ({ 
   await onboarding.getByRole('button', { name: 'Начать' }).click();
   await expect(onboarding).toBeHidden();
 
-  // Жребий этапа лиги известен со старта: в хабе плитка турнира с первым соперником.
-  await expect(page.getByRole('heading', { name: 'Лига Континента' })).toBeVisible();
-  await expect(page.getByText(/этап лиги, тур 1 · \d+ сентября/)).toBeVisible();
+  // Жребий этапа лиги известен со старта: турнир — в карточке «Турниры» Офиса.
+  await openSection(page, 'Офис');
+  await expect(page.getByTestId('card-tournaments')).toContainText('Лига Континента');
 
   await open(page, 'Таблица');
   const tournaments = page.getByRole('group', { name: 'Турниры' });
@@ -45,7 +45,7 @@ test('клуб проходит этап лиги еврокубка', async ({ 
   await expect(page.getByText('Сетка появится после этапа лиги.')).toBeVisible();
 
   await open(page, 'Хаб');
-  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await wholeSeason(page);
   await expect(page.getByText('сезон завершён')).toBeVisible();
 
   await open(page, 'Таблица');

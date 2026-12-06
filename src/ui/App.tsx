@@ -10,7 +10,8 @@ import { CareerScreen } from './screens/CareerScreen.tsx';
 import { AcademyScreen } from './screens/AcademyScreen.tsx';
 import { NegotiationPanel } from './components/NegotiationPanel.tsx';
 import { ContractPanel } from './components/ContractPanel.tsx';
-import { HubScreen } from './screens/HubScreen.tsx';
+import { CentralScreen } from './screens/CentralScreen.tsx';
+import { PreMatchScreen } from './screens/PreMatchScreen.tsx';
 import { LiveScreen } from './screens/LiveScreen.tsx';
 import { MailScreen } from './screens/MailScreen.tsx';
 import { MatchScreen } from './screens/MatchScreen.tsx';
@@ -71,7 +72,7 @@ function LegacyScreen({
 function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
   switch (game.screen) {
     case 'hub':
-      return <HubScreen game={game} />;
+      return <CentralScreen game={game} />;
     case 'inbox':
       return (
         <LegacyScreen game={game}>
@@ -87,6 +88,7 @@ function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
     case 'office':
       return <OfficeSection game={game} />;
     case 'prematch':
+      return <PreMatchScreen game={game} />;
     case 'postmatch':
       return (
         <LegacyScreen game={game}>

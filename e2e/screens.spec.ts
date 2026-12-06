@@ -4,7 +4,7 @@
  */
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { open } from './nav.ts';
+import { matchDayButton, newSeason, open, playLive, quickSim, simMenu, wholeSeason } from './nav.ts';
 
 const MIN_TAP = 44;
 
@@ -30,7 +30,7 @@ async function startCareer(page: Page): Promise<void> {
  * живут своей жизнью, и тест не должен зависеть от того, остановится ли время.
  */
 async function toMatchDay(page: Page): Promise<void> {
-  const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
+  const quick = matchDayButton(page);
   for (let step = 0; step < 15 && !(await quick.isVisible()); step += 1) {
     await page.getByRole('button', { name: 'Продолжить' }).click();
   }
@@ -82,7 +82,7 @@ test('главное меню открывает создание карьеры
   await shot(page, info, 'new-career');
 
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Whitmore Park');
+  await expect(page.getByTestId('club-name')).toHaveText('Whitmore Park');
 
   await open(page, 'Совет');
   await expect(page.getByText('Иван Тренер')).toBeVisible();
@@ -98,7 +98,7 @@ test('главное меню открывает создание карьеры
 });
 
 test('«Продолжить» в меню возвращает карьеру из автосейва', async ({ page }) => {
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   // Выход в меню и сохранения — в паузе: в хабе только кнопки, двигающие время.
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('save-note')).toHaveText('автосохранение: autosave');
@@ -110,36 +110,38 @@ test('«Продолжить» в меню возвращает карьеру �
 });
 
 test('хаб показывает клуб, место и следующий матч', async ({ page }, info) => {
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
-  await expect(page.getByText('Следующий матч')).toBeVisible();
-  await expect(page.getByText('Место', { exact: true }).first()).toBeVisible();
+  await expect(page.getByTestId('club-name')).toHaveText('Ashford United');
+  // Центр: дата, ближайшее событие и мини-таблица в карусели карточек.
+  await expect(page.getByTestId('next-event')).toContainText('Ashford United');
+  await expect(page.getByTestId('season-note')).toContainText('тур 1 из 38');
   await shot(page, info, 'hub');
 });
 
-test('в день тура хаб показывает предматч, вне его — нет', async ({ page }, info) => {
-  // Карьера начинается в день первого тура.
+test('в день тура Центр ведёт к предматчу, вне его — нет', async ({ page }, info) => {
+  // Карьера начинается в день первого тура: главная кнопка Центра — «К матчу», как Advance в FC.
+  await matchDayButton(page).click();
   const briefing = page.getByTestId('briefing');
   await expect(briefing).toBeVisible();
   await expect(briefing.getByText(/^Предматч · тур 1, 1 августа · (дома|в гостях) против /)).toBeVisible();
   await expect(briefing.getByText('Не сыграют').first()).toBeVisible();
-  await expect(briefing.getByText('Атака · центр · оборона').first()).toBeVisible();
+  await expect(briefing.getByText('Полузащита').first()).toBeVisible();
   await shot(page, info, 'briefing');
 
-  // Клавиша быстрой симуляции работает только в хабе, где видна сводка.
+  // Клавиша быстрой симуляции работает только на предматче, где видна сводка.
   await open(page, 'Таблица');
   await page.keyboard.press('KeyF');
   await open(page, 'Хаб');
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
   await expect(briefing).toHaveCount(0);
+  await expect(matchDayButton(page)).toHaveCount(0);
 });
 
 test('навигация открывает все экраны', async ({ page }, info) => {
   for (const [tab, heading] of [
     ['Почта', 'Почта'],
-    ['Матч', 'Матч'],
     ['Таблица', 'Таблица'],
     ['Календарь', 'Календарь'],
     ['Состав', 'Состав'],
@@ -148,22 +150,25 @@ test('навигация открывает все экраны', async ({ page 
     ['Сезон', 'Сезон'],
     ['Совет', 'Совет'],
     ['Академия', 'Академия'],
-    ['Хаб', 'Ashford United'],
   ] as const) {
     await open(page, tab);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
   }
+  await open(page, 'Хаб');
+  await expect(page.getByTestId('club-name')).toHaveText('Ashford United');
   await open(page, 'Таблица');
   await expect(page.getByRole('row')).toHaveCount(21);
   await shot(page, info, 'table-empty');
 });
 
 test('сезон симулируется одной кнопкой', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await wholeSeason(page);
   await expect(page.getByText('сезон завершён')).toBeVisible();
   // Туры сыграны, но до 31 мая ещё есть дни: главная кнопка — «Продолжить».
-  await expect(page.getByRole('button', { name: 'Быстрая симуляция' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Сыграть сезон' })).toBeDisabled();
+  await expect(matchDayButton(page)).toHaveCount(0);
+  // Вторичные действия симуляции — в меню рядом с «Продолжить».
+  await expect(await simMenu(page, 'Сыграть сезон')).toBeDisabled();
+  await page.keyboard.press('Escape');
   // До 31 мая: по пути может прийти письмо от игрока — тогда жмём дальше.
   const stop = page.getByTestId('stop-note');
   for (let step = 0; step < 5; step += 1) {
@@ -183,7 +188,7 @@ test('сезон симулируется одной кнопкой', async ({ p
 });
 
 test('один тур двигает календарь и таблицу', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
 
   await open(page, 'Календарь');
@@ -208,7 +213,7 @@ test('один тур двигает календарь и таблицу', asyn
 });
 
 test('живой матч идёт по минутам и закрывается в тур', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Выйти на матч' }).click();
+  await playLive(page);
   // Матч занимает экран целиком: разделы сезона открывать нельзя.
   await expect(page.getByRole('navigation')).toHaveCount(0);
   await expect(page.getByText('0 из 90 минут')).toBeVisible();
@@ -231,16 +236,15 @@ test('живой матч идёт по минутам и закрывается
   await shot(page, info, 'live-finished');
 
   await page.getByRole('button', { name: 'Закрыть матч' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
+  await expect(page.getByTestId('club-name')).toHaveText('Ashford United');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
 });
 
 test('лента матча появляется после тура', async ({ page }, info) => {
-  await open(page, 'Матч');
-  await expect(page.getByText('Сыграйте тур, чтобы увидеть ленту матча')).toBeVisible();
+  // До первого тура карточки последнего матча в Центре нет.
+  await expect(page.getByRole('button', { name: 'Итоги матча' })).toHaveCount(0);
 
-  await open(page, 'Хаб');
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   await open(page, 'Матч');
 
   await expect(page.getByText(/^Тур 1 · /)).toBeVisible();
@@ -261,7 +265,7 @@ test('лента матча появляется после тура', async ({ 
 });
 
 test('бомбардиры лиги заполняются за сезон', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await wholeSeason(page);
   await open(page, 'Таблица');
 
   await expect(page.getByRole('heading', { name: 'Бомбардиры' })).toBeVisible();
@@ -286,7 +290,7 @@ test('состав показывает расстановку, основу и 
 
 test('экран игрока открывается из состава и матча, Esc закрывает', async ({ page }, info) => {
   const panel = page.getByTestId('player-panel');
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   await open(page, 'Состав');
   const first = page.getByRole('table', { name: /^Состав клуба / }).locator('.player-link').first();
   const name = await first.innerText();
@@ -338,7 +342,7 @@ test('свободный агент подписывается в любой д�
   test.setTimeout(180_000);
   for (let season = 2; season <= 3; season += 1) {
     await open(page, 'Хаб');
-    await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+    await wholeSeason(page);
     await open(page, 'Сезон');
     await page.getByRole('button', { name: 'Начать новый сезон' }).click();
     await expect(page.getByText(`сезон ${season} · тур 1 из 38`)).toBeVisible();
@@ -370,7 +374,7 @@ test('финансы: выручка домашнего матча и перен
   for (let round = 0; round < 2; round += 1) {
     await open(page, 'Хаб');
     await toMatchDay(page);
-    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+    await quickSim(page);
   }
   await open(page, 'Совет');
   await expect(page.getByRole('table', { name: 'Последние записи' })).toContainText('выручка матча');
@@ -404,7 +408,7 @@ test('мораль объясняет себя: причины в карточк
   for (let round = 0; round < 2; round += 1) {
     await open(page, 'Хаб');
     await toMatchDay(page);
-    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+    await quickSim(page);
   }
   await open(page, 'Состав');
   await expect(page.getByText(/ · атмосфера \d+/)).toBeVisible();
@@ -419,7 +423,7 @@ test('мораль объясняет себя: причины в карточк
 
 test('номера и черты видны, номер меняется на экране игрока', async ({ page }, info) => {
   const panel = page.getByTestId('player-panel');
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   await open(page, 'Матч');
   await expect(page.locator('.shirt-number').first()).toHaveText(/^\d+$/);
 
@@ -467,7 +471,7 @@ test('перестановка в слоте и автосостав меняю�
 });
 
 test('замены попадают в ленту матча', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   await open(page, 'Матч');
 
   // Счётчик в итоге матча обязан совпадать с числом строк «замена» в ленте.
@@ -488,7 +492,7 @@ test('тренировки меняют акцент, карточки копя�
   await shot(page, info, 'training');
 
   await open(page, 'Хаб');
-  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await wholeSeason(page);
   await open(page, 'Тренировки');
 
   // За 38 туров состав обязан набрать жёлтые карточки хотя бы кому-то.
@@ -504,7 +508,7 @@ test('тренировки меняют акцент, карточки копя�
 });
 
 test('карточки и травмы попадают в ленту матча', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   await open(page, 'Матч');
 
   // Счётчики в итоге матча обязаны совпадать с числом строк в ленте.
@@ -536,7 +540,7 @@ test('слот сохранения возвращает сезон на пре�
   await page.keyboard.press('Escape');
   await expect(pause).toBeHidden();
 
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   // Тур страны из трёх дивизионов считается заметное время: пауза открывается после него.
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -545,7 +549,7 @@ test('слот сохранения возвращает сезон на пре�
   await pause.getByRole('button', { name: 'Вернуться в игру' }).click();
 
   await toMatchDay(page);
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   await expect(page.getByText('тур 3 из 38')).toBeVisible();
 
   // Загрузка закрывает паузу: виден загруженный сезон.
@@ -627,7 +631,7 @@ test('новичок из-за границы приходит несыгран�
   for (let round = 0; round < 2; round += 1) {
     await open(page, 'Хаб');
     await toMatchDay(page);
-    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+    await quickSim(page);
   }
   await open(page, 'Состав');
   await expect
@@ -656,9 +660,8 @@ test('скаут рынка разведывает иностранца: диа�
   const report = page.getByText(`Отчёт скаута: ${name}`);
   for (let step = 0; step < 20 && !(await report.isVisible()); step += 1) {
     await open(page, 'Хаб');
-    const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
-    if (await quick.isVisible()) {
-      await quick.click();
+    if (await matchDayButton(page).isVisible()) {
+      await quickSim(page);
     } else {
       await page.getByRole('button', { name: 'Продолжить' }).click();
     }
@@ -694,7 +697,7 @@ test('план развития: нагрузка и переучивание к
   for (let round = 0; round < 2; round += 1) {
     await open(page, 'Хаб');
     await toMatchDay(page);
-    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+    await quickSim(page);
   }
   await open(page, 'Тренировки');
   await expect(row.getByTestId('dev-plan-row')).not.toContainText('· 0%');
@@ -713,11 +716,10 @@ test('скаут находит таланты, игрок подписывае�
 
   // Отчёт приходит через 30 дней: время идёт до сентября турами и «Продолжить».
   await open(page, 'Хаб');
-  const date = page.locator('main header p').first();
+  const date = page.getByTestId('season-note');
   for (let step = 0; step < 40 && (await date.textContent())?.includes('августа') === true; step += 1) {
-    const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
-    if (await quick.isVisible()) {
-      await quick.click();
+    if (await matchDayButton(page).isVisible()) {
+      await quickSim(page);
     } else {
       await page.getByRole('button', { name: 'Продолжить' }).click();
     }
@@ -734,7 +736,7 @@ test('скаут находит таланты, игрок подписывае�
 });
 
 test('вне окна рынок закрыт, за сезон лига совершает переходы', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await wholeSeason(page);
   await open(page, 'Трансферы');
 
   await expect(page.getByText('окно закрыто')).toBeVisible();
@@ -752,7 +754,7 @@ test('межсезонье открывает новый сезон и пише�
   await expect(page.getByText('Первый сезон ещё не завершён')).toBeVisible();
 
   await open(page, 'Хаб');
-  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await wholeSeason(page);
   await open(page, 'Сезон');
   await expect(page.getByText('сезон 1 · завершён')).toBeVisible();
   await shot(page, info, 'season-finished');
@@ -792,8 +794,8 @@ test('совет ставит задачу и пишет решение по и�
   await shot(page, info, 'career');
 
   await open(page, 'Хаб');
-  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
-  await page.getByRole('button', { name: 'Новый сезон' }).click();
+  await wholeSeason(page);
+  await newSeason(page);
   await open(page, 'Совет');
 
   await expect(events).toContainText(/задача (выполнена|провалена)/);
@@ -815,12 +817,12 @@ test('клавиши открывают разделы и панель спра�
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('card-search')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
+  await expect(page.getByTestId('club-name')).toHaveText('Ashford United');
 
   await page.keyboard.press('Slash');
   const help = page.getByTestId('hotkeys');
   await expect(help).toBeVisible();
-  await expect(help.getByText('Выйти на матч')).toBeVisible();
+  await expect(help.getByText('К матчу')).toBeVisible();
   // Кнопки геймпада перечислены рядом с клавишами: управление одно и то же.
   await expect(help.getByText('≡', { exact: true }).first()).toBeVisible();
   await shot(page, info, 'hotkeys');
@@ -875,12 +877,12 @@ test('включённый звук не мешает сыграть тур', as
   await page.keyboard.press('Escape');
 
   // Тон матча считается в WebAudio: проверяется, что расчёт не валит страницу.
-  await page.keyboard.press('KeyF');
+  await quickSim(page);
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
 
   // Живой матч со звуком: свисток, события минут, фон трибун и финальный свисток.
   await toMatchDay(page);
-  await page.getByRole('button', { name: 'Выйти на матч' }).click();
+  await playLive(page);
   const minute = page.getByRole('button', { name: 'Минута' });
   for (let step = 0; step < 45; step += 1) await minute.click();
   await expect(page.getByText(/^перерыв · 45 из 90 минут/)).toBeVisible();
@@ -894,6 +896,8 @@ test('включённый звук не мешает сыграть тур', as
 });
 
 test('сезон проходится с клавиатуры', async ({ page }) => {
+  // X в день тура ведёт к предматчу, F там — быстрая симуляция.
+  await page.keyboard.press('KeyX');
   await page.keyboard.press('KeyF');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
   // Пробел вне дня тура — «Продолжить»: время идёт до ближайшей остановки.
@@ -912,7 +916,7 @@ test('сезон проходится с клавиатуры', async ({ page })
 
 test('сезон проходится главной кнопкой дня, ни одно событие не теряется', async ({ page }, info) => {
   test.setTimeout(120_000);
-  const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
+  const quick = matchDayButton(page);
   const next = page.getByRole('button', { name: 'Продолжить' });
   const stops = new Set<string>();
   // В день тура — быстрая симуляция, в остальные дни — «Продолжить»; на письма не отвечаем.
@@ -920,9 +924,10 @@ test('сезон проходится главной кнопкой дня, ни
   for (let step = 0; step < 200; step += 1) {
     if (await quick.isVisible()) {
       // Каждый тур играется только со сводкой предматча на экране.
+      await quick.click();
       await expect(page.getByTestId('briefing')).toBeVisible();
       rounds += 1;
-      await quick.click();
+      await quickSim(page);
     } else if (await next.isVisible()) {
       await next.click();
       stops.add((await page.getByTestId('stop-note').textContent()) ?? '');
@@ -965,7 +970,7 @@ test('на пресс-конференцию отвечают из письма'
   const press = letters.getByRole('button', { name: /^.*Пресс-конференция/ }).first();
   for (let round = 0; round < 6; round += 1) {
     await toMatchDay(page);
-    await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+    await quickSim(page);
     await page.getByRole('button', { name: 'Продолжить' }).click();
     await open(page, 'Почта');
     if (await press.isVisible()) break;
@@ -992,9 +997,8 @@ test('почта копит письма, предложение принима�
     .getByRole('button', { name: /хочет купить игрока/ })
     .filter({ hasText: /ответить до \d+ / });
   for (let step = 0; step < 60; step += 1) {
-    const quick = page.getByRole('button', { name: 'Быстрая симуляция' });
-    if (await quick.isVisible()) {
-      await quick.click();
+    if (await matchDayButton(page).isVisible()) {
+      await quickSim(page);
       continue;
     }
     await page.getByRole('button', { name: 'Продолжить' }).click();
@@ -1109,7 +1113,7 @@ test('на 1024×768 полоса разделов помещается, стр�
   // Окно ноутбука уже 1280: широкая раскладка, но шапке тесно.
   await page.setViewportSize({ width: 1024, height: 768 });
 
-  for (const tab of ['Хаб', 'Почта', 'Матч', 'Таблица', 'Календарь', 'Состав', 'Тренировки', 'Трансферы', 'Сезон', 'Совет', 'Академия', 'Финансы']) {
+  for (const tab of ['Хаб', 'Почта', 'Таблица', 'Календарь', 'Состав', 'Тренировки', 'Трансферы', 'Сезон', 'Совет', 'Академия', 'Финансы']) {
     await open(page, tab);
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -1131,7 +1135,7 @@ test('обычный темп: дни идут заметно, матч и се�
   await page.keyboard.press('Escape');
 
   // Первый тур — быстрая симуляция: экран с бегущими минутами, потом хаб с результатом.
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   const match = page.getByTestId('sim-match');
   await expect(match).toBeVisible();
   await shot(page, info, 'sim-match');
@@ -1146,14 +1150,14 @@ test('обычный темп: дни идут заметно, матч и се�
   await expect(page.getByTestId('sim-days')).toBeHidden({ timeout: 10000 });
 
   // Сезон — тур за туром; «Остановить» прерывает его после текущего тура.
-  await page.getByRole('button', { name: 'Сыграть сезон' }).click();
+  await wholeSeason(page);
   const season = page.getByTestId('sim-season');
   await expect(season).toBeVisible();
   await expect(season).toContainText('Тур');
   await shot(page, info, 'sim-season');
   await season.getByRole('button', { name: 'Остановить' }).click();
   await expect(season).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Сыграть сезон' })).toBeEnabled();
+  await expect(await simMenu(page, 'Сыграть сезон')).toBeEnabled();
 });
 
 /**
@@ -1187,10 +1191,12 @@ test('геймпад: тур, «Продолжить», разделы, фоку
   });
   await page.reload();
   await startCareer(page);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
+  await expect(page.getByTestId('club-name')).toHaveText('Ashford United');
 
-  // Y — быстрая симуляция тура, после неё интерфейс в режиме геймпада.
-  await padPress(page, 3);
+  // X в день тура ведёт к предматчу, там X — быстрая симуляция; после неё интерфейс в режиме геймпада.
+  await padPress(page, 2);
+  await expect(page.getByTestId('briefing')).toBeVisible();
+  await padPress(page, 2);
   await expect(page.getByText(/тур 2 из 38/)).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-input', 'pad');
 
@@ -1209,7 +1215,7 @@ test('геймпад: тур, «Продолжить», разделы, фоку
   await padPress(page, 5);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Почта');
   await padPress(page, 1);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ashford United');
+  await expect(page.getByTestId('club-name')).toHaveText('Ashford United');
 
   // Menu открывает паузу, B закрывает её, фокус не уходит под панель.
   const pause = page.getByTestId('pause-menu');
@@ -1222,7 +1228,7 @@ test('геймпад: тур, «Продолжить», разделы, фоку
 });
 
 test('пауза: перезапуск сезона с подтверждением, кнопка паузы и геймпадная Menu в справке', async ({ page }, info) => {
-  await page.getByRole('button', { name: 'Быстрая симуляция' }).click();
+  await quickSim(page);
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
   // В хабе больше нет служебных кнопок: они в паузе.
   await expect(page.getByRole('button', { name: 'Сбросить' })).toHaveCount(0);

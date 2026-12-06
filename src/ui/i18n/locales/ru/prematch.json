@@ -1,0 +1,28 @@
+{
+  "kicker": "{competition} · {round}-й тур · {weekday}, {date}",
+  "vs": "VS",
+  "none": "Сегодня матча нет.",
+  "morale": "Мораль команды",
+  "moraleLevel.win": "высокая",
+  "moraleLevel.neutral": "ровная",
+  "moraleLevel.loss": "низкая",
+  "absentInjury": {
+    "one": "{player} — травма, {count} день",
+    "few": "{player} — травма, {count} дня",
+    "many": "{player} — травма, {count} дней",
+    "other": "{player} — травма, {count} дня"
+  },
+  "absentBan": {
+    "one": "{player} — дисквалификация, {count} матч",
+    "few": "{player} — дисквалификация, {count} матча",
+    "many": "{player} — дисквалификация, {count} матчей",
+    "other": "{player} — дисквалификация, {count} матча"
+  },
+  "line.attack": "Атака",
+  "line.midfield": "Полузащита",
+  "line.defence": "Оборона",
+  "play": "Играть матч",
+  "form.win": "В",
+  "form.draw": "Н",
+  "form.loss": "П"
+}

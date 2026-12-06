@@ -65,7 +65,7 @@ test('пример пакета загружается, карьера идёт 
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Harbour Town');
+  await expect(page.getByTestId('club-name')).toHaveText('Harbour Town');
   await expect(page.getByText('Прибрежная лига').first()).toBeVisible();
   await expect(page.locator('img.crest--logo').filter({ visible: true }).first()).toBeVisible();
 
