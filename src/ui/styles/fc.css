@@ -2857,3 +2857,160 @@ b[data-tone='loss'] {
   flex: 1;
   font-size: 13px;
 }
+
+/* ------------------------------------------------- переговоры о контракте */
+
+.talks {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 0 48px 72px;
+  background:
+    radial-gradient(ellipse 70% 55% at 60% 42%, #1d3a42 0%, rgba(13, 28, 33, 0) 70%),
+    linear-gradient(180deg, #0c171b 0%, #0a1316 100%);
+}
+
+.talks__kind {
+  max-width: 420px;
+  font-size: 13px;
+  white-space: normal;
+}
+
+.talks__body {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr) 300px;
+  gap: 24px;
+  align-items: start;
+  padding-top: 12px;
+}
+
+.talks__player {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+}
+
+.talks__player .player-card__face {
+  margin: 12px 0;
+}
+
+.talks__center {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.talks__reply {
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 14px;
+}
+
+.talks__reply[data-tone='win'] {
+  background: rgba(53, 212, 154, 0.16);
+}
+
+.talks__reply[data-tone='draw'] {
+  background: rgba(230, 195, 74, 0.14);
+}
+
+.talks__reply[data-tone='loss'] {
+  background: rgba(239, 106, 95, 0.16);
+}
+
+.talks__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.talks__rows .vrow {
+  min-height: 62px;
+}
+
+.vrow__note {
+  color: var(--color-dim);
+  font-size: 12px;
+}
+
+.talks__amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 150px;
+}
+
+.talks__input {
+  width: 140px;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+.talks__amount .mut {
+  font-size: 11px;
+}
+
+.talks__side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 22px;
+}
+
+.talks__patience {
+  display: flex;
+  gap: 6px;
+}
+
+.talks__patience i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: #2b3d43;
+}
+
+.talks__patience i[data-on] {
+  background: var(--color-accent);
+}
+
+.talks__note {
+  margin: 0;
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .talks__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .talks {
+    padding: 0 16px 72px;
+  }
+
+  .talks .vrow {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+
+  .talks__amount {
+    min-width: 110px;
+  }
+
+  .talks__input {
+    width: 110px;
+  }
+}

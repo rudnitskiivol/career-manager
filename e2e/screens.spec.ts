@@ -339,12 +339,12 @@ test('контракт своего игрока продлевается пер
 
   const contract = page.getByTestId('contract-panel');
   // Скупое предложение — отказ с запросом, затем условия по запросу подписываются.
-  await contract.getByLabel(/Зарплата в неделю/).fill('1000');
+  await contract.getByRole('spinbutton', { name: /Зарплата в неделю/ }).fill('1000');
   await contract.getByRole('button', { name: 'Продлить контракт' }).click();
   await expect(contract.getByTestId('contract-note')).toContainText('игрок просит');
   const demand = await contract.getByTestId('contract-demand').getAttribute('data-amount');
-  await contract.getByLabel(/Зарплата в неделю/).fill(demand ?? '0');
-  await contract.getByLabel(/Срок/).selectOption('4');
+  await contract.getByRole('spinbutton', { name: /Зарплата в неделю/ }).fill(demand ?? '0');
+  await contract.getByRole('button', { name: 'Срок: следующее значение' }).click();
   await contract.getByRole('button', { name: 'Продлить контракт' }).click();
   await expect(contract.getByTestId('contract-note')).toHaveText('контракт подписан');
   await shot(page, info, 'contract');
@@ -375,7 +375,7 @@ test('свободный агент подписывается в любой д�
   const contract = page.getByTestId('contract-panel');
   await expect(contract).toContainText('Свободный агент: без клуба');
   const demand = await contract.getByTestId('contract-demand').getAttribute('data-amount');
-  await contract.getByLabel(/Зарплата в неделю/).fill(demand ?? '0');
+  await contract.getByRole('spinbutton', { name: /Зарплата в неделю/ }).fill(demand ?? '0');
   await contract.getByRole('button', { name: 'Подписать агента' }).click();
   await expect(contract).toContainText('контракт подписан');
   await expect(contract.getByRole('button', { name: /Подписать/ })).toHaveCount(0);
