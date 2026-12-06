@@ -2717,3 +2717,143 @@ b[data-tone='loss'] {
 .tactics__panel .pill {
   align-self: flex-start;
 }
+
+/* --------------------------------------------------------------- развитие */
+
+.devscreen__focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.devscreen__select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+}
+
+.devscreen__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 24px;
+  align-items: start;
+  padding-top: 8px;
+}
+
+.devscreen__plan {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 190px;
+  font-size: 13px;
+}
+
+.devscreen__side {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.devscreen__who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 22px;
+}
+
+.devplan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+}
+
+.devplan__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.devplan__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.devplan__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.devplan__note {
+  margin: 0;
+  font-size: 12px;
+}
+
+.devscreen__condition {
+  margin-top: 8px;
+  padding: 16px 22px;
+}
+
+.devscreen__fit {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.devscreen__fit .bar {
+  width: 90px;
+}
+
+@media (max-width: 1100px) {
+  .devscreen__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .devscreen__side {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .devscreen .top__right {
+    display: flex;
+  }
+
+  .devscreen__list,
+  .devscreen__condition {
+    overflow-x: auto;
+  }
+}
+
+.devplan .vrow {
+  padding: 0 14px;
+}
+
+.devplan .vrow__label {
+  flex: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.devplan .vrow__control {
+  flex: 1;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.devplan .vrow__value {
+  flex: 1;
+  font-size: 13px;
+}
