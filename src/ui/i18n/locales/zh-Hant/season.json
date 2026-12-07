@@ -20,7 +20,6 @@
   "to": "前往",
   "how": "方式",
   "reason": "原因",
-  "title": "賽季",
   "note.finished": "{club}・第 {season} 賽季・已結束",
   "note.round": "{club}・第 {season} 賽季・第 {round}／{rounds} 輪",
   "start": "開始新賽季",

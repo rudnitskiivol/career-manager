@@ -108,13 +108,11 @@
   "value": "가치",
   "wage": "주급",
   "perWeek": "주당 {amount}",
-  "until": "계약 만료 시즌",
   "renew": "계약 연장",
   "morale": "사기",
   "integration": "구단 케미스트리",
   "percent": "{value}%",
   "adaptability": "적응력",
-  "mood": "기분",
   "recent": "최근 평점",
   "playerOfMatch": "경기 MVP"
 }

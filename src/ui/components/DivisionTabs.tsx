@@ -3,7 +3,7 @@
  * клуба показывают по одному дивизиону; в мире из одной страны переключателя
  * стран нет.
  */
-import type { Country, Division } from '@core/index';
+import type { Division } from '@core/index';
 import type { DataKind } from '../i18n/index.ts';
 import { dataName, useI18n } from '../i18n/index.ts';
 
@@ -49,15 +49,4 @@ export interface DivisionTabsProps {
 export function DivisionTabs({ divisions, value, onChange }: DivisionTabsProps): React.JSX.Element | null {
   const { t } = useI18n();
   return <ChoiceTabs label={t('common.divisions')} items={divisions} value={value} onChange={onChange} kind="division" />;
-}
-
-export interface CountryTabsProps {
-  readonly countries: readonly Country[];
-  readonly value: string;
-  readonly onChange: (countryId: string) => void;
-}
-
-export function CountryTabs({ countries, value, onChange }: CountryTabsProps): React.JSX.Element | null {
-  const { t } = useI18n();
-  return <ChoiceTabs label={t('common.countries')} items={countries} value={value} onChange={onChange} kind="country" />;
 }

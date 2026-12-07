@@ -18,10 +18,7 @@
   "onboarding.start": "Starten",
   "slots.autosave": "Automatisch opslaan",
   "slots.manual": "Slot {number}",
-  "slots.slot": "Slot",
-  "slots.written": "Opgeslagen",
   "slots.empty": "leeg",
-  "slots.size": "Grootte",
   "slots.actions": "Acties",
   "slots.caption": "Opslagslots",
   "kicker": "Trainerssimulator",
@@ -35,7 +32,6 @@
   "load": "Laden",
   "loadNote": "Handmatige opslagslots",
   "settings": "Instellingen",
-  "settingsNote": "Taal, thema, geluid, simulatiesnelheid",
   "saves": "Opslagbestanden",
   "slotsNote": "Kies een slot: de carrière opent vanaf de opgeslagen wedstrijddag"
 }

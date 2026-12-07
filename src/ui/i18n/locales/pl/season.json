@@ -20,7 +20,6 @@
   "to": "Dokąd",
   "how": "Jak",
   "reason": "Powód",
-  "title": "Sezon",
   "note.finished": "{club} · sezon {season} · zakończony",
   "note.round": "{club} · sezon {season} · kolejka {round} z {rounds}",
   "start": "Zacznij nowy sezon",

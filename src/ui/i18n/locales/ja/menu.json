@@ -18,10 +18,7 @@
   "onboarding.start": "開始",
   "slots.autosave": "オートセーブ",
   "slots.manual": "スロット{number}",
-  "slots.slot": "スロット",
-  "slots.written": "保存日時",
   "slots.empty": "空き",
-  "slots.size": "サイズ",
   "slots.actions": "操作",
   "slots.caption": "セーブスロット",
   "kicker": "マネージャーシミュレーター",
@@ -35,7 +32,6 @@
   "load": "ロード",
   "loadNote": "手動セーブスロット",
   "settings": "設定",
-  "settingsNote": "言語、テーマ、サウンド、シミュレーション速度",
   "saves": "セーブデータ",
   "slotsNote": "スロットを選ぶと、保存した節からキャリアが始まります"
 }

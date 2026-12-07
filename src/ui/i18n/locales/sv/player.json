@@ -111,13 +111,11 @@
   "value": "Värde",
   "wage": "Lön",
   "perWeek": "{amount} / v",
-  "until": "Till säsong",
   "renew": "Förläng kontrakt",
   "morale": "Moral",
   "integration": "Klubbkemi",
   "percent": "{value} %",
   "adaptability": "Anpassningsförmåga",
-  "mood": "Humör",
   "recent": "Senaste betyg",
   "playerOfMatch": "matchens spelare"
 }

@@ -18,10 +18,7 @@
   "onboarding.start": "Start",
   "slots.autosave": "Autozapis",
   "slots.manual": "Slot {number}",
-  "slots.slot": "Slot",
-  "slots.written": "Zapisano",
   "slots.empty": "pusty",
-  "slots.size": "Rozmiar",
   "slots.actions": "Akcje",
   "slots.caption": "Sloty zapisu",
   "kicker": "Symulator trenera",
@@ -35,7 +32,6 @@
   "load": "Wczytaj",
   "loadNote": "Ręczne sloty zapisu",
   "settings": "Ustawienia",
-  "settingsNote": "Język, motyw, dźwięk, tempo symulacji",
   "saves": "Zapisy",
   "slotsNote": "Wybierz slot: kariera otworzy się od zapisanej kolejki"
 }

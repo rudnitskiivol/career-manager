@@ -12,7 +12,6 @@
   "screen.academy": "Akademie",
   "key.space": "Leertaste",
   "action.continue": "Weiter",
-  "action.play": "Spiel starten",
   "action.quick": "Schnellsim.",
   "action.season": "Saison simulieren",
   "action.newSeason": "Neue Saison",
@@ -25,13 +24,9 @@
   "action.pause": "Pause",
   "sections": "Bereiche",
   "unread": "ungelesen: {count}",
-  "more": "Mehr",
-  "moreTools": "Pause und Spielstände",
   "close": "Schließen",
-  "prompt.skip": "Überspringen",
   "prompt.select": "Auswählen",
   "prompt.back": "Zurück",
   "prompt.sections": "Bereiche",
-  "prompt.help": "Hilfe",
   "hotkeysHint": "Fokus: Steuerkreuz oder Stick auf dem Controller, Pfeiltasten und Tab auf der Tastatur. A zum Auswählen, B zum Zurückgehen; links und rechts ändern einen Listen- oder Reglerwert"
 }

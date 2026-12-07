@@ -12,7 +12,6 @@
   "screen.academy": "Academia",
   "key.space": "Espaço",
   "action.continue": "Continuar",
-  "action.play": "Jogar",
   "action.quick": "Simulação rápida",
   "action.season": "Simular época",
   "action.newSeason": "Nova época",
@@ -25,13 +24,9 @@
   "action.pause": "Pausa",
   "sections": "Secções",
   "unread": "por ler: {count}",
-  "more": "Mais",
-  "moreTools": "Pausa e gravações",
   "close": "Fechar",
-  "prompt.skip": "Saltar",
   "prompt.select": "Selecionar",
   "prompt.back": "Voltar",
   "prompt.sections": "Secções",
-  "prompt.help": "Ajuda",
   "hotkeysHint": "Foco: direcional ou manípulo no comando, setas e Tab no teclado. A para selecionar, B para voltar; esquerda e direita alteram o valor de uma lista ou de um cursor"
 }

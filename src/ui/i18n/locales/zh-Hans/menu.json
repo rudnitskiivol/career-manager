@@ -18,10 +18,7 @@
   "onboarding.start": "开始",
   "slots.autosave": "自动存档",
   "slots.manual": "存档位 {number}",
-  "slots.slot": "存档位",
-  "slots.written": "保存时间",
   "slots.empty": "空",
-  "slots.size": "大小",
   "slots.actions": "操作",
   "slots.caption": "存档位",
   "kicker": "主教练模拟器",
@@ -35,7 +32,6 @@
   "load": "读取",
   "loadNote": "手动存档位",
   "settings": "设置",
-  "settingsNote": "语言、主题、音效、模拟速度",
   "saves": "存档",
   "slotsNote": "选择存档位：生涯将从保存的比赛日继续"
 }

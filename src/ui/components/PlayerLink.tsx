@@ -35,19 +35,3 @@ export function PlayerLink({
     </span>
   );
 }
-
-/** Имя игрока с флагом без перехода — для строк, где экран игрока не открывается. */
-export function PlayerName({
-  name,
-  nationality,
-}: {
-  readonly name: string;
-  readonly nationality: string | undefined;
-}): React.JSX.Element {
-  return (
-    <span className="player-name">
-      {nationality !== undefined && <Flag nationality={nationality} />}
-      <span>{name}</span>
-    </span>
-  );
-}

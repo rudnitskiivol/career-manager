@@ -18,10 +18,7 @@
   "onboarding.start": "Start",
   "slots.autosave": "Autogem",
   "slots.manual": "Plads {number}",
-  "slots.slot": "Plads",
-  "slots.written": "Gemt",
   "slots.empty": "tom",
-  "slots.size": "Størrelse",
   "slots.actions": "Handlinger",
   "slots.caption": "Gemmepladser",
   "kicker": "Træner-simulator",
@@ -35,7 +32,6 @@
   "load": "Indlæs",
   "loadNote": "Manuelle gemmepladser",
   "settings": "Indstillinger",
-  "settingsNote": "Sprog, tema, lyd, simuleringshastighed",
   "saves": "Gemte spil",
   "slotsNote": "Vælg en plads: karrieren åbnes fra den gemte spillerunde"
 }

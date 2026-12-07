@@ -12,7 +12,6 @@
   "screen.academy": "الأكاديمية",
   "key.space": "مسافة",
   "action.continue": "متابعة",
-  "action.play": "لعب المباراة",
   "action.quick": "محاكاة سريعة",
   "action.season": "محاكاة الموسم",
   "action.newSeason": "موسم جديد",
@@ -25,13 +24,9 @@
   "action.pause": "إيقاف مؤقت",
   "sections": "الأقسام",
   "unread": "غير مقروءة: {count}",
-  "more": "المزيد",
-  "moreTools": "الإيقاف والحفظ",
   "close": "إغلاق",
-  "prompt.skip": "تخطي",
   "prompt.select": "اختيار",
   "prompt.back": "رجوع",
   "prompt.sections": "الأقسام",
-  "prompt.help": "مساعدة",
   "hotkeysHint": "التنقل: الأسهم الاتجاهية أو العصا في ذراع التحكم، والأسهم وTab في لوحة المفاتيح. A للاختيار وB للرجوع؛ اليمين واليسار يغيّران قيمة القائمة أو شريط التمرير"
 }

@@ -18,10 +18,7 @@
   "onboarding.start": "Comenzar",
   "slots.autosave": "Autoguardado",
   "slots.manual": "Ranura {number}",
-  "slots.slot": "Ranura",
-  "slots.written": "Guardado",
   "slots.empty": "vacía",
-  "slots.size": "Tamaño",
   "slots.actions": "Acciones",
   "slots.caption": "Ranuras de guardado",
   "kicker": "Simulador de DT",
@@ -35,7 +32,6 @@
   "load": "Cargar",
   "loadNote": "Ranuras de guardado manual",
   "settings": "Ajustes",
-  "settingsNote": "Idioma, tema, sonido, velocidad de simulación",
   "saves": "Partidas",
   "slotsNote": "Elige una ranura: la carrera se abre desde la jornada guardada"
 }

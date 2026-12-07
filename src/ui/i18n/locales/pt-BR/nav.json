@@ -12,7 +12,6 @@
   "screen.academy": "Base",
   "key.space": "Espaço",
   "action.continue": "Continuar",
-  "action.play": "Jogar partida",
   "action.quick": "Simulação rápida",
   "action.season": "Simular temporada",
   "action.newSeason": "Nova temporada",
@@ -25,13 +24,9 @@
   "action.pause": "Pausar",
   "sections": "Seções",
   "unread": "não lidas: {count}",
-  "more": "Mais",
-  "moreTools": "Pausa e saves",
   "close": "Fechar",
-  "prompt.skip": "Pular",
   "prompt.select": "Selecionar",
   "prompt.back": "Voltar",
   "prompt.sections": "Seções",
-  "prompt.help": "Ajuda",
   "hotkeysHint": "Foco: direcional ou analógico no controle, setas e Tab no teclado. A para selecionar, B para voltar; esquerda e direita mudam o valor de uma lista ou controle deslizante"
 }

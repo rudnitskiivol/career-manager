@@ -18,10 +18,7 @@
   "onboarding.start": "Commencer",
   "slots.autosave": "Sauvegarde auto",
   "slots.manual": "Emplacement {number}",
-  "slots.slot": "Emplacement",
-  "slots.written": "Sauvegardé",
   "slots.empty": "vide",
-  "slots.size": "Taille",
   "slots.actions": "Actions",
   "slots.caption": "Emplacements de sauvegarde",
   "kicker": "Simulateur d'entraîneur",
@@ -35,7 +32,6 @@
   "load": "Charger",
   "loadNote": "Emplacements de sauvegarde manuelle",
   "settings": "Paramètres",
-  "settingsNote": "Langue, thème, son, vitesse de simulation",
   "saves": "Sauvegardes",
   "slotsNote": "Choisissez un emplacement : la carrière reprend à la journée sauvegardée"
 }

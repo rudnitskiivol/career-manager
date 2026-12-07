@@ -1,35 +1,20 @@
 {
-  "injury": {
-    "one": "skadet, {count} dag",
-    "other": "skadet, {count} dage"
-  },
-  "suspension": {
-    "one": "suspenderet, {count} kamp",
-    "other": "suspenderet, {count} kampe"
-  },
   "place": {
     "one": "plads {place} · {count} point",
     "other": "plads {place} · {count} point"
   },
-  "placeLabel": "Placering",
   "recent": "Seneste kampe",
   "formation": "Formation",
   "chemistry": "Kemi",
-  "morale": "Truppens moral",
   "lines": "Angreb · midtbane · forsvar",
   "scorer": "Topscorer",
   "scorerValue": "{player}, {goals}",
   "absent": "Ikke tilgængelige",
   "allFit": "alle tilgængelige",
-  "tired": "Trætte",
-  "fresh": "truppen er udhvilet",
   "inForm": "I form",
-  "outOfForm": "Ude af form",
-  "title": "Kampforhåndsvisning",
   "heading.home": "Kampforhåndsvisning · spillerunde {round}, {date} · hjemme mod {opponent}",
   "heading.away": "Kampforhåndsvisning · spillerunde {round}, {date} · ude mod {opponent}",
   "replaced": "Disse spillere udgår af den annoncerede startopstilling: {players}. De erstattes automatisk.",
-  "openSquad": "Åbn trup",
   "own": "Din klub",
   "opponent": "Modstander",
   "percent": "{value} %"

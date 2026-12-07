@@ -20,7 +20,6 @@
   "to": "도착",
   "how": "방식",
   "reason": "사유",
-  "title": "시즌",
   "note.finished": "{club} · {season}시즌 · 종료",
   "note.round": "{club} · {season}시즌 · {round}/{rounds}라운드",
   "start": "새 시즌 시작",

@@ -20,7 +20,6 @@
   "to": "A",
   "how": "Cómo",
   "reason": "Motivo",
-  "title": "Temporada",
   "note.finished": "{club} · temporada {season} · terminada",
   "note.round": "{club} · temporada {season} · jornada {round} de {rounds}",
   "start": "Iniciar nueva temporada",

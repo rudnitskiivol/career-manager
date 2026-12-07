@@ -12,7 +12,6 @@
   "screen.academy": "Cantera",
   "key.space": "Espacio",
   "action.continue": "Continuar",
-  "action.play": "Jugar partido",
   "action.quick": "Sim. rápida",
   "action.season": "Simular temporada",
   "action.newSeason": "Nueva temporada",
@@ -25,13 +24,9 @@
   "action.pause": "Pausa",
   "sections": "Secciones",
   "unread": "sin leer: {count}",
-  "more": "Más",
-  "moreTools": "Pausa y partidas",
   "close": "Cerrar",
-  "prompt.skip": "Saltar",
   "prompt.select": "Seleccionar",
   "prompt.back": "Atrás",
   "prompt.sections": "Secciones",
-  "prompt.help": "Ayuda",
   "hotkeysHint": "Foco: cruceta o stick en el mando, flechas y Tab en el teclado. A para seleccionar, B para volver; izquierda y derecha cambian una lista o el valor de un control deslizante"
 }

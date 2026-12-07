@@ -18,10 +18,7 @@
   "onboarding.start": "Inizia",
   "slots.autosave": "Salvataggio automatico",
   "slots.manual": "Slot {number}",
-  "slots.slot": "Slot",
-  "slots.written": "Salvato",
   "slots.empty": "vuoto",
-  "slots.size": "Dimensione",
   "slots.actions": "Azioni",
   "slots.caption": "Slot di salvataggio",
   "kicker": "Simulatore di allenatore",
@@ -35,7 +32,6 @@
   "load": "Carica",
   "loadNote": "Slot di salvataggio manuali",
   "settings": "Impostazioni",
-  "settingsNote": "Lingua, tema, audio, velocità di simulazione",
   "saves": "Salvataggi",
   "slotsNote": "Scegli uno slot: la carriera si apre dalla giornata salvata"
 }

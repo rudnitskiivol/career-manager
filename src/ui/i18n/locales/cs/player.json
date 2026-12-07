@@ -117,13 +117,11 @@
   "value": "Hodnota",
   "wage": "Mzda",
   "perWeek": "{amount} / týd.",
-  "until": "Do sezóny",
   "renew": "Prodloužit smlouvu",
   "morale": "Morálka",
   "integration": "Souhra s klubem",
   "percent": "{value} %",
   "adaptability": "Adaptabilita",
-  "mood": "Nálada",
   "recent": "Poslední hodnocení",
   "playerOfMatch": "hráč zápasu"
 }

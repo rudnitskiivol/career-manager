@@ -1,35 +1,20 @@
 {
-  "injury": {
-    "one": "injured, {count} day",
-    "other": "injured, {count} days"
-  },
-  "suspension": {
-    "one": "suspended, {count} match",
-    "other": "suspended, {count} matches"
-  },
   "place": {
     "one": "{place} · {count} point",
     "other": "{place} · {count} points"
   },
-  "placeLabel": "Position",
   "recent": "Recent matches",
   "formation": "Formation",
   "chemistry": "Chemistry",
-  "morale": "Squad morale",
   "lines": "Attack · midfield · defence",
   "scorer": "Top scorer",
   "scorerValue": "{player}, {goals}",
   "absent": "Unavailable",
   "allFit": "all available",
-  "tired": "Tired",
-  "fresh": "squad is fresh",
   "inForm": "In form",
-  "outOfForm": "Out of form",
-  "title": "Match preview",
   "heading.home": "Match preview · matchday {round}, {date} · home v {opponent}",
   "heading.away": "Match preview · matchday {round}, {date} · away at {opponent}",
   "replaced": "These players will drop out of the announced lineup: {players}. They will be replaced automatically.",
-  "openSquad": "Open squad",
   "own": "Your club",
   "opponent": "Opponent",
   "percent": "{value}%"

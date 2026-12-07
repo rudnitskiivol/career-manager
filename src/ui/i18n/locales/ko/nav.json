@@ -12,7 +12,6 @@
   "screen.academy": "아카데미",
   "key.space": "Space",
   "action.continue": "계속",
-  "action.play": "경기 시작",
   "action.quick": "빠른 시뮬레이션",
   "action.season": "시즌 시뮬레이션",
   "action.newSeason": "새 시즌",
@@ -25,13 +24,9 @@
   "action.pause": "일시정지",
   "sections": "섹션",
   "unread": "읽지 않음: {count}",
-  "more": "더보기",
-  "moreTools": "일시정지 및 세이브",
   "close": "닫기",
-  "prompt.skip": "건너뛰기",
   "prompt.select": "선택",
   "prompt.back": "뒤로",
   "prompt.sections": "섹션",
-  "prompt.help": "도움말",
   "hotkeysHint": "포커스 이동: 컨트롤러는 방향 패드 또는 스틱, 키보드는 방향키와 Tab. A로 선택, B로 뒤로 가기. 좌우로 목록이나 슬라이더 값을 바꿉니다"
 }

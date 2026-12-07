@@ -108,13 +108,11 @@
   "value": "身價",
   "wage": "薪資",
   "perWeek": "{amount}／週",
-  "until": "至賽季",
   "renew": "續約",
   "morale": "士氣",
   "integration": "球會默契",
   "percent": "{value}%",
   "adaptability": "適應力",
-  "mood": "心情",
   "recent": "近期評分",
   "playerOfMatch": "單場最佳球員"
 }

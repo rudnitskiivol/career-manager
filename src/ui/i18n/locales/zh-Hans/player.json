@@ -108,13 +108,11 @@
   "value": "身价",
   "wage": "周薪",
   "perWeek": "{amount}/周",
-  "until": "至赛季",
   "renew": "续约",
   "morale": "士气",
   "integration": "俱乐部默契",
   "percent": "{value}%",
   "adaptability": "适应力",
-  "mood": "情绪",
   "recent": "近期评分",
   "playerOfMatch": "全场最佳"
 }

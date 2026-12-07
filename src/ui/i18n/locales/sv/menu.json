@@ -18,10 +18,7 @@
   "onboarding.start": "Starta",
   "slots.autosave": "Autospar",
   "slots.manual": "Plats {number}",
-  "slots.slot": "Plats",
-  "slots.written": "Sparad",
   "slots.empty": "tom",
-  "slots.size": "Storlek",
   "slots.actions": "Åtgärder",
   "slots.caption": "Sparplatser",
   "kicker": "Tränarsimulator",
@@ -35,7 +32,6 @@
   "load": "Ladda",
   "loadNote": "Manuella sparplatser",
   "settings": "Inställningar",
-  "settingsNote": "Språk, tema, ljud, simuleringshastighet",
   "saves": "Sparfiler",
   "slotsNote": "Välj en plats: karriären öppnas från den sparade matchdagen"
 }

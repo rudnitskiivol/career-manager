@@ -12,7 +12,6 @@
   "screen.academy": "Akademi",
   "key.space": "Mellomrom",
   "action.continue": "Fortsett",
-  "action.play": "Spill kamp",
   "action.quick": "Hurtigsim",
   "action.season": "Simuler sesong",
   "action.newSeason": "Ny sesong",
@@ -25,13 +24,9 @@
   "action.pause": "Pause",
   "sections": "Seksjoner",
   "unread": "uleste: {count}",
-  "more": "Mer",
-  "moreTools": "Pause og lagringer",
   "close": "Lukk",
-  "prompt.skip": "Hopp over",
   "prompt.select": "Velg",
   "prompt.back": "Tilbake",
   "prompt.sections": "Seksjoner",
-  "prompt.help": "Hjelp",
   "hotkeysHint": "Fokus: styrekors eller stikke på kontrolleren, piltaster og Tab på tastaturet. A for å velge, B for å gå tilbake; venstre og høyre endrer verdien i en liste eller glidebryter"
 }

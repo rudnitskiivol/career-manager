@@ -111,13 +111,11 @@
   "value": "Değer",
   "wage": "Maaş",
   "perWeek": "haftalık {amount}",
-  "until": "Sezon sonuna kadar",
   "renew": "Sözleşmeyi yenile",
   "morale": "Moral",
   "integration": "Kulüp uyumu",
   "percent": "%{value}",
   "adaptability": "Uyum yeteneği",
-  "mood": "Ruh hali",
   "recent": "Son puanlar",
   "playerOfMatch": "maçın oyuncusu"
 }

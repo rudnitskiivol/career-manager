@@ -1,38 +1,21 @@
 {
-  "injury": {
-    "one": "infortunato, {count} giorno",
-    "many": "infortunato, {count} di giorni",
-    "other": "infortunato, {count} giorni"
-  },
-  "suspension": {
-    "one": "squalificato, {count} partita",
-    "many": "squalificato, {count} di partite",
-    "other": "squalificato, {count} partite"
-  },
   "place": {
     "one": "{place} · {count} punto",
     "many": "{place} · {count} di punti",
     "other": "{place} · {count} punti"
   },
-  "placeLabel": "Posizione",
   "recent": "Ultime partite",
   "formation": "Modulo",
   "chemistry": "Intesa",
-  "morale": "Morale della rosa",
   "lines": "Attacco · centrocampo · difesa",
   "scorer": "Capocannoniere",
   "scorerValue": "{player}, {goals}",
   "absent": "Indisponibili",
   "allFit": "tutti disponibili",
-  "tired": "Stanchi",
-  "fresh": "la rosa è in forma",
   "inForm": "In forma",
-  "outOfForm": "Fuori forma",
-  "title": "Anteprima partita",
   "heading.home": "Anteprima partita · giornata {round}, {date} · in casa contro {opponent}",
   "heading.away": "Anteprima partita · giornata {round}, {date} · in trasferta contro {opponent}",
   "replaced": "Questi giocatori usciranno dalla formazione annunciata: {players}. Verranno sostituiti automaticamente.",
-  "openSquad": "Apri la rosa",
   "own": "Il tuo club",
   "opponent": "Avversario",
   "percent": "{value}%"

@@ -20,7 +20,6 @@
   "to": "Para",
   "how": "Como",
   "reason": "Motivo",
-  "title": "Época",
   "note.finished": "{club} · época {season} · terminada",
   "note.round": "{club} · época {season} · jornada {round} de {rounds}",
   "start": "Iniciar nova época",

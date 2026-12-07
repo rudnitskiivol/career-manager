@@ -1,7 +1,6 @@
 /**
  * Консольный слой стиля поверх базовых компонентов: фон с подсветкой, сжатый
- * шрифт заголовков и кнопок, верхняя полоса разделов в широкой раскладке,
- * плитки с акцентной гранью. Разметка экранов от него не зависит — без этого
+ * шрифт заголовков и кнопок, плитки с акцентной гранью. Разметка экранов от него не зависит — без этого
  * файла интерфейс остаётся рабочим, только плоским.
  */
 body {
@@ -21,11 +20,8 @@ body {
 .section__title,
 .tile__title,
 .field__label,
-.nav__brand,
 .sim__kicker,
-.sim__title,
-.hero__kicker,
-.hero__vs {
+.sim__title {
   font-family: var(--font-display);
 }
 
@@ -121,8 +117,7 @@ body {
 }
 
 /* Фокус геймпада заметен издалека: выбранная кнопка чуть подаётся вперёд. */
-:root[data-motion='on'][data-input='pad'] .button:focus,
-:root[data-motion='on'][data-input='pad'] .nav__button:focus {
+:root[data-motion='on'][data-input='pad'] .button:focus {
   transform: scale(1.04);
 }
 
@@ -135,305 +130,9 @@ body {
   border-radius: var(--radius-1);
 }
 
-/* Хаб: крупная плитка следующего матча и полоса ближайших дней. */
-.hero {
-  display: grid;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-1);
-  background:
-    linear-gradient(105deg, color-mix(in srgb, var(--hero-home, var(--color-accent)) 26%, transparent), transparent 42%),
-    linear-gradient(255deg, color-mix(in srgb, var(--hero-away, var(--color-accent-2)) 26%, transparent), transparent 42%),
-    var(--color-surface);
-}
-
-.hero__kicker {
-  margin: 0;
-  color: var(--color-accent);
-  font-size: var(--font-sm);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.hero__match {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.hero__side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: var(--font-lg);
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.hero__side small {
-  color: var(--color-muted);
-  font-family: system-ui, sans-serif;
-  font-size: var(--font-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-
-.hero__vs {
-  color: var(--color-muted);
-  font-size: var(--font-xl);
-  font-weight: 700;
-}
-
-.days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.days__day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: var(--space-2) var(--space-1);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
-  color: var(--color-muted);
-  font-size: var(--font-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.days__day strong {
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: var(--font-lg);
-}
-
-.days__day[data-today='true'] {
-  outline: 2px solid var(--color-accent);
-  outline-offset: -2px;
-}
-
-.days__mark {
-  min-height: 16px;
-  color: var(--color-accent);
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.days__mark--cup {
-  color: var(--color-accent-2);
-}
-
-/* Широкая раскладка: разделы — полосой вкладок сверху, как в меню консольной игры. */
-@media (min-width: 721px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      'nav'
-      'main';
-  }
-
-  .shell__nav {
-    position: sticky;
-    top: 0;
-    z-index: 6;
-    border-inline-end: 0;
-    border-bottom: 1px solid var(--color-line);
-    background: color-mix(in srgb, var(--color-bg) 82%, transparent);
-    backdrop-filter: blur(10px);
-  }
-
-  .nav {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-4);
-    height: auto;
-    padding: 0 var(--space-5);
-  }
-
-  .nav__brand {
-    margin: 0;
-    padding: 0;
-    color: var(--color-accent);
-    font-size: var(--font-sm);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .nav__club {
-    margin: 0;
-    padding: 0 var(--space-4) 0 0;
-    border-inline-end: 1px solid var(--color-line);
-    color: var(--color-text);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-
-  .nav__items {
-    flex: 1;
-    flex-direction: row;
-    align-items: center;
-    gap: 0;
-    padding: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .nav__button {
-    min-height: 56px;
-    padding: 0 var(--space-3);
-    border-radius: 0;
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .nav__button:hover {
-    background: transparent;
-  }
-
-  .nav__button[aria-current='page'] {
-    background: linear-gradient(0deg, color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 70%);
-    box-shadow: inset 0 -3px 0 var(--color-accent);
-  }
-
-  /* Вкладки разделов — только текстом; справка и настройки справа значками. */
-  .nav__items > li:not(.nav__item--tool) .nav__icon {
-    display: none;
-  }
-
-  /* Пауза — первый инструмент: он и уводит значки к правому краю. */
-  .nav__items > .nav__item--tool:nth-last-child(4) {
-    margin-inline-start: auto;
-  }
-
-  /* relative — чтобы скрытая подпись ниже обрезалась полосой, а не растягивала страницу. */
-  .nav__item--tool .nav__button {
-    position: relative;
-    justify-content: center;
-    width: var(--tap);
-    padding: 0;
-  }
-
-  .nav__item--tool .nav__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  /* В режиме геймпада края полосы подписаны бамперами, которыми она листается. */
-  :root[data-input='pad'] .nav__items::before,
-  :root[data-input='pad'] .nav__items > li:nth-last-child(5)::after {
-    display: inline-flex;
-    align-items: center;
-    height: 22px;
-    margin: 0 var(--space-2);
-    padding: 0 6px;
-    border-radius: 6px;
-    background: #3a4250;
-    color: #fff;
-    font-size: 12px;
-    font-weight: 800;
-  }
-
-  :root[data-input='pad'] .nav__items::before {
-    content: 'LB';
-  }
-
-  :root[data-input='pad'] .nav__items > li:nth-last-child(5)::after {
-    content: 'RB';
-  }
-
-  .shell__main {
-    width: 100%;
-    max-width: 1360px;
-    margin: 0 auto;
-    padding: var(--space-5) var(--space-6);
-  }
-}
-
-/*
- * Между узкой раскладкой и 1280px все вкладки и значки не помещаются в строку:
- * вкладки ужимаются, заголовок игры уходит, название клуба обрезается.
- * Остаток полоса прокручивает сама, страница вширь не растёт.
- */
-@media (min-width: 721px) and (max-width: 1279px) {
-  .nav {
-    gap: var(--space-3);
-    padding: 0 var(--space-4);
-  }
-
-  .nav__brand {
-    display: none;
-  }
-
-  .nav__club {
-    flex-shrink: 1;
-    min-width: 0;
-    max-width: 180px;
-    padding-inline-end: var(--space-3);
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .nav__items {
-    min-width: 0;
-  }
-
-  .nav__button {
-    justify-content: center;
-    min-width: var(--tap);
-    padding: 0 var(--space-2);
-    font-size: 13px;
-    /* Одиннадцать разделов на 1024px помещаются только без разрядки. */
-    letter-spacing: 0;
-  }
-}
-
-@media (min-width: 721px) and (max-width: 1023px) {
-  .nav__club {
-    display: none;
-  }
-
-  .nav__button {
-    padding: 0 6px;
-  }
-}
-
 @media (max-width: 720px) {
   .screen-header__title {
     font-size: var(--font-xl);
-  }
-
-  .hero {
-    padding: var(--space-4);
-  }
-
-  .hero__side {
-    font-size: var(--font-md);
-  }
-
-  .days__day strong {
-    font-size: var(--font-md);
   }
 }
 

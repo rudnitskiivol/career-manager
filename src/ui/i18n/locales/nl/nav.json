@@ -12,7 +12,6 @@
   "screen.academy": "Jeugd",
   "key.space": "Spatie",
   "action.continue": "Doorgaan",
-  "action.play": "Wedstrijd spelen",
   "action.quick": "Snel simuleren",
   "action.season": "Seizoen simuleren",
   "action.newSeason": "Nieuw seizoen",
@@ -25,13 +24,9 @@
   "action.pause": "Pauze",
   "sections": "Onderdelen",
   "unread": "ongelezen: {count}",
-  "more": "Meer",
-  "moreTools": "Pauze en opslaan",
   "close": "Sluiten",
-  "prompt.skip": "Overslaan",
   "prompt.select": "Kiezen",
   "prompt.back": "Terug",
   "prompt.sections": "Onderdelen",
-  "prompt.help": "Help",
   "hotkeysHint": "Focus: D-pad of stick op een controller, pijltjes en Tab op een toetsenbord. A om te kiezen, B om terug te gaan; links en rechts wijzigen een lijst of schuifregelaar"
 }

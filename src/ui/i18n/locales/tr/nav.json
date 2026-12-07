@@ -12,7 +12,6 @@
   "screen.academy": "Akademi",
   "key.space": "Boşluk",
   "action.continue": "Devam",
-  "action.play": "Maça çık",
   "action.quick": "Hızlı sim.",
   "action.season": "Sezonu sim.",
   "action.newSeason": "Yeni sezon",
@@ -25,13 +24,9 @@
   "action.pause": "Duraklat",
   "sections": "Bölümler",
   "unread": "okunmamış: {count}",
-  "more": "Daha fazla",
-  "moreTools": "Duraklatma ve kayıtlar",
   "close": "Kapat",
-  "prompt.skip": "Atla",
   "prompt.select": "Seç",
   "prompt.back": "Geri",
   "prompt.sections": "Bölümler",
-  "prompt.help": "Yardım",
   "hotkeysHint": "Odak: kontrolcüde yön tuşları veya çubuk, klavyede oklar ve Tab. Seçmek için A, geri dönmek için B; sol ve sağ liste veya kaydırıcı değerini değiştirir"
 }

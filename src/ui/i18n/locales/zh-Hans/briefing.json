@@ -1,32 +1,19 @@
 {
-  "injury": {
-    "other": "伤病，{count}天"
-  },
-  "suspension": {
-    "other": "停赛，{count}场"
-  },
   "place": {
     "other": "第{place}名 · {count}分"
   },
-  "placeLabel": "排名",
   "recent": "近期比赛",
   "formation": "阵型",
   "chemistry": "默契",
-  "morale": "球队士气",
   "lines": "进攻 · 中场 · 防守",
   "scorer": "最佳射手",
   "scorerValue": "{player}，{goals}",
   "absent": "缺阵",
   "allFit": "全员可用",
-  "tired": "疲劳",
-  "fresh": "球队状态饱满",
   "inForm": "状态火热",
-  "outOfForm": "状态低迷",
-  "title": "赛前简报",
   "heading.home": "赛前简报 · 第{round}轮，{date} · 主场对阵{opponent}",
   "heading.away": "赛前简报 · 第{round}轮，{date} · 客场挑战{opponent}",
   "replaced": "以下球员将退出公布的首发名单：{players}。将自动替换。",
-  "openSquad": "打开阵容",
   "own": "我方",
   "opponent": "对手",
   "percent": "{value}%"

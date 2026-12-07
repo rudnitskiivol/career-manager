@@ -1,41 +1,22 @@
 {
-  "injury": {
-    "one": "травма, {count} день",
-    "few": "травма, {count} дня",
-    "many": "травма, {count} дней",
-    "other": "травма, {count} дня"
-  },
-  "suspension": {
-    "one": "дисквалификация, {count} матч",
-    "few": "дисквалификация, {count} матча",
-    "many": "дисквалификация, {count} матчей",
-    "other": "дисквалификация, {count} матча"
-  },
   "place": {
     "one": "{place} · {count} очко",
     "few": "{place} · {count} очка",
     "many": "{place} · {count} очков",
     "other": "{place} · {count} очка"
   },
-  "placeLabel": "Место",
   "recent": "Последние матчи",
   "formation": "Схема",
   "chemistry": "Сыгранность",
-  "morale": "Мораль состава",
   "lines": "Атака · центр · оборона",
   "scorer": "Бомбардир",
   "scorerValue": "{player}, {goals}",
   "absent": "Не сыграют",
   "allFit": "все в строю",
-  "tired": "Устали",
-  "fresh": "состав свеж",
   "inForm": "В форме",
-  "outOfForm": "Без формы",
-  "title": "Предматч",
   "heading.home": "Предматч · тур {round}, {date} · дома против {opponent}",
   "heading.away": "Предматч · тур {round}, {date} · в гостях против {opponent}",
   "replaced": "Из заявленного состава выпадут: {players} — их заменят автоматически.",
-  "openSquad": "Открыть состав",
   "own": "Ваш клуб",
   "opponent": "Соперник",
   "percent": "{value}%"

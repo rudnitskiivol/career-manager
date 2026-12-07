@@ -20,7 +20,6 @@
   "to": "移籍先",
   "how": "方法",
   "reason": "理由",
-  "title": "シーズン",
   "note.finished": "{club} · {season}シーズン · 終了",
   "note.round": "{club} · {season}シーズン · 第{round}節/全{rounds}節",
   "start": "新シーズンを始める",

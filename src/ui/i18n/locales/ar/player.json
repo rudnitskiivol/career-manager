@@ -123,13 +123,11 @@
   "value": "القيمة",
   "wage": "الراتب",
   "perWeek": "{amount} / أسبوع",
-  "until": "حتى موسم",
   "renew": "تجديد العقد",
   "morale": "المعنويات",
   "integration": "الانسجام مع النادي",
   "percent": "{value}%",
   "adaptability": "القدرة على التأقلم",
-  "mood": "المزاج",
   "recent": "التقييمات الأخيرة",
   "playerOfMatch": "أفضل لاعب في المباراة"
 }

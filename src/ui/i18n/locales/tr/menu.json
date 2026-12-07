@@ -18,10 +18,7 @@
   "onboarding.start": "Başla",
   "slots.autosave": "Otomatik kayıt",
   "slots.manual": "Slot {number}",
-  "slots.slot": "Slot",
-  "slots.written": "Kaydedildi",
   "slots.empty": "boş",
-  "slots.size": "Boyut",
   "slots.actions": "İşlemler",
   "slots.caption": "Kayıt slotları",
   "kicker": "Teknik Direktör Simülatörü",
@@ -35,7 +32,6 @@
   "load": "Yükle",
   "loadNote": "Elle kayıt slotları",
   "settings": "Ayarlar",
-  "settingsNote": "Dil, tema, ses, simülasyon hızı",
   "saves": "Kayıtlar",
   "slotsNote": "Bir slot seçin: kariyer kaydedilen maç gününden açılır"
 }

@@ -108,13 +108,11 @@
   "value": "市場価値",
   "wage": "週給",
   "perWeek": "週{amount}",
-  "until": "契約満了",
   "renew": "契約を更新",
   "morale": "士気",
   "integration": "クラブとのケミストリー",
   "percent": "{value}%",
   "adaptability": "適応力",
-  "mood": "気分",
   "recent": "最近の評価",
   "playerOfMatch": "マン・オブ・ザ・マッチ"
 }

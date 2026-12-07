@@ -111,13 +111,11 @@
   "value": "Verdi",
   "wage": "Lønn",
   "perWeek": "{amount} / uke",
-  "until": "Til sesong",
   "renew": "Forny kontrakt",
   "morale": "Moral",
   "integration": "Klubbkjemi",
   "percent": "{value} %",
   "adaptability": "Tilpasningsevne",
-  "mood": "Humør",
   "recent": "Siste karakterer",
   "playerOfMatch": "banens beste"
 }

@@ -18,10 +18,7 @@
   "onboarding.start": "Começar",
   "slots.autosave": "Salvamento automático",
   "slots.manual": "Espaço {number}",
-  "slots.slot": "Espaço",
-  "slots.written": "Salvo",
   "slots.empty": "vazio",
-  "slots.size": "Tamanho",
   "slots.actions": "Ações",
   "slots.caption": "Espaços de save",
   "kicker": "Simulador de Técnico",
@@ -35,7 +32,6 @@
   "load": "Carregar",
   "loadNote": "Espaços de save manuais",
   "settings": "Configurações",
-  "settingsNote": "Idioma, tema, som, velocidade da simulação",
   "saves": "Saves",
   "slotsNote": "Escolha um espaço: a carreira abre a partir da rodada salva"
 }

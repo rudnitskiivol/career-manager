@@ -18,10 +18,7 @@
   "onboarding.start": "Start",
   "slots.autosave": "Autospeichern",
   "slots.manual": "Platz {number}",
-  "slots.slot": "Platz",
-  "slots.written": "Gespeichert",
   "slots.empty": "leer",
-  "slots.size": "Größe",
   "slots.actions": "Aktionen",
   "slots.caption": "Speicherplätze",
   "kicker": "Trainersimulator",
@@ -35,7 +32,6 @@
   "load": "Laden",
   "loadNote": "Manuelle Speicherplätze",
   "settings": "Einstellungen",
-  "settingsNote": "Sprache, Design, Ton, Simulationstempo",
   "saves": "Spielstände",
   "slotsNote": "Wähle einen Platz: Die Karriere öffnet sich ab dem gespeicherten Spieltag"
 }

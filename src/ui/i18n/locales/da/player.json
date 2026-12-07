@@ -111,13 +111,11 @@
   "value": "Værdi",
   "wage": "Løn",
   "perWeek": "{amount} / uge",
-  "until": "Til sæson",
   "renew": "Forny kontrakt",
   "morale": "Moral",
   "integration": "Kemi med klubben",
   "percent": "{value} %",
   "adaptability": "Tilpasningsevne",
-  "mood": "Humør",
   "recent": "Seneste ratings",
   "playerOfMatch": "kampens spiller"
 }

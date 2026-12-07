@@ -20,7 +20,6 @@
   "to": "Till",
   "how": "Hur",
   "reason": "Orsak",
-  "title": "Säsong",
   "note.finished": "{club} · säsong {season} · avslutad",
   "note.round": "{club} · säsong {season} · omgång {round} av {rounds}",
   "start": "Starta ny säsong",

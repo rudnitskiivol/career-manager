@@ -12,7 +12,6 @@
   "screen.academy": "青訓",
   "key.space": "空白鍵",
   "action.continue": "繼續",
-  "action.play": "上場比賽",
   "action.quick": "快速模擬",
   "action.season": "模擬賽季",
   "action.newSeason": "新賽季",
@@ -25,13 +24,9 @@
   "action.pause": "暫停",
   "sections": "分區",
   "unread": "未讀：{count}",
-  "more": "更多",
-  "moreTools": "暫停與存檔",
   "close": "關閉",
-  "prompt.skip": "跳過",
   "prompt.select": "選擇",
   "prompt.back": "返回",
   "prompt.sections": "分區",
-  "prompt.help": "說明",
   "hotkeysHint": "焦點移動：手把用方向鍵或搖桿，鍵盤用方向鍵與 Tab。A 鍵選擇，B 鍵返回；左右可切換清單或滑桿的數值"
 }

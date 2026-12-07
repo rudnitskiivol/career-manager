@@ -18,10 +18,7 @@
   "onboarding.start": "시작",
   "slots.autosave": "자동 저장",
   "slots.manual": "슬롯 {number}",
-  "slots.slot": "슬롯",
-  "slots.written": "저장 시각",
   "slots.empty": "비어 있음",
-  "slots.size": "크기",
   "slots.actions": "작업",
   "slots.caption": "세이브 슬롯",
   "kicker": "감독 시뮬레이터",
@@ -35,7 +32,6 @@
   "load": "불러오기",
   "loadNote": "수동 세이브 슬롯",
   "settings": "설정",
-  "settingsNote": "언어, 테마, 사운드, 시뮬레이션 속도",
   "saves": "세이브",
   "slotsNote": "슬롯을 선택하세요. 저장된 경기일부터 커리어가 열립니다"
 }

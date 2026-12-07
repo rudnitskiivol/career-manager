@@ -18,10 +18,7 @@
   "onboarding.start": "Začít",
   "slots.autosave": "Automatické uložení",
   "slots.manual": "Pozice {number}",
-  "slots.slot": "Pozice",
-  "slots.written": "Uloženo",
   "slots.empty": "prázdné",
-  "slots.size": "Velikost",
   "slots.actions": "Akce",
   "slots.caption": "Pozice pro uložení",
   "kicker": "Simulátor trenéra",
@@ -35,7 +32,6 @@
   "load": "Načíst",
   "loadNote": "Ruční pozice pro uložení",
   "settings": "Nastavení",
-  "settingsNote": "Jazyk, motiv, zvuk, rychlost simulace",
   "saves": "Uložené hry",
   "slotsNote": "Vyberte pozici: kariéra se otevře od uloženého kola"
 }

@@ -18,10 +18,7 @@
   "onboarding.start": "開始",
   "slots.autosave": "自動存檔",
   "slots.manual": "存檔欄位 {number}",
-  "slots.slot": "欄位",
-  "slots.written": "存檔時間",
   "slots.empty": "空",
-  "slots.size": "大小",
   "slots.actions": "操作",
   "slots.caption": "存檔欄位",
   "kicker": "總教練模擬器",
@@ -35,7 +32,6 @@
   "load": "讀檔",
   "loadNote": "手動存檔欄位",
   "settings": "設定",
-  "settingsNote": "語言、主題、音效、模擬速度",
   "saves": "存檔",
   "slotsNote": "選擇欄位：生涯將從存檔的比賽日開啟"
 }

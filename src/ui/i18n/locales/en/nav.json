@@ -12,7 +12,6 @@
   "screen.academy": "Academy",
   "key.space": "Space",
   "action.continue": "Continue",
-  "action.play": "Play match",
   "action.quick": "Quick sim",
   "action.season": "Sim season",
   "action.newSeason": "New season",
@@ -25,13 +24,9 @@
   "action.pause": "Pause",
   "sections": "Sections",
   "unread": "unread: {count}",
-  "more": "More",
-  "moreTools": "Pause and saves",
   "close": "Close",
-  "prompt.skip": "Skip",
   "prompt.select": "Select",
   "prompt.back": "Back",
   "prompt.sections": "Sections",
-  "prompt.help": "Help",
   "hotkeysHint": "Focus: D-pad or stick on a controller, arrows and Tab on a keyboard. A to select, B to go back; left and right change a list or slider value"
 }

@@ -20,7 +20,6 @@
   "to": "Куда",
   "how": "Как",
   "reason": "Причина",
-  "title": "Сезон",
   "note.finished": "{club} · сезон {season} · завершён",
   "note.round": "{club} · сезон {season} · тур {round} из {rounds}",
   "start": "Начать новый сезон",

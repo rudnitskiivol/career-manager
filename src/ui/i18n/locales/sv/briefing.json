@@ -1,35 +1,20 @@
 {
-  "injury": {
-    "one": "skadad, {count} dag",
-    "other": "skadad, {count} dagar"
-  },
-  "suspension": {
-    "one": "avstängd, {count} match",
-    "other": "avstängd, {count} matcher"
-  },
   "place": {
     "one": "{place} · {count} poäng",
     "other": "{place} · {count} poäng"
   },
-  "placeLabel": "Placering",
   "recent": "Senaste matcherna",
   "formation": "Formation",
   "chemistry": "Kemi",
-  "morale": "Truppens moral",
   "lines": "Anfall · mittfält · försvar",
   "scorer": "Skyttekung",
   "scorerValue": "{player}, {goals}",
   "absent": "Otillgängliga",
   "allFit": "alla tillgängliga",
-  "tired": "Trötta",
-  "fresh": "truppen är utvilad",
   "inForm": "I form",
-  "outOfForm": "Formsvaga",
-  "title": "Matchförhandstitt",
   "heading.home": "Matchförhandstitt · omgång {round}, {date} · hemma mot {opponent}",
   "heading.away": "Matchförhandstitt · omgång {round}, {date} · borta mot {opponent}",
   "replaced": "Dessa spelare ryker ur den utsedda startelvan: {players}. De ersätts automatiskt.",
-  "openSquad": "Öppna truppen",
   "own": "Din klubb",
   "opponent": "Motståndare",
   "percent": "{value} %"

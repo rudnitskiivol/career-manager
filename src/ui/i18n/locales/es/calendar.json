@@ -6,7 +6,6 @@
   "windowOpen": "mercado abierto",
   "deadlineFull": "cierre del mercado",
   "deadline": "cierre",
-  "title": "Calendario",
   "note": "{month} · hoy {date}",
   "back": "Atrás",
   "todayButton": "Hoy",

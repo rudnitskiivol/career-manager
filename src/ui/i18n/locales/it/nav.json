@@ -12,7 +12,6 @@
   "screen.academy": "Settore giovanile",
   "key.space": "Spazio",
   "action.continue": "Continua",
-  "action.play": "Gioca partita",
   "action.quick": "Sim. rapida",
   "action.season": "Simula stagione",
   "action.newSeason": "Nuova stagione",
@@ -25,13 +24,9 @@
   "action.pause": "Pausa",
   "sections": "Sezioni",
   "unread": "non lette: {count}",
-  "more": "Altro",
-  "moreTools": "Pausa e salvataggi",
   "close": "Chiudi",
-  "prompt.skip": "Salta",
   "prompt.select": "Seleziona",
   "prompt.back": "Indietro",
   "prompt.sections": "Sezioni",
-  "prompt.help": "Aiuto",
   "hotkeysHint": "Focus: croce direzionale o stick sul controller, frecce e Tab sulla tastiera. A per selezionare, B per tornare indietro; sinistra e destra cambiano il valore di un elenco o di un cursore"
 }

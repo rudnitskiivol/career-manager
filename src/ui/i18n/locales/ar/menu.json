@@ -18,10 +18,7 @@
   "onboarding.start": "ابدأ",
   "slots.autosave": "حفظ تلقائي",
   "slots.manual": "الخانة {number}",
-  "slots.slot": "الخانة",
-  "slots.written": "تاريخ الحفظ",
   "slots.empty": "فارغة",
-  "slots.size": "الحجم",
   "slots.actions": "الإجراءات",
   "slots.caption": "خانات الحفظ",
   "kicker": "محاكي المدرب",
@@ -35,7 +32,6 @@
   "load": "تحميل",
   "loadNote": "خانات الحفظ اليدوي",
   "settings": "الإعدادات",
-  "settingsNote": "اللغة والمظهر والصوت وسرعة المحاكاة",
   "saves": "الحفظ",
   "slotsNote": "اختر خانة: تُفتح المسيرة من الجولة المحفوظة"
 }

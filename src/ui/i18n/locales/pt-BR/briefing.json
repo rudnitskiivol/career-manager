@@ -1,38 +1,21 @@
 {
-  "injury": {
-    "one": "lesionado, {count} dia",
-    "many": "lesionado, {count} de dias",
-    "other": "lesionado, {count} dias"
-  },
-  "suspension": {
-    "one": "suspenso, {count} jogo",
-    "many": "suspenso, {count} de jogos",
-    "other": "suspenso, {count} jogos"
-  },
   "place": {
     "one": "{place} · {count} ponto",
     "many": "{place} · {count} de pontos",
     "other": "{place} · {count} pontos"
   },
-  "placeLabel": "Posição",
   "recent": "Últimos jogos",
   "formation": "Formação",
   "chemistry": "Entrosamento",
-  "morale": "Moral do elenco",
   "lines": "Ataque · meio-campo · defesa",
   "scorer": "Artilheiro",
   "scorerValue": "{player}, {goals}",
   "absent": "Indisponíveis",
   "allFit": "todos disponíveis",
-  "tired": "Cansados",
-  "fresh": "elenco descansado",
   "inForm": "Em boa fase",
-  "outOfForm": "Em má fase",
-  "title": "Prévia do jogo",
   "heading.home": "Prévia do jogo · rodada {round}, {date} · em casa contra {opponent}",
   "heading.away": "Prévia do jogo · rodada {round}, {date} · fora contra {opponent}",
   "replaced": "Estes jogadores sairão da escalação anunciada: {players}. Serão substituídos automaticamente.",
-  "openSquad": "Abrir elenco",
   "own": "Seu clube",
   "opponent": "Adversário",
   "percent": "{value}%"

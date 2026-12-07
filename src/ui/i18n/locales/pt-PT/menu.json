@@ -18,10 +18,7 @@
   "onboarding.start": "Começar",
   "slots.autosave": "Gravação automática",
   "slots.manual": "Ranhura {number}",
-  "slots.slot": "Ranhura",
-  "slots.written": "Guardado",
   "slots.empty": "vazia",
-  "slots.size": "Tamanho",
   "slots.actions": "Ações",
   "slots.caption": "Ranhuras de gravação",
   "kicker": "Simulador de Treinador",
@@ -35,7 +32,6 @@
   "load": "Carregar",
   "loadNote": "Ranhuras de gravação manual",
   "settings": "Definições",
-  "settingsNote": "Idioma, tema, som, velocidade da simulação",
   "saves": "Gravações",
   "slotsNote": "Escolhe uma ranhura: a carreira abre na jornada guardada"
 }

@@ -20,7 +20,6 @@
   "to": "Vers",
   "how": "Comment",
   "reason": "Raison",
-  "title": "Saison",
   "note.finished": "{club} · saison {season} · terminée",
   "note.round": "{club} · saison {season} · journée {round} sur {rounds}",
   "start": "Lancer une nouvelle saison",

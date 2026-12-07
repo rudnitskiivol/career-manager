@@ -1,35 +1,20 @@
 {
-  "injury": {
-    "one": "verletzt, {count} Tag",
-    "other": "verletzt, {count} Tage"
-  },
-  "suspension": {
-    "one": "gesperrt, {count} Spiel",
-    "other": "gesperrt, {count} Spiele"
-  },
   "place": {
     "one": "{place} · {count} Punkt",
     "other": "{place} · {count} Punkte"
   },
-  "placeLabel": "Platz",
   "recent": "Letzte Spiele",
   "formation": "Formation",
   "chemistry": "Chemie",
-  "morale": "Kadermoral",
   "lines": "Angriff · Mittelfeld · Abwehr",
   "scorer": "Torschützenkönig",
   "scorerValue": "{player}, {goals}",
   "absent": "Nicht verfügbar",
   "allFit": "alle verfügbar",
-  "tired": "Müde",
-  "fresh": "Kader ist frisch",
   "inForm": "In Form",
-  "outOfForm": "Außer Form",
-  "title": "Spielvorschau",
   "heading.home": "Spielvorschau · Spieltag {round}, {date} · Heimspiel gegen {opponent}",
   "heading.away": "Spielvorschau · Spieltag {round}, {date} · Auswärtsspiel bei {opponent}",
   "replaced": "Diese Spieler fallen aus der angekündigten Aufstellung: {players}. Sie werden automatisch ersetzt.",
-  "openSquad": "Kader öffnen",
   "own": "Dein Verein",
   "opponent": "Gegner",
   "percent": "{value} %"

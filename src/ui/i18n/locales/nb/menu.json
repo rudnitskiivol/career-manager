@@ -18,10 +18,7 @@
   "onboarding.start": "Start",
   "slots.autosave": "Autolagring",
   "slots.manual": "Plass {number}",
-  "slots.slot": "Plass",
-  "slots.written": "Lagret",
   "slots.empty": "tom",
-  "slots.size": "Størrelse",
   "slots.actions": "Handlinger",
   "slots.caption": "Lagringsplasser",
   "kicker": "Treningssimulator",
@@ -35,7 +32,6 @@
   "load": "Last inn",
   "loadNote": "Manuelle lagringsplasser",
   "settings": "Innstillinger",
-  "settingsNote": "Språk, tema, lyd, simuleringsfart",
   "saves": "Lagringer",
   "slotsNote": "Velg en plass: karrieren åpnes fra den lagrede kampdagen"
 }

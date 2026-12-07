@@ -111,13 +111,11 @@
   "value": "Waarde",
   "wage": "Loon",
   "perWeek": "{amount} / wk",
-  "until": "Tot seizoen",
   "renew": "Contract verlengen",
   "morale": "Moraal",
   "integration": "Clubchemie",
   "percent": "{value}%",
   "adaptability": "Aanpassingsvermogen",
-  "mood": "Stemming",
   "recent": "Recente cijfers",
   "playerOfMatch": "man van de wedstrijd"
 }

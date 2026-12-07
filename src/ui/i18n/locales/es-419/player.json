@@ -114,13 +114,11 @@
   "value": "Valor",
   "wage": "Salario",
   "perWeek": "{amount} / sem.",
-  "until": "Hasta la temporada",
   "renew": "Renovar contrato",
   "morale": "Moral",
   "integration": "Química con el club",
   "percent": "{value}%",
   "adaptability": "Adaptabilidad",
-  "mood": "Ánimo",
   "recent": "Notas recientes",
   "playerOfMatch": "jugador del partido"
 }

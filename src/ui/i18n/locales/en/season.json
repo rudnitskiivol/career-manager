@@ -20,7 +20,6 @@
   "to": "To",
   "how": "How",
   "reason": "Reason",
-  "title": "Season",
   "note.finished": "{club} · season {season} · finished",
   "note.round": "{club} · season {season} · matchday {round} of {rounds}",
   "start": "Start new season",

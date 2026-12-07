@@ -12,7 +12,6 @@
   "screen.academy": "青训营",
   "key.space": "空格",
   "action.continue": "继续",
-  "action.play": "开始比赛",
   "action.quick": "快速模拟",
   "action.season": "模拟赛季",
   "action.newSeason": "新赛季",
@@ -25,13 +24,9 @@
   "action.pause": "暂停",
   "sections": "分区",
   "unread": "未读：{count}",
-  "more": "更多",
-  "moreTools": "暂停与存档",
   "close": "关闭",
-  "prompt.skip": "跳过",
   "prompt.select": "选择",
   "prompt.back": "返回",
   "prompt.sections": "分区",
-  "prompt.help": "帮助",
   "hotkeysHint": "焦点移动：手柄用十字键或摇杆，键盘用方向键和 Tab。A 键确认，B 键返回；左右键可调整列表或滑块的值"
 }

@@ -99,13 +99,6 @@ export function playerNameMap(clubs: readonly Club[]): Map<PlayerId, string> {
   );
 }
 
-/** Номера игроков всех клубов по id — для ленты матча. */
-export function playerNumberMap(clubs: readonly Club[]): Map<PlayerId, number> {
-  return new Map(
-    clubs.flatMap((club) => club.squad.map((player) => [player.id, player.number] as const)),
-  );
-}
-
 export function traitLabel(trait: Trait): string {
   return t(`player.trait.${trait}`);
 }
@@ -137,12 +130,6 @@ export function renewalReplyText(reply: RenewalReply): string {
 /** Сыгранность в процентах из промилле ядра. */
 export function integrationPct(integration: number): number {
   return Math.trunc(integration / 10);
-}
-
-/** Тон сыгранности: сыгран, вживается, новичок. */
-export function integrationTone(integration: number): 'win' | 'draw' | 'loss' {
-  if (integration >= 1000) return 'win';
-  return integration >= 600 ? 'draw' : 'loss';
 }
 
 /** Адаптивность 1–5 звёздами. */
@@ -185,14 +172,6 @@ export function cupRoundLabel(round: number, rounds: number): string {
 /** Оценка за матч из десятых: 82 → «8,2» с десятичным знаком языка. */
 export function ratingText(rating: number): string {
   return i18n().decimal(rating / 10, 1);
-}
-
-/** Тон оценки: яркий матч, обычный, провальный. */
-export function ratingTone(rating: number): 'win' | 'neutral' | 'loss' {
-  if (rating >= 75) {
-    return 'win';
-  }
-  return rating < 58 ? 'loss' : 'neutral';
 }
 
 /** Разница мячей со знаком. */
@@ -363,13 +342,6 @@ export function objectiveDifficulty(targetPlace: number, total: number): Difficu
 
 export function difficultyLabel(difficulty: Difficulty): string {
   return t(`format.difficulty.${difficulty}`);
-}
-
-export function difficultyTone(difficulty: Difficulty): 'win' | 'draw' | 'loss' {
-  if (difficulty === 'hard') {
-    return 'loss';
-  }
-  return difficulty === 'medium' ? 'draw' : 'win';
 }
 
 export function nationalityLabel(nationality: ManagerNationality): string {

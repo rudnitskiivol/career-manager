@@ -1,35 +1,20 @@
 {
-  "injury": {
-    "one": "geblesseerd, {count} dag",
-    "other": "geblesseerd, {count} dagen"
-  },
-  "suspension": {
-    "one": "geschorst, {count} wedstrijd",
-    "other": "geschorst, {count} wedstrijden"
-  },
   "place": {
     "one": "{place} · {count} punt",
     "other": "{place} · {count} punten"
   },
-  "placeLabel": "Positie",
   "recent": "Laatste wedstrijden",
   "formation": "Formatie",
   "chemistry": "Teamchemie",
-  "morale": "Moraal van de selectie",
   "lines": "Aanval · middenveld · verdediging",
   "scorer": "Topscorer",
   "scorerValue": "{player}, {goals}",
   "absent": "Niet beschikbaar",
   "allFit": "iedereen beschikbaar",
-  "tired": "Vermoeid",
-  "fresh": "selectie is fris",
   "inForm": "In vorm",
-  "outOfForm": "Uit vorm",
-  "title": "Wedstrijdvoorbeschouwing",
   "heading.home": "Voorbeschouwing · speelronde {round}, {date} · thuis tegen {opponent}",
   "heading.away": "Voorbeschouwing · speelronde {round}, {date} · uit bij {opponent}",
   "replaced": "Deze spelers vallen af uit de aangekondigde opstelling: {players}. Ze worden automatisch vervangen.",
-  "openSquad": "Selectie openen",
   "own": "Jouw club",
   "opponent": "Tegenstander",
   "percent": "{value}%"

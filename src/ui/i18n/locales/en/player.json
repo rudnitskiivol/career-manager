@@ -111,13 +111,11 @@
   "value": "Value",
   "wage": "Wage",
   "perWeek": "{amount} / wk",
-  "until": "Until season",
   "renew": "Renew contract",
   "morale": "Morale",
   "integration": "Club chemistry",
   "percent": "{value}%",
   "adaptability": "Adaptability",
-  "mood": "Mood",
   "recent": "Recent ratings",
   "playerOfMatch": "player of the match"
 }

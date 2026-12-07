@@ -12,7 +12,6 @@
   "screen.academy": "Akademie",
   "key.space": "Mezerník",
   "action.continue": "Pokračovat",
-  "action.play": "Hrát zápas",
   "action.quick": "Rychlá simulace",
   "action.season": "Simulovat sezónu",
   "action.newSeason": "Nová sezóna",
@@ -25,13 +24,9 @@
   "action.pause": "Pauza",
   "sections": "Sekce",
   "unread": "nepřečtené: {count}",
-  "more": "Více",
-  "moreTools": "Pauza a uložené hry",
   "close": "Zavřít",
-  "prompt.skip": "Přeskočit",
   "prompt.select": "Vybrat",
   "prompt.back": "Zpět",
   "prompt.sections": "Sekce",
-  "prompt.help": "Nápověda",
   "hotkeysHint": "Zaměření: D-pad nebo páčka na ovladači, šipky a Tab na klávesnici. A vybírá, B vrací zpět; vlevo a vpravo mění hodnotu seznamu nebo posuvníku"
 }

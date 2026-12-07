@@ -20,7 +20,6 @@
   "to": "Nach",
   "how": "Wie",
   "reason": "Grund",
-  "title": "Saison",
   "note.finished": "{club} · Saison {season} · beendet",
   "note.round": "{club} · Saison {season} · Spieltag {round} von {rounds}",
   "start": "Neue Saison starten",

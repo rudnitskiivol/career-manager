@@ -12,7 +12,6 @@
   "screen.academy": "Akademi",
   "key.space": "Mellanslag",
   "action.continue": "Fortsätt",
-  "action.play": "Spela match",
   "action.quick": "Snabbsim",
   "action.season": "Simulera säsong",
   "action.newSeason": "Ny säsong",
@@ -25,13 +24,9 @@
   "action.pause": "Paus",
   "sections": "Avsnitt",
   "unread": "olästa: {count}",
-  "more": "Mer",
-  "moreTools": "Paus och sparfiler",
   "close": "Stäng",
-  "prompt.skip": "Hoppa över",
   "prompt.select": "Välj",
   "prompt.back": "Tillbaka",
   "prompt.sections": "Avsnitt",
-  "prompt.help": "Hjälp",
   "hotkeysHint": "Fokus: styrkors eller spak på handkontrollen, piltangenter och Tab på tangentbordet. A för att välja, B för att gå tillbaka; vänster och höger ändrar värdet i en lista eller ett reglage"
 }

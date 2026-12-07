@@ -12,7 +12,6 @@
   "screen.academy": "Formation",
   "key.space": "Espace",
   "action.continue": "Continuer",
-  "action.play": "Jouer le match",
   "action.quick": "Sim. rapide",
   "action.season": "Sim. saison",
   "action.newSeason": "Nouvelle saison",
@@ -25,13 +24,9 @@
   "action.pause": "Pause",
   "sections": "Sections",
   "unread": "non lus : {count}",
-  "more": "Plus",
-  "moreTools": "Pause et sauvegardes",
   "close": "Fermer",
-  "prompt.skip": "Passer",
   "prompt.select": "Valider",
   "prompt.back": "Retour",
   "prompt.sections": "Sections",
-  "prompt.help": "Aide",
   "hotkeysHint": "Focus : croix directionnelle ou stick sur manette, flèches et Tab au clavier. A pour valider, B pour revenir ; gauche et droite modifient une liste ou un curseur"
 }

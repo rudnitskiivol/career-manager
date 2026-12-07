@@ -20,7 +20,6 @@
   "to": "Til",
   "how": "Hvordan",
   "reason": "Årsak",
-  "title": "Sesong",
   "note.finished": "{club} · sesong {season} · avsluttet",
   "note.round": "{club} · sesong {season} · runde {round} av {rounds}",
   "start": "Start ny sesong",
