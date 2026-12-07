@@ -109,14 +109,13 @@ test('главное меню открывает создание карьеры
 
   await open(page, 'Совет');
   await expect(page.getByText('Иван Тренер')).toBeVisible();
-  await expect(page.getByText('Беларусь')).toBeVisible();
-  await expect(page.getByText('51', { exact: true })).toBeVisible();
+  await expect(page.getByText('Беларусь · 51 год')).toBeVisible();
 
   // Стиль меняется по ходу карьеры: выбор сохраняется в состоянии тренера.
-  const style = page.getByRole('combobox', { name: 'Стиль тренера' });
-  await expect(style).toHaveValue('attacking');
-  await style.selectOption('defensive');
-  await expect(style).toHaveValue('defensive');
+  const style = page.getByRole('button', { name: 'Стиль тренера: сменить значение' });
+  await expect(style).toHaveText('атакующий');
+  await pickFilter(page, 'Стиль тренера', 'защитный');
+  await expect(style).toHaveText('защитный');
   await shot(page, info, 'career-manager');
 });
 
@@ -171,8 +170,11 @@ test('навигация открывает все экраны', async ({ page 
     ['Тренировки', 'Развитие'],
     ['Трансферы', 'Поиск игроков'],
     ['Сезон', 'Сезон'],
-    ['Совет', 'Совет'],
-    ['Академия', 'Академия'],
+    ['Совет', 'Моя карьера'],
+    ['Задачи', 'Задачи'],
+    ['Финансы', 'Финансы'],
+    ['Академия', 'Молодёжный состав'],
+    ['Молодёжные скауты', 'Молодёжные скауты'],
   ] as const) {
     await open(page, tab);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
@@ -423,10 +425,16 @@ test('финансы: выручка домашнего матча и перен
     await toMatchDay(page);
     await quickSim(page);
   }
-  await open(page, 'Совет');
-  await expect(page.getByRole('table', { name: 'Последние записи' })).toContainText('выручка матча');
+  await open(page, 'Финансы');
+  // Подвкладки как в FC: Обзор · Операции · Бюджет.
+  const subtab = (name: string) =>
+    page.getByRole('navigation', { name: 'Вкладки экрана' }).getByRole('button', { name });
   await expect(page.getByRole('table', { name: 'Движение денег за сезон' })).toContainText('Выручка матчей');
+  await shot(page, info, 'finance');
+  await subtab('Операции').click();
+  await expect(page.getByRole('table', { name: 'Последние записи' })).toContainText('выручка матча');
 
+  await subtab('Бюджет').click();
   const wage = page.getByTestId('finance-wage');
   const transfer = page.getByTestId('finance-transfer');
   const wageBefore = await wage.innerText();
@@ -435,16 +443,17 @@ test('финансы: выручка домашнего матча и перен
   await expect(page.getByTestId('finance-note')).toHaveText('бюджет перенесён');
   await expect(wage).not.toHaveText(wageBefore);
   await expect(transfer).not.toHaveText(transferBefore);
+  await shot(page, info, 'finance-budget');
+  await subtab('Операции').click();
   await expect(page.getByRole('table', { name: 'Последние записи' })).toContainText('перенос бюджета');
-  await shot(page, info, 'finance');
 });
 
 test('совет ставит дополнительные задачи с прогрессом', async ({ page }, info) => {
-  await open(page, 'Совет');
-  const goals = page.getByRole('table', { name: 'Задачи совета' });
-  await expect(goals.getByRole('row')).toHaveCount(3);
-  await expect(goals.getByRole('row').nth(1)).toContainText('высокая');
-  await expect(goals.getByRole('row').nth(2)).toContainText('средняя');
+  await open(page, 'Задачи');
+  const goals = page.getByRole('list', { name: 'Задачи совета' });
+  await expect(goals.getByRole('listitem')).toHaveCount(2);
+  await expect(goals.getByRole('listitem').nth(0)).toContainText('высокая');
+  await expect(goals.getByRole('listitem').nth(1)).toContainText('средняя');
   await shot(page, info, 'board-goals');
   await open(page, 'Почта');
   await page.getByText(/^Задача совета/).first().click();
@@ -779,11 +788,12 @@ test('план развития: нагрузка и переучивание к
 });
 
 test('скаут находит таланты, игрок подписывается в академию', async ({ page }, info) => {
-  await open(page, 'Академия');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Академия');
+  await open(page, 'Молодёжные скауты');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Молодёжные скауты');
+  // Пустой слот скаута открывает найм, нанятый скаут — свою миссию.
   await page.getByRole('button', { name: 'Нанять', exact: true }).click();
   await expect(page.getByTestId('youth-note')).toHaveText('скаут нанят');
-  await page.getByLabel('Срок').selectOption({ label: '1 месяц' });
+  await pickFilter(page, 'Срок', '1 месяц');
   await page.getByRole('button', { name: 'Отправить' }).click();
   await expect(page.getByTestId('youth-note')).toHaveText('скаут отправлен на миссию');
 
@@ -800,11 +810,16 @@ test('скаут находит таланты, игрок подписывае�
   await open(page, 'Почта');
   await expect(page.getByText(/Отчёт скаута/).first()).toBeVisible();
 
-  await open(page, 'Академия');
+  await open(page, 'Молодёжные скауты');
   await page.getByRole('button', { name: 'Подписать' }).first().click();
   await expect(page.getByTestId('youth-note')).toHaveText('игрок подписан в академию');
+  await shot(page, info, 'youth-scouts');
+
+  await open(page, 'Академия');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Молодёжный состав');
   const academy = page.getByRole('table', { name: 'Игроки академии' });
-  await expect(academy.getByRole('button', { name: 'Отчислить' })).toHaveCount(1);
+  await expect(academy.getByRole('row')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Отчислить' })).toBeVisible();
   await shot(page, info, 'academy');
 });
 
@@ -1178,7 +1193,7 @@ test('узкая раскладка: все шесть разделов вниз
 
   await nav.getByRole('button', { name: 'Офис' }).click();
   await page.getByTestId('card-career').click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Совет');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Моя карьера');
   // На экране второго уровня табы разделов остаются внизу.
   await expect(nav.getByRole('button')).toHaveCount(6);
 });

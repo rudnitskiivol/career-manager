@@ -4077,14 +4077,18 @@ b[data-tone='loss'] {
   font-size: 12px;
 }
 
-.newc__packActions {
+/* Кнопки-чипы действий строки: «Выбрать», «Подписать», «Нет». */
+.chip-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+.newc__packTable .chip-actions {
   margin-top: 6px;
 }
 
-.newc__packActions .chip {
+.chip-actions .chip {
   border: 0;
   font: inherit;
   font-size: 12px;
@@ -4435,4 +4439,449 @@ b[data-tone='loss'] {
   .setrows .field__range {
     width: 150px;
   }
+}
+
+/* ------------------------------------------------------------- академия */
+
+.scouts--youth {
+  padding-bottom: 20px;
+}
+
+.scouts--youth .scout {
+  min-height: 190px;
+}
+
+.scout--hire {
+  opacity: 0.8;
+}
+
+.scout__note.warn {
+  color: var(--color-draw);
+}
+
+.youth__pot {
+  padding: 10px 0;
+  border-block: 1px solid var(--color-line);
+}
+
+.youth__pot b {
+  font-size: 26px;
+}
+
+.youth__attrs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.youth__attr {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.youth__attr b {
+  text-align: end;
+}
+
+.youth__bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.youth__mission,
+.youth__reports {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.youth__reportsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.youth__find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.youth__findText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .youth__bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------------ офис */
+
+.office {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.office__note {
+  margin: 0;
+}
+
+.office__split {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.office__trust,
+.office__manager {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+}
+
+.office__trust p {
+  margin: 0;
+}
+
+.office__state {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.office__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(53, 212, 154, 0.14);
+  color: var(--color-accent);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.office__state[data-tone='draw'] .office__icon {
+  background: rgba(230, 195, 74, 0.14);
+  color: var(--color-draw);
+}
+
+.office__state[data-tone='loss'] .office__icon {
+  background: rgba(239, 106, 95, 0.14);
+  color: var(--color-loss);
+}
+
+.office__stateText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.office__stateText .hx {
+  font-size: 24px;
+}
+
+.office__segments {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+
+.office__segments i {
+  height: 8px;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+
+.office__segments i[data-on] {
+  background: var(--color-accent);
+}
+
+.office__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.office__goals {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.office__goals > p {
+  margin: 0;
+}
+
+.office__main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 26px;
+}
+
+.office__mainText,
+.office__mainState {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.office__mainState {
+  align-items: flex-end;
+}
+
+.office__mainText .hx,
+.office__mainState .hx {
+  font-size: 26px;
+}
+
+.office__kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.office__goalList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.office__goal {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 20px;
+}
+
+.office__goalText,
+.office__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.office__glyph {
+  align-self: center;
+  width: 110px;
+  height: 110px;
+  font-size: 56px;
+}
+
+.office__name {
+  align-self: center;
+  font-size: 24px;
+}
+
+.office__manager > .mut {
+  align-self: center;
+}
+
+.office__offers {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px;
+}
+
+.office__offersBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.office__offer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.office__offerText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.office__history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+/* Финансы: плитки слева, кольцо справа, бюджеты строкой ниже. */
+.fin__overview {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.fin__tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fin__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+}
+
+.fin__tile b {
+  font-size: 26px;
+}
+
+.fin__tileHead {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.fin__tile[data-tone='win'] .fin__tileHead span:last-child {
+  color: var(--color-win);
+}
+
+.fin__tile[data-tone='loss'] .fin__tileHead span:last-child {
+  color: var(--color-loss);
+}
+
+.fin__ring {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 22px;
+}
+
+.fin__ringText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+}
+
+.fin__ringText b {
+  font-size: 18px;
+}
+
+.fin__legend {
+  flex: 1;
+}
+
+.fin__dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+}
+
+.fin__budgets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fin__budget {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px;
+}
+
+.fin__budget b {
+  font-size: 20px;
+}
+
+.fin__log,
+.fin__rebalance {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+}
+
+.fin__rebalance p {
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .office__split,
+  .fin__overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .office__goal {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .office__main {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .office__mainState {
+    align-items: flex-start;
+  }
+
+  .fin__ring {
+    flex-direction: column;
+  }
+
+  .fin__budgets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.office__main > span:last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+.office__mainText .hx {
+  font-size: 22px;
+}
+
+.office__manager .vrow {
+  padding-inline: 12px;
+}
+
+.office__manager .vrow__value {
+  min-width: 110px;
+  font-size: 14px;
 }

@@ -1,0 +1,21 @@
+{
+  "security": "Надёжность поста",
+  "securityLevel.win": "Надёжно",
+  "securityLevel.draw": "Под вопросом",
+  "securityLevel.loss": "Под угрозой",
+  "trustOf": "{trust} из {max}",
+  "seasonShort": "сезон {season}",
+  "fireNote": "Если доверие упадёт ниже {trust}, совет предупредит, а затем уволит тренера.",
+  "mainGoal": "Главная задача",
+  "mainNote": "Оценка в конце сезона · важность высокая",
+  "notStarted": "сезон не начат",
+  "onTrack": "выполняется",
+  "offTrack": "не выполняется",
+  "euroGoal": "Задача в еврокубке",
+  "extraGoals": "Дополнительные задачи",
+  "importance": "Важность {importance} · ±{trust} доверия",
+  "goalMet": "выполнена",
+  "record": "Матчи · В-Н-П",
+  "recordValue": "{played} · {won}-{drawn}-{lost}",
+  "history": "История карьеры"
+}

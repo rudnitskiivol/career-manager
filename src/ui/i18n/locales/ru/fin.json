@@ -1,0 +1,15 @@
+{
+  "tab.overview": "Обзор",
+  "tab.log": "Операции",
+  "tab.budget": "Бюджет",
+  "tile.profit": "Прибыль",
+  "tile.income": "Доходы",
+  "tile.expenses": "Расходы",
+  "thisSeason": "за сезон",
+  "byItem": "Доходы по статьям",
+  "share": "Доля",
+  "perHomeGame": "С каждого домашнего матча в бюджет: {amount}",
+  "rate": "Недельная ведомость {wage} = {transfer} трансферного бюджета",
+  "amount": "Сумма переноса",
+  "amountNote": "= {transfer} трансферов"
+}

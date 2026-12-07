@@ -22,6 +22,7 @@ const ROUTES: Readonly<Record<string, readonly [Section, string?]>> = {
   'Свободные агенты': ['Трансферы', 'free'],
   'История сделок': ['Трансферы', 'history'],
   Академия: ['Академия', 'youth'],
+  'Молодёжные скауты': ['Академия', 'scouts'],
   Таблица: ['Офис', 'standings'],
   Календарь: ['Офис', 'calendar'],
   Финансы: ['Офис', 'finances'],

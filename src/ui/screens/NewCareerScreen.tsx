@@ -295,7 +295,7 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
                         {row.builtin ? t('newCareer.builtin') : t('newCareer.pack')}
                       </span>
                       {/* Действия под названием: в узкой колонке лиг отдельному столбцу места нет. */}
-                      <span className="newc__packActions">
+                      <span className="chip-actions">
                         <button
                           type="button"
                           className="chip"

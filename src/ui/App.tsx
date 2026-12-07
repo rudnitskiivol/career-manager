@@ -10,8 +10,8 @@ import { HintBar, ScreenHeader, SectionHeader, SectionTabs } from './components/
 import { Onboarding } from './components/Onboarding.tsx';
 import { Settings } from './components/Settings.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
-import { CareerScreen } from './screens/CareerScreen.tsx';
-import { AcademyScreen } from './screens/AcademyScreen.tsx';
+import { CareerScreen, FinancesScreen, ObjectivesScreen } from './screens/OfficeScreens.tsx';
+import { YouthScoutsScreen, YouthSquadScreen } from './screens/AcademyScreens.tsx';
 import { NegotiationPanel } from './components/NegotiationPanel.tsx';
 import { ContractPanel } from './components/ContractPanel.tsx';
 import { CentralScreen } from './screens/CentralScreen.tsx';
@@ -112,20 +112,15 @@ function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
     case 'scouts':
       return <ScoutsScreen game={game} />;
     case 'youthSquad':
+      return <YouthSquadScreen game={game} />;
     case 'youthScouts':
-      return (
-        <LegacyScreen game={game}>
-          <AcademyScreen game={game} />
-        </LegacyScreen>
-      );
+      return <YouthScoutsScreen game={game} />;
     case 'objectives':
+      return <ObjectivesScreen game={game} />;
     case 'finances':
+      return <FinancesScreen game={game} />;
     case 'career':
-      return (
-        <LegacyScreen game={game}>
-          <CareerScreen game={game} />
-        </LegacyScreen>
-      );
+      return <CareerScreen game={game} />;
     case 'standings':
     case 'tournaments':
       return (

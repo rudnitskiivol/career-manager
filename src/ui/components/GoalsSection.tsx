@@ -1,18 +1,12 @@
 /**
- * Дополнительные задачи совета с прогрессом: кубок, молодёжь, финансы,
- * бренд. Прогресс считает ядро (`season/goals.ts`), здесь только подписи.
+ * Подписи дополнительных задач совета и их прогресса: кубок, молодёжь,
+ * финансы, бренд. Прогресс считает ядро (`season/goals.ts`).
  */
-import type { GoalImportance, GoalProgress, SeasonState } from '@core/index';
-import { clubCup, cupRounds, GOAL_TRUST, GOAL_YOUTH_AGE, goalsProgress } from '@core/index';
+import type { GoalProgress, SeasonState } from '@core/index';
+import { clubCup, cupRounds, GOAL_YOUTH_AGE } from '@core/index';
 import { cupRoundLabel, money } from '../format.ts';
-import type { Column } from './index.tsx';
-import { Badge, DataTable, Section } from './index.tsx';
 import { Flag, useFlag } from './Identity.tsx';
 import { i18n, t } from '../i18n/index.ts';
-
-function importanceLabel(importance: GoalImportance): string {
-  return t(`career.importance.${importance}`);
-}
 
 function Nation({ nationality }: { readonly nationality: string }): React.JSX.Element {
   const flag = useFlag(nationality);
@@ -24,7 +18,7 @@ function Nation({ nationality }: { readonly nationality: string }): React.JSX.El
   );
 }
 
-function goalText(season: SeasonState, row: GoalProgress): React.ReactNode {
+export function goalText(season: SeasonState, row: GoalProgress): React.ReactNode {
   const { goal } = row;
   switch (goal.kind) {
     case 'cup': {
@@ -43,7 +37,7 @@ function goalText(season: SeasonState, row: GoalProgress): React.ReactNode {
   }
 }
 
-function progressText(season: SeasonState, row: GoalProgress): string {
+export function progressText(season: SeasonState, row: GoalProgress): string {
   switch (row.goal.kind) {
     case 'cup': {
       const cup = clubCup(season, 'cup');
@@ -63,45 +57,4 @@ function progressText(season: SeasonState, row: GoalProgress): string {
         ? t('career.progress.noneInSquad')
         : t('career.progress.inSquad', { count: row.current });
   }
-}
-
-export function GoalsSection({ season }: { readonly season: SeasonState }): React.JSX.Element {
-  const rows = goalsProgress(season);
-  const columns: readonly Column<GoalProgress & { readonly no: number }>[] = [
-    {
-      key: 'importance',
-      title: t('career.goals.importance'),
-      text: true,
-      render: (row) => (
-        <Badge tone={row.goal.importance === 'high' ? 'loss' : 'draw'}>
-          {t('career.goals.importanceValue', {
-            importance: importanceLabel(row.goal.importance),
-            trust: GOAL_TRUST[row.goal.importance],
-          })}
-        </Badge>
-      ),
-    },
-    { key: 'goal', title: t('career.goals.goal'), text: true, render: (row) => goalText(season, row) },
-    { key: 'progress', title: t('career.goals.progress'), text: true, render: (row) => progressText(season, row) },
-    {
-      key: 'met',
-      title: t('career.goals.met'),
-      text: true,
-      render: (row) => (
-        <Badge tone={row.met ? 'win' : 'neutral'}>{row.met ? t('career.goals.yes') : t('career.goals.notYet')}</Badge>
-      ),
-    },
-  ];
-  return (
-    <Section title={t('career.goals.title')}>
-      <p className="screen-header__note">{t('career.goals.note')}</p>
-      <DataTable
-        caption={t('career.goals.title')}
-        columns={columns}
-        items={rows.map((row, no) => ({ ...row, no }))}
-        rowKey={(row) => String(row.no)}
-        emptyNote={t('career.goals.empty')}
-      />
-    </Section>
-  );
 }
