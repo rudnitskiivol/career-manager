@@ -19,5 +19,18 @@
   "round": "{division} · тур {round} из {rounds} · {date}",
   "roundMatches": "Матчи тура {round}",
   "home": "(д)",
-  "away": "(г)"
+  "away": "(г)",
+  "months": "Месяц",
+  "selected": "Выбранный тур",
+  "selectedRound": "Тур {round}",
+  "vs": "VS",
+  "quiet": "В этот день матча нет",
+  "windowClosed": "Трансферное окно закрыто",
+  "windowOpenTitle": "Трансферное окно открыто",
+  "windowLeft": {
+    "one": "до закрытия {count} день",
+    "few": "до закрытия {count} дня",
+    "many": "до закрытия {count} дней",
+    "other": "до закрытия {count} дня"
+  }
 }

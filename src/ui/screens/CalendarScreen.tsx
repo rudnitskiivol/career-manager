@@ -20,7 +20,10 @@ import {
   windowAt,
 } from '@core/index';
 import type { Column } from '../components/index.tsx';
-import { Badge, Button, DataTable, ScreenHeader } from '../components/index.tsx';
+import { Badge, DataTable } from '../components/index.tsx';
+import { Pill, ScreenHeader as FcHeader } from '../components/Shell.tsx';
+import { padAction } from '../state/actions.ts';
+import { useScreenActions } from '../state/layers.ts';
 import { dayMonth, monthTitle, outcomeLabel, outcomeFor, score, weekdayShort } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import type { ClubLike } from '../components/Crest.tsx';
@@ -167,23 +170,78 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
     );
   }
 
+  const toMonth = (step: number) => setShown(Math.min(Math.max(monthIndex(month) + step, first), last));
+  const selectedDay = roundDay(round);
+  const selected = own.get(selectedDay);
+  const selectedRival =
+    selected === undefined ? undefined : names.get(selected.homeId === clubId ? selected.awayId : selected.homeId);
+  const window = windowAt(today);
+
+  useScreenActions([
+    padAction('L1', 'calendar:back', t('calendar.back'), () => toMonth(-1), monthIndex(month) > first, false),
+    padAction('R1', 'calendar:forward', t('calendar.forward'), () => toMonth(1), monthIndex(month) < last, false),
+    {
+      ...padAction('L1R1', 'calendar:months', t('calendar.months'), () => undefined),
+      keys: 'Q E',
+    },
+  ]);
+
   return (
-    <>
-      <ScreenHeader
-        title={t('calendar.title')}
-        note={t('calendar.note', { month: monthTitle(month.year, month.month), date: dayMonth(today) })}
-        actions={
-          <>
-            <Button onClick={() => setShown(monthIndex(month) - 1)} disabled={monthIndex(month) <= first}>
-              {t('calendar.back')}
-            </Button>
-            <Button onClick={() => setShown(monthIndex(monthOf(today)))}>{t('calendar.todayButton')}</Button>
-            <Button onClick={() => setShown(monthIndex(month) + 1)} disabled={monthIndex(month) >= last}>
-              {t('calendar.forward')}
-            </Button>
-          </>
+    <div className="office">
+      <FcHeader
+        screen="calendar"
+        onSection={() => game.openScreen('office')}
+        right={
+          <span className="mut">
+            {t('calendar.note', { month: monthTitle(month.year, month.month), date: dayMonth(today) })}
+          </span>
         }
       />
+      <div className="pills">
+        <Pill pad="L1" alt onClick={() => toMonth(-1)} disabled={monthIndex(month) <= first}>
+          {t('calendar.back')}
+        </Pill>
+        <Pill alt onClick={() => setShown(monthIndex(monthOf(today)))}>
+          {t('calendar.todayButton')}
+        </Pill>
+        <Pill pad="R1" alt onClick={() => toMonth(1)} disabled={monthIndex(month) >= last}>
+          {t('calendar.forward')}
+        </Pill>
+      </div>
+      <div className="cal">
+        <aside className="panel cal__side" aria-label={t('calendar.selected')}>
+          <span className="mut">{t('calendar.selectedRound', { round })}</span>
+          <span className="hx cal__date">
+            {weekdayShort(weekday(selectedDay))}, {dayMonth(selectedDay)}
+          </span>
+          {selected !== undefined && selectedRival !== undefined ? (
+            <span className="cal__match">
+              <span className="mut">{selected.title}</span>
+              <span className="cal__teams">
+                <Crest club={names.get(selected.homeId) ?? selectedRival} size={44} />
+                <b className="hx">{selected.result === undefined ? t('calendar.vs') : score(selected.result)}</b>
+                <Crest club={names.get(selected.awayId) ?? selectedRival} size={44} />
+              </span>
+              <span>
+                {names.get(selected.homeId)?.shortName} — {names.get(selected.awayId)?.shortName}
+              </span>
+            </span>
+          ) : (
+            <span className="mut">{t('calendar.quiet')}</span>
+          )}
+          <span className="cal__window">
+            <span className="office__icon" aria-hidden="true">
+              ⇄
+            </span>
+            <span className="office__stateText">
+              <b>{window === 'closed' ? t('calendar.windowClosed') : t('calendar.windowOpenTitle')}</b>
+              {window !== 'closed' && (
+                <span className="mut">{t('calendar.windowLeft', { count: daysLeftInWindow(today) })}</span>
+              )}
+            </span>
+          </span>
+        </aside>
+        <div className="cal__main">
       <div className="calendar">
         <table className="calendar__grid">
           <caption className="sr-only">{monthTitle(month.year, month.month)}</caption>
@@ -221,6 +279,8 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
           </li>
         </ul>
       </div>
+        </div>
+      </div>
       <h2 className="section__title">
         {t('calendar.round', {
           division: dataName('division', division.id, division.name),
@@ -236,7 +296,7 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
         rowKey={(item) => item.id}
         highlight={(item) => item.homeId === clubId || item.awayId === clubId}
       />
-    </>
+    </div>
   );
 }
 

@@ -6,7 +6,7 @@ import { TransferSearchScreen } from './screens/TransferSearchScreen.tsx';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { unreadCount } from '@core/index';
 import { Hotkeys } from './components/Hotkeys.tsx';
-import { HintBar, ScreenHeader, SectionHeader, SectionTabs } from './components/Shell.tsx';
+import { HintBar, SectionHeader, SectionTabs } from './components/Shell.tsx';
 import { Onboarding } from './components/Onboarding.tsx';
 import { Settings } from './components/Settings.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
@@ -24,7 +24,7 @@ import { NewCareerScreen } from './screens/NewCareerScreen.tsx';
 import { SeasonScreen } from './screens/SeasonScreen.tsx';
 import { SquadHubScreen } from './screens/SquadHubScreen.tsx';
 import { TacticsScreen, TeamManagementScreen } from './screens/TeamScreens.tsx';
-import { TableScreen } from './screens/TableScreen.tsx';
+import { StandingsScreen, TournamentsScreen } from './screens/TableScreen.tsx';
 import { DevelopmentScreen } from './screens/DevelopmentScreen.tsx';
 import type { UiAction } from './state/actions.ts';
 import { uiActions } from './state/actions.ts';
@@ -53,36 +53,13 @@ import { useI18n } from './i18n/index.ts';
 /** Поверх оболочки открыта не более одной панели. */
 type PanelId = 'none' | 'help' | 'settings' | 'pause';
 
-/**
- * Экран второго уровня, ещё не переделанный под FC: старое содержимое под
- * новой шапкой «Раздел · Экран».
- */
-function LegacyScreen({
-  game,
-  children,
-}: {
-  readonly game: GameApi;
-  readonly children: React.ReactNode;
-}): React.JSX.Element {
-  return (
-    <>
-      <ScreenHeader screen={game.screen} onSection={() => game.openScreen(SECTION_OF[game.screen])} plain />
-      <div className="legacy">{children}</div>
-    </>
-  );
-}
-
 /** Экран раздела или второго уровня по id. */
 function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
   switch (game.screen) {
     case 'hub':
       return <CentralScreen game={game} />;
     case 'inbox':
-      return (
-        <LegacyScreen game={game}>
-          <MailScreen game={game} />
-        </LegacyScreen>
-      );
+      return <MailScreen game={game} />;
     case 'squad':
       return <SquadSection game={game} />;
     case 'transfers':
@@ -122,24 +99,13 @@ function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
     case 'career':
       return <CareerScreen game={game} />;
     case 'standings':
+      return <StandingsScreen game={game} />;
     case 'tournaments':
-      return (
-        <LegacyScreen game={game}>
-          <TableScreen game={game} />
-        </LegacyScreen>
-      );
+      return <TournamentsScreen game={game} />;
     case 'calendar':
-      return (
-        <LegacyScreen game={game}>
-          <CalendarScreen game={game} />
-        </LegacyScreen>
-      );
+      return <CalendarScreen game={game} />;
     case 'summary':
-      return (
-        <LegacyScreen game={game}>
-          <SeasonScreen game={game} />
-        </LegacyScreen>
-      );
+      return <SeasonScreen game={game} />;
   }
 }
 

@@ -4885,3 +4885,131 @@ b[data-tone='loss'] {
   min-width: 110px;
   font-size: 14px;
 }
+
+/* Календарь: слева выбранный тур и окно рынка, справа сетка месяца. */
+.cal {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.cal__side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+}
+
+.cal__date {
+  font-size: 24px;
+  text-transform: capitalize;
+}
+
+.cal__match {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+  border-block: 1px solid var(--color-line);
+  text-align: center;
+}
+
+.cal__teams {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cal__teams b {
+  font-size: 22px;
+}
+
+.cal__window {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cal__main {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .cal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Таблица: зоны цветом слева, форма кружками справа. */
+.std__pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.std {
+  padding: 12px 16px;
+}
+
+.std__club {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.std__form {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.std__form i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-line);
+  color: var(--color-text);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.std__form i[data-outcome='win'] {
+  background: var(--color-win);
+  color: var(--color-accent-text);
+}
+
+.std__form i[data-outcome='draw'] {
+  background: var(--color-draw);
+  color: #1a1a1a;
+}
+
+.std__form i[data-outcome='loss'] {
+  background: var(--color-loss);
+  color: #ffffff;
+}
+
+@media (max-width: 760px) {
+  .std {
+    overflow-x: auto;
+    padding: 8px;
+  }
+
+  .std__formHead,
+  .std__table td:last-child {
+    display: none;
+  }
+}
+
+/* Сводка экрана Офиса (месяц календаря, туры таблицы) нужна и на телефоне:
+   там она уходит отдельной строкой под заголовок. */
+@media (max-width: 720px) {
+  .office .top__right {
+    display: flex;
+    flex-basis: 100%;
+  }
+}

@@ -1,12 +1,10 @@
 /**
- * Сезон: итоги текущего, оба кубка, переходы между дивизионами прошлого
- * межсезонья и история карьеры.
+ * Итоги сезона: место и чемпион текущего, переходы между дивизионами
+ * прошлого межсезонья, развитие игроков и история карьеры. Кубки — в «Турнирах».
  */
-import type { Club, CupState, CupTie, Departure, DivisionMove, GrowthEntry, SeasonSummary } from '@core/index';
+import type { Club, Departure, DivisionMove, GrowthEntry, SeasonSummary } from '@core/index';
 import {
   allDivisions,
-  clubCup,
-  cupRounds,
   isSeasonFinished,
   managedDivision,
   seasonRoundCount,
@@ -14,23 +12,15 @@ import {
   tablePosition,
 } from '@core/index';
 import type { Column } from '../components/index.tsx';
+import { Badge, DataTable, Section, Stat, Tile } from '../components/index.tsx';
+import { Pill, ScreenHeader } from '../components/Shell.tsx';
+import { padAction } from '../state/actions.ts';
+import { useScreenActions } from '../state/layers.ts';
 import {
-  Badge,
-  Button,
-  DataTable,
-  ScreenHeader,
-  Section,
-  Stat,
-  Tile,
-} from '../components/index.tsx';
-import {
-  cupRoundLabel,
-  dayMonth,
   departureLabel,
   divisionMoveLabel,
   divisionMoveTone,
   place,
-  score,
   signed,
 } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
@@ -48,35 +38,10 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
   const divisionNames = new Map(
     allDivisions(season.world).map((item) => [item.id, dataName('division', item.id, item.name)]),
   );
-  const cups = [clubCup(season, 'cup'), clubCup(season, 'league-cup')].filter(
-    (cup): cup is CupState => cup !== undefined && cup.ties.length > 0,
-  );
   const finished = isSeasonFinished(season);
   const last = season.history[season.history.length - 1];
   // Ушедшие показываются по последнему межсезонью: в текущем сезоне их ещё нет.
   const departures = last?.departures ?? [];
-
-  const cupColumns = (cup: CupState): readonly Column<CupTie>[] => [
-    {
-      key: 'round',
-      title: t('season.round'),
-      text: true,
-      render: (tie) => cupRoundLabel(tie.round, cupRounds(cup.entrants)),
-    },
-    { key: 'date', title: t('season.date'), text: true, render: (tie) => dayMonth(tie.date) },
-    { key: 'home', title: t('table.col.home'), text: true, render: (tie) => <ClubName club={byId.get(tie.homeId)} short /> },
-    {
-      key: 'score',
-      title: t('table.col.score'),
-      render: (tie) =>
-        `${score(tie.result)}${
-          tie.penalties === undefined
-            ? ''
-            : t('table.penalties', { home: String(tie.penalties.home), away: String(tie.penalties.away) })
-        }`,
-    },
-    { key: 'away', title: t('table.col.away'), text: true, render: (tie) => <ClubName club={byId.get(tie.awayId)} short /> },
-  ];
 
   const growthColumns: readonly Column<GrowthEntry>[] = [
     { key: 'name', title: t('table.col.player'), text: true, render: (row) => row.playerName },
@@ -179,30 +144,32 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
     },
   ];
 
+  const canStart = finished && season.career.employed;
+  useScreenActions([padAction('Y', 'season:new', t('season.start'), game.newSeason, canStart, false)]);
+
   return (
-    <>
+    <div className="office">
       <ScreenHeader
-        title={t('season.title')}
-        note={
-          finished
-            ? t('season.note.finished', { club: club.name, season: season.seasonNo })
-            : t('season.note.round', {
-                club: club.name,
-                season: season.seasonNo,
-                round: season.nextRound,
-                rounds: seasonRoundCount(season),
-              })
-        }
-        actions={
-          <Button
-            variant="primary"
-            onClick={game.newSeason}
-            disabled={!finished || !season.career.employed}
-          >
-            {t('season.start')}
-          </Button>
+        screen="summary"
+        onSection={() => game.openScreen('office')}
+        right={
+          <span className="mut">
+            {finished
+              ? t('season.note.finished', { club: club.name, season: season.seasonNo })
+              : t('season.note.round', {
+                  club: club.name,
+                  season: season.seasonNo,
+                  round: season.nextRound,
+                  rounds: seasonRoundCount(season),
+                })}
+          </span>
         }
       />
+      <div className="pills">
+        <Pill pad="Y" onClick={game.newSeason} disabled={!canStart}>
+          {t('season.start')}
+        </Pill>
+      </div>
 
       <p className="screen-header__note" data-testid="season-note">
         {finished ? t('season.offseason') : t('season.offseasonLater')}
@@ -230,19 +197,6 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
           <Stat label={t('season.recruits')} value={last?.recruits ?? 0} />
         </Tile>
       </div>
-
-      {cups.map((cup) => (
-        <Section key={cup.kind} title={cup.kind === 'cup' ? t('season.cup') : t('season.leagueCup')}>
-          <DataTable
-            caption={cup.kind === 'cup' ? t('season.cupMatches') : t('season.leagueCupMatches')}
-            columns={cupColumns(cup)}
-            items={visibleTies(cup, clubId)}
-            emptyNote={t('season.cupEmpty')}
-            rowKey={(tie) => tie.id}
-            highlight={(tie) => tie.homeId === clubId || tie.awayId === clubId}
-          />
-        </Section>
-      ))}
 
       {last !== undefined && last.moves.length > 0 && (
         <Section title={t('season.moves', { season: last.seasonNo })}>
@@ -287,20 +241,7 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
           emptyNote={t('season.departuresEmpty')}
         />
       </Section>
-    </>
+    </div>
   );
 }
 
-/** Раунд, с которого кубок показывается целиком: 1/4 финала. */
-const ROUNDS_SHOWN = 3;
-
-/**
- * Пары кубка новыми сверху: свои — все, чужие — с 1/4 финала. Ранние раунды
- * кубка страны — десятки пар, они заслоняли бы экран.
- */
-function visibleTies(cup: CupState, clubId: string): CupTie[] {
-  const rounds = cupRounds(cup.entrants);
-  return cup.ties
-    .filter((tie) => tie.homeId === clubId || tie.awayId === clubId || rounds - tie.round < ROUNDS_SHOWN)
-    .reverse();
-}

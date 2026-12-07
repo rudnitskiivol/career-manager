@@ -38,8 +38,9 @@ test('клуб проходит этап лиги еврокубка', async ({ 
   await openSection(page, 'Офис');
   await expect(page.getByTestId('card-tournaments')).toContainText('Лига Континента');
 
-  await open(page, 'Таблица');
-  const tournaments = page.getByRole('group', { name: 'Турниры' });
+  // Еврокубки и рейтинг стран — вкладки экрана «Турниры», как в FC.
+  await open(page, 'Турниры');
+  const tournaments = page.getByRole('navigation', { name: 'Вкладки экрана' });
   await tournaments.getByRole('button', { name: 'Лига Континента' }).click();
   const league = page.getByRole('table', { name: 'Таблица этапа лиги' });
   await expect(league.getByRole('row')).toHaveCount(37);
@@ -49,7 +50,7 @@ test('клуб проходит этап лиги еврокубка', async ({ 
   await wholeSeason(page);
   await expect(page.getByText('сезон завершён')).toBeVisible();
 
-  await open(page, 'Таблица');
+  await open(page, 'Турниры');
   await tournaments.getByRole('button', { name: 'Лига Континента' }).click();
   await expect(league.getByRole('row').filter({ hasText: 'Ashford United' })).toHaveCount(1);
   const position = await league

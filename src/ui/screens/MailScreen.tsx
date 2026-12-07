@@ -5,7 +5,10 @@
 import { useState } from 'react';
 import type { Letter, MailCategory } from '@core/index';
 import { isAwaitingReply, MAIL_CATEGORIES, mailCategory, unreadCount } from '@core/index';
-import { Badge, Button, ScreenHeader } from '../components/index.tsx';
+import { Badge, Button } from '../components/index.tsx';
+import { Pill, ScreenHeader as FcHeader } from '../components/Shell.tsx';
+import { padAction } from '../state/actions.ts';
+import { useScreenActions } from '../state/layers.ts';
 import { dayMonth } from '../format.ts';
 import { categoryLabel, letterStatus, letterText } from '../mail.ts';
 import { euroNames } from '../europe.ts';
@@ -32,6 +35,8 @@ export function MailScreen({ game }: { readonly game: GameApi }): React.JSX.Elem
       (letter) => !letter.read && (category === 'all' || mailCategory(letter.kind) === category),
     ).length;
 
+  useScreenActions([padAction('RS', 'mail:readAll', t('mail.readAll'), game.readAllMail, unread > 0, false)]);
+
   function open(letter: Letter): void {
     setOpenId(letter.id);
     if (!letter.read) {
@@ -40,16 +45,17 @@ export function MailScreen({ game }: { readonly game: GameApi }): React.JSX.Elem
   }
 
   return (
-    <>
-      <ScreenHeader
+    <div className="office">
+      <FcHeader
+        screen="inbox"
         title={t('mail.title')}
-        note={t('mail.note', { unread, awaiting })}
-        actions={
-          <Button onClick={game.readAllMail} disabled={unread === 0}>
-            {t('mail.readAll')}
-          </Button>
-        }
+        right={<span className="mut">{t('mail.note', { unread, awaiting })}</span>}
       />
+      <div className="pills">
+        <Pill pad="RS" alt onClick={game.readAllMail} disabled={unread === 0}>
+          {t('mail.readAll')}
+        </Pill>
+      </div>
       <div className="mail__filters" role="group" aria-label={t('mail.categories')}>
         {(['all', ...MAIL_CATEGORIES] as const).map((category) => (
           <button
@@ -90,7 +96,7 @@ export function MailScreen({ game }: { readonly game: GameApi }): React.JSX.Elem
         )}
         {opened !== undefined && <LetterView letter={opened} game={game} />}
       </div>
-    </>
+    </div>
   );
 }
 

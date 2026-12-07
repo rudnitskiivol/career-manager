@@ -169,7 +169,8 @@ test('навигация открывает все экраны', async ({ page 
     ['Состав', 'Игроки'],
     ['Тренировки', 'Развитие'],
     ['Трансферы', 'Поиск игроков'],
-    ['Сезон', 'Сезон'],
+    ['Турниры', 'Турниры'],
+    ['Сезон', 'Итоги сезона'],
     ['Совет', 'Моя карьера'],
     ['Задачи', 'Задачи'],
     ['Финансы', 'Финансы'],
@@ -300,8 +301,9 @@ test('бомбардиры лиги заполняются за сезон', asy
   await wholeSeason(page);
   await open(page, 'Таблица');
 
-  await expect(page.getByRole('heading', { name: 'Бомбардиры' })).toBeVisible();
-  const scorers = page.getByRole('table').nth(1);
+  // Бомбардиры — вторая вкладка экрана «Таблица», как Standings → Top Scorers в FC.
+  await page.getByRole('navigation', { name: 'Вкладки экрана' }).getByRole('button', { name: 'Бомбардиры' }).click();
+  const scorers = page.getByRole('table', { name: 'Лучшие бомбардиры лиги' });
   await expect(scorers.getByRole('row')).toHaveCount(11);
 
   const goals = await scorers.getByRole('row').nth(1).getByRole('cell').nth(4).innerText();

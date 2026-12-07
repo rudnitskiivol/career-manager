@@ -37,5 +37,7 @@
   "playoffCaption": "Матчи плей-офф",
   "scorers": "Бомбардиры",
   "scorersCaption": "Лучшие бомбардиры лиги",
-  "noGoals": "Голов пока нет"
+  "noGoals": "Голов пока нет",
+  "tab.table": "Таблица",
+  "col.form": "Форма"
 }
