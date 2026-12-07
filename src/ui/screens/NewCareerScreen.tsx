@@ -1,9 +1,10 @@
 /**
- * Создание карьеры: лига, тренер, страна, дивизион и клуб. Клубы дивизиона идут по
- * убыванию репутации, у каждого видно задачу совета и её сложность — выбор
- * клуба и есть выбор сложности.
+ * Новая карьера в два шага, как в FC: «Клуб» — страны и дивизионы слева,
+ * эмблемы клубов сеткой, справа карточка выбранного клуба с задачей совета и
+ * сложностью; «Тренер» — строки «название — ◄ значение ►» и «Начать карьеру».
+ * Клубы дивизиона идут по убыванию репутации: выбор клуба и есть выбор сложности.
  */
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Club, ManagerAvatar, ManagerNationality, ManagerStyle } from '@core/index';
 import {
   allDivisions,
@@ -20,28 +21,38 @@ import {
   MANAGER_NATIONALITIES,
   MANAGER_STYLES,
 } from '@core/index';
-import type { Column } from '../components/index.tsx';
-import { Badge, Button, DataTable, ScreenHeader, Section, Tile } from '../components/index.tsx';
+import { Crest } from '../components/Crest.tsx';
+import { ChoiceTabs } from '../components/DivisionTabs.tsx';
+import { Pill, ScreenHeader, ValueRow } from '../components/Shell.tsx';
+import { clubLines, halfStars, Stars } from '../components/Stars.tsx';
 import {
   avatarGlyph,
   avatarLabel,
   difficultyLabel,
-  difficultyTone,
+  managerName,
   managerStyleLabel,
+  money,
   nationalityLabel,
   objectiveDifficulty,
   objectiveText,
-  managerName,
 } from '../format.ts';
-import { dataName, t } from '../i18n/index.ts';
+import { dataName, t, useI18n } from '../i18n/index.ts';
+import { padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
 import { BUILTIN_DATASET } from '../state/game.ts';
+import { useScreenActions } from '../state/layers.ts';
 import type { LeaguesApi } from '../state/leagues.ts';
-import { ClubName } from '../components/Crest.tsx';
-import { CountryTabs, DivisionTabs } from '../components/DivisionTabs.tsx';
+
+type Step = 'club' | 'manager';
 
 function divisionNameOf(division: { readonly id: string; readonly name: string }): string {
   return dataName('division', division.id, division.name);
+}
+
+/** Следующее значение списка по кругу: стрелки строки идут в обе стороны. */
+function cycle<T>(list: readonly T[], value: T, step: number): T {
+  const index = list.indexOf(value);
+  return list[(index + step + list.length) % list.length] as T;
 }
 
 interface LeagueRow {
@@ -57,14 +68,15 @@ export interface NewCareerScreenProps {
 }
 
 export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.JSX.Element {
+  useI18n();
   const world = game.season.world;
   const clubs = world.clubs;
   const divisions = allDivisions(world);
   // Клубы по дивизионам сверху вниз, внутри дивизиона — по репутации.
   const ordered = divisions.flatMap((division) => clubsByReputation(divisionClubs(world, division)));
-  const sizeOf = (clubId: string) => divisionOf(world, clubId).clubIds.length;
   const leagueId = game.dataset.id;
   const fileInput = useRef<HTMLInputElement>(null);
+  const [step, setStep] = useState<Step>('club');
   const [confirmRemove, setConfirmRemove] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
   const [nationality, setNationality] = useState<ManagerNationality>(DEFAULT_MANAGER.nationality);
@@ -74,6 +86,7 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
   const [chosenClub, setClubId] = useState(ordered[0]?.id ?? '');
   // После смены лиги прежний выбор указывает в пустоту: берётся сильнейший клуб высшего дивизиона.
   const clubId = clubs.some((club) => club.id === chosenClub) ? chosenClub : (ordered[0]?.id ?? '');
+  const club = clubs.find((one) => one.id === clubId);
   const [chosenCountry, setCountryId] = useState<string | undefined>(undefined);
   const [chosenDivision, setDivisionId] = useState<string | undefined>(undefined);
   // Пока страна и дивизион не выбраны вручную, показываются страна и дивизион
@@ -89,6 +102,13 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
     setDivisionId(undefined);
   };
   const shownClubs = shownDivision === undefined ? [] : clubsByReputation(divisionClubs(world, shownDivision));
+
+  // Звёзды — по силе основы среди всех клубов мира.
+  const lines = useMemo(() => new Map(clubs.map((one) => [one.id, clubLines(one)])), [clubs]);
+  const overalls = [...lines.values()].map((line) => line.overall);
+  const low = Math.min(...overalls);
+  const high = Math.max(...overalls);
+  const starsOf = (one: Club) => halfStars(lines.get(one.id)?.overall ?? low, low, high);
 
   const chooseBuiltin = () => game.chooseLeague(BUILTIN_DATASET);
   const choosePack = (id: string) => {
@@ -115,6 +135,16 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
     }
     leagues.remove(id);
   };
+  const begin = () => clubId !== '' && game.beginCareer({ name, nationality, avatar, age, style }, clubId);
+  const back = () => (step === 'manager' ? setStep('club') : game.openMenu());
+
+  useScreenActions([
+    padAction('B', 'new:back', t('newCareer.back'), back),
+    ...(step === 'club'
+      ? [padAction('X', 'new:upload', t('newCareer.upload'), () => fileInput.current?.click())]
+      : // Кнопка «Начать карьеру» уже на экране со значком Y: в полосе подсказок она не повторяется.
+        [padAction('Y', 'new:start', t('newCareer.start'), begin, clubId !== '', false)]),
+  ]);
 
   const leagueRows: readonly LeagueRow[] = [
     {
@@ -126,211 +156,257 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
     ...leagues.packs.map((pack) => ({ ...pack, builtin: false })),
   ];
 
-  const leagueColumns: readonly Column<LeagueRow>[] = [
-    { key: 'name', title: t('newCareer.league'), text: true, render: (row) => row.name },
-    { key: 'clubs', title: t('newCareer.clubs'), render: (row) => row.clubCount },
-    {
-      key: 'source',
-      title: t('newCareer.source'),
-      text: true,
-      render: (row) => <Badge>{row.builtin ? t('newCareer.builtin') : t('newCareer.pack')}</Badge>,
-    },
-    {
-      key: 'actions',
-      title: t('menu.slots.actions'),
-      text: true,
-      render: (row) => (
-        <span className="screen-header__actions">
-          <Button
-            onClick={() => (row.builtin ? chooseBuiltin() : choosePack(row.id))}
-            disabled={row.id === leagueId}
-          >
-            {row.id === leagueId ? t('newCareer.chosenLeague') : t('newCareer.choose')}
-          </Button>
-          {!row.builtin &&
-            (confirmRemove === row.id ? (
-              <>
-                <Button variant="primary" onClick={() => remove(row.id)}>
-                  {t('newCareer.confirmRemove')}
-                </Button>
-                <Button onClick={() => setConfirmRemove(undefined)}>{t('common.cancel')}</Button>
-              </>
-            ) : (
-              <Button onClick={() => setConfirmRemove(row.id)}>{t('common.delete')}</Button>
-            ))}
-        </span>
-      ),
-    },
-  ];
+  const header = (
+    <ScreenHeader
+      section={t('menu.title')}
+      title={t('newCareer.title')}
+      tabs={[
+        { id: 'club', label: t('newCareer.club') },
+        { id: 'manager', label: t('newCareer.manager') },
+      ]}
+      tab={step}
+      onTab={(id) => setStep(id as Step)}
+      onSection={game.openMenu}
+      right={<span className="mut">{t('newCareer.step', { step: step === 'club' ? 1 : 2 })}</span>}
+    />
+  );
 
-  const columns: readonly Column<Club>[] = [
-    { key: 'name', title: t('table.col.club'), text: true, render: (club) => <ClubName club={club} /> },
-    { key: 'reputation', title: t('newCareer.reputation'), render: (club) => club.reputation },
-    {
-      key: 'objective',
-      title: t('newCareer.objective'),
-      text: true,
-      render: (club) => objectiveText(divisionTarget(world, club.id), divisionOf(world, club.id)),
-    },
-    {
-      key: 'difficulty',
-      title: t('newCareer.difficulty'),
-      text: true,
-      render: (club) => {
-        const difficulty = objectiveDifficulty(divisionTarget(world, club.id), sizeOf(club.id));
-        return <Badge tone={difficultyTone(difficulty)}>{difficultyLabel(difficulty)}</Badge>;
-      },
-    },
-    {
-      key: 'actions',
-      title: t('menu.slots.actions'),
-      text: true,
-      render: (club) => (
-        <Button onClick={() => setClubId(club.id)} disabled={club.id === clubId}>
-          {club.id === clubId ? t('newCareer.chosenClub') : t('newCareer.choose')}
-        </Button>
-      ),
-    },
-  ];
+  if (step === 'manager') {
+    const shownName = name.trim() === '' ? managerName(DEFAULT_MANAGER.name) : name;
+    return (
+      <div className="newc">
+        {header}
+        <div className="newc__manager">
+          <section className="panel newc__avatar" aria-label={t('newCareer.preview')}>
+            <span className="newc__glyph" aria-hidden="true">
+              {avatarGlyph(avatar)}
+            </span>
+            <span className="hx">{shownName}</span>
+            <span className="mut">
+              {nationalityLabel(nationality)} · {t('newCareer.years', { count: age })}
+            </span>
+            {club !== undefined && (
+              <span className="newc__avatarClub">
+                <Crest club={club} size={28} />
+                <span>{club.name}</span>
+              </span>
+            )}
+          </section>
+          <section className="newc__rows" aria-label={t('newCareer.manager')}>
+            <label className="vrow newc__name">
+              <span className="vrow__label">{t('newCareer.name')}</span>
+              <input
+                className="newc__input"
+                type="text"
+                maxLength={MANAGER_NAME_MAX}
+                value={name}
+                placeholder={managerName(DEFAULT_MANAGER.name)}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <ValueRow
+              label={t('newCareer.nationality')}
+              value={nationalityLabel(nationality)}
+              onPrev={() => setNationality(cycle(MANAGER_NATIONALITIES, nationality, -1))}
+              onNext={() => setNationality(cycle(MANAGER_NATIONALITIES, nationality, 1))}
+            />
+            <ValueRow
+              label={t('newCareer.age')}
+              value={age}
+              onPrev={() => setAge(age <= MANAGER_AGE_MIN ? MANAGER_AGE_MAX : age - 1)}
+              onNext={() => setAge(age >= MANAGER_AGE_MAX ? MANAGER_AGE_MIN : age + 1)}
+            />
+            <ValueRow
+              label={t('newCareer.avatarRow')}
+              value={avatarLabel(avatar)}
+              onPrev={() => setAvatar(cycle(MANAGER_AVATARS, avatar, -1))}
+              onNext={() => setAvatar(cycle(MANAGER_AVATARS, avatar, 1))}
+            />
+            <ValueRow
+              label={t('newCareer.style')}
+              value={managerStyleLabel(style)}
+              onPrev={() => setStyle(cycle(MANAGER_STYLES, style, -1))}
+              onNext={() => setStyle(cycle(MANAGER_STYLES, style, 1))}
+            />
+            <div className="pills">
+              <Pill pad="Y" primary onClick={begin} disabled={clubId === ''}>
+                {t('newCareer.start')}
+              </Pill>
+            </div>
+          </section>
+          <aside className="panel newc__help">
+            <span className="h">{t('newCareer.style')}</span>
+            <p className="mut">{t('newCareer.note')}</p>
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
+  const target = club === undefined ? undefined : divisionTarget(world, club.id);
+  const clubDivision = club === undefined ? undefined : divisionOf(world, club.id);
+  const clubLine = club === undefined ? undefined : lines.get(club.id);
 
   return (
-    <>
-      <ScreenHeader
-        title={t('newCareer.title')}
-        note={t('newCareer.note')}
-        actions={
-          <>
-            <Button
-              variant="primary"
-              onClick={() => game.beginCareer({ name, nationality, avatar, age, style }, clubId)}
-              disabled={clubId === ''}
-            >
-              {t('newCareer.start')}
-            </Button>
-            <Button onClick={game.openMenu}>{t('newCareer.back')}</Button>
-          </>
-        }
-      />
+    <div className="newc">
+      {header}
+      <div className="newc__club">
+        <aside className="panel newc__leagues" aria-label={t('newCareer.world')}>
+          <ChoiceTabs
+            label={t('common.countries')}
+            items={world.countries}
+            value={shownCountry?.id ?? ''}
+            onChange={chooseCountry}
+            kind="country"
+          />
+          <div className="newc__divisions" role="group" aria-label={t('common.divisions')}>
+            {countryDivisions.map((division) => (
+              <button
+                key={division.id}
+                type="button"
+                className="newc__division"
+                aria-pressed={division.id === shownDivision?.id}
+                onClick={() => setDivisionId(division.id)}
+              >
+                <span>{divisionNameOf(division)}</span>
+                <span className="dim">
+                  {shownCountry === undefined ? '' : `${dataName('country', shownCountry.id, shownCountry.name)} · `}
+                  {t('newCareer.clubCount', { count: division.clubIds.length })}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="newc__packs">
+            <span className="h">{t('newCareer.leagues')}</span>
+            <table className="hub-table newc__packTable">
+              <caption className="sr-only">{t('newCareer.leagues')}</caption>
+              <thead className="sr-only">
+                <tr>
+                  <th scope="col">{t('newCareer.league')}</th>
+                  <th scope="col">{t('newCareer.clubs')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {leagueRows.map((row) => (
+                  <tr key={row.id} data-selected={row.id === leagueId ? '' : undefined}>
+                    <td>
+                      <b>{row.name}</b>
+                      <span className="dim newc__packKind">
+                        {row.builtin ? t('newCareer.builtin') : t('newCareer.pack')}
+                      </span>
+                      {/* Действия под названием: в узкой колонке лиг отдельному столбцу места нет. */}
+                      <span className="newc__packActions">
+                        <button
+                          type="button"
+                          className="chip"
+                          onClick={() => (row.builtin ? chooseBuiltin() : choosePack(row.id))}
+                          disabled={row.id === leagueId}
+                        >
+                          {row.id === leagueId ? t('newCareer.chosenLeague') : t('newCareer.choose')}
+                        </button>
+                        {!row.builtin &&
+                          (confirmRemove === row.id ? (
+                            <>
+                              <button type="button" className="chip" data-tone="loss" onClick={() => remove(row.id)}>
+                                {t('newCareer.confirmRemove')}
+                              </button>
+                              <button type="button" className="chip" onClick={() => setConfirmRemove(undefined)}>
+                                {t('common.cancel')}
+                              </button>
+                            </>
+                          ) : (
+                            <button type="button" className="chip" onClick={() => setConfirmRemove(row.id)}>
+                              {t('common.delete')}
+                            </button>
+                          ))}
+                      </span>
+                    </td>
+                    <td className="dim">{row.clubCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="dim newc__note" data-testid="league-note" role="status">
+              {leagues.note === '' ? t('newCareer.leagueNote') : leagues.note}
+            </p>
+            <Pill pad="X" alt onClick={() => fileInput.current?.click()}>
+              {t('newCareer.upload')}
+            </Pill>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".zip,application/zip"
+              hidden
+              data-testid="league-file"
+              onChange={(event) => {
+                upload(event.target.files?.[0]);
+                // Сброс значения: тот же файл можно загрузить ещё раз после правки.
+                event.target.value = '';
+              }}
+            />
+          </div>
+        </aside>
 
-      <div className="grid">
-        <Tile title={t('newCareer.manager')}>
-          <label className="field">
-            <span className="field__label">{t('newCareer.name')}</span>
-            <input
-              className="field__control"
-              type="text"
-              maxLength={MANAGER_NAME_MAX}
-              value={name}
-              placeholder={managerName(DEFAULT_MANAGER.name)}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span className="field__label">{t('newCareer.age')}</span>
-            <input
-              className="field__control"
-              type="number"
-              min={MANAGER_AGE_MIN}
-              max={MANAGER_AGE_MAX}
-              value={age}
-              onChange={(event) => setAge(Number(event.target.value))}
-            />
-          </label>
-          <label className="field">
-            <span className="field__label">{t('newCareer.nationality')}</span>
-            <select
-              className="field__control"
-              value={nationality}
-              onChange={(event) => setNationality(event.target.value as ManagerNationality)}
+        <section className="newc__grid" role="group" aria-label={t('newCareer.clubsCaption')}>
+          {shownClubs.map((one) => (
+            <button
+              key={one.id}
+              type="button"
+              className="newc__crest"
+              aria-pressed={one.id === clubId}
+              aria-label={one.name}
+              onClick={() => setClubId(one.id)}
             >
-              {MANAGER_NATIONALITIES.map((code) => (
-                <option key={code} value={code}>
-                  {nationalityLabel(code)}
-                </option>
+              <Crest club={one} size={56} />
+              <span className="newc__crestName">{one.name}</span>
+              <Stars halves={starsOf(one)} />
+            </button>
+          ))}
+        </section>
+
+        {club !== undefined && clubDivision !== undefined && target !== undefined && (
+          <aside className="panel newc__card" aria-label={t('newCareer.chosen')}>
+            <span className="newc__cardHead">
+              <Crest club={club} size={72} />
+              <span className="hx">{club.name}</span>
+              <Stars halves={starsOf(club)} />
+            </span>
+            <span className="newc__lines">
+              {(['att', 'mid', 'def'] as const).map((line) => (
+                <span key={line}>
+                  <span className="mut">{t(`newCareer.line.${line}`)}</span>
+                  <b className="hx">{clubLine?.[line] ?? '—'}</b>
+                </span>
               ))}
-            </select>
-          </label>
-          <label className="field">
-            <span className="field__label">{t('newCareer.avatar', { glyph: avatarGlyph(avatar) })}</span>
-            <select
-              className="field__control"
-              value={avatar}
-              onChange={(event) => setAvatar(event.target.value as ManagerAvatar)}
-            >
-              {MANAGER_AVATARS.map((code) => (
-                <option key={code} value={code}>
-                  {avatarLabel(code)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span className="field__label">{t('newCareer.style')}</span>
-            <select
-              className="field__control"
-              value={style}
-              onChange={(event) => setStyle(event.target.value as ManagerStyle)}
-            >
-              {MANAGER_STYLES.map((code) => (
-                <option key={code} value={code}>
-                  {managerStyleLabel(code)}
-                </option>
-              ))}
-            </select>
-          </label>
-        </Tile>
+            </span>
+            <span className="prow">
+              <span className="mut">{t('newCareer.budget')}</span>
+              <b>{money(club.budget.transfer)}</b>
+            </span>
+            <span className="prow">
+              <span className="mut">{t('newCareer.objective')}</span>
+              <b>{objectiveText(target, clubDivision)}</b>
+            </span>
+            <span className="prow">
+              <span className="mut">{t('newCareer.difficulty')}</span>
+              <b>{difficultyLabel(objectiveDifficulty(target, clubDivision.clubIds.length))}</b>
+            </span>
+            <p className="dim newc__note" data-testid="club-note">
+              {t(
+                world.countries.length > 1 && clubCountry !== undefined ? 'newCareer.yourClubCountry' : 'newCareer.yourClub',
+                {
+                  club: club.name,
+                  division: divisionNameOf(clubDivision),
+                  country: clubCountry === undefined ? '' : dataName('country', clubCountry.id, clubCountry.name),
+                },
+              )}
+            </p>
+            <Pill pad="A" primary onClick={() => setStep('manager')}>
+              {t('newCareer.pickClub')}
+            </Pill>
+          </aside>
+        )}
       </div>
-
-      <Section title={t('newCareer.league')}>
-        <p className="screen-header__note" data-testid="league-note">
-          {leagues.note === '' ? t('newCareer.leagueNote') : leagues.note}
-        </p>
-        <span className="screen-header__actions">
-          <Button onClick={() => fileInput.current?.click()}>{t('newCareer.upload')}</Button>
-        </span>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".zip,application/zip"
-          hidden
-          data-testid="league-file"
-          onChange={(event) => {
-            upload(event.target.files?.[0]);
-            // Сброс значения: тот же файл можно загрузить ещё раз после правки.
-            event.target.value = '';
-          }}
-        />
-        <DataTable
-          caption={t('newCareer.leagues')}
-          columns={leagueColumns}
-          items={leagueRows}
-          rowKey={(row) => row.id}
-          highlight={(row) => row.id === leagueId}
-        />
-      </Section>
-
-      <Section title={t('newCareer.club')}>
-        <p className="screen-header__note" data-testid="club-note">
-          {t(world.countries.length > 1 && clubCountry !== undefined ? 'newCareer.yourClubCountry' : 'newCareer.yourClub', {
-            club: clubs.find((club) => club.id === clubId)?.name ?? '—',
-            division: clubId === '' ? '' : divisionNameOf(divisionOf(world, clubId)),
-            country: clubCountry === undefined ? '' : dataName('country', clubCountry.id, clubCountry.name),
-          })}
-        </p>
-        <CountryTabs countries={world.countries} value={shownCountry?.id ?? ''} onChange={chooseCountry} />
-        <DivisionTabs
-          divisions={countryDivisions}
-          value={shownDivision?.id ?? ''}
-          onChange={setDivisionId}
-        />
-        <DataTable
-          caption={t('newCareer.clubsCaption')}
-          columns={columns}
-          items={shownClubs}
-          rowKey={(club) => club.id}
-          highlight={(club) => club.id === clubId}
-        />
-      </Section>
-    </>
+    </div>
   );
 }

@@ -27,5 +27,28 @@
   "club": "Клуб",
   "yourClub": "Ваш клуб: {club} · {division}",
   "yourClubCountry": "Ваш клуб: {club} · {division} · {country}",
-  "clubsCaption": "Клубы лиги"
+  "clubsCaption": "Клубы лиги",
+  "step": "Шаг {step} из 2",
+  "preview": "Карточка тренера",
+  "years": {
+    "one": "{count} год",
+    "few": "{count} года",
+    "many": "{count} лет",
+    "other": "{count} года"
+  },
+  "avatarRow": "Аватар",
+  "world": "Страны и дивизионы",
+  "clubCount": {
+    "one": "{count} клуб",
+    "few": "{count} клуба",
+    "many": "{count} клубов",
+    "other": "{count} клуба"
+  },
+  "chosen": "Выбранный клуб",
+  "budget": "Бюджет на трансферы",
+  "line.att": "Атака",
+  "line.mid": "Полузащита",
+  "line.def": "Оборона",
+  "pickClub": "Выбрать клуб",
+  "stars": "Звёзд: {value}"
 }

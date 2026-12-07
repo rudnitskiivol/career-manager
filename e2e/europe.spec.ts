@@ -26,8 +26,9 @@ test('клуб проходит этап лиги еврокубка', async ({ 
   await expect(countries.getByRole('button')).toHaveCount(6);
   await countries.getByRole('button', { name: 'Испания' }).click();
   await expect(page.getByRole('group', { name: 'Дивизионы' }).getByRole('button')).toHaveCount(2);
-  await expect(page.getByRole('table', { name: 'Клубы лиги' }).getByRole('row')).toHaveCount(19);
+  await expect(page.getByRole('group', { name: 'Клубы лиги' }).getByRole('button')).toHaveCount(18);
   await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Ashford United · Высший дивизион · Англия');
+  await page.getByRole('button', { name: 'Выбрать клуб' }).click();
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();

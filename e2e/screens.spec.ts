@@ -40,6 +40,7 @@ async function factTotal(page: Page, label: string): Promise<number> {
 async function startCareer(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Новая карьера' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Новая карьера');
+  await page.getByRole('button', { name: 'Выбрать клуб' }).click();
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
 }
 
@@ -81,23 +82,27 @@ test('главное меню открывает создание карьеры
   await shot(page, info, 'menu');
 
   await page.getByRole('button', { name: 'Новая карьера' }).click();
-  const clubs = page.getByRole('table', { name: 'Клубы лиги' });
-  // Встроенная страна — три дивизиона, показан высший: 20 клубов плюс строка заголовка.
-  await expect(clubs.getByRole('row')).toHaveCount(21);
+  const clubs = page.getByRole('group', { name: 'Клубы лиги' });
+  const card = page.getByRole('complementary', { name: 'Выбранный клуб' });
+  // Встроенная страна — три дивизиона, показан высший: сетка из 20 эмблем.
+  await expect(clubs.getByRole('button')).toHaveCount(20);
   // Сверху высший дивизион по убыванию репутации: у первого задача совета тяжелее всех.
-  await expect(clubs.getByRole('row').nth(1)).toContainText('тяжёлая');
-  await expect(clubs.getByRole('row').nth(20)).toContainText('посильная');
+  await expect(clubs.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(card).toContainText('тяжёлая');
+  await clubs.getByRole('button').last().click();
+  await expect(card).toContainText('посильная');
 
-  await page.getByRole('textbox', { name: 'Имя' }).fill('Иван Тренер');
-  await page.getByRole('spinbutton', { name: 'Возраст' }).fill('51');
-  await page.getByRole('combobox', { name: 'Национальность' }).selectOption('by');
-  await page.getByRole('combobox', { name: 'Стиль', exact: true }).selectOption('attacking');
-  await clubs
-    .getByRole('row')
-    .filter({ hasText: 'Whitmore Park' })
-    .getByRole('button', { name: 'Выбрать' })
-    .click();
+  await clubs.getByRole('button', { name: 'Whitmore Park' }).click();
+  await expect(card).toContainText('Whitmore Park');
   await shot(page, info, 'new-career');
+
+  // Второй шаг — тренер: строки «название — ◄ значение ►», как в FC.
+  await card.getByRole('button', { name: 'Выбрать клуб' }).click();
+  await page.getByRole('textbox', { name: 'Имя' }).fill('Иван Тренер');
+  await pickFilter(page, 'Возраст', '51');
+  await pickFilter(page, 'Национальность', 'Беларусь');
+  await pickFilter(page, 'Стиль', 'атакующий');
+  await shot(page, info, 'new-career-manager');
 
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   await expect(page.getByTestId('club-name')).toHaveText('Whitmore Park');
@@ -576,14 +581,20 @@ test('слот сохранения возвращает сезон на пре�
   const pause = page.getByTestId('pause-menu');
   await page.keyboard.press('Escape');
   await expect(pause).toBeVisible();
-  const autosave = page.getByRole('row').filter({ hasText: 'Автосейв' });
-  const slot = page.getByRole('row').filter({ hasText: 'Слот 1' });
+  // Слоты — карточки как в FC: действия под списком относятся к выбранному слоту.
+  const autosave = pause.getByTestId('slot-autosave');
+  const slot = pause.getByTestId('slot-slot1');
   const note = page.getByTestId('save-note');
+  const action = (name: string) => pause.getByRole('button', { name, exact: true });
 
-  await expect(autosave.getByRole('cell').nth(1)).toHaveText('пусто');
-  await slot.getByRole('button', { name: 'Сохранить' }).click();
+  await expect(autosave.getByTestId('slot-written')).toHaveText('пусто');
+  await slot.click();
+  await action('Сохранить сюда').click();
   await expect(note).toHaveText('сохранено: slot1');
-  await expect(slot.getByRole('cell').nth(1)).not.toHaveText('пусто');
+  await expect(slot.getByTestId('slot-written')).not.toHaveText('пусто');
+  // Сводка читается из самого сейва: клуб и тур на карточке слота.
+  await expect(slot).toContainText('Ashford United');
+  await expect(slot).toContainText('далее:');
   await shot(page, info, 'pause-saves');
   await page.keyboard.press('Escape');
   await expect(pause).toBeHidden();
@@ -593,7 +604,7 @@ test('слот сохранения возвращает сезон на пре�
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(note).toHaveText('автосохранение: autosave');
-  await expect(autosave.getByRole('cell').nth(1)).not.toHaveText('пусто');
+  await expect(autosave.getByTestId('slot-written')).not.toHaveText('пусто');
   await pause.getByRole('button', { name: 'Вернуться в игру' }).click();
 
   await toMatchDay(page);
@@ -602,15 +613,17 @@ test('слот сохранения возвращает сезон на пре�
 
   // Загрузка закрывает паузу: виден загруженный сезон.
   await page.keyboard.press('Escape');
-  await slot.getByRole('button', { name: 'Загрузить' }).click();
+  await slot.click();
+  await action('Загрузить').click();
   await expect(pause).toBeHidden();
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
 
   await page.keyboard.press('Escape');
   await expect(note).toHaveText('загружено: slot1');
-  await slot.getByRole('button', { name: 'Удалить' }).click();
+  await slot.click();
+  await action('Удалить').click();
   await expect(note).toHaveText('удалено: slot1');
-  await expect(slot.getByRole('cell').nth(1)).toHaveText('пусто');
+  await expect(slot.getByTestId('slot-written')).toHaveText('пусто');
 });
 
 test('покупка идёт через торг с клубом и контракт с игроком', async ({ page }, info) => {

@@ -37,5 +37,24 @@
   "settings": "Настройки",
   "settingsNote": "Язык, тема, звук, темп симуляции",
   "saves": "Сохранения",
-  "slotsNote": "Выберите слот: карьера откроется с записанного тура"
+  "slotsNote": "Выберите слот: карьера откроется с записанного тура",
+  "cards": "Меню",
+  "date": "Дата",
+  "manager": "Тренер",
+  "afterRound": "после {round}-го тура",
+  "beforeSeason": "до первого тура",
+  "loadSummary": {
+    "one": "{count} слот · последний — {date}",
+    "few": "{count} слота · последний — {date}",
+    "many": "{count} слотов · последний — {date}",
+    "other": "{count} слота · последний — {date}"
+  },
+  "pause.menu": "Меню паузы",
+  "pause.settingsHelp": "Настройки хранятся отдельно от сохранений и действуют во всех карьерах. Темп меняет только скорость показа: итог дня и матча тот же.",
+  "slots.saveHere": "Сохранить сюда",
+  "slots.place": "{value}-е место",
+  "slots.date": "{weekday}, {date} · сезон {season}",
+  "nextMatch": "Следующий матч",
+  "slots.nextHome": "далее: {club} (д)",
+  "slots.nextAway": "далее: {club} (г)"
 }

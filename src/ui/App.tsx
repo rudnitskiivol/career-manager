@@ -297,7 +297,7 @@ export function App(): React.JSX.Element {
       {game.negotiation !== undefined && <NegotiationPanel game={game} />}
       {game.contractTalk !== undefined && <ContractPanel game={game} />}
       {panel === 'pause' && (
-        <PauseMenu game={game} onSettings={toggleSettings} onHelp={toggleHelp} onClose={closePanel} />
+        <PauseMenu game={game} settings={settings} onHelp={toggleHelp} onClose={closePanel} />
       )}
       {game.busy !== undefined && <SimStatus busy={game.busy} season={game.season} onSkip={game.skipSim} />}
       <HintBar

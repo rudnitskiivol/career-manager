@@ -1,71 +1,102 @@
 /**
- * Пауза: всё, что не относится к ходу сезона, — сохранения, настройки, справка,
- * перезапуск и выход в меню. В хабе остаются только кнопки, двигающие время,
- * как в консольном карьерном режиме, где это живёт за кнопкой Menu.
+ * Пауза как в FC: меню слева, справа выбранный раздел — сохранения, настройки
+ * или подтверждение перезапуска. В хабе остаются только кнопки, двигающие
+ * время; всё остальное живёт за кнопкой Menu.
  */
 import { useState } from 'react';
-import type { GameApi } from '../state/game.ts';
-import { Button } from './index.tsx';
-import { SaveSlots } from './SaveSlots.tsx';
+import type { Club } from '@core/index';
+import { weekday } from '@core/index';
+import { dayMonth, weekdayShort } from '../format.ts';
 import { useI18n } from '../i18n/index.ts';
+import type { GameApi } from '../state/game.ts';
+import type { SettingsApi } from '../state/settings.ts';
+import { SaveSlots } from './SaveSlots.tsx';
+import { SettingsFields } from './Settings.tsx';
+import { Pill } from './Shell.tsx';
+
+type PausePanel = 'saves' | 'settings' | 'restart';
 
 export interface PauseMenuProps {
   readonly game: GameApi;
-  readonly onSettings: () => void;
+  readonly settings: SettingsApi;
   readonly onHelp: () => void;
   readonly onClose: () => void;
 }
 
-export function PauseMenu({ game, onSettings, onHelp, onClose }: PauseMenuProps): React.JSX.Element {
-  // Перезапуск стирает прогресс сезона: он требует второго нажатия.
-  const [confirmRestart, setConfirmRestart] = useState(false);
+export function PauseMenu({ game, settings, onHelp, onClose }: PauseMenuProps): React.JSX.Element {
   const { t } = useI18n();
+  const [panel, setPanel] = useState<PausePanel>('saves');
+  const club = game.season.world.clubs.find((one) => one.id === game.clubId) as Club;
+  const date = game.season.date;
+
+  const item = (label: string, run: () => void, pressed?: boolean) => (
+    <button
+      type="button"
+      className="pause__item"
+      {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}
+      onClick={run}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <div className="overlay" data-testid="pause-menu">
-      <div className="overlay__panel overlay__panel--wide" role="dialog" aria-modal="true" aria-label={t('menu.pause.title')}>
-        <h2 className="section__title">{t('menu.pause.title')}</h2>
-        <div className="pause__actions">
-          <Button variant="primary" onClick={onClose}>
-            {t('menu.pause.resume')}
-          </Button>
-          <Button onClick={onSettings}>{t('common.settings')}</Button>
-          <Button onClick={onHelp}>{t('common.keys')}</Button>
-          <Button
-            onClick={() => {
-              game.openMenu();
-              onClose();
-            }}
-          >
-            {t('menu.pause.toMenu')}
-          </Button>
+    <div className="overlay pause" data-testid="pause-menu">
+      <div className="pause__frame" role="dialog" aria-modal="true" aria-label={t('menu.pause.title')}>
+        <div className="pause__head">
+          <span className="hx">{t('menu.pause.title')}</span>
+          <span className="mut">
+            {club.name} · {weekdayShort(weekday(date))}, {dayMonth(date)}
+          </span>
         </div>
-
-        <h3 className="tile__title">{t('menu.pause.saves')}</h3>
-        <SaveSlots
-          game={game}
-          defaultNote={t('menu.pause.autosaveNote')}
-          onLoaded={onClose}
-        />
-
-        <div className="pause__danger">
-          {confirmRestart ? (
-            <>
-              <span className="screen-header__note">{t('menu.pause.restartWarning')}</span>
-              <Button
+        <nav className="panel pause__menu" aria-label={t('menu.pause.menu')}>
+          {item(t('menu.pause.resume'), onClose)}
+          {item(t('menu.pause.saves'), () => setPanel('saves'), panel === 'saves')}
+          {item(t('common.settings'), () => setPanel('settings'), panel === 'settings')}
+          {item(t('common.keys'), onHelp)}
+          {item(t('menu.pause.restart'), () => setPanel('restart'), panel === 'restart')}
+          {item(t('menu.pause.toMenu'), () => {
+            game.openMenu();
+            onClose();
+          })}
+        </nav>
+        {panel === 'saves' && (
+          <div className="pause__body">
+            <SaveSlots game={game} defaultNote={t('menu.pause.autosaveNote')} onLoaded={onClose} modal />
+          </div>
+        )}
+        {panel === 'settings' && (
+          <div className="pause__body pause__body--split">
+            <section aria-label={t('settings.title')}>
+              <SettingsFields settings={settings} />
+            </section>
+            <aside className="panel pause__help">
+              <span className="h">{t('settings.title')}</span>
+              <p className="mut">{t('menu.pause.settingsHelp')}</p>
+            </aside>
+          </div>
+        )}
+        {/* Перезапуск стирает прогресс сезона: он требует отдельного подтверждения. */}
+        {panel === 'restart' && (
+          <section className="panel pause__body pause__confirm" aria-label={t('menu.pause.restart')}>
+            <span className="h">{t('menu.pause.restart')}</span>
+            <p className="mut">{t('menu.pause.restartWarning')}</p>
+            <div className="pills">
+              <Pill
+                pad="A"
                 onClick={() => {
                   game.restart();
                   onClose();
                 }}
               >
                 {t('menu.pause.restartConfirm')}
-              </Button>
-              <Button onClick={() => setConfirmRestart(false)}>{t('common.cancel')}</Button>
-            </>
-          ) : (
-            <Button onClick={() => setConfirmRestart(true)}>{t('menu.pause.restart')}</Button>
-          )}
-        </div>
+              </Pill>
+              <Pill alt onClick={() => setPanel('saves')}>
+                {t('common.cancel')}
+              </Pill>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

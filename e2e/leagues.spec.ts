@@ -49,8 +49,8 @@ test('пример пакета загружается, карьера идёт 
 
   const leagues = page.getByRole('table', { name: 'Лиги', exact: true });
   await expect(leagues.getByRole('row', { name: /Прибрежная лига/ })).toContainText('Выбрана');
-  const clubs = page.getByRole('table', { name: 'Клубы лиги' });
-  await expect(clubs.getByRole('row')).toHaveCount(9);
+  const clubs = page.getByRole('group', { name: 'Клубы лиги' });
+  await expect(clubs.getByRole('button')).toHaveCount(8);
   // У трёх клубов примера свои эмблемы (2 SVG и PNG), у остальных — процедурные.
   await expect(clubs.locator('img.crest--logo')).toHaveCount(3);
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/league-pack.png`, fullPage: true });
@@ -60,8 +60,9 @@ test('пример пакета загружается, карьера идёт 
   await page.getByRole('button', { name: 'Новая карьера' }).click();
   await expect(leagues.getByRole('row', { name: /Прибрежная лига/ })).toBeVisible();
   await leagues.getByRole('row', { name: /Прибрежная лига/ }).getByRole('button', { name: 'Выбрать' }).click();
-  await expect(clubs.getByRole('row')).toHaveCount(9);
+  await expect(clubs.getByRole('button')).toHaveCount(8);
 
+  await page.getByRole('button', { name: 'Выбрать клуб' }).click();
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();
@@ -114,5 +115,5 @@ test('удаление выбранного пакета возвращает в
   await expect(row).toHaveCount(0);
   await expect(page.getByTestId('league-note')).toHaveText('Пакет example удалён');
   await expect(leagues.getByRole('row', { name: /Континент/ })).toContainText('Выбрана');
-  await expect(page.getByRole('table', { name: 'Клубы лиги' }).getByRole('row')).toHaveCount(21);
+  await expect(page.getByRole('group', { name: 'Клубы лиги' }).getByRole('button')).toHaveCount(20);
 });

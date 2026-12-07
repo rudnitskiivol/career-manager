@@ -25,12 +25,13 @@ test('сезон во втором дивизионе заканчивается
   await page.getByRole('button', { name: 'Новая карьера' }).click();
   const divisions = page.getByRole('group', { name: 'Дивизионы' });
   await divisions.getByRole('button', { name: 'Первый дивизион' }).click();
-  const clubs = page.getByRole('table', { name: 'Клубы лиги' });
-  await expect(clubs.getByRole('row')).toHaveCount(21);
-  const bramley = clubs.getByRole('row').filter({ hasText: 'Bramley Town' });
+  const clubs = page.getByRole('group', { name: 'Клубы лиги' });
+  await expect(clubs.getByRole('button')).toHaveCount(20);
+  const bramley = clubs.getByRole('button', { name: 'Bramley Town' });
   await expect(bramley).toBeVisible();
-  await bramley.getByRole('button', { name: 'Выбрать' }).click();
+  await bramley.click();
   await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Bramley Town · Первый дивизион · Англия');
+  await page.getByRole('button', { name: 'Выбрать клуб' }).click();
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();
