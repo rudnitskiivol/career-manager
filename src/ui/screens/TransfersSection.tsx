@@ -8,7 +8,7 @@ import { money, positionLabel, rangeText } from '../format.ts';
 import { shortName } from '../names.ts';
 import { ratingColor } from '../rating.ts';
 import type { GameApi } from '../state/game.ts';
-import { lineOf, marketFilter, useSearch } from '../state/search.ts';
+import { lineOf, marketFilter, setSearch, useSearch } from '../state/search.ts';
 import { useI18n } from '../i18n/index.ts';
 
 export function TransfersSection({ game }: { readonly game: GameApi }): React.JSX.Element {
@@ -53,7 +53,10 @@ export function TransfersSection({ game }: { readonly game: GameApi }): React.JS
             : t('shell.transfers.open', { count: daysLeft }),
       tone: window === 'closed' ? 'warn' : 'acc',
       enter: t('shell.enter', { screen: t('nav.screen.search').toLowerCase() }),
-      onEnter: () => game.openScreen('search'),
+      onEnter: () => {
+        setSearch({ status: 'market' });
+        game.openScreen('search');
+      },
       body: (
         <>
           <span className="ctiles">
@@ -178,7 +181,10 @@ export function TransfersSection({ game }: { readonly game: GameApi }): React.JS
       enter: t('shell.enter', {
         screen: t('shell.transfers.agents').toLowerCase(),
       }),
-      onEnter: () => game.openScreen('results', 'free'),
+      onEnter: () => {
+        setSearch({ status: 'free' });
+        game.openScreen('results');
+      },
       body: (['gk', 'def', 'mid', 'att'] as const).map((line) => (
         <span key={line} className="cline">
           <span>{t(`shell.line.${line}`)}</span>

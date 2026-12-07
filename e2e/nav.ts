@@ -18,6 +18,8 @@ const ROUTES: Readonly<Record<string, readonly [Section, string?]>> = {
   Тренировки: ['Состав', 'development'],
   Трансферы: ['Трансферы', 'search'],
   'Трансферный центр': ['Трансферы', 'hub'],
+  'Скауты рынка': ['Трансферы', 'scouts'],
+  'Свободные агенты': ['Трансферы', 'free'],
   Академия: ['Академия', 'youth'],
   Таблица: ['Офис', 'standings'],
   Календарь: ['Офис', 'calendar'],
@@ -113,4 +115,31 @@ export async function newSeason(page: Page): Promise<void> {
     return;
   }
   await (await simMenu(page, 'Новый сезон')).click();
+}
+
+/** Фильтр поиска игроков: листать карточку «◄ значение ►», пока не встанет нужное. */
+export async function pickFilter(page: Page, label: string, value: string | RegExp): Promise<void> {
+  const current = page.getByRole('button', { name: `${label}: сменить значение` });
+  for (let step = 0; step < 40; step += 1) {
+    const text = await current.innerText();
+    if (typeof value === 'string' ? text === value : value.test(text)) {
+      return;
+    }
+    await page.getByRole('button', { name: `${label}: следующее значение` }).click();
+  }
+  throw new Error(`Фильтр «${label}» не принял значение ${String(value)}`);
+}
+
+/** Шаг фильтра вперёд: для списков, где важен не текст, а позиция. */
+export async function stepFilter(page: Page, label: string, times = 1): Promise<void> {
+  for (let step = 0; step < times; step += 1) {
+    await page.getByRole('button', { name: `${label}: следующее значение` }).click();
+  }
+}
+
+/** Карточка игрока в выдаче поиска и его полное имя из подписи «имя · позиция · рейтинг». */
+export async function resultCard(page: Page, index = 0) {
+  const card = page.getByRole('group', { name: 'Результаты поиска' }).getByRole('button').nth(index);
+  const label = (await card.getAttribute('aria-label')) ?? '';
+  return { card, name: label.split(' · ')[0] ?? '', overall: label.split(' · ')[2] ?? '' };
 }

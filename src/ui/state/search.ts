@@ -4,7 +4,8 @@
  * Живут в памяти интерфейса и в сейв не попадают.
  */
 import { useSyncExternalStore } from 'react';
-import type { MarketFilter, MarketSort, Position } from '@core/index';
+import type { FreeAgent, MarketFilter, MarketSort, Position, SeasonState } from '@core/index';
+import { freeAgentEstimate, midpoint } from '@core/index';
 
 export type SearchGroup = 'all' | 'att' | 'mid' | 'def' | 'gk';
 
@@ -94,4 +95,22 @@ export function lineOf(position: Position): Exclude<SearchGroup, 'all'> {
     default:
       return 'att';
   }
+}
+
+/**
+ * Свободные агенты под условия поиска. Пул небольшой и в фильтр рынка ядра не
+ * входит; сила сравнивается по оценке, как в поиске по рынку.
+ */
+export function freeAgentsFor(season: SeasonState, search: SearchState): FreeAgent[] {
+  const name = search.name.toLowerCase();
+  return season.freeAgents.filter(({ player }) => {
+    return (
+      (name === '' || player.name.toLowerCase().includes(name)) &&
+      (search.position === undefined || player.position === search.position) &&
+      (search.minAge === undefined || player.age >= search.minAge) &&
+      (search.maxAge === undefined || player.age <= search.maxAge) &&
+      (search.nationality === undefined || player.nationality === search.nationality) &&
+      (search.minOverall === undefined || midpoint(freeAgentEstimate(season, player).overall) >= search.minOverall)
+    );
+  });
 }

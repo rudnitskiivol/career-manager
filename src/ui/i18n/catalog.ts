@@ -40,6 +40,7 @@ import central from './locales/ru/central.json';
 import prematch from './locales/ru/prematch.json';
 import squadHub from './locales/ru/squadHub.json';
 import team from './locales/ru/team.json';
+import market from './locales/ru/market.json';
 // @imports
 
 export const RU = {
@@ -79,6 +80,7 @@ export const RU = {
   prematch,
   squadHub,
   team,
+  market,
   // @namespaces
 } as const;
 

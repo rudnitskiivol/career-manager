@@ -1,4 +1,6 @@
 /** Оболочка приложения: навигация, активный экран, справка по клавишам и настройки. */
+import { TransferResultsScreen } from './screens/TransferResultsScreen.tsx';
+import { TransferSearchScreen } from './screens/TransferSearchScreen.tsx';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { unreadCount } from '@core/index';
 import { Hotkeys } from './components/Hotkeys.tsx';
@@ -105,7 +107,9 @@ function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
     case 'development':
       return <DevelopmentScreen game={game} />;
     case 'search':
+      return <TransferSearchScreen game={game} />;
     case 'results':
+      return <TransferResultsScreen game={game} />;
     case 'transferHub':
     case 'scouts':
       return (
