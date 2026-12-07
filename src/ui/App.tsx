@@ -94,11 +94,7 @@ function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
     case 'prematch':
       return <PreMatchScreen game={game} />;
     case 'postmatch':
-      return (
-        <LegacyScreen game={game}>
-          <MatchScreen game={game} />
-        </LegacyScreen>
-      );
+      return <MatchScreen game={game} />;
     case 'squadHub':
       return <SquadHubScreen game={game} />;
     case 'teamManagement':

@@ -376,7 +376,7 @@ export {
   STOP_REASONS,
   toMatchDay,
 } from './season/day.ts';
-export type { LiveMove, LiveMoveKind, LiveRound, LiveSnapshot } from './season/live.ts';
+export type { LiveMove, LiveMoveKind, LiveRound, LiveSnapshot, LiveStats } from './season/live.ts';
 export {
   advanceLive,
   applyLiveRound,
@@ -387,8 +387,10 @@ export {
   liveFixtureOf,
   liveFormation,
   liveFormationId,
+  liveOpponentSlots,
   liveSlots,
   liveSnapshot,
+  liveStats,
   liveSubsLeft,
   liveSubstitute,
   restoreLive,

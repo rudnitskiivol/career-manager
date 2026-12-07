@@ -150,6 +150,24 @@ export function liveFormationId(live: LiveRound): FormationId {
   return side.formation.id;
 }
 
+/** Расстановка соперника: тренер видит её на поле, но не командует ею. */
+export function liveOpponentSlots(live: LiveRound): PitchSlot[] {
+  return pitchSlots(live.match, !live.managedHome);
+}
+
+/** Статистика по ходу матча для табло: удары и владение хозяев. */
+export interface LiveStats {
+  readonly homeShots: number;
+  readonly awayShots: number;
+  readonly homePossession: number;
+}
+
+export function liveStats(live: LiveRound): LiveStats {
+  // Итог матча считается без мутации состояния: его же формулы — и на середине.
+  const report = endMatch(live.match);
+  return { homeShots: report.homeShots, awayShots: report.awayShots, homePossession: report.homePossession };
+}
+
 export function liveSubsLeft(live: LiveRound): number {
   return subsLeft(live.match, live.managedHome);
 }

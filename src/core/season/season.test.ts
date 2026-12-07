@@ -25,8 +25,10 @@ import {
   finishLive,
   isLiveFinished,
   liveBench,
+  liveOpponentSlots,
   liveSlots,
   liveSnapshot,
+  liveStats,
   liveSubsLeft,
   liveSubstitute,
   restoreLive,
@@ -230,6 +232,20 @@ describe('живой матч тура', () => {
     expect(liveSlots(after)[10]?.player.id).toBe(incoming?.id);
     expect(liveBench(after)).toHaveLength(liveBench(live).length - 1);
     expect(liveSlots(live)[10]?.player.id).not.toBe(incoming?.id);
+  });
+
+  it('статистика по ходу матча растёт к финалу и совпадает с итогом тура', () => {
+    const kickoff = liveStats(started);
+    expect(kickoff.homeShots + kickoff.awayShots).toBe(0);
+    expect(kickoff.homePossession).toBeGreaterThan(20);
+    expect(kickoff.homePossession).toBeLessThan(80);
+    const live = finishLive(started);
+    const end = liveStats(live);
+    expect(end.homeShots + end.awayShots).toBeGreaterThan(5);
+    expect(end.homeShots + end.awayShots).toBeLessThan(60);
+    expect(liveStats(live)).toEqual(end);
+    expect(liveOpponentSlots(started)).toHaveLength(11);
+    expect(liveOpponentSlots(started)[0]?.position).toBe('GK');
   });
 
   it('недоигранный матч в тур не считается', () => {

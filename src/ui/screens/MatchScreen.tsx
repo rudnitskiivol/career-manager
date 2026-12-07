@@ -1,243 +1,311 @@
-/** Матч: лента событий сыгранного матча клуба с переходом по сыгранным турам. */
+/**
+ * Итоги матча как послематчевый экран FC: счёт сверху, слева факты матча,
+ * в центре оценки игроков по командам (или лента событий), справа игрок
+ * матча и другие матчи тура. Листается по сыгранным матчам клуба.
+ */
 import { useEffect, useState } from 'react';
-import type { MatchEvent, MatchEventKind, PlayerRating } from '@core/index';
+import type { Club, Fixture, MatchEvent, Player } from '@core/index';
 import { fixturesOfClub } from '@core/index';
-import type { BadgeTone, Column } from '../components/index.tsx';
-import { Badge, Button, DataTable, ScreenHeader, Stat, Tile } from '../components/index.tsx';
-import {
-  matchEventLabel,
-  outcomeLabel,
-  outcomeFor,
-  playerNameMap,
-  playerNumberMap,
-  positionLabel,
-  ratingText,
-  ratingTone,
-  score,
-} from '../format.ts';
-import type { GameApi } from '../state/game.ts';
-import { ClubName } from '../components/Crest.tsx';
+import { Crest } from '../components/Crest.tsx';
+import { Portrait, ShirtNumber } from '../components/Identity.tsx';
 import { PlayerLink } from '../components/PlayerLink.tsx';
-import { ShirtNumber } from '../components/Identity.tsx';
-import { t } from '../i18n/index.ts';
+import { Pill, ScreenHeader } from '../components/Shell.tsx';
+import { dayMonth, matchEventLabel, playerNameMap, positionLabel, ratingText, score } from '../format.ts';
+import { useI18n } from '../i18n/index.ts';
+import { nameParts, shortName } from '../names.ts';
+import { matchRatingColor } from '../rating.ts';
+import { padAction } from '../state/actions.ts';
+import type { GameApi } from '../state/game.ts';
+import { useScreenActions } from '../state/layers.ts';
 
-const EVENT_TONE: Record<MatchEventKind, BadgeTone> = {
-  goal: 'win',
-  substitution: 'neutral',
-  'yellow-card': 'draw',
-  'red-card': 'loss',
-  injury: 'loss',
-};
+type Middle = 'home' | 'away' | 'feed';
+
+/** Строка фактов: значения хозяев и гостей с полосами, лучшая сторона выделена. */
+function Fact({
+  label,
+  home,
+  away,
+  lowerBetter = false,
+}: {
+  readonly label: string;
+  readonly home: number;
+  readonly away: number;
+  readonly lowerBetter?: boolean;
+}): React.JSX.Element {
+  const total = Math.max(home + away, 1);
+  const homeBetter = lowerBetter ? home < away : home > away;
+  const awayBetter = lowerBetter ? away < home : away > home;
+  return (
+    <div className="live__stat post__fact">
+      <span className="live__statHead">
+        <b data-better={homeBetter ? '' : undefined}>{home}</b>
+        <span className="mut">{label}</span>
+        <b data-better={awayBetter ? '' : undefined}>{away}</b>
+      </span>
+      <span className="live__statBar" aria-hidden="true">
+        <i style={{ width: `${Math.trunc((home * 100) / total)}%` }} />
+        <i style={{ width: `${Math.trunc((away * 100) / total)}%` }} />
+      </span>
+    </div>
+  );
+}
 
 export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
+  const { t } = useI18n();
   const { season, clubId } = game;
   const played = fixturesOfClub(season, clubId).filter((item) => item.result !== undefined);
   const [index, setIndex] = useState(played.length - 1);
+  const [middle, setMiddle] = useState<Middle>('home');
 
   // Новый сыгранный тур или смена клуба переводят экран на последний матч.
   useEffect(() => {
     setIndex(played.length - 1);
   }, [played.length, clubId]);
 
-  const names = new Map(season.world.clubs.map((club) => [club.id, club.name]));
-  const players = playerNameMap(season.world.clubs);
-  const numbers = playerNumberMap(season.world.clubs);
   const fixture = played[Math.min(index, played.length - 1)];
+  const managedSide: Middle = fixture?.awayId === clubId ? 'away' : 'home';
+  useEffect(() => {
+    setMiddle(managedSide);
+  }, [fixture?.id, managedSide]);
+
+  const prev = () => setIndex((value) => Math.max(value - 1, 0));
+  const next = () => setIndex((value) => Math.min(value + 1, played.length - 1));
+  useScreenActions(
+    fixture === undefined
+      ? []
+      : [
+          padAction('X', 'post:feed', t('match.feedButton'), () => setMiddle(middle === 'feed' ? managedSide : 'feed')),
+          padAction('Y', 'post:table', t('nav.screen.standings'), () => game.openScreen('standings')),
+        ],
+  );
 
   if (fixture === undefined) {
     return (
-      <>
-        <ScreenHeader title={t('match.title')} note={t('match.notPlayed')} />
+      <div className="post">
+        <ScreenHeader screen="postmatch" onSection={() => game.openScreen('hub')} />
         <p className="empty">{t('match.playFirst')}</p>
-      </>
+      </div>
     );
   }
 
-  const outcome = outcomeFor(fixture, clubId);
+  const clubs = new Map(season.world.clubs.map((club) => [club.id, club]));
+  const players = playerNameMap(season.world.clubs);
+  const owners = new Map<string, { readonly player: Player; readonly club: Club }>();
+  for (const club of season.world.clubs) {
+    for (const player of club.squad) owners.set(player.id, { player, club });
+  }
+  const home = clubs.get(fixture.homeId);
+  const away = clubs.get(fixture.awayId);
   const events = fixture.events ?? [];
-
-  const goals = events.filter((event) => event.kind === 'goal');
-  const substitutions = events.filter((event) => event.kind === 'substitution');
-  const cards = events.filter((event) => event.kind === 'yellow-card' || event.kind === 'red-card');
-  const injuries = events.filter((event) => event.kind === 'injury');
-
-  const columns: readonly Column<MatchEvent>[] = [
-    { key: 'minute', title: t('match.col.minute'), render: (event) => t('match.minute', { minute: event.minute }) },
-    {
-      key: 'kind',
-      title: t('match.col.event'),
-      render: (event) => <Badge tone={EVENT_TONE[event.kind]}>{matchEventLabel(event.kind)}</Badge>,
-    },
-    { key: 'score', title: t('table.col.score'), render: (event) => `${event.homeGoals}:${event.awayGoals}` },
-    {
-      key: 'club',
-      title: t('table.col.club'),
-      text: true,
-      render: (event) => names.get(event.clubId) ?? event.clubId,
-    },
-    {
-      key: 'player',
-      title: t('table.col.player'),
-      text: true,
-      render: (event) => (
-        <>
-          <ShirtNumber number={numbers.get(event.playerId)} />
-          {players.get(event.playerId) ?? event.playerId}
-        </>
-      ),
-    },
-    {
-      key: 'second',
-      title: t('match.col.second'),
-      text: true,
-      render: (event) => {
-        if (event.kind === 'injury') {
-          return event.daysOut === undefined ? '' : t('match.daysOut', { days: event.daysOut });
-        }
-        const other = event.kind === 'goal' ? event.assistId : event.replacedId;
-        return other === undefined ? '' : (players.get(other) ?? other);
-      },
-    },
-  ];
-
-  const positions = new Map(
-    season.world.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.position] as const)),
-  );
-  const nationalities = new Map(
-    season.world.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.nationality] as const)),
-  );
+  const count = (kinds: readonly MatchEvent['kind'][], side: string) =>
+    events.filter((event) => kinds.includes(event.kind) && event.clubId === side).length;
   const ratings = fixture.ratings ?? [];
   const best = ratings.find((one) => one.playerId === fixture.playerOfMatch);
-  const ratingColumns: readonly Column<PlayerRating>[] = [
-    {
-      key: 'player',
-      title: t('table.col.player'),
-      text: true,
-      render: (one) => (
-        <>
-          <PlayerLink
-            name={players.get(one.playerId) ?? one.playerId}
-            nationality={nationalities.get(one.playerId)}
-            onOpen={() => game.openPlayer(one.playerId)}
-          />
-          {one.playerId === fixture.playerOfMatch && <> ★</>}
-        </>
-      ),
-    },
-    {
-      key: 'position',
-      title: t('table.col.position'),
-      text: true,
-      render: (one) => positionLabel(positions.get(one.playerId) ?? ''),
-    },
-    { key: 'minutes', title: t('match.col.minute'), render: (one) => one.minutes },
-    { key: 'goals', title: t('match.col.goals'), render: (one) => one.goals },
-    { key: 'assists', title: t('match.col.assists'), render: (one) => one.assists },
-    {
-      key: 'rating',
-      title: t('match.col.rating'),
-      render: (one) => <Badge tone={ratingTone(one.rating)}>{ratingText(one.rating)}</Badge>,
-    },
-  ];
-  const sideRatings = (side: string) =>
-    ratings
-      .filter((one) => one.clubId === side)
-      .sort((a, b) => b.rating - a.rating || b.minutes - a.minutes);
+  const bestOwner = best === undefined ? undefined : owners.get(best.playerId);
+  const sideId = middle === 'away' ? fixture.awayId : fixture.homeId;
+  const sideRatings = ratings
+    .filter((one) => one.clubId === sideId)
+    .sort((a, b) => b.minutes - a.minutes || b.rating - a.rating);
+  const subbedIn = new Map(
+    events.filter((event) => event.kind === 'substitution').map((event) => [event.playerId, event.minute] as const),
+  );
+  const others: readonly Fixture[] = season.fixtures.filter(
+    (one) =>
+      one.competitionId === fixture.competitionId &&
+      one.round === fixture.round &&
+      one.id !== fixture.id &&
+      one.result !== undefined,
+  );
 
   return (
-    <>
+    <div className="post">
       <ScreenHeader
-        title={t('match.title')}
-        note={t('match.note', {
-          round: fixture.round,
-          home: names.get(fixture.homeId) ?? '',
-          away: names.get(fixture.awayId) ?? '',
-        })}
-        actions={
-          <>
-            <Button onClick={() => setIndex((value) => value - 1)} disabled={index <= 0}>
+        screen="postmatch"
+        onSection={() => game.openScreen('hub')}
+        right={
+          <span className="pills">
+            <Pill alt onClick={prev} disabled={index <= 0}>
               {t('match.prev')}
-            </Button>
-            <Button
-              onClick={() => setIndex((value) => value + 1)}
-              disabled={index >= played.length - 1}
-            >
+            </Pill>
+            <Pill alt onClick={next} disabled={index >= played.length - 1}>
               {t('match.next')}
-            </Button>
-          </>
+            </Pill>
+          </span>
         }
       />
-
-      <div className="grid">
-        <Tile title={t('match.summary')}>
-          <div className="match-teams">
-            <ClubName club={season.world.clubs.find((club) => club.id === fixture.homeId)} size={36} />
-            <span className="match-teams__score">{score(fixture.result)}</span>
-            <ClubName club={season.world.clubs.find((club) => club.id === fixture.awayId)} size={36} />
-          </div>
-          <Stat
-            label={t('match.outcome')}
-            value={
-              <Badge tone={outcome === 'none' ? 'neutral' : outcome}>
-                {outcomeLabel(outcome)}
-              </Badge>
-            }
-          />
-          <Stat label={t('match.goals')} value={goals.length} />
-          <Stat label={t('match.subs')} value={substitutions.length} />
-          <Stat label={t('match.cards')} value={cards.length} />
-          <Stat label={t('match.injuries')} value={injuries.length} />
-        </Tile>
-        {fixture.playerOfMatch !== undefined && (
-          <Tile title={t('match.playerOfMatch')}>
-            <Stat
-              big
-              label={names.get(best?.clubId ?? '') ?? ''}
-              value={players.get(fixture.playerOfMatch) ?? fixture.playerOfMatch}
-            />
-            {best !== undefined && (
-              <>
-                <Stat
-                  label={t('match.col.rating')}
-                  value={<Badge tone={ratingTone(best.rating)}>{ratingText(best.rating)}</Badge>}
-                />
-                <Stat
-                  label={t('match.goalsAssists')}
-                  value={t('match.goalsAssistsValue', { goals: best.goals, assists: best.assists })}
-                />
-              </>
-            )}
-          </Tile>
-        )}
+      <div className="post__board">
+        <span className="live__team">
+          {home !== undefined && <Crest club={home} size={44} />}
+          <b>{home?.name}</b>
+        </span>
+        <span className="live__score">{score(fixture.result)}</span>
+        <span className="live__team">
+          <b>{away?.name}</b>
+          {away !== undefined && <Crest club={away} size={44} />}
+        </span>
       </div>
-
-      {ratings.length > 0 && (
-        <div className="grid grid--wide">
-          {[fixture.homeId, fixture.awayId].map((side) => (
-            <section key={side} className="section" aria-label={t('match.ratings', { club: names.get(side) ?? side })}>
-              <h2 className="section__title">
-                <ClubName club={season.world.clubs.find((club) => club.id === side)} size={28} />
-              </h2>
-              <DataTable
-                caption={t('match.ratingsCaption', { club: names.get(side) ?? side })}
-                columns={ratingColumns}
-                items={sideRatings(side)}
-                rowKey={(one) => one.playerId}
-                highlight={(one) => one.playerId === fixture.playerOfMatch}
-              />
+      <p className="live__clock">
+        {t('match.note', { round: fixture.round, home: home?.name ?? '', away: away?.name ?? '' })} ·{' '}
+        {dayMonth(fixture.date)}
+      </p>
+      <div className="post__body">
+        <section className="panel post__col" aria-label={t('match.facts')}>
+          <h2 className="hub-side__title">{t('match.facts')}</h2>
+          <Fact label={t('match.fact.goals')} home={fixture.result?.homeGoals ?? 0} away={fixture.result?.awayGoals ?? 0} />
+          <Fact label={t('match.fact.cards')} home={count(['yellow-card', 'red-card'], fixture.homeId)} away={count(['yellow-card', 'red-card'], fixture.awayId)} lowerBetter />
+          <Fact label={t('match.fact.subs')} home={count(['substitution'], fixture.homeId)} away={count(['substitution'], fixture.awayId)} />
+          <Fact label={t('match.fact.injuries')} home={count(['injury'], fixture.homeId)} away={count(['injury'], fixture.awayId)} lowerBetter />
+        </section>
+        <section className="panel post__col post__middle">
+          <div className="live__tabs" role="tablist">
+            {(['home', 'away', 'feed'] as const).map((id) => (
+              <button key={id} type="button" role="tab" aria-selected={middle === id} onClick={() => setMiddle(id)}>
+                {id === 'feed' ? t('match.feedButton') : (id === 'home' ? home : away)?.shortName}
+              </button>
+            ))}
+          </div>
+          {middle === 'feed' ? (
+            events.length === 0 ? (
+              <p className="dim">{t('match.noEvents')}</p>
+            ) : (
+              <table className="hub-table post__feed">
+                <caption className="sr-only">{t('match.feed', { round: fixture.round })}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('match.col.minute')}</th>
+                    <th scope="col">{t('match.col.event')}</th>
+                    <th scope="col">{t('table.col.score')}</th>
+                    <th scope="col">{t('table.col.club')}</th>
+                    <th scope="col">{t('table.col.player')}</th>
+                    <th scope="col">{t('match.col.second')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {events.map((event, row) => {
+                    const other =
+                      event.kind === 'goal' ? event.assistId : event.kind === 'substitution' ? event.replacedId : undefined;
+                    return (
+                      <tr key={row} className="hub-row" data-mine={event.clubId === clubId ? '' : undefined}>
+                        <td className="mut">{t('match.minute', { minute: event.minute })}</td>
+                        <td>
+                          <span className="live__event" data-kind={event.kind}>
+                            <span className="live__eventIcon" aria-hidden="true" />
+                            <span>{matchEventLabel(event.kind)}</span>
+                          </span>
+                        </td>
+                        <td>{`${event.homeGoals}:${event.awayGoals}`}</td>
+                        <td>{clubs.get(event.clubId)?.shortName ?? event.clubId}</td>
+                        <td>{shortName(players.get(event.playerId) ?? event.playerId)}</td>
+                        <td className="mut">
+                          {event.kind === 'injury'
+                            ? event.daysOut === undefined
+                              ? ''
+                              : t('match.daysOut', { days: event.daysOut })
+                            : other === undefined
+                              ? ''
+                              : shortName(players.get(other) ?? other)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )
+          ) : (
+            <table className="hub-table post__ratings">
+              <caption className="sr-only">
+                {t('match.ratingsCaption', { club: clubs.get(sideId)?.name ?? sideId })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('table.col.position')}</th>
+                  <th scope="col">{t('table.col.player')}</th>
+                  <th scope="col">{t('match.col.marks')}</th>
+                  <th scope="col">{t('match.col.rating')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sideRatings.map((one) => {
+                  const owner = owners.get(one.playerId);
+                  const entered = subbedIn.get(one.playerId);
+                  const marks = [
+                    one.playerId === fixture.playerOfMatch ? '★' : '',
+                    '⚽'.repeat(one.goals),
+                    one.assists > 0 ? t('match.assistsMark', { count: one.assists }) : '',
+                    entered === undefined ? '' : `⇅ ${t('match.minute', { minute: entered })}`,
+                  ]
+                    .filter((mark) => mark !== '')
+                    .join(' ');
+                  return (
+                    <tr key={one.playerId} className="hub-row" data-mine={one.playerId === fixture.playerOfMatch ? '' : undefined}>
+                      <td className="mut">{owner === undefined ? '' : positionLabel(owner.player.position)}</td>
+                      <td>
+                        <ShirtNumber number={owner?.player.number} />{' '}
+                        <PlayerLink
+                          name={players.get(one.playerId) ?? one.playerId}
+                          short
+                          onOpen={() => game.openPlayer(one.playerId)}
+                        />
+                      </td>
+                      <td className="post__marks">{marks}</td>
+                      <td>
+                        <span className="post__rating" style={{ background: matchRatingColor(one.rating) }}>
+                          {ratingText(one.rating)}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
+        </section>
+        <aside className="post__col post__aside">
+          {best !== undefined && (
+            <section className="panel post__motm" aria-label={t('match.playerOfMatch')}>
+              <span className="post__kicker">{t('match.playerOfMatch')}</span>
+              {bestOwner !== undefined && <Portrait player={bestOwner.player} club={bestOwner.club} size={84} />}
+              {(() => {
+                const { first, last } = nameParts(players.get(best.playerId) ?? best.playerId);
+                return (
+                  <>
+                    <span className="mut">{first}</span>
+                    <span className="hx post__last">{last}</span>
+                  </>
+                );
+              })()}
+              <span className="post__motmStats">
+                <span>
+                  <b style={{ color: matchRatingColor(best.rating) }}>{ratingText(best.rating)}</b>
+                  <span className="mut">{t('match.col.rating')}</span>
+                </span>
+                <span>
+                  <b>{best.goals}</b>
+                  <span className="mut">{t('match.motm.goals')}</span>
+                </span>
+                <span>
+                  <b>{best.assists}</b>
+                  <span className="mut">{t('match.motm.assists')}</span>
+                </span>
+              </span>
             </section>
-          ))}
-        </div>
-      )}
-
-      <DataTable
-        caption={t('match.feed', { round: fixture.round })}
-        columns={columns}
-        items={events}
-        rowKey={(event) => `${event.minute}-${event.kind}-${event.playerId}`}
-        highlight={(event) => event.clubId === clubId}
-        emptyNote={t('match.noEvents')}
-      />
-    </>
+          )}
+          <section className="panel post__others" aria-label={t('match.others')}>
+            <h2 className="hub-side__title">{t('match.others')}</h2>
+            {others.length === 0 ? (
+              <p className="dim">{t('match.noOthers')}</p>
+            ) : (
+              others.map((one) => (
+                <span key={one.id} className="post__other">
+                  <span>{clubs.get(one.homeId)?.name}</span>
+                  <b>{score(one.result)}</b>
+                  <span>{clubs.get(one.awayId)?.name}</span>
+                </span>
+              ))
+            )}
+          </section>
+        </aside>
+      </div>
+    </div>
   );
 }

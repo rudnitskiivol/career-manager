@@ -25,5 +25,22 @@
   "ratings": "Оценки: {club}",
   "ratingsCaption": "Оценки игроков {club}",
   "feed": "Лента матча тура {round}",
-  "noEvents": "Матч прошёл без событий"
+  "noEvents": "Матч прошёл без событий",
+  "feedButton": "Лента событий",
+  "facts": "Факты матча",
+  "fact.goals": "Голы",
+  "fact.cards": "Карточки",
+  "fact.subs": "Замены",
+  "fact.injuries": "Травмы",
+  "col.marks": "В матче",
+  "assistsMark": {
+    "one": "{count} пас",
+    "few": "{count} паса",
+    "many": "{count} пасов",
+    "other": "{count} паса"
+  },
+  "motm.goals": "голы",
+  "motm.assists": "передачи",
+  "others": "Другие матчи тура",
+  "noOthers": "Других матчей в туре нет"
 }

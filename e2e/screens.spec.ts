@@ -26,6 +26,13 @@ async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
   });
 }
 
+/** Сумма строки фактов матча: хозяева и гости. */
+async function factTotal(page: Page, label: string): Promise<number> {
+  const row = page.locator('.post__fact').filter({ has: page.getByText(label, { exact: true }) });
+  const values = await row.locator('b').allInnerTexts();
+  return values.reduce((sum, value) => sum + Number(value), 0);
+}
+
 /**
  * Карьера начинается из главного меню. Тренер остаётся по умолчанию, клуб —
  * верхний по репутации: остальные проверки ждут Ashford United.
@@ -237,9 +244,16 @@ test('живой матч идёт по минутам и закрывается
   await shot(page, info, 'live');
 
   // Перестройка по ходу матча: слоты на поле меняются вместе с формацией.
-  await page.getByRole('combobox', { name: 'Формация' }).selectOption('4-2-3-1');
+  await page.getByRole('button', { name: 'Замены и тактика' }).click();
+  await pickFilter(page, 'Формация', '4-2-3-1');
   const slots = page.getByRole('table', { name: 'Состав на поле' });
   await expect(slots.getByRole('row')).toHaveCount(12);
+  await expect(slots).toContainText('АПЗ');
+  // Замена на паузе: выбранный запасной выходит, лимит уменьшается.
+  await page.getByRole('button', { name: /^Заменить: / }).click();
+  await expect(page.getByText('Осталось 2 замены')).toBeVisible();
+  await shot(page, info, 'live-subs');
+  await page.getByRole('button', { name: 'Продолжить матч' }).click();
 
   await page.getByRole('button', { name: 'Досимулировать' }).click();
   await expect(page.getByText('матч окончен · 90 из 90 минут')).toBeVisible();
@@ -268,7 +282,7 @@ test('лента матча появляется после тура', async ({ 
   const home = page.getByRole('table', { name: /^Оценки игроков / }).first();
   expect(await home.getByRole('row').count()).toBeGreaterThanOrEqual(12);
   await expect(home.getByRole('row').nth(1).getByRole('cell').last()).toHaveText(/^\d+,\d$/);
-  await expect(page.locator('td', { hasText: '★' })).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Игрок матча' })).toContainText(/\d,\d/);
   await shot(page, info, 'match');
 
   await open(page, 'Хаб');
@@ -506,9 +520,9 @@ test('замены попадают в ленту матча', async ({ page }, 
   await quickSim(page);
   await open(page, 'Матч');
 
-  // Счётчик в итоге матча обязан совпадать с числом строк «замена» в ленте.
-  const counter = page.getByText('Замен', { exact: true }).locator('..').getByText(/^\d+$/);
-  const subs = Number(await counter.innerText());
+  // Счётчик в фактах матча обязан совпадать с числом строк «замена» в ленте.
+  const subs = await factTotal(page, 'Замены');
+  await page.getByRole('tab', { name: 'Лента событий' }).click();
   await expect(page.getByText('замена', { exact: true })).toHaveCount(subs);
   await shot(page, info, 'match-subs');
 });
@@ -546,11 +560,10 @@ test('карточки и травмы попадают в ленту матча
   await quickSim(page);
   await open(page, 'Матч');
 
-  // Счётчики в итоге матча обязаны совпадать с числом строк в ленте.
-  const cards = page.getByText('Карточек', { exact: true }).locator('..').getByText(/^\d+$/);
-  const injuries = page.getByText('Травм', { exact: true }).locator('..').getByText(/^\d+$/);
-  const cardCount = Number(await cards.innerText());
-  const injuryCount = Number(await injuries.innerText());
+  // Счётчики в фактах матча обязаны совпадать с числом строк в ленте.
+  const cardCount = await factTotal(page, 'Карточки');
+  const injuryCount = await factTotal(page, 'Травмы');
+  await page.getByRole('tab', { name: 'Лента событий' }).click();
 
   const yellow = page.getByText('жёлтая', { exact: true });
   const red = page.getByText('красная', { exact: true });
