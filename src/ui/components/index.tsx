@@ -5,29 +5,6 @@
 import type { ReactNode } from 'react';
 import { useI18n } from '../i18n/index.ts';
 
-export interface ScreenHeaderProps {
-  readonly title: string;
-  readonly note?: string;
-  readonly actions?: ReactNode;
-  /** Знак перед заголовком: эмблема клуба на его экранах. */
-  readonly icon?: ReactNode;
-}
-
-export function ScreenHeader({ title, note, actions, icon }: ScreenHeaderProps): React.JSX.Element {
-  return (
-    <header className="screen-header">
-      <div className={icon === undefined ? undefined : 'screen-header__lead'}>
-        {icon}
-        <div>
-          <h1 className="screen-header__title">{title}</h1>
-          {note !== undefined && <p className="screen-header__note">{note}</p>}
-        </div>
-      </div>
-      {actions !== undefined && <div className="screen-header__actions">{actions}</div>}
-    </header>
-  );
-}
-
 export interface ButtonProps {
   readonly children: ReactNode;
   readonly onClick: () => void;

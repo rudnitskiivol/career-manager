@@ -1,18 +1,4 @@
 /** Библиотека компонентов: плитки, таблицы, кнопки, бейджи. */
-.screen-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.screen-header__title {
-  margin: 0;
-  font-size: var(--font-xl);
-  line-height: 1.1;
-}
-
 .screen-header__note {
   margin: var(--space-1) 0 0;
   color: var(--color-muted);
@@ -728,12 +714,6 @@ button.calendar__cell:hover {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-}
-
-.screen-header__lead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
 }
 
 .calendar__opponent .crest {

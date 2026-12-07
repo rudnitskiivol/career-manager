@@ -16,20 +16,12 @@ body {
 }
 
 /* Заголовки и подписи — сжатым шрифтом заглавными: так читаются экраны спортивных игр. */
-.screen-header__title,
 .section__title,
 .tile__title,
 .field__label,
 .sim__kicker,
 .sim__title {
   font-family: var(--font-display);
-}
-
-.screen-header__title {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
 }
 
 .section__title {
@@ -128,11 +120,5 @@ body {
 
 .table-wrap {
   border-radius: var(--radius-1);
-}
-
-@media (max-width: 720px) {
-  .screen-header__title {
-    font-size: var(--font-xl);
-  }
 }
 
