@@ -601,7 +601,7 @@ test('слот сохранения возвращает сезон на пре�
 });
 
 test('покупка идёт через торг с клубом и контракт с игроком', async ({ page }, info) => {
-  await open(page, 'Трансферный центр');
+  await open(page, 'История сделок');
   const squad = page.getByText('Игроков', { exact: true }).locator('..').getByText(/из 30$/);
   await expect(squad).toHaveText('25 из 30');
   await expect(page.getByText('Переходов ещё не было')).toBeVisible();
@@ -633,7 +633,7 @@ test('покупка идёт через торг с клубом и контр�
   await expect(panel).toBeHidden();
 
   await expect(page.getByTestId('transfer-note')).toHaveText('контракт подписан, игрок в команде');
-  await open(page, 'Трансферный центр');
+  await open(page, 'История сделок');
   await expect(squad).toHaveText('26 из 30');
   const deals = page.getByRole('table', { name: 'Состоявшиеся переходы' });
   await expect(deals.getByRole('row').nth(1)).toContainText(name);
@@ -683,9 +683,9 @@ test('новичок из-за границы приходит несыгран�
 
 test('скаут рынка разведывает иностранца: диапазон сменяется точной силой', async ({ page }, info) => {
   await open(page, 'Скауты рынка');
-  await page.getByLabel('Уровень — скорость разведки').selectOption({ index: 4 });
-  await page.getByRole('button', { name: 'Нанять скаута рынка' }).click();
+  await page.getByRole('button', { name: 'Нанять скаута рынка уровня 5' }).click();
   await expect(page.getByTestId('network-note')).toHaveText('скаут рынка нанят');
+  await shot(page, info, 'scouts');
 
   // Заграница без скаута видна вслепую: сила — диапазоном.
   await open(page, 'Трансферы');
@@ -700,7 +700,7 @@ test('скаут рынка разведывает иностранца: диа�
   await expect(page.getByTestId('network-note')).toHaveText('задание скауту обновлено');
   await expect(side).toContainText('полный отчёт примерно через');
   await open(page, 'Скауты рынка');
-  await expect(page.getByRole('table', { name: 'Скауты рынка' })).toContainText(name);
+  await expect(page.getByRole('region', { name: 'Скауты рынка' })).toContainText(name.split(' ').pop() ?? name);
 
   await open(page, 'Хаб');
   await open(page, 'Почта');
@@ -718,8 +718,8 @@ test('скаут рынка разведывает иностранца: диа�
 
   await open(page, 'Трансферный центр');
   const listed = page.getByRole('table', { name: 'Шортлист' }).getByRole('row').nth(1);
-  await expect(listed.getByRole('cell').nth(5)).not.toContainText('–');
-  await expect(listed).toContainText('известен');
+  await expect(listed.getByRole('cell').nth(4)).not.toContainText('–');
+  await expect(listed).toContainText('отчёт готов');
   await shot(page, info, 'scouting');
 });
 
@@ -790,7 +790,7 @@ test('вне окна рынок закрыт, за сезон лига сове
   await page.getByRole('button', { name: 'Найти', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Переговоры', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Аренда', exact: true })).toBeDisabled();
-  await open(page, 'Трансферный центр');
+  await open(page, 'История сделок');
 
   const deals = page.getByRole('table', { name: 'Состоявшиеся переходы' });
   expect(await deals.getByRole('row').count()).toBeGreaterThan(1);

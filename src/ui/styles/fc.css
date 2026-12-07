@@ -3234,3 +3234,101 @@ b[data-tone='loss'] {
     margin-inline-start: auto;
   }
 }
+
+/* ------------------------------------------- трансферный центр и скауты */
+
+.market__body--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.hub-row[data-mine] td {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.market__facts {
+  font-size: 13px;
+}
+
+.market__facts b {
+  color: var(--color-text);
+}
+
+.scouts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding-top: 18px;
+}
+
+.scout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 250px;
+  padding: 22px;
+  border: 0;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.scout[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--color-accent), 0 0 26px rgba(53, 212, 154, 0.22);
+}
+
+.scout--empty {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.scout__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.scout__face {
+  width: 52px;
+  height: 52px;
+  font-size: 15px;
+}
+
+.scout__name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scout__note {
+  margin-top: auto;
+  font-size: 12px;
+}
+
+.scouts__hire {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 22px;
+}
+
+.scouts__hireHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .scouts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scouts__hire {
+    overflow-x: auto;
+  }
+}

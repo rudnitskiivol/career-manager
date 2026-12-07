@@ -72,5 +72,35 @@
     "many": "Скаут {name} · полный отчёт примерно через {count} дней",
     "other": "Скаут {name} · полный отчёт примерно через {count} дня"
   },
-  "scout.none": "Скаут не назначен: пока видна оценка по знанию лиги"
+  "scout.none": "Скаут не назначен: пока видна оценка по знанию лиги",
+  "hub.tab.shortlist": "Шортлист",
+  "hub.tab.talks": "Переговоры",
+  "hub.tab.incoming": "Входящие",
+  "hub.tab.history": "История",
+  "hub.budget": "Бюджет",
+  "hub.reportReady": "отчёт готов",
+  "hub.noScout": "без скаута",
+  "hub.offered": "{kind} · {amount}",
+  "hub.resume": "Продолжить переговоры",
+  "scouts.unassign": "Снять задание",
+  "scouts.emptySlot": "Свободное место",
+  "scouts.emptyNote": "Наймите скаута ниже",
+  "scouts.level": "{level} из 5",
+  "scouts.noTask": "нет",
+  "scouts.eta": {
+    "one": "Полный отчёт примерно через {count} день",
+    "few": "Полный отчёт примерно через {count} дня",
+    "many": "Полный отчёт примерно через {count} дней",
+    "other": "Полный отчёт примерно через {count} дня"
+  },
+  "scouts.feeNote": "Плата списывается из трансферного бюджета",
+  "scouts.speed": "Скорость",
+  "scouts.reportIn": {
+    "one": "отчёт за {count} день",
+    "few": "отчёт за {count} дня",
+    "many": "отчёт за {count} дней",
+    "other": "отчёт за {count} дня"
+  },
+  "scouts.hire": "Нанять скаута рынка уровня {level}",
+  "scouts.hireShort": "Нанять"
 }
