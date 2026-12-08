@@ -11,7 +11,7 @@ import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
 import { applyDeal } from './apply.ts';
 import type { MarketEntry } from './market.ts';
-import { bestTarget, bestTargetIn } from './market.ts';
+import { bestTargetFrom, bestTargetIn, clubEntries } from './market.ts';
 import { checkOffer, dealOfOffer, respondToOffer } from './offer.ts';
 import type { TransferDeal, TransferKind, TransferOffer, TransferState } from './types.ts';
 import { offerId } from './types.ts';
@@ -80,6 +80,19 @@ export function runMarketDay<T extends League>(
           .filter((id) => id !== managedClubId)
           .slice(0, 1);
 
+  // Игроки на продажу по клубам: сделка заменяет объекты лишь затронутых клубов,
+  // списки остальных годны весь день — пересобирать их на каждого покупателя дорого.
+  const entriesByClub = new Map<ClubId, { readonly club: Club; readonly entries: readonly MarketEntry[] }>();
+  const entriesOf = (club: Club): readonly MarketEntry[] => {
+    const cached = entriesByClub.get(club.id);
+    if (cached !== undefined && cached.club === club) {
+      return cached.entries;
+    }
+    const entries = clubEntries(club);
+    entriesByClub.set(club.id, { club, entries });
+    return entries;
+  };
+
   const settle = (deal: TransferDeal): void => {
     current = applyDeal(current, deal);
     deals.push(deal);
@@ -131,7 +144,11 @@ export function runMarketDay<T extends League>(
     if (buyer === undefined) {
       continue;
     }
-    const target = bestTarget(current, buyer);
+    const target = bestTargetFrom(
+      current,
+      buyer,
+      current.clubs.filter((club) => club.id !== buyer.id).flatMap(entriesOf),
+    );
     if (target === undefined || incoming.some((one) => one.playerId === target.player.id)) {
       continue;
     }

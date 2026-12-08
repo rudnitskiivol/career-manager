@@ -70,6 +70,11 @@ export function bestTarget(league: League, buyer: Club): MarketEntry | undefined
   return pickTarget(league, buyer, marketEntries(league, buyer.id));
 }
 
+/** Лучшая цель среди готовых кандидатов в любом порядке: выбор от порядка не зависит. */
+export function bestTargetFrom(league: League, buyer: Club, entries: readonly MarketEntry[]): MarketEntry | undefined {
+  return pickTarget(league, buyer, entries);
+}
+
 /** Лучшая цель покупателя в составе одного клуба: так ИИ присматривается к игрокам тренера. */
 export function bestTargetIn(league: League, buyer: Club, sellerId: ClubId): MarketEntry | undefined {
   const seller = league.clubs.find((club) => club.id === sellerId);
