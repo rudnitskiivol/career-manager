@@ -137,11 +137,27 @@ function withPlayers(players: readonly PlayerSeed[], clubIndex = 0): LeagueDatas
   };
 }
 
+describe('generateLeague: вторые позиции', () => {
+  it('у вратарей их нет, полевые не получают вратаря', () => {
+    for (const seed of [1, 7, 2026]) {
+      for (const player of generateLeague(dataset, seed).clubs.flatMap((club) => club.squad)) {
+        if (player.position === 'GK') {
+          expect(player.altPositions, player.id).toEqual([]);
+        } else {
+          expect(player.altPositions, player.id).not.toContain('GK');
+        }
+      }
+    }
+  });
+});
+
 describe('generateLeague: игроки пакета', () => {
   it('встроенная лига без составов генерируется как раньше', () => {
     // Отпечатки сняты с генератора до появления игроков пакета и наций: нация
     // берётся из своего потока PRNG и остальной генерации не сдвигает. Тактика
     // не входит: автосостав проверяется своими тестами и менялся отдельно.
+    // Отпечатки обновлены, когда вратари перестали получать вторые позиции —
+    // остальные поля игроков совпали побайтово.
     const withoutNations = (league: League) => ({
       ...league,
       clubs: league.clubs.map((club) => {
@@ -159,8 +175,8 @@ describe('generateLeague: игроки пакета', () => {
         };
       }),
     });
-    expect(fingerprint(withoutNations(generateLeague(dataset, 1)))).toBe('f9cc9f69');
-    expect(fingerprint(withoutNations(generateLeague(dataset, 12345)))).toBe('bc9840f2');
+    expect(fingerprint(withoutNations(generateLeague(dataset, 1)))).toBe('e143319e');
+    expect(fingerprint(withoutNations(generateLeague(dataset, 12345)))).toBe('cee1abad');
   });
 
   it('берёт заданные поля как есть и достраивает квоты', () => {

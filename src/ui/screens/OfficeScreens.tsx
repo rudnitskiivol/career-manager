@@ -48,6 +48,12 @@ function cycle<T>(list: readonly T[], value: T, step: number): T {
   return list[(index + step + list.length) % list.length] as T;
 }
 
+/** Шаг по шкале сумм без перехода через край: после 50 тыс. не должно идти 500. */
+function stepWithin<T>(list: readonly T[], value: T, step: number): T {
+  const index = list.indexOf(value);
+  return list[Math.min(Math.max(index + step, 0), list.length - 1)] as T;
+}
+
 /** Сумма со знаком и цветом: доход зелёный, расход красный. */
 function Signed({ amount }: { readonly amount: number }): React.JSX.Element {
   // Знак отдельно: money() форматирует сокращения только для положительных сумм.
@@ -522,8 +528,8 @@ export function FinancesScreen({ game }: { readonly game: GameApi }): React.JSX.
             label={t('fin.amount')}
             note={t('fin.amountNote', { transfer: money(amount * WAGE_TO_TRANSFER) })}
             value={t('finance.perWeek', { amount: money(amount) })}
-            onPrev={() => setAmount(cycle(STEPS, amount as (typeof STEPS)[number], -1))}
-            onNext={() => setAmount(cycle(STEPS, amount as (typeof STEPS)[number], 1))}
+            onPrev={() => setAmount(stepWithin(STEPS, amount as (typeof STEPS)[number], -1))}
+            onNext={() => setAmount(stepWithin(STEPS, amount as (typeof STEPS)[number], 1))}
           />
           <div className="pills">
             <Pill pad="X" alt onClick={toTransfer}>

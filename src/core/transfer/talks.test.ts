@@ -93,6 +93,31 @@ describe('переговоры с клубом', () => {
     expect(bidToOwner(later, player.id, 'buy', ask, 0).reply.kind).toBe('agreed');
   });
 
+  it('прервать и начать заново: терпение не возвращается, переговоры срываются', () => {
+    const insult = Math.trunc(ask / 2);
+    const once = bidToOwner(fresh, player.id, 'buy', insult, 0).season;
+    const cancelled = cancelTalk(once, talkFor(once, player.id)?.id as string);
+    expect(talkFor(cancelled, player.id)?.stage).toBe('failed');
+    expect(bidToOwner(cancelled, player.id, 'buy', ask, 0).reply.kind).toBe('blocked');
+    const later = { ...cancelled, date: cancelled.date + TALK_BLOCK_DAYS };
+    expect(bidToOwner(later, player.id, 'buy', ask, 0).reply.kind).toBe('agreed');
+  });
+
+  it('прерванные после согласия клуба тоже срываются, неизвестные — без изменений', () => {
+    const opened = bidToOwner(fresh, player.id, 'buy', ask, 0).season;
+    expect(talkFor(cancelTalk(opened, talkFor(opened, player.id)?.id as string), player.id)?.stage).toBe('failed');
+    expect(cancelTalk(fresh, 'нет-такого')).toBe(fresh);
+  });
+
+  it('смена покупки на аренду не возвращает клубу терпение', () => {
+    const insult = Math.trunc(ask / 2);
+    let state = fresh;
+    for (let round = 0; round < TALK_PATIENCE - 1; round += 1) {
+      state = bidToOwner(state, player.id, 'buy', insult, 0).season;
+    }
+    expect(bidToOwner(state, player.id, 'loan', 0, 0).reply.kind).toBe('walked-away');
+  });
+
   it('процент от перепродажи снижает запрос: 20% — на 10%', () => {
     const withSellOn = clubAsk('buy', player, seller, 20);
     expect(withSellOn).toBeLessThan(ask);

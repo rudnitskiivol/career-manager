@@ -3,6 +3,8 @@
  * жёлтый, 50-е — оранжевый, ниже — красный. Одна функция на всю игру: OVR,
  * атрибуты, оценки скаутов и диапазоны («73–83» — цветом нижней границы).
  */
+import type { AttributeKey, Position } from '@core/index';
+import { ATTRIBUTE_KEYS, POSITION_WEIGHTS } from '@core/index';
 
 export type RatingTier = 'elite' | 'good' | 'fair' | 'poor' | 'bad';
 
@@ -34,4 +36,18 @@ export function ratingColor(value: number): string {
  */
 export function matchRatingColor(rating10: number): string {
   return ratingColor(rating10);
+}
+
+/**
+ * Атрибуты для панели игрока. У вратаря — только то, из чего складывается его
+ * рейтинг, по весу (как свои атрибуты вратаря в FC): удар и дриблинг 25 у
+ * вратаря читаются как ошибка. У полевого — все, кроме вратарского.
+ */
+export function panelAttributes(position: Position): AttributeKey[] {
+  if (position !== 'GK') {
+    return ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping');
+  }
+  return ATTRIBUTE_KEYS.filter((key) => POSITION_WEIGHTS.GK[key] > 0).sort(
+    (a, b) => POSITION_WEIGHTS.GK[b] - POSITION_WEIGHTS.GK[a],
+  );
 }

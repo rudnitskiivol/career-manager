@@ -45,6 +45,8 @@ export function MoneyRow({
   readonly onChange: (value: number) => void;
   readonly testId?: string;
 }): React.JSX.Element {
+  // Шаг растёт с суммой: 25 тыс. на ставке в 30 млн — сотни нажатий.
+  const stride = value >= step * 400 ? step * 10 : step;
   return (
     <div className="vrow talks__money" data-testid={testId}>
       <span className="vrow__label">
@@ -57,7 +59,7 @@ export function MoneyRow({
           className="arr"
           tabIndex={-1}
           aria-label={t('shell.prevValue', { label })}
-          onClick={() => onChange(Math.max(value - step, 0))}
+          onClick={() => onChange(Math.max(value - stride, 0))}
         >
           ◄
         </button>
@@ -71,14 +73,17 @@ export function MoneyRow({
             aria-label={t('contract.moneyField', { label, amount: money(value) })}
             onChange={(event) => onChange(Math.max(Math.trunc(Number(event.target.value) || 0), 0))}
           />
-          <span className="mut">{money(value)}</span>
+          {/* Сумма видна по-человечески; сырое число — только пока поле в фокусе для ввода. */}
+          <b className="talks__shown" aria-hidden="true">
+            {money(value)}
+          </b>
         </span>
         <button
           type="button"
           className="arr"
           tabIndex={-1}
           aria-label={t('shell.nextValue', { label })}
-          onClick={() => onChange(value + step)}
+          onClick={() => onChange(value + stride)}
         >
           ►
         </button>

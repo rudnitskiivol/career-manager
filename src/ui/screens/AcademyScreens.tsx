@@ -9,7 +9,6 @@ import type { Club, MissionMonths, Prospect, ScoutGroup } from '@core/index';
 import {
   ACADEMY_CAPACITY,
   academyPlayers,
-  ATTRIBUTE_KEYS,
   clubHomeNations,
   MAX_SCOUTS,
   MISSION_MONTHS,
@@ -28,7 +27,7 @@ import { nationFlags } from '../flag.ts';
 import { attributeLabel, dayMonth, money, positionLabel } from '../format.ts';
 import { t, useI18n } from '../i18n/index.ts';
 import { nameParts } from '../names.ts';
-import { ratingColor } from '../rating.ts';
+import { panelAttributes, ratingColor } from '../rating.ts';
 import { padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
 import { useScreenActions } from '../state/layers.ts';
@@ -171,7 +170,7 @@ function YouthSide({
   const { player } = prospect;
   const { first, last } = nameParts(player.name);
   const { flags } = useNations(game);
-  const keys = ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping' || player.position === 'GK');
+  const keys = panelAttributes(player.position);
   return (
     <aside className="panel hub-side market__side" aria-label={t('squadHub.selected')}>
       <div className="hub-side__head">

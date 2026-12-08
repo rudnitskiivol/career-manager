@@ -22,7 +22,7 @@ import { PlayerLink } from '../components/PlayerLink.tsx';
 import { ScreenHeader } from '../components/Shell.tsx';
 import { attributeLabel, integrationPct, money, moraleTone, positionLabel, ratingText, traitLabel } from '../format.ts';
 import { nameParts } from '../names.ts';
-import { matchRatingColor, ratingColor } from '../rating.ts';
+import { matchRatingColor, panelAttributes, ratingColor } from '../rating.ts';
 import { padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
 import { useScreenActions } from '../state/layers.ts';
@@ -72,7 +72,7 @@ function Side({ club, player }: { readonly club: Club; readonly player: Player }
       : player.suspendedMatches > 0
         ? t('player.status.suspended', { count: player.suspendedMatches })
         : t('player.status.fit');
-  const keys = ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping' || player.position === 'GK');
+  const keys = panelAttributes(player.position);
   return (
     <aside className="panel hub-side" aria-label={t('squadHub.selected')}>
       <div className="hub-side__head">

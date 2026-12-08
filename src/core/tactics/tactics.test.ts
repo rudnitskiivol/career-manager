@@ -15,6 +15,7 @@ import {
   ALT_POSITION_PENALTY,
   effectiveRating,
   FITNESS_PENALTY_MAX,
+  moraleBonus,
   OFF_POSITION_PENALTY,
   positionRating,
   ratingWithFitness,
@@ -29,6 +30,7 @@ import {
   withTactics,
 } from './lineup.ts';
 import { teamStrength } from '../match/strength.ts';
+import { integrationPenalty } from '../chemistry/chemistry.ts';
 import { expectedGoals } from '../match/simulate.ts';
 
 const league = generateLeague(parseLeagueDataset(datasetJson), 2027);
@@ -89,7 +91,9 @@ describe('рейтинг в слоте', () => {
   it('полный фитнес не штрафует, нулевой снимает максимум', () => {
     const fresh = ratingWithFitness(player, player.position, 100);
     const tired = ratingWithFitness(player, player.position, 0);
-    expect(fresh).toBe(Math.min(player.overall + player.form, 99));
+    expect(fresh).toBe(
+      Math.min(player.overall + player.form + moraleBonus(player.morale) - integrationPenalty(player), 99),
+    );
     expect(fresh - tired).toBe(Math.min(FITNESS_PENALTY_MAX, fresh - 1));
   });
 

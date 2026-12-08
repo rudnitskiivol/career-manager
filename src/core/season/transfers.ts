@@ -16,7 +16,7 @@ import { offerId } from '../transfer/types.ts';
 import { isWindowOpen } from '../transfer/window.ts';
 import { priceOf, wageDemand } from '../transfer/value.ts';
 import type { ContractOffer, Talk, TalkReply } from '../transfer/talks.ts';
-import { bidToClub, isBlocked, newTalk, offerContract } from '../transfer/talks.ts';
+import { bidToClub, isBlocked, newTalk, offerContract, TALK_BLOCK_DAYS } from '../transfer/talks.ts';
 import type { SeasonState } from './season.ts';
 import { resolveOffer } from './mail.ts';
 
@@ -180,7 +180,10 @@ export function bidToOwner(
   if (reuse) {
     talk = existing;
   } else {
-    talk = newTalk(`talk-${String(state.transfer.nextOfferNo).padStart(4, '0')}`, kind, player, seller);
+    const fresh = newTalk(`talk-${String(state.transfer.nextOfferNo).padStart(4, '0')}`, kind, player, seller);
+    // Смена вида сделки у того же клуба не возвращает ему терпение.
+    const heard = existing !== undefined && existing.fromClubId === seller.id && existing.stage === 'club' ? existing.rounds : 0;
+    talk = { ...fresh, rounds: heard };
     const talks = state.transfer.talks.filter((one) => one.playerId !== playerId);
     current = { ...state, transfer: { ...state.transfer, talks, nextOfferNo: state.transfer.nextOfferNo + 1 } };
   }
@@ -209,11 +212,16 @@ export function offerTerms(state: SeasonState, talkId: string, terms: ContractOf
   };
 }
 
-/** Прекратить переговоры; сорванные остаются до конца блокировки. */
+/**
+ * Прекратить переговоры: они срываются, как при кончившемся терпении, и
+ * закрывают дорогу к игроку на ту же неделю. Иначе «прервать и начать
+ * заново» возвращало клубу полное терпение.
+ */
 export function cancelTalk(state: SeasonState, talkId: string): SeasonState {
   const talk = state.transfer.talks.find((one) => one.id === talkId);
   if (talk === undefined || isBlocked(talk, state.date)) {
     return state;
   }
-  return { ...state, transfer: { ...state.transfer, talks: state.transfer.talks.filter((one) => one !== talk) } };
+  const failed: Talk = { ...talk, stage: 'failed', blockedUntil: state.date + TALK_BLOCK_DAYS };
+  return withTalk(state, failed);
 }

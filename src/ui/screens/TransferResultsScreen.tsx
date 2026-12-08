@@ -6,7 +6,6 @@
 import { useState } from 'react';
 import type { Club, Estimate, FreeAgent, MarketEntry, MarketSort, Player } from '@core/index';
 import {
-  ATTRIBUTE_KEYS,
   divisionOf,
   entryEstimate,
   expectedRole,
@@ -25,7 +24,7 @@ import { Pill, ScreenHeader, ValueRow } from '../components/Shell.tsx';
 import { attributeLabel, money, moneyRange, positionLabel, rangeText } from '../format.ts';
 import { dataName, useI18n } from '../i18n/index.ts';
 import { nameParts } from '../names.ts';
-import { ratingColor } from '../rating.ts';
+import { panelAttributes, ratingColor } from '../rating.ts';
 import { padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
 import { useScreenActions } from '../state/layers.ts';
@@ -100,7 +99,7 @@ export function TargetSide({
   const { first, last } = nameParts(player.name);
   const known = estimate.pct >= FULL_KNOWLEDGE;
   const scout = season.scouting.scouts.find((one) => one.playerId === player.id);
-  const keys = ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping' || player.position === 'GK');
+  const keys = panelAttributes(player.position);
   const buyer = season.world.clubs.find((one) => one.id === game.clubId);
   const where =
     club === undefined

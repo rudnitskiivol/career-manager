@@ -2941,6 +2941,7 @@ b[data-tone='loss'] {
 }
 
 .talks__amount {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2956,10 +2957,31 @@ b[data-tone='loss'] {
   font: inherit;
   font-weight: 700;
   text-align: center;
+  appearance: textfield;
 }
 
-.talks__amount .mut {
-  font-size: 11px;
+.talks__input::-webkit-outer-spin-button,
+.talks__input::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+/* Вне фокуса поле прозрачно, поверх — сумма в деньгах: «30,3 млн €», не «30300000». */
+.talks__input:not(:focus) {
+  color: transparent;
+}
+
+.talks__shown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.talks__input:focus + .talks__shown {
+  visibility: hidden;
 }
 
 .talks__side {

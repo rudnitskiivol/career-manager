@@ -9,7 +9,6 @@ import { useRef, useState } from 'react';
 import type { Club, Estimate, Player, SeasonState } from '@core/index';
 import {
   adaptability,
-  ATTRIBUTE_KEYS,
   averageRating,
   FULL_KNOWLEDGE,
   integrationOf,
@@ -40,7 +39,7 @@ import {
   traitLabel,
 } from '../format.ts';
 import { nameParts } from '../names.ts';
-import { matchRatingColor, ratingColor } from '../rating.ts';
+import { matchRatingColor, panelAttributes, ratingColor } from '../rating.ts';
 import { t } from '../i18n/index.ts';
 
 /** Сколько последних оценок показывает экран. */
@@ -227,7 +226,7 @@ export function PlayerPanel({
           : t('player.status.fit');
   const potential = estimate === undefined ? String(player.potential) : rangeText(estimate.potential);
   const potentialLow = estimate === undefined ? player.potential : estimate.potential.low;
-  const attributeKeys = ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping' || player.position === 'GK');
+  const attributeKeys = panelAttributes(player.position);
   const integration = integrationPct(integrationOf(player));
   const showAdapt = estimate === undefined || estimate.pct >= FULL_KNOWLEDGE;
   const moraleLevel = moraleTone(player.morale);

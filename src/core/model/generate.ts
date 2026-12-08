@@ -15,6 +15,21 @@ import { pickTraits, traitStream } from './traits.ts';
 import { numberSquad } from './numbers.ts';
 
 /** Позиционные квоты состава: ровно 25 игроков. */
+
+/**
+ * Вторые позиции — лучшие по атрибутам, кроме своей. У вратаря их нет, и
+ * полевой не получает вратаря: вратарь с «опорным» вторым амплуа читается
+ * как ошибка, а в поле его всё равно не выпустят.
+ */
+function altPositionsFor(attributes: Attributes, position: Position, count: number): Position[] {
+  if (position === 'GK') {
+    return [];
+  }
+  return bestPositions(attributes, 5)
+    .filter((candidate) => candidate !== position && candidate !== 'GK')
+    .slice(0, count);
+}
+
 export const SQUAD_QUOTAS: readonly (readonly [Position, number])[] = [
   ['GK', 3],
   ['CB', 4],
@@ -180,9 +195,7 @@ function makePlayer(
   const potential = generatePotential(rng, age, overall);
   const value = marketValue(overall, potential, age);
   const altCount = rng.nextInt(0, 2);
-  const altPositions = bestPositions(attributes, 4)
-    .filter((candidate) => candidate !== position)
-    .slice(0, altCount);
+  const altPositions = altPositionsFor(attributes, position, altCount);
 
   return {
     id,
@@ -260,9 +273,7 @@ function seededPlayer(
   let altPositions = seed.altPositions;
   if (altPositions === undefined) {
     const altCount = rng.nextInt(0, 2);
-    altPositions = bestPositions(attributes, 4)
-      .filter((candidate) => candidate !== seed.position)
-      .slice(0, altCount);
+    altPositions = altPositionsFor(attributes, seed.position, altCount);
   }
   const untilSeason =
     seed.contractSeasons === undefined
@@ -352,9 +363,7 @@ export function generateProspect(
   const actual = computeOverall(attributes, position);
   const ceiling = Math.max(potential, actual);
   const altCount = rng.nextInt(0, 1);
-  const altPositions = bestPositions(attributes, 4)
-    .filter((candidate) => candidate !== position)
-    .slice(0, altCount);
+  const altPositions = altPositionsFor(attributes, position, altCount);
   return {
     id,
     name: generateName(rng, dataset, nationality, used),

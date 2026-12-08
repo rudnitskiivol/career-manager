@@ -8,7 +8,6 @@
 import { useState } from 'react';
 import type { Club, FormationId, Player, Position } from '@core/index';
 import {
-  ATTRIBUTE_KEYS,
   effectiveRating,
   formationById,
   FORMATION_IDS,
@@ -26,7 +25,7 @@ import { Pill, ScreenHeader } from '../components/Shell.tsx';
 import { attributeLabel, integrationPct, moraleTone, positionLabel, traitLabel } from '../format.ts';
 import { nameParts } from '../names.ts';
 import { slotPoints } from '../pitch.ts';
-import { ratingColor } from '../rating.ts';
+import { panelAttributes, ratingColor } from '../rating.ts';
 import { hintOnly, padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
 import { useScreenActions } from '../state/layers.ts';
@@ -157,7 +156,7 @@ function BenchCard({
 function Info({ club, player, starter }: { readonly club: Club; readonly player: Player; readonly starter: boolean }): React.JSX.Element {
   const { t } = useI18n();
   const { first, last } = nameParts(player.name);
-  const keys = ATTRIBUTE_KEYS.filter((key) => key !== 'goalkeeping' || player.position === 'GK');
+  const keys = panelAttributes(player.position);
   const mood = moraleTone(player.morale);
   const left: readonly (readonly [string, React.ReactNode, (string | undefined)?])[] = [
     [t('team.info.energy'), t('squad.percent', { value: player.fitness }), energyColor(player.fitness)],
