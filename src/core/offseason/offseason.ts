@@ -196,7 +196,8 @@ export function reputationPull(reputation: number, divisionMean: number): number
 /**
  * Состав в пределах лимита: после возвращения арендованных и прихода игроков
  * по предконтрактам лишние места освобождает сначала слабейшая молодёжь,
- * набранная в это межсезонье, потом — слабейшие без контрактной роли.
+ * набранная в это межсезонье, потом — слабейшие без контрактной роли;
+ * позиционные квоты при этом не нарушаются.
  * Отпущенные уходят в пул свободных агентов.
  */
 function withinLimit(
@@ -205,8 +206,15 @@ function withinLimit(
 ): { readonly squad: Player[]; readonly released: Player[] } {
   let result = [...squad];
   const released: Player[] = [];
+  // Уходит только тот, без кого позиция остаётся в квоте: иначе лимит состава
+  // отнимал бы, например, четвёртого центрального защитника сразу после добора.
   const weakestOf = (pool: readonly Player[]) =>
-    [...pool].sort((a, b) => a.overall - b.overall || (a.id < b.id ? -1 : 1))[0];
+    pool
+      .filter((player) => {
+        const quota = SQUAD_QUOTAS.find(([position]) => position === player.position)?.[1] ?? 0;
+        return result.filter((one) => one.position === player.position).length > quota;
+      })
+      .sort((a, b) => a.overall - b.overall || (a.id < b.id ? -1 : 1))[0];
   while (result.length > MAX_SQUAD_SIZE) {
     const recruit = weakestOf(result.filter((player) => !before.has(player.id) && player.contract.role === undefined));
     if (recruit !== undefined) {
