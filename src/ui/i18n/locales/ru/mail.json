@@ -26,5 +26,6 @@
   "sender.press": "Пресс-служба клуба",
   "sender.league": "Лига",
   "sender.player": "Игрок",
-  "sender.otherClub": "Совет директоров {club}"
+  "sender.otherClub": "Совет директоров {club}",
+  "sender.news": "Трансферные новости"
 }

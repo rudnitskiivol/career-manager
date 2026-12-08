@@ -16,6 +16,7 @@ export const SENDERS = [
   'youth',
   'press',
   'league',
+  'news',
   'player',
   'otherClub',
 ] as const;
@@ -57,6 +58,7 @@ const SENDER_OF: Readonly<Record<MailKind, SenderId>> = {
   'contracts-expiring': 'director',
   'pre-contract': 'director',
   'transfer-request': 'player',
+  'transfer-news': 'news',
 };
 
 export function senderOf(letter: Pick<Letter, 'kind' | 'playerName' | 'clubId'>, clubs: readonly Club[]): SenderId {

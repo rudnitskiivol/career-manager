@@ -342,6 +342,8 @@ export {
   mailCategory,
   markAllRead,
   markRead,
+  NEWS_DAYS,
+  newsDeals,
   unreadCount,
 } from './season/mail.ts';
 export { applyMatchMorale, CORE_PLAYERS, corePlayers, MORALE_CALM } from './season/morale.ts';

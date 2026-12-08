@@ -3,12 +3,22 @@
  * тема и текст из каталога `letters`: клуб и матч берутся из сезона, имя
  * игрока — из самого письма.
  */
-import type { CupState, EuropeNames, Letter, MailCategory, PenaltyScore, SeasonState } from '@core/index';
+import type {
+  CupState,
+  EuropeNames,
+  Letter,
+  MailCategory,
+  PenaltyScore,
+  SeasonState,
+  TransferDeal,
+} from '@core/index';
 import {
   allDivisions,
   euroFormat,
   isAwaitingReply,
   isDecidingLeg,
+  managedDivision,
+  newsDeals,
   PLEDGE_ROUNDS,
   PLEDGE_STARTS,
   tieLegs,
@@ -43,6 +53,22 @@ function matchLine(
 
 function upperFirst(text: string): string {
   return capitalize(text, i18n().intl);
+}
+
+/** Сколько сделок показывает письмо трансферных новостей. */
+export const NEWS_HEADLINES = 5;
+
+/**
+ * Главные сделки недели для трансферных новостей: сначала дивизион тренера,
+ * потом покупки дороже, аренды в конце — как лента новостей FC.
+ */
+export function newsHeadlines(letter: Letter, season: SeasonState): TransferDeal[] {
+  const division = new Set(managedDivision(season).clubIds);
+  const home = (deal: TransferDeal) => (division.has(deal.fromClubId) || division.has(deal.toClubId) ? 0 : 1);
+  const loan = (deal: TransferDeal) => (deal.kind === 'loan' ? 1 : 0);
+  return newsDeals(season, letter.day)
+    .sort((a, b) => home(a) - home(b) || loan(a) - loan(b) || b.fee - a.fee || (a.playerId < b.playerId ? -1 : 1))
+    .slice(0, NEWS_HEADLINES);
 }
 
 export function letterText(letter: Letter, season: SeasonState, europe: EuropeNames = defaultEuroNames()): LetterText {
@@ -308,6 +334,24 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         subject: t('letters.scout-report.subject', { count: value }),
         body: t('letters.scout-report.body', { count: value }),
       };
+    case 'transfer-news': {
+      const top = newsHeadlines(letter, season)[0];
+      return {
+        subject: t('letters.transfer-news.subject', { count: value }),
+        body: t('letters.transfer-news.body', {
+          count: value,
+          top:
+            top === undefined
+              ? ''
+              : t(top.kind === 'loan' ? 'letters.transfer-news.topLoan' : 'letters.transfer-news.top', {
+                  player: top.playerName,
+                  from: club(top.fromClubId),
+                  to: club(top.toClubId),
+                  fee: money(top.fee),
+                }),
+        }),
+      };
+    }
     case 'release-clause':
       return {
         subject: t('letters.release-clause.subject', { player }),

@@ -11,10 +11,11 @@ import { TRANSFER_REQUEST_MORALE } from './morale.ts';
 import type { ClubId, FixtureId, PlayerId, Position } from '../model/types.ts';
 import type { CareerEventKind, JobOffer } from '../career/types.ts';
 import type { DepartureReason } from '../offseason/summary.ts';
-import type { TransferOffer } from '../transfer/types.ts';
+import type { TransferDeal, TransferOffer } from '../transfer/types.ts';
 import { OFFER_LIFETIME_DAYS } from '../transfer/ai.ts';
 import type { TransferWindow } from '../transfer/window.ts';
 import { daysLeftInWindow, windowAt } from '../transfer/window.ts';
+import { weekday } from '../time/date.ts';
 import type { SeasonState } from './season.ts';
 
 export const MAIL_CATEGORIES = ['board', 'transfers', 'squad', 'league'] as const;
@@ -42,6 +43,8 @@ export type MailCategory = (typeof MAIL_CATEGORIES)[number];
  * `contracts-expiring` — 1 января, сколько контрактов истекает (value),
  * `pre-contract` — ИИ-клуб (clubId) договорился с игроком о бесплатном переходе.
  * `transfer-request` — игрок недоволен и просит трансфер (value — мораль).
+ * `transfer-news` — по понедельникам сделки ИИ-клубов за прошедшую неделю
+ * (value — сколько); сами сделки интерфейс берёт из ленты переходов.
  */
 export const MAIL_KINDS = [
   'offer-received',
@@ -78,6 +81,7 @@ export const MAIL_KINDS = [
   'contracts-expiring',
   'pre-contract',
   'transfer-request',
+  'transfer-news',
 ] as const;
 
 export type MailKind = (typeof MAIL_KINDS)[number];
@@ -117,6 +121,7 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'contracts-expiring': 'squad',
   'pre-contract': 'transfers',
   'transfer-request': 'squad',
+  'transfer-news': 'transfers',
 };
 
 export function mailCategory(kind: MailKind): MailCategory {
@@ -339,7 +344,28 @@ export function dayLetters(before: SeasonState, after: SeasonState): LetterDraft
       dueDay: offerDueDay(offer, day),
     });
   }
+  const news = weekday(day) === 0 ? newsDeals(after, day).length : 0;
+  if (news > 0) {
+    drafts.push({ day, kind: 'transfer-news', value: news });
+  }
   return [...drafts, ...squadLetters(before, after, day)];
+}
+
+/** Неделя, которую охватывают трансферные новости понедельника. */
+export const NEWS_DAYS = 7;
+
+/**
+ * Сделки ИИ-клубов для новостей дня `day`: за NEWS_DAYS дней до него. Сделки
+ * клуба тренера сюда не входят — о них свои письма.
+ */
+export function newsDeals(state: SeasonState, day: number): TransferDeal[] {
+  return state.transfer.deals.filter(
+    (deal) =>
+      deal.day >= day - NEWS_DAYS &&
+      deal.day < day &&
+      deal.fromClubId !== state.managedClubId &&
+      deal.toClubId !== state.managedClubId,
+  );
 }
 
 /** Письма дня тура: матч клуба игрока, травмы и дисквалификации в нём. */

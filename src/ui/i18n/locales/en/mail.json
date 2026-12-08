@@ -26,5 +26,6 @@
   "sender.press": "Club Press Office",
   "sender.league": "League",
   "sender.player": "Player",
-  "sender.otherClub": "{club} Board"
+  "sender.otherClub": "{club} Board",
+  "sender.news": "Transfer News"
 }

@@ -138,5 +138,16 @@
   "resolution.accepted": "accepted",
   "resolution.rejected": "declined",
   "resolution.expired": "expired",
-  "dueBy": "reply by {date}"
+  "dueBy": "reply by {date}",
+  "transfer-news.subject": {
+    "one": "The week's market: {count} deal",
+    "other": "The week's market: {count} deals"
+  },
+  "transfer-news.body": {
+    "one": "Clubs completed {count} deal this week. {top}",
+    "other": "Clubs completed {count} deals this week. {top}"
+  },
+  "transfer-news.top": "The headline: {player} from {from} to {to} for {fee}.",
+  "transfer-news.topLoan": "The headline: {player} from {from} to {to} on loan.",
+  "transfer-news.loan": "loan"
 }

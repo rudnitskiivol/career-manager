@@ -8,9 +8,19 @@ import type { TransferOffer } from '../transfer/types.ts';
 import { setManagedClub } from './board.ts';
 import { advanceDay, continueToStop, playSeason } from './day.ts';
 import type { Letter, MailKind } from './mail.ts';
-import { EMPTY_MAIL, isAwaitingReply, mailCategory, markAllRead, markRead, MAIL_KINDS, unreadCount } from './mail.ts';
+import {
+  EMPTY_MAIL,
+  isAwaitingReply,
+  mailCategory,
+  markAllRead,
+  markRead,
+  MAIL_KINDS,
+  newsDeals,
+  unreadCount,
+} from './mail.ts';
 import type { SeasonState } from './season.ts';
 import { createSeason, isMatchDay, playMatchDay } from './season.ts';
+import { weekday } from '../time/date.ts';
 import { acceptIncoming, rejectIncoming } from './transfers.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
@@ -109,6 +119,34 @@ describe('почта сезона', () => {
   it('каждое письмо относится к одной из четырёх категорий', () => {
     for (const kind of MAIL_KINDS) {
       expect(['board', 'transfers', 'squad', 'league']).toContain(mailCategory(kind));
+    }
+  });
+});
+
+describe('трансферные новости', () => {
+  const news = ofKind('transfer-news');
+
+  it('по понедельникам: каждая сделка ИИ-клубов попадает в новости ровно раз', () => {
+    expect(news.length).toBeGreaterThan(0);
+    expect(news.every((letter) => weekday(letter.day) === 0)).toBe(true);
+    for (const letter of news) {
+      expect(letter.value).toBe(newsDeals(ignored, letter.day).length);
+      expect(mailCategory(letter.kind)).toBe('transfers');
+    }
+    const reported = news.flatMap((letter) => newsDeals(ignored, letter.day));
+    const aiDeals = ignored.transfer.deals.filter(
+      (deal) => deal.fromClubId !== managedId && deal.toClubId !== managedId,
+    );
+    expect(reported).toHaveLength(aiDeals.length);
+    expect(new Set(reported)).toEqual(new Set(aiDeals));
+  });
+
+  it('сделки клуба тренера в новости не входят — о них свои письма', () => {
+    for (const letter of news) {
+      for (const deal of newsDeals(ignored, letter.day)) {
+        expect(deal.fromClubId).not.toBe(managedId);
+        expect(deal.toClubId).not.toBe(managedId);
+      }
     }
   });
 });

@@ -152,5 +152,20 @@
   "resolution.accepted": "принято",
   "resolution.rejected": "отклонено",
   "resolution.expired": "просрочено",
-  "dueBy": "ответить до {date}"
+  "dueBy": "ответить до {date}",
+  "transfer-news.subject": {
+    "one": "Рынок за неделю: {count} сделка",
+    "few": "Рынок за неделю: {count} сделки",
+    "many": "Рынок за неделю: {count} сделок",
+    "other": "Рынок за неделю: {count} сделки"
+  },
+  "transfer-news.body": {
+    "one": "За неделю клубы заключили {count} сделку. {top}",
+    "few": "За неделю клубы заключили {count} сделки. {top}",
+    "many": "За неделю клубы заключили {count} сделок. {top}",
+    "other": "За неделю клубы заключили {count} сделки. {top}"
+  },
+  "transfer-news.top": "Главная — {player}: из {from} в {to} за {fee}.",
+  "transfer-news.topLoan": "Главная — {player}: из {from} в {to} в аренду.",
+  "transfer-news.loan": "аренда"
 }

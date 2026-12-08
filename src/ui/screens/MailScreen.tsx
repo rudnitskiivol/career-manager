@@ -10,8 +10,9 @@ import { Pill, ScreenHeader as FcHeader } from '../components/Shell.tsx';
 import { padAction } from '../state/actions.ts';
 import { senderName } from '../senders.ts';
 import { useScreenActions } from '../state/layers.ts';
-import { dayMonth } from '../format.ts';
-import { categoryLabel, letterStatus, letterText } from '../mail.ts';
+import { Crest } from '../components/Crest.tsx';
+import { dayMonth, money } from '../format.ts';
+import { categoryLabel, letterStatus, letterText, newsHeadlines } from '../mail.ts';
 import { euroNames } from '../europe.ts';
 import type { GameApi } from '../state/game.ts';
 import { t } from '../i18n/index.ts';
@@ -117,6 +118,35 @@ function LetterStatus({ letter }: { readonly letter: Letter }): React.JSX.Elemen
   return <Badge tone={tone}>{status}</Badge>;
 }
 
+/** Главные сделки недели строками ленты: эмблема «откуда» → эмблема «куда», игрок, сумма. */
+function NewsList({ letter, game }: { readonly letter: Letter; readonly game: GameApi }): React.JSX.Element {
+  const byId = new Map(game.season.world.clubs.map((club) => [club.id, club]));
+  return (
+    <ul className="mail__news" data-testid="transfer-news">
+      {newsHeadlines(letter, game.season).map((deal) => {
+        const from = byId.get(deal.fromClubId);
+        const to = byId.get(deal.toClubId);
+        return (
+          <li key={`${deal.playerId}-${deal.day}`} className="mail__deal">
+            <span className="mail__clubs">
+              {from !== undefined && <Crest club={from} size={22} />}
+              <span aria-hidden="true">→</span>
+              {to !== undefined && <Crest club={to} size={22} />}
+            </span>
+            <span className="mail__dealText">
+              <b>{deal.playerName}</b>
+              <span className="mut">
+                {from?.name} → {to?.name}
+              </span>
+            </span>
+            <b className="mail__fee">{deal.kind === 'loan' ? t('letters.transfer-news.loan') : money(deal.fee)}</b>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function LetterView({
   letter,
   game,
@@ -138,6 +168,7 @@ function LetterView({
       </p>
       <h2 className="section__title">{subject}</h2>
       <p className="mail__body">{body}</p>
+      {letter.kind === 'transfer-news' && <NewsList letter={letter} game={game} />}
       <LetterStatus letter={letter} />
       {canReply && letter.kind === 'player-request' && (
         <div className="screen-header__actions">

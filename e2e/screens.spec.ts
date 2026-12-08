@@ -1156,6 +1156,21 @@ test('почта копит письма, предложение принима�
   await expect(page.getByTestId('unread-count')).toHaveCount(0);
 });
 
+test('по понедельникам окна приходят трансферные новости со сделками ИИ-клубов', async ({ page }, info) => {
+  const letters = page.getByRole('list', { name: 'Письма' });
+  const news = letters.getByRole('button', { name: /Рынок за неделю/ });
+  for (let press = 0; press < 8; press += 1) {
+    await toEvent(page);
+    await open(page, 'Почта');
+    if ((await news.count()) > 0) break;
+    await open(page, 'Хаб');
+  }
+  await news.first().click();
+  await expect(page.getByTestId('letter-from')).toHaveText('От: Трансферные новости');
+  await expect(page.getByTestId('transfer-news').getByRole('listitem').first()).toBeVisible();
+  await shot(page, info, 'transfer-news');
+});
+
 test('раскладка соответствует форм-фактору, область нажатия не меньше 44px', async ({
   page,
 }, info) => {
