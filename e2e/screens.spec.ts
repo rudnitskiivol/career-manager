@@ -1145,7 +1145,8 @@ test('почта копит письма, предложение принима�
 
   // Фильтр по категории оставляет только письма лиги — по матчам клуба.
   await page.getByRole('group', { name: 'Категории' }).getByRole('button', { name: /^Лига/ }).click();
-  await expect(letters.getByRole('button').first()).toContainText('Лига');
+  // В строке письма — отправитель: матчи клуба пишет помощник, жребии и итоги — лига.
+  await expect(letters.getByRole('button').first()).toContainText(/Помощник тренера|Лига/);
   await expect(letters.getByRole('button', { name: /хочет купить/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Прочитать все' }).click();
