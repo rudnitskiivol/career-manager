@@ -183,6 +183,14 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
           {t('briefing.replaced', { players: briefing.replaced.map(nameOf).join(', ') })}
         </p>
       )}
+      {briefing.autopickGain > 0 && (
+        <p className="central__stop" role="status" data-testid="briefing-not-optimal">
+          {t('briefing.notOptimal', {
+            gain: briefing.autopickGain,
+            players: briefing.wanted.map((id) => shortName(nameOf(id))).join(', '),
+          })}
+        </p>
+      )}
       <div className="prematch__panels">
         <SidePanel title={t('briefing.own')} club={byId.get(clubId)} side={briefing.own} own nameOf={nameOf} />
         <SidePanel
@@ -203,6 +211,11 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
         <Pill pad="Y" alt onClick={() => game.openScreen('teamManagement')}>
           {t('nav.screen.teamManagement')}
         </Pill>
+        {briefing.autopickGain > 0 && (
+          <Pill alt onClick={game.autoLineup} disabled={locked} testId="briefing-autopick">
+            {t('briefing.autopick')}
+          </Pill>
+        )}
       </div>
     </div>
   );

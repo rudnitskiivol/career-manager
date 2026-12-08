@@ -58,6 +58,11 @@ export function selectLineup(club: Club): Player[] {
   return resolveLineup(club);
 }
 
+/** Одно число силы команды, как OVR команды в FC: среднее трёх линий. */
+export function teamOverall(strength: TeamStrength): number {
+  return Math.round((strength.attack + strength.midfield + strength.defence) / 3);
+}
+
 /** Сила клуба по его текущей тактике. */
 export function teamStrength(club: Club): TeamStrength {
   return lineupStrength(selectLineup(club), formationById(club.tactics.formation));

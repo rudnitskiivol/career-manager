@@ -23,6 +23,7 @@ import {
   assignToSlot,
   autoTactics,
   BENCH_SIZE,
+  reshapeTactics,
   resolveBench,
   resolveLineup,
   withTactics,
@@ -283,6 +284,42 @@ describe('автосостав без жадности по слотам', () =>
     expect(resolveLineup(empty).map((player) => player.id)).toEqual(
       autoTactics(one.squad, one.tactics.formation).lineup,
     );
+  });
+});
+
+describe('смена схемы', () => {
+  it('те же одиннадцать расставляются по новой схеме лучшим образом, скамейка та же', () => {
+    const changed = reshapeTactics(club.squad, club.tactics, '4-2-3-1');
+    expect(changed.formation).toBe('4-2-3-1');
+    expect([...changed.lineup].sort()).toEqual([...club.tactics.lineup].sort());
+    expect(changed.bench).toEqual(club.tactics.bench);
+    // Ни один обмен двух игроков основы не делает расстановку сильнее.
+    const base = weightedSum(club.squad, changed.lineup, '4-2-3-1');
+    for (let a = 0; a < changed.lineup.length; a += 1) {
+      for (let b = a + 1; b < changed.lineup.length; b += 1) {
+        const swapped = [...changed.lineup];
+        swapped[a] = changed.lineup[b] as string;
+        swapped[b] = changed.lineup[a] as string;
+        expect(weightedSum(club.squad, swapped, '4-2-3-1')).toBeLessThanOrEqual(base);
+      }
+    }
+  });
+
+  it('туда и обратно — сила прежняя, детерминирована', () => {
+    const there = reshapeTactics(club.squad, club.tactics, '3-5-2');
+    expect(reshapeTactics(club.squad, club.tactics, '3-5-2')).toEqual(there);
+    const back = reshapeTactics(club.squad, there, club.tactics.formation);
+    expect(weightedSum(club.squad, back.lineup, club.tactics.formation)).toBe(
+      weightedSum(club.squad, club.tactics.lineup, club.tactics.formation),
+    );
+  });
+
+  it('травмированного в основе заменяет автосостав', () => {
+    const injured = club.tactics.lineup[4] as string;
+    const squad = club.squad.map((player) => (player.id === injured ? { ...player, injuryDaysLeft: 5 } : player));
+    const changed = reshapeTactics(squad, club.tactics, '4-4-2');
+    expect(changed.lineup).not.toContain(injured);
+    expect(changed).toEqual(autoTactics(squad, '4-4-2'));
   });
 });
 

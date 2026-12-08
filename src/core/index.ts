@@ -198,6 +198,7 @@ export {
   assignToSlot,
   autoTactics,
   BENCH_SIZE,
+  reshapeTactics,
   resolveBench,
   resolveLineup,
   withTactics,
@@ -231,6 +232,7 @@ export {
   lineupStrength,
   ratingsStrength,
   selectLineup,
+  teamOverall,
   teamStrength,
 } from './match/strength.ts';
 export type { ExpectedGoals } from './match/simulate.ts';
@@ -363,7 +365,7 @@ export {
   REQUEST_MORALE,
 } from './season/pledges.ts';
 export type { Absence, MatchBriefing, PlayerNote, SideBriefing } from './season/briefing.ts';
-export { FORM_NOTABLE, matchBriefing, RECENT_MATCHES, TIRED_FITNESS } from './season/briefing.ts';
+export { AUTOPICK_HINT_GAIN, FORM_NOTABLE, matchBriefing, RECENT_MATCHES, TIRED_FITNESS } from './season/briefing.ts';
 export type { DayStep, StopReason } from './season/day.ts';
 export {
   advanceDay,

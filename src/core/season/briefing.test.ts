@@ -4,8 +4,8 @@ import datasetJson from '../../../data/leagues/default.json';
 import { datasetCoefficients, parseLeagueDataset, worldOfDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import type { Club, Player } from '../model/types.ts';
-import { resolveLineup } from '../tactics/lineup.ts';
-import { matchBriefing, RECENT_MATCHES, TIRED_FITNESS } from './briefing.ts';
+import { autoTactics, resolveLineup } from '../tactics/lineup.ts';
+import { AUTOPICK_HINT_GAIN, matchBriefing, RECENT_MATCHES, TIRED_FITNESS } from './briefing.ts';
 import { advanceDay, playRound, playSeason, toMatchDay } from './day.ts';
 import type { SeasonState } from './season.ts';
 import { createSeason, divisionTable, isMatchDay, nextFixtureFor, playMatchDay } from './season.ts';
@@ -132,5 +132,44 @@ describe('matchBriefing в мире из нескольких стран', () =>
       expect(side.place).toBe(table.findIndex((row) => row.clubId === side.clubId) + 1);
       expect(side.points).toBe(table.find((row) => row.clubId === side.clubId)!.points);
     }
+  });
+});
+
+describe('подсказка «состав не оптимален»', () => {
+  /** Состав клуба тренера: основа и скамейка по автосоставу, кроме заданной основы. */
+  function withLineup(state: SeasonState, lineup: readonly string[]): SeasonState {
+    return {
+      ...state,
+      world: {
+        ...state.world,
+        clubs: state.world.clubs.map((club) =>
+          club.id === state.managedClubId ? { ...club, tactics: { ...club.tactics, lineup } } : club,
+        ),
+      },
+    };
+  }
+
+  it('при автосоставе молчит', () => {
+    const club = ownClub(fresh);
+    const state = withLineup(fresh, autoTactics(club.squad, club.tactics.formation).lineup);
+    const briefing = matchBriefing(state);
+    expect(briefing?.autopickGain).toBe(0);
+    expect(briefing?.wanted).toEqual([]);
+  });
+
+  it('сильнейший на трибуне — подсказка называет его и прибавку силы', () => {
+    const club = ownClub(fresh);
+    const auto = autoTactics(club.squad, club.tactics.formation);
+    const star = auto.lineup[10] as string;
+    // Звезду из основы меняем на худшего из не попавших в неё.
+    const worst = [...club.squad]
+      .filter((player) => !auto.lineup.includes(player.id) && player.position !== 'GK')
+      .sort((a, b) => a.overall - b.overall)[0] as Player;
+    const lineup = auto.lineup.map((id) => (id === star ? worst.id : id));
+    const briefing = matchBriefing(withLineup(fresh, lineup));
+    expect(briefing?.autopickGain).toBeGreaterThanOrEqual(AUTOPICK_HINT_GAIN);
+    expect(briefing?.autopickGain).toBeLessThanOrEqual(10);
+    expect(briefing?.wanted).toContain(star);
+    expect(briefing?.wanted).not.toContain(worst.id);
   });
 });

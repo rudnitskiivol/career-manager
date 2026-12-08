@@ -29,6 +29,7 @@ import {
   applyLiveRound,
   assignToSlot,
   autoTactics,
+  reshapeTactics,
   clubOf,
   continueToStop,
   createSeason,
@@ -699,7 +700,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
 
   const changeFormation = useCallback(
     (formation: FormationId) => {
-      changeTactics((tactics) => ({ ...tactics, formation }));
+      changeTactics((tactics, squad) => reshapeTactics(squad, tactics, formation));
     },
     [changeTactics],
   );

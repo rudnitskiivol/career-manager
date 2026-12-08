@@ -9,14 +9,15 @@ import { useState } from 'react';
 import type { Club, FormationId, Player, Position } from '@core/index';
 import {
   ATTRIBUTE_KEYS,
-  autoTactics,
   effectiveRating,
   formationById,
   FORMATION_IDS,
   integrationOf,
   lineupIntegrationPct,
+  reshapeTactics,
   resolveBench,
   resolveLineup,
+  teamOverall,
   teamStrength,
   withTactics,
 } from '@core/index';
@@ -39,8 +40,7 @@ function clubOf(game: GameApi): Club {
 
 /** Общая сила состава по линиям — одно число, как OVR команды в FC. */
 function overallOf(club: Club): number {
-  const strength = teamStrength(club);
-  return Math.round((strength.attack + strength.midfield + strength.defence) / 3);
+  return teamOverall(teamStrength(club));
 }
 
 function TeamHeader({ game, tab, right }: { readonly game: GameApi; readonly tab: Tab; readonly right: React.ReactNode }): React.JSX.Element {
@@ -349,12 +349,13 @@ export function TacticsScreen({ game }: { readonly game: GameApi }): React.JSX.E
     const next = FORMATION_IDS[(index + step + FORMATION_IDS.length) % FORMATION_IDS.length] as FormationId;
     game.changeFormation(next);
   };
-  // Сила каждой схемы — с лучшими доступными игроками, как подсказка выбора.
+  // Сила каждой схемы — с теми же одиннадцатью, как их расставит смена схемы:
+  // список обещает ровно то, что даст выбор.
   const fit = club.squad.filter((player) => !unavailable(player));
   const compare = FORMATION_IDS.map((id) => ({
     id,
     // Меньше одиннадцати здоровых — схемы сравнить не на ком, остаётся текущий состав.
-    strength: fit.length >= 11 ? overallOf(withTactics(club, autoTactics(club.squad, id))) : overallOf(club),
+    strength: fit.length >= 11 ? overallOf(withTactics(club, reshapeTactics(club.squad, club.tactics, id))) : overallOf(club),
   }));
   const off = starters.filter((player, slot) => player.position !== formation.slots[slot]);
   const out = club.squad.filter(unavailable);

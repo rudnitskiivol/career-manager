@@ -15,6 +15,8 @@
   "heading.home": "Match preview · matchday {round}, {date} · home v {opponent}",
   "heading.away": "Match preview · matchday {round}, {date} · away at {opponent}",
   "replaced": "These players will drop out of the announced lineup: {players}. They will be replaced automatically.",
+  "notOptimal": "Your lineup is not optimal: Autopick is {gain} stronger. Ready to start: {players}.",
+  "autopick": "Autopick",
   "own": "Your club",
   "opponent": "Opponent",
   "percent": "{value}%"

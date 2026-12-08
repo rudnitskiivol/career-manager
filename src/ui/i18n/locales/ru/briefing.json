@@ -17,6 +17,8 @@
   "heading.home": "Предматч · тур {round}, {date} · дома против {opponent}",
   "heading.away": "Предматч · тур {round}, {date} · в гостях против {opponent}",
   "replaced": "Из заявленного состава выпадут: {players} — их заменят автоматически.",
+  "notOptimal": "Состав не оптимален: автосостав сильнее на {gain}. В основу просятся: {players}.",
+  "autopick": "Автосостав",
   "own": "Ваш клуб",
   "opponent": "Соперник",
   "percent": "{value}%"

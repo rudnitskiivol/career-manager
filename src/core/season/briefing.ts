@@ -8,8 +8,8 @@ import { matchOutcome } from '../career/trust.ts';
 import type { RoundOutcome } from '../career/trust.ts';
 import type { Club, ClubId, Fixture, FormationId, PlayerId } from '../model/types.ts';
 import type { TeamStrength } from '../match/strength.ts';
-import { teamStrength } from '../match/strength.ts';
-import { resolveLineup } from '../tactics/lineup.ts';
+import { teamOverall, teamStrength } from '../match/strength.ts';
+import { autoTactics, resolveLineup, withTactics } from '../tactics/lineup.ts';
 import { lineupIntegrationPct } from '../chemistry/chemistry.ts';
 import { tablePosition } from '../league/table.ts';
 import { divisionOf } from '../world/world.ts';
@@ -22,6 +22,8 @@ import { topScorers } from './stats.ts';
 export const TIRED_FITNESS = 75;
 /** Форма от этой величины — «в форме», от минус её — «без формы». */
 export const FORM_NOTABLE = 3;
+/** С какой прибавки силы автосостава предматч говорит, что состав не оптимален. */
+export const AUTOPICK_HINT_GAIN = 1;
 /** Сколько последних матчей показывает сводка. */
 export const RECENT_MATCHES = 5;
 
@@ -65,6 +67,10 @@ export interface MatchBriefing {
   readonly opponent: SideBriefing;
   /** Заявленные в составе, но недоступные к матчу: их место займут автоматически. */
   readonly replaced: readonly PlayerId[];
+  /** На сколько пунктов силы автосостав лучше нынешнего; 0 — состав в порядке. */
+  readonly autopickGain: number;
+  /** Кого автосостав выпустил бы в основу вместо нынешних. */
+  readonly wanted: readonly PlayerId[];
 }
 
 function sideOf(state: SeasonState, club: Club): SideBriefing {
@@ -119,6 +125,19 @@ function sideOf(state: SeasonState, club: Club): SideBriefing {
   };
 }
 
+/**
+ * Подсказка «состав не оптимален»: насколько автосостав сильнее нынешнего и
+ * кто из не вышедших в основу в нём играл бы (например, только что купленный).
+ */
+function autopickHint(own: Club, fielded: ReadonlySet<PlayerId>): Pick<MatchBriefing, 'autopickGain' | 'wanted'> {
+  const auto = autoTactics(own.squad, own.tactics.formation);
+  const gain = teamOverall(teamStrength(withTactics(own, auto))) - teamOverall(teamStrength(own));
+  if (gain < AUTOPICK_HINT_GAIN) {
+    return { autopickGain: 0, wanted: [] };
+  }
+  return { autopickGain: gain, wanted: auto.lineup.filter((id) => !fielded.has(id)) };
+}
+
 /** Сводка перед ближайшим матчем клуба игрока; сезон окончен — undefined. */
 export function matchBriefing(state: SeasonState): MatchBriefing | undefined {
   const day = toMatchDay(state);
@@ -139,5 +158,6 @@ export function matchBriefing(state: SeasonState): MatchBriefing | undefined {
     own: sideOf(day, own),
     opponent: sideOf(day, other),
     replaced: own.tactics.lineup.filter((id) => !fielded.has(id)),
+    ...autopickHint(own, fielded),
   };
 }

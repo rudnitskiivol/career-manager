@@ -143,6 +143,23 @@ export function autoTactics(squad: readonly Player[], formationId: FormationId):
 }
 
 /**
+ * Смена схемы, как в FC: те же одиннадцать расставляются по слотам новой схемы
+ * лучшим образом, скамейка не трогается. Выбывшие из основы (травма,
+ * дисквалификация, ушёл из клуба) заменяются, как в resolveLineup.
+ */
+export function reshapeTactics(squad: readonly Player[], tactics: Tactics, formationId: FormationId): Tactics {
+  const formation = formationById(formationId);
+  const fit = new Set(available(squad).map((player) => player.id));
+  const byId = new Map(squad.map((player) => [player.id, player]));
+  const starters = [...new Set(tactics.lineup)].filter((id) => fit.has(id)).map((id) => byId.get(id) as Player);
+  if (starters.length < SLOTS_PER_LINEUP) {
+    return autoTactics(squad, formationId);
+  }
+  const placed = assignBest(starters, formation.slots, slotWeights(formation));
+  return { formation: formationId, lineup: placed.map((player) => player.id), bench: tactics.bench };
+}
+
+/**
  * Стартовые одиннадцать по тактике клуба. Пустые слоты, травмированные,
  * дисквалифицированные и повторы закрываются автоматически: тактика может
  * устареть после трансферов, травм и карточек.
