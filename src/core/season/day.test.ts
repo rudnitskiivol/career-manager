@@ -174,17 +174,20 @@ describe('«До события»', () => {
   });
 
   it('встаёт на окне, дедлайне и предложениях, но реже, чем идут туры', () => {
-    const reasons = byEvents.stops.map((one) => one.stop);
+    // Письмо в день открытия окна или дедлайна важнее их самих, поэтому причины
+    // собираются по нескольким сезонам: в одном предложение может совпасть с окном.
+    const reasons: StopReason[] = [];
+    // Калибровка: в прогонах seed 1–4 и 2026 — от 9 до 22 остановок на 38 туров.
+    for (const seed of [2026, 1, 2]) {
+      const stops = seed === 2026 ? byEvents.stops : playByEvents(createSeason(generateLeague(dataset, seed), seed)).stops;
+      reasons.push(...stops.map((one) => one.stop));
+      expect(stops.length, `seed ${seed}`).toBeGreaterThanOrEqual(5);
+      expect(stops.length, `seed ${seed}`).toBeLessThanOrEqual(30);
+    }
     expect(reasons).toContain('window');
     expect(reasons).toContain('deadline');
     expect(reasons).toContain('mail');
     expect(reasons).not.toContain('match-day');
-    // Калибровка: в прогонах seed 1–4 и 2026 — от 9 до 22 остановок на 38 туров.
-    for (const seed of [2026, 1, 2]) {
-      const count = playByEvents(createSeason(generateLeague(dataset, seed), seed)).stops.length;
-      expect(count, `seed ${seed}`).toBeGreaterThanOrEqual(5);
-      expect(count, `seed ${seed}`).toBeLessThanOrEqual(30);
-    }
   });
 
   it('встаёт на долгой травме игрока стартового состава и на письме, ждущем ответа', () => {

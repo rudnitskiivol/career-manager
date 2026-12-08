@@ -1,6 +1,8 @@
 /**
- * Рынок ИИ-клубов. Такт рынка — день: в открытое окно в среднем
- * AI_BUYERS_PER_WEEK клубов в неделю выходят на рынок, как раньше за тур.
+ * Рынок ИИ-клубов. Такт рынка — день: в открытое окно на каждые
+ * CLUBS_PER_BUYER_DRAW клубов мира в среднем AI_BUYERS_PER_WEEK покупателей
+ * в неделю, поэтому рынок мира из многих стран так же оживлён на клуб, как
+ * рынок одной лиги.
  * Выбор дня и клуба — единственное место, где нужен PRNG, сама сделка
  * считается детерминированно.
  * Сделки между ИИ исполняются сразу, предложения по игрокам клуба игрока ждут
@@ -18,8 +20,14 @@ import { offerId } from './types.ts';
 import { isWindowOpen } from './window.ts';
 import { willJoin } from './value.ts';
 
-/** Сколько клубов в среднем выходит на рынок за неделю открытого окна. */
+/** Сколько клубов в среднем выходит на рынок за неделю открытого окна — на CLUBS_PER_BUYER_DRAW клубов. */
 export const AI_BUYERS_PER_WEEK = 3;
+
+/**
+ * На столько клубов мира — один дневной жребий покупателя. Темп рынка
+ * подобран на лиге из 20 клубов; в ней жребий, как и прежде, один.
+ */
+export const CLUBS_PER_BUYER_DRAW = 20;
 
 /**
  * Раз в столько дней открытого окна (в среднем) какой-то ИИ-клуб присматривается
@@ -70,15 +78,22 @@ export function runMarketDay<T extends League>(
   let current = league;
   const deals: TransferDeal[] = [...transfer.deals];
   let no = transfer.nextOfferNo;
+  let buyerCount = 0;
+  for (let draw = 0; draw < Math.ceil(league.clubs.length / CLUBS_PER_BUYER_DRAW); draw += 1) {
+    if (rng.nextInt(1, 7) <= AI_BUYERS_PER_WEEK) {
+      buyerCount += 1;
+    }
+  }
+  // Без покупателей перемешивания нет: в лиге из 20 клубов PRNG тратится как прежде.
   const buyers =
-    rng.nextInt(1, 7) > AI_BUYERS_PER_WEEK
+    buyerCount === 0
       ? []
       : shuffle(
           rng,
           league.clubs.map((club) => club.id),
         )
           .filter((id) => id !== managedClubId)
-          .slice(0, 1);
+          .slice(0, buyerCount);
 
   // Игроки на продажу по клубам: сделка заменяет объекты лишь затронутых клубов,
   // списки остальных годны весь день — пересобирать их на каждого покупателя дорого.
@@ -88,14 +103,21 @@ export function runMarketDay<T extends League>(
     if (cached !== undefined && cached.club === club) {
       return cached.entries;
     }
-    const entries = clubEntries(club);
+    // Покупатель ищет тех, без кого клуб обойдётся, — игроков вне основы: иначе лучшие
+    // игроки сильных клубов уходят в аренду к слабым и разрыв в дивизионах тает.
+    // К основе тренера присматривается только интерес к его составу (INTEREST_DAYS).
+    const entries = clubEntries(club).filter((entry) => !club.tactics.lineup.includes(entry.player.id));
     entriesByClub.set(club.id, { club, entries });
     return entries;
   };
 
+  // Перешедшего в этом сезоне клуб не перепродаёт: в основу новичок попадает только
+  // к матчу, и без этого его гоняли бы по клубам по нескольку раз за окно.
+  const moved = new Set(deals.map((deal) => deal.playerId));
   const settle = (deal: TransferDeal): void => {
     current = applyDeal(current, deal);
     deals.push(deal);
+    moved.add(deal.playerId);
   };
 
   /** Предложение покупателя: игроку тренера — во входящие, между ИИ — сделка сразу. */
@@ -147,7 +169,10 @@ export function runMarketDay<T extends League>(
     const target = bestTargetFrom(
       current,
       buyer,
-      current.clubs.filter((club) => club.id !== buyer.id).flatMap(entriesOf),
+      current.clubs
+        .filter((club) => club.id !== buyer.id)
+        .flatMap(entriesOf)
+        .filter((entry) => !moved.has(entry.player.id)),
     );
     if (target === undefined || incoming.some((one) => one.playerId === target.player.id)) {
       continue;

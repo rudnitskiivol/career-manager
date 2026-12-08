@@ -134,7 +134,12 @@ describe('еврокубки за 10 сезонов', () => {
       for (const club of season.world.clubs) {
         expect(club.budget.transfer).toBeGreaterThanOrEqual(0);
         // Бюджет по репутации 100 плюс призовые победителя главного кубка с запасом.
-        expect(club.budget.transfer).toBeLessThan(transferBudget(100) + 60_000_000);
+        // Выручка от продаж — деньги других клубов, к новому сезону бюджет пересчитывается:
+        // сильный клуб продаёт запасных на рынке мира, но вразнос это бюджет не уводит.
+        const sales = season.transfer.deals
+          .filter((deal) => deal.fromClubId === club.id)
+          .reduce((sum, deal) => sum + deal.fee, 0);
+        expect(club.budget.transfer - sales).toBeLessThan(transferBudget(100) + 60_000_000);
       }
     }
   });

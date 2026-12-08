@@ -233,6 +233,30 @@ describe('рынок ИИ', () => {
     expect(Math.max(...counts), counts.join()).toBeLessThanOrEqual(12);
   }, 60_000);
 
+  it('в мире из многих стран рынок на клуб оживлён, как в одной лиге, и детерминирован', () => {
+    const builtin = parseLeagueDataset(builtinJson);
+    const perClub100: number[] = [];
+    for (const seed of [1, 2]) {
+      const world = worldOfDataset(builtin, generateLeague(builtin, seed));
+      const start = createSeason(world, seed, undefined, 1, undefined, datasetCoefficients(builtin));
+      const played = playSeason(start);
+      perClub100.push(Math.trunc((played.transfer.deals.length * 100) / world.clubs.length));
+      // Один жребий на 20 клубов: в окно мира бывают дни с несколькими сделками.
+      const byDay = new Map<number, number>();
+      for (const deal of played.transfer.deals) byDay.set(deal.day, (byDay.get(deal.day) ?? 0) + 1);
+      expect(Math.max(...byDay.values())).toBeGreaterThan(1);
+      if (seed === 1) {
+        const day = start.date + 1;
+        const once = runMarketDay(world, EMPTY_TRANSFER_STATE, day, createRng(7), start.managedClubId);
+        expect(runMarketDay(world, EMPTY_TRANSFER_STATE, day, createRng(7), start.managedClubId)).toEqual(once);
+      }
+    }
+    // С одним жребием на весь мир было около 0,1 сделки на клуб за сезон (~25 на 244 клуба).
+    // Калибровка: seed 1–2 — 1,09 и 1,01 сделки на клуб.
+    expect(Math.min(...perClub100), perClub100.join()).toBeGreaterThanOrEqual(60);
+    expect(Math.max(...perClub100), perClub100.join()).toBeLessThanOrEqual(150);
+  }, 60_000);
+
   it('составы всех клубов остаются в допустимых границах', () => {
     const played = playSeason(fresh);
     for (const club of played.world.clubs) {
