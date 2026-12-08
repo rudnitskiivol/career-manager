@@ -43,6 +43,8 @@ export interface SideBriefing {
   readonly clubId: ClubId;
   readonly place: number;
   readonly points: number;
+  /** Сыграно матчей лиги: до первого тура места ещё нет. */
+  readonly played: number;
   /** Исходы последних матчей от давнего к недавнему. */
   readonly recent: readonly RoundOutcome[];
   readonly formation: FormationId;
@@ -111,6 +113,7 @@ function sideOf(state: SeasonState, club: Club): SideBriefing {
     clubId: club.id,
     place: tablePosition(table, club.id),
     points: row?.points ?? 0,
+    played: row?.played ?? 0,
     recent,
     formation: club.tactics.formation,
     chemistry: lineupIntegrationPct(lineup),

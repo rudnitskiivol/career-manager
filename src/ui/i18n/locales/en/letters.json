@@ -89,7 +89,7 @@
   "season-summary.subject": "Season review",
   "season-summary.body": "Champions: {club}. Your club finished in position {place}.",
   "development-summary.subject": "Off-season development review",
-  "development-summary.body": "Improved: {up}, declined: {down}. Biggest gain: {best}. Biggest decline: {worst}. Details are on the Season screen.",
+  "development-summary.body": "Improved: {up}, declined: {down}. Biggest gain: {best}. Biggest decline: {worst}. Details: Office → Season summary.",
   "growthLine": "{player} {before} → {after}",
   "division-move.where": " Next season: {division}.",
   "division-move.upSubject": "Promotion: {club} go up",

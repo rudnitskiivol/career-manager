@@ -51,6 +51,12 @@ describe('matchBriefing', () => {
     expect([fixture?.homeId, fixture?.awayId]).toContain(briefing?.opponent.clubId);
   });
 
+  it('до первого тура матчей лиги не сыграно, после — сыграно', () => {
+    expect(matchBriefing(fresh)?.own.played).toBe(0);
+    expect(matchBriefing(fresh)?.opponent.played).toBe(0);
+    expect(matchBriefing(afterRounds(3))?.own.played).toBe(3);
+  });
+
   it('строится на день тура: совпадает с днём тура и до него', () => {
     const state = afterRounds(2);
     expect(isMatchDay(state)).toBe(false);

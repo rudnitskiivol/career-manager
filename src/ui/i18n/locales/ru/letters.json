@@ -97,7 +97,7 @@
   "season-summary.subject": "Итоги сезона",
   "season-summary.body": "Чемпион — {club}. Ваш клуб занял {place}-е место.",
   "development-summary.subject": "Итоги развития за межсезонье",
-  "development-summary.body": "Прибавили {up}, сдали {down}. Лучший рост: {best}. Сильнее всех сдал: {worst}. Подробно — в разделе «Сезон».",
+  "development-summary.body": "Прибавили {up}, сдали {down}. Лучший рост: {best}. Сильнее всех сдал: {worst}. Подробно — «Офис → Итоги сезона».",
   "growthLine": "{player} {before} → {after}",
   "division-move.where": " В новом сезоне — {division}.",
   "division-move.upSubject": "Повышение: {club} идёт наверх",

@@ -148,12 +148,26 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
       <span className="prematch__club" data-end={end}>
         <span className="prematch__name">
           <b>{club?.shortName === undefined ? id : (club.name.split(' ')[0] ?? club.name)}</b>
-          <span className="mut">{t('briefing.place', { place: t('shell.ordinal', { value: side.place }), count: side.points })}</span>
+          {/* До первого тура места в таблице нет: «9-е · 0 очков» читается как итог. */}
+          {side.played > 0 && (
+            <span className="mut">{t('briefing.place', { place: t('shell.ordinal', { value: side.place }), count: side.points })}</span>
+          )}
         </span>
         {club !== undefined && <Crest club={club} size={64} />}
       </span>
     );
   };
+  const panels = [
+    <SidePanel key="own" title={t('briefing.own')} club={byId.get(clubId)} side={briefing.own} own nameOf={nameOf} />,
+    <SidePanel
+      key="opponent"
+      title={t('briefing.opponent')}
+      club={byId.get(briefing.opponent.clubId)}
+      side={briefing.opponent}
+      own={false}
+      nameOf={nameOf}
+    />,
+  ];
   const home = briefing.home ? briefing.own : briefing.opponent;
   const away = briefing.home ? briefing.opponent : briefing.own;
   return (
@@ -191,16 +205,8 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
           })}
         </p>
       )}
-      <div className="prematch__panels">
-        <SidePanel title={t('briefing.own')} club={byId.get(clubId)} side={briefing.own} own nameOf={nameOf} />
-        <SidePanel
-          title={t('briefing.opponent')}
-          club={byId.get(briefing.opponent.clubId)}
-          side={briefing.opponent}
-          own={false}
-          nameOf={nameOf}
-        />
-      </div>
+      {/* Панели в порядке шапки: хозяева слева, как и их эмблема. */}
+      <div className="prematch__panels">{briefing.home ? panels : [...panels].reverse()}</div>
       <div className="pills">
         <Pill pad="A" primary onClick={game.beginLive} disabled={locked}>
           {t('prematch.play')}
