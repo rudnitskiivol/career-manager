@@ -6,7 +6,7 @@ import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import {
   matchDayButton,
-  newSeason,
+  openReview,
   open,
   pickFilter,
   playLive,
@@ -899,7 +899,15 @@ test('совет ставит задачу и пишет решение по и�
 
   await open(page, 'Хаб');
   await wholeSeason(page);
-  await newSeason(page);
+  await openReview(page);
+  // Разбор сезона: место, вердикт совета и награды до межсезонья.
+  const review = page.getByTestId('season-review');
+  await expect(review.getByTestId('review-verdict')).toHaveText(
+    /^(Совет доволен сезоном|Задача не выполнена|Совет недоволен: последнее предупреждение|Совет расторгает контракт)$/,
+  );
+  await expect(review.getByText('Бомбардир лиги')).toBeVisible();
+  await shot(page, info, 'season-review');
+  await page.getByTestId('review-start').click();
   await open(page, 'Совет');
 
   await expect(events).toContainText(/задача (выполнена|провалена)/);
@@ -1017,6 +1025,9 @@ test('сезон проходится с клавиатуры', async ({ page })
   await expect(page.getByText('сезон завершён')).toBeVisible();
 
   await page.keyboard.press('KeyN');
+  // N открывает разбор сезона; фокус на «Начать новый сезон», Enter запускает межсезонье.
+  await expect(page.getByTestId('review-start')).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
   await open(page, 'Сезон');
   await expect(page.getByText('сезон 2 · тур 1 из 38')).toBeVisible();

@@ -22,6 +22,7 @@ import { MatchScreen } from './screens/MatchScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
 import { NewCareerScreen } from './screens/NewCareerScreen.tsx';
 import { SeasonScreen } from './screens/SeasonScreen.tsx';
+import { SeasonReviewScreen } from './screens/SeasonReviewScreen.tsx';
 import { SigningCard } from './components/SigningCard.tsx';
 import { SquadHubScreen } from './screens/SquadHubScreen.tsx';
 import { TacticsScreen, TeamManagementScreen } from './screens/TeamScreens.tsx';
@@ -107,6 +108,8 @@ function Screen({ game }: { readonly game: GameApi }): React.JSX.Element {
       return <CalendarScreen game={game} />;
     case 'summary':
       return <SeasonScreen game={game} />;
+    case 'review':
+      return <SeasonReviewScreen game={game} />;
   }
 }
 

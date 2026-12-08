@@ -123,6 +123,7 @@ export const SCREENS = [
   'tournaments',
   'career',
   'summary',
+  'review',
 ] as const;
 
 export type ScreenId = (typeof SCREENS)[number];
@@ -154,6 +155,7 @@ export const SECTION_OF: Readonly<Record<ScreenId, SectionId>> = {
   tournaments: 'office',
   career: 'office',
   summary: 'office',
+  review: 'hub',
 };
 
 /** Экран первого уровня: раздел целиком, на нём L1/R1 листают разделы. */

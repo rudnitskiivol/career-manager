@@ -113,14 +113,20 @@ export async function wholeSeason(page: Page): Promise<void> {
   await (await simMenu(page, 'Сыграть сезон')).click();
 }
 
-/** Новый сезон: главная кнопка после последнего дня сезона, раньше — пункт меню. */
-export async function newSeason(page: Page): Promise<void> {
+/** Разбор сезона: главная кнопка «Новый сезон» после последнего дня сезона, раньше — пункт меню. */
+export async function openReview(page: Page): Promise<void> {
   const advance = page.getByRole('button', { name: 'Новый сезон', exact: true });
   if (await advance.isVisible()) {
     await advance.click();
-    return;
+  } else {
+    await (await simMenu(page, 'Новый сезон')).click();
   }
-  await (await simMenu(page, 'Новый сезон')).click();
+}
+
+export async function newSeason(page: Page): Promise<void> {
+  await openReview(page);
+  // Сначала разбор сезона с вердиктом совета, как в FC; межсезонье — по кнопке на нём.
+  await page.getByTestId('review-start').click();
 }
 
 /** Фильтр поиска игроков: листать карточку «◄ значение ►», пока не встанет нужное. */

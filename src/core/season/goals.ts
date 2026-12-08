@@ -5,9 +5,13 @@
  */
 import type { BoardGoal } from '../career/goals.ts';
 import { GOAL_YOUTH_AGE } from '../career/goals.ts';
+import type { CareerVerdict } from '../career/job.ts';
+import { careerVerdict } from '../career/job.ts';
+import { europeGoalMet } from '../europe/rewards.ts';
+import { tablePosition } from '../league/table.ts';
 import { cupRounds } from './cup.ts';
 import type { SeasonState } from './season.ts';
-import { clubCup } from './season.ts';
+import { clubCup, seasonTable } from './season.ts';
 
 export interface GoalProgress {
   readonly goal: BoardGoal;
@@ -55,4 +59,38 @@ function progressOf(state: SeasonState, goal: BoardGoal): GoalProgress {
 /** Прогресс всех задач сезона клуба тренера. */
 export function goalsProgress(state: SeasonState): GoalProgress[] {
   return (state.career.objective.goals ?? []).map((goal) => progressOf(state, goal));
+}
+
+export interface SeasonVerdict extends CareerVerdict {
+  /** Место клуба тренера в дивизионе. */
+  readonly place: number;
+  readonly targetPlace: number;
+  /** Задача в еврокубке: undefined — её не было. */
+  readonly europeMet?: boolean;
+  readonly goals: readonly GoalProgress[];
+}
+
+/**
+ * Оценка сезона советом на тех же входах, что и межсезонье: разбор сезона
+ * показывает решение до того, как «Новый сезон» его исполнит.
+ */
+export function seasonVerdict(state: SeasonState): SeasonVerdict {
+  const career = state.career;
+  const place = tablePosition(seasonTable(state), state.managedClubId);
+  const stage = career.objective.europeStage;
+  const europeMet = stage === undefined ? undefined : europeGoalMet(state.europe, career.objective.clubId, stage);
+  const goals = career.employed ? goalsProgress(state) : [];
+  const verdict = careerVerdict(
+    career,
+    place,
+    europeMet,
+    goals.map((one) => one.met),
+  );
+  return {
+    ...verdict,
+    place,
+    targetPlace: career.objective.targetPlace,
+    ...(europeMet === undefined ? {} : { europeMet }),
+    goals,
+  };
 }

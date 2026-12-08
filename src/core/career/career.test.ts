@@ -9,6 +9,7 @@ import { createSeason, setManagerStyle } from '../season/season.ts';
 import { playRound, playSeason } from '../season/day.ts';
 import { acceptJob, rejectJob, setManagedClub } from '../season/board.ts';
 import { runOffseason } from '../offseason/offseason.ts';
+import { seasonVerdict } from '../season/goals.ts';
 import { worldOfLeague } from '../world/world.ts';
 import { clubsByReputation, OBJECTIVE_SLACK, objectiveMet, targetPlace } from './objective.ts';
 import { roundTrustDelta, seasonTrustDelta, TRUST_ROUND_MAX, TRUST_SEASON_MAX, withTrust } from './trust.ts';
@@ -252,6 +253,29 @@ describe('карьера в сезоне', () => {
     const second = runOffseason(finished, dataset);
     expect(first.career).toEqual(second.career);
     expect(first.career.events.length).toBeGreaterThan(finished.career.events.length);
+  });
+
+  it('разбор сезона показывает то же решение совета, что исполнит межсезонье', () => {
+    const finished = playSeason(createSeason(league, 2026, top.id));
+    const cases = [
+      finished,
+      // Провал при низком доверии: вердикт обязан предсказать увольнение.
+      { ...finished, career: { ...finished.career, trust: 5, objective: { ...finished.career.objective, targetPlace: 0 } } },
+      // Провал без увольнения: предупреждение.
+      { ...finished, career: { ...finished.career, trust: 40, objective: { ...finished.career.objective, targetPlace: 0 } } },
+    ];
+    for (const state of cases) {
+      const verdict = seasonVerdict(state);
+      const next = runOffseason(state, dataset);
+      const added = next.career.events.slice(state.career.events.length).map((event) => event.kind);
+      expect(next.career.trust).toBe(verdict.trust);
+      expect(next.career.employed).toBe(!verdict.fired);
+      expect(added).toContain(verdict.met ? 'objective-met' : 'objective-failed');
+      expect(added.includes('fired')).toBe(verdict.fired);
+      expect(added.includes('warned')).toBe(verdict.warned);
+    }
+    expect(seasonVerdict(cases[1] as typeof finished).fired).toBe(true);
+    expect(seasonVerdict(cases[2] as typeof finished).met).toBe(false);
   });
 
   it('уволенный тренер принимает предложение и получает задачу нового клуба', () => {

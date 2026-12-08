@@ -47,5 +47,27 @@
   "historyEmpty": "Первый сезон ещё не завершён",
   "departures": "Ушедшие игроки",
   "departuresCaption": "Ушедшие игроки лиги",
-  "departuresEmpty": "Из лиги ещё никто не уходил"
+  "departuresEmpty": "Из лиги ещё никто не уходил",
+  "review.kicker": "Сезон {season} · {division} · итоги",
+  "review.place": "{place} место",
+  "review.champion": {
+    "one": "Чемпион — {club}, {count} очко",
+    "few": "Чемпион — {club}, {count} очка",
+    "many": "Чемпион — {club}, {count} очков",
+    "other": "Чемпион — {club}, {count} очка"
+  },
+  "review.board": "Вердикт совета",
+  "review.verdict.met": "Совет доволен сезоном",
+  "review.verdict.failed": "Задача не выполнена",
+  "review.verdict.warned": "Совет недоволен: последнее предупреждение",
+  "review.verdict.fired": "Совет расторгает контракт",
+  "review.firedNote": "После межсезонья придут предложения других клубов",
+  "review.met": "Выполнено",
+  "review.failed": "Провалено",
+  "review.europe": "Задача в еврокубке",
+  "review.trust": "{before} → {after} из {max}",
+  "review.leagueScorer": "Бомбардир лиги",
+  "review.ownScorer": "Лучший бомбардир клуба",
+  "review.ownBest": "Игрок сезона клуба",
+  "review.avgRating": "средняя оценка"
 }

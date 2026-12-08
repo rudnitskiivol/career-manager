@@ -466,8 +466,10 @@ export {
   POACH_GAP,
   REPUTATION_STEP,
   settleCareer,
+  careerVerdict,
   startCareer,
 } from './career/job.ts';
+export type { CareerVerdict } from './career/job.ts';
 export { acceptJob, jobOffer, rejectJob, setManagedClub } from './season/board.ts';
 
 export type {
@@ -834,8 +836,8 @@ export {
   YOUTH_MATCHES_REST,
   YOUTH_MATCHES_TOP,
 } from './career/goals.ts';
-export type { GoalProgress } from './season/goals.ts';
-export { goalsProgress } from './season/goals.ts';
+export type { GoalProgress, SeasonVerdict } from './season/goals.ts';
+export { goalsProgress, seasonVerdict } from './season/goals.ts';
 export type { GoalResult } from './offseason/summary.ts';
 export type { MoraleContext } from './season/morale.ts';
 export {

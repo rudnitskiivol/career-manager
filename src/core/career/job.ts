@@ -134,6 +134,37 @@ export function jobOffers(
   }));
 }
 
+/** Решение совета по сезону: до межсезонья его показывает разбор сезона, в межсезонье — исполняет `settleCareer`. */
+export interface CareerVerdict {
+  /** Сезонная задача выполнена (место и еврокубок). */
+  readonly met: boolean;
+  /** Доверие после оценки сезона. */
+  readonly trust: number;
+  readonly fired: boolean;
+  /** Совет предупредил: не уволил, но доверие ниже границы тревоги. */
+  readonly warned: boolean;
+}
+
+export function careerVerdict(
+  career: CareerState,
+  place: number,
+  europeMet?: boolean,
+  goalsMet: readonly boolean[] = [],
+): CareerVerdict {
+  const objective = career.objective;
+  // Задача в еврокубке — часть сезонной: провал в ней проваливает и сезон.
+  const met = objectiveMet(objective.targetPlace, place) && europeMet !== false;
+  const trust = withTrust(
+    career.trust,
+    seasonTrustDelta(place, objective.targetPlace) +
+      (europeMet === undefined ? 0 : europeMet ? TRUST_EUROPE : -TRUST_EUROPE) +
+      // Дополнительные задачи двигают доверие сверх оценки за место.
+      goalsTrust(objective.goals ?? [], goalsMet),
+  );
+  const fired = boardFires(trust, met);
+  return { met, trust, fired, warned: !fired && trust < TRUST_WARNING };
+}
+
 /**
  * Итог сезона для совета: доверие, репутация тренера, увольнение или новая задача.
  * `world` — мир уже после межсезонья: задача нового сезона считается по
@@ -154,15 +185,7 @@ export function settleCareer(
     return career;
   }
   const objective = career.objective;
-  // Задача в еврокубке — часть сезонной: провал в ней проваливает и сезон.
-  const met = objectiveMet(objective.targetPlace, place) && europeMet !== false;
-  const trust = withTrust(
-    career.trust,
-    seasonTrustDelta(place, objective.targetPlace) +
-      (europeMet === undefined ? 0 : europeMet ? TRUST_EUROPE : -TRUST_EUROPE) +
-      // Дополнительные задачи двигают доверие сверх оценки за место.
-      goalsTrust(objective.goals ?? [], goalsMet),
-  );
+  const { met, trust, fired } = careerVerdict(career, place, europeMet, goalsMet);
   const gap = objective.targetPlace - place;
   // Повышение и вылет говорят о тренере больше, чем место в таблице.
   const reputation = clampInt(
@@ -178,7 +201,6 @@ export function settleCareer(
     clubId: objective.clubId,
     trust,
   });
-  const fired = boardFires(trust, met);
   const own = world.clubs.find((club) => club.id === objective.clubId);
   const events: CareerEvent[] = [...career.events, mark(met ? 'objective-met' : 'objective-failed')];
   if (fired) {

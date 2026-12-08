@@ -5126,3 +5126,76 @@ b[data-tone='loss'] {
     animation: none;
   }
 }
+
+/* Разбор сезона: место и чемпион сверху, слева вердикт совета, справа награды. */
+.review {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(1180px, 100%);
+  margin: 0 auto;
+}
+
+.review__hero {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.review__place {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.review__big {
+  font-size: 40px;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.review__body {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.review__goals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review__goals .prow {
+  gap: 12px;
+}
+
+.review__awards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.review__club {
+  justify-content: center;
+}
+
+.chip[data-tone='loss'] {
+  color: var(--color-loss);
+}
+
+/* Строки задач начинаются с заглавной: подписи задач собраны из фрагментов. */
+.review__goals .prow > span:first-child {
+  display: block;
+}
+
+.review__goals .prow > span:first-child::first-letter {
+  text-transform: uppercase;
+}
+
+@media (max-width: 900px) {
+  .review__body {
+    grid-template-columns: 1fr;
+  }
+}

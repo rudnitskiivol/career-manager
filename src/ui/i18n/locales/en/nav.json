@@ -28,5 +28,6 @@
   "prompt.select": "Select",
   "prompt.back": "Back",
   "prompt.sections": "Sections",
-  "hotkeysHint": "Focus: D-pad or stick on a controller, arrows and Tab on a keyboard. A to select, B to go back; left and right change a list or slider value"
+  "hotkeysHint": "Focus: D-pad or stick on a controller, arrows and Tab on a keyboard. A to select, B to go back; left and right change a list or slider value",
+  "screen.review": "Season Review"
 }

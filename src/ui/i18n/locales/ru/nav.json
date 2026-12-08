@@ -54,5 +54,6 @@
   "screen.finances": "Финансы",
   "screen.tournaments": "Турниры",
   "screen.summary": "Итоги сезона",
-  "prompt.exit": "Выход"
+  "prompt.exit": "Выход",
+  "screen.review": "Разбор сезона"
 }

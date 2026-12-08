@@ -123,10 +123,12 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
   const [card, setCard] = useState(0);
   const [menu, setMenu] = useState(false);
 
+  // Новый сезон — через разбор сезона с вердиктом совета, как в FC.
+  const review = () => game.openScreen('review');
   // Главная кнопка дня: в день тура — к матчу, после сезона — новый сезон.
   const primary =
     finished && seasonOver
-      ? { id: 'season:new', title: t('nav.action.newSeason'), run: game.newSeason }
+      ? { id: 'season:new', title: t('nav.action.newSeason'), run: review }
       : matchDay
         ? { id: 'season:prematch', title: t('central.toMatch'), run: () => game.openScreen('prematch') }
         : { id: 'season:continue', title: t('nav.action.continue'), run: game.continueDay };
@@ -157,7 +159,7 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
       title: t('nav.action.newSeason'),
       code: 'KeyN',
       enabled: finished && !locked,
-      run: game.newSeason,
+      run: review,
     },
     padAction('RS_LEFT', 'cards:prev', t('central.prevCard'), () => flip(-1), cards.length > 1, false),
     padAction('RS_RIGHT', 'cards:next', t('central.nextCard'), () => flip(1), cards.length > 1, false),
@@ -248,7 +250,7 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
                     disabled={locked}
                     onClick={() => {
                       setMenu(false);
-                      game.newSeason();
+                      review();
                     }}
                   >
                     {t('nav.action.newSeason')}

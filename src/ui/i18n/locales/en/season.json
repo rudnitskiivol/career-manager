@@ -47,5 +47,25 @@
   "historyEmpty": "The first season isn't finished yet",
   "departures": "Departed players",
   "departuresCaption": "Players who left the league",
-  "departuresEmpty": "Nobody has left the league yet"
+  "departuresEmpty": "Nobody has left the league yet",
+  "review.kicker": "Season {season} · {division} · review",
+  "review.place": "{place} place",
+  "review.champion": {
+    "one": "Champions — {club}, {count} point",
+    "other": "Champions — {club}, {count} points"
+  },
+  "review.board": "Board's verdict",
+  "review.verdict.met": "The board is pleased with the season",
+  "review.verdict.failed": "Objective not met",
+  "review.verdict.warned": "The board is unhappy: final warning",
+  "review.verdict.fired": "The board terminates your contract",
+  "review.firedNote": "Offers from other clubs arrive after the off-season",
+  "review.met": "Met",
+  "review.failed": "Failed",
+  "review.europe": "European objective",
+  "review.trust": "{before} → {after} of {max}",
+  "review.leagueScorer": "League top scorer",
+  "review.ownScorer": "Club top scorer",
+  "review.ownBest": "Club player of the season",
+  "review.avgRating": "average rating"
 }
