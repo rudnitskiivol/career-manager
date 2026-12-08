@@ -6,7 +6,7 @@
  */
 import type { Club, ClubId, PlayerId, SideBriefing } from '@core/index';
 import { isMatchDay, managedDivision, matchBriefing } from '@core/index';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Crest } from '../components/Crest.tsx';
 import { Pill } from '../components/Shell.tsx';
 import { dayMonth, moraleTone, outcomeLabel, weekdayShort } from '../format.ts';
@@ -119,10 +119,12 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
   const locked = !ready || game.busy !== undefined;
   const briefing = ready ? matchBriefing(season) : undefined;
   const openScreen = game.openScreen;
-  // Тур сыгран (быстро или вживую) — назад в Центр, как в FC после матча.
+  // Был ли день матча при открытии: тогда уход с экрана значит «тур сыгран».
+  const wasReady = useRef(ready);
+  // Тур сыгран (быстро или вживую) — итоги матча, как в FC после финального свистка.
   useEffect(() => {
     if (!ready && game.live === undefined && game.busy === undefined) {
-      openScreen('hub');
+      openScreen(wasReady.current ? 'postmatch' : 'hub');
     }
   }, [ready, game.live, game.busy, openScreen]);
 

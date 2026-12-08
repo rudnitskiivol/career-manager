@@ -269,6 +269,9 @@ test('живой матч идёт по минутам и закрывается
   await shot(page, info, 'live-finished');
 
   await page.getByRole('button', { name: 'Закрыть матч' }).click();
+  // После финального свистка — итоги матча, «Продолжить» — в Центр.
+  await expect(page.getByText('Игрок матча', { exact: true })).toBeVisible();
+  await page.getByTestId('post-continue').click();
   await expect(page.getByTestId('club-name')).toHaveText('Ashford United');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
 });
@@ -983,6 +986,7 @@ test('включённый звук не мешает сыграть тур', as
   await expect(page.getByText(/ · 50 из 90 минут/)).toBeVisible();
   await page.getByRole('button', { name: 'Досимулировать' }).click();
   await page.getByRole('button', { name: 'Закрыть матч' }).click();
+  await page.getByTestId('post-continue').click();
   await expect(page.getByText('тур 3 из 38')).toBeVisible();
   expect(failures).toEqual([]);
 });
@@ -991,6 +995,9 @@ test('сезон проходится с клавиатуры', async ({ page })
   // X в день тура ведёт к предматчу, F там — быстрая симуляция.
   await page.keyboard.press('KeyX');
   await page.keyboard.press('KeyF');
+  // Итоги матча закрываются пробелом, как «Продолжить» в Центре.
+  await expect(page.getByTestId('post-continue')).toBeVisible();
+  await page.keyboard.press('Space');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
   // Пробел вне дня тура — «Продолжить»: время идёт до ближайшей остановки.
   await page.keyboard.press('Space');
@@ -1227,12 +1234,13 @@ test('обычный темп: дни идут заметно, матч и се�
   await page.keyboard.press('Escape');
 
   // Первый тур — быстрая симуляция: экран с бегущими минутами, потом хаб с результатом.
-  await quickSim(page);
+  await quickSim(page, { leave: false });
   const match = page.getByTestId('sim-match');
   await expect(match).toBeVisible();
   await shot(page, info, 'sim-match');
   await expect(match).toContainText('Финальный свисток', { timeout: 5000 });
   await expect(match).toBeHidden({ timeout: 5000 });
+  await page.getByTestId('post-continue').click();
   await expect(page.getByText('Тур 2 из 38', { exact: false })).toBeVisible();
 
   // «Продолжить» идёт по дням: плашка видна, пока время не остановится.
@@ -1289,6 +1297,9 @@ test('геймпад: тур, «Продолжить», разделы, фоку
   await padPress(page, 2);
   await expect(page.getByTestId('briefing')).toBeVisible();
   await padPress(page, 2);
+  // Итоги матча: фокус на «Продолжить», A возвращает в Центр.
+  await expect(page.getByTestId('post-continue')).toBeFocused();
+  await padPress(page, 0);
   await expect(page.getByText(/тур 2 из 38/)).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-input', 'pad');
 

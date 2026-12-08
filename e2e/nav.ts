@@ -82,12 +82,16 @@ export function matchDayButton(page: Page) {
 }
 
 /** Быстрая симуляция тура — из предматча, как в FC; из Центра — через «К матчу». */
-export async function quickSim(page: Page): Promise<void> {
+export async function quickSim(page: Page, { leave = true }: { readonly leave?: boolean } = {}): Promise<void> {
   const matchDay = matchDayButton(page);
   if (await matchDay.isVisible()) {
     await matchDay.click();
   }
   await page.getByRole('button', { name: 'Быстрая симуляция', exact: true }).click();
+  // После матча — его итоги, как в FC; «Продолжить» возвращает в Центр.
+  if (leave) {
+    await page.getByTestId('post-continue').click();
+  }
 }
 
 /** Живой матч — «Играть матч» на предматче. */

@@ -605,6 +605,9 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
         season: applyLiveRound(current.season, current.live),
         live: undefined,
         stop: undefined,
+        // После финального свистка — итоги матча, как в FC.
+        screen: 'postmatch',
+        tab: undefined,
       };
     });
   }, []);

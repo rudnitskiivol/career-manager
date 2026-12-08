@@ -14,7 +14,7 @@ import { dayMonth, matchEventLabel, playerNameMap, positionLabel, ratingText, sc
 import { useI18n } from '../i18n/index.ts';
 import { nameParts, shortName } from '../names.ts';
 import { matchRatingColor } from '../rating.ts';
-import { padAction } from '../state/actions.ts';
+import { hintOnly, padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
 import { useScreenActions } from '../state/layers.ts';
 
@@ -68,12 +68,21 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     setMiddle(managedSide);
   }, [fixture?.id, managedSide]);
 
+  // Фокус на «Продолжить» с открытия: A геймпада и Enter сразу ведут дальше, как в FC.
+  useEffect(() => {
+    document.querySelector<HTMLElement>('main [data-primary]')?.focus({ preventScroll: true });
+  }, []);
+
   const prev = () => setIndex((value) => Math.max(value - 1, 0));
   const next = () => setIndex((value) => Math.min(value + 1, played.length - 1));
   useScreenActions(
     fixture === undefined
       ? []
       : [
+          // A нажимает «Продолжить»: пилюля под фокусом, как в FC после матча.
+          hintOnly('A', 'post:continue', t('nav.action.continue')),
+          // Пробел — как «Продолжить» в Центре: сезон проходится одной клавишей.
+          { id: 'post:continue-key', title: t('nav.action.continue'), code: 'Space', enabled: true, run: () => game.openScreen('hub') },
           padAction('X', 'post:feed', t('match.feedButton'), () => setMiddle(middle === 'feed' ? managedSide : 'feed')),
           padAction('Y', 'post:table', t('nav.screen.standings'), () => game.openScreen('standings')),
         ],
@@ -124,6 +133,9 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         onSection={() => game.openScreen('hub')}
         right={
           <span className="pills">
+            <Pill pad="A" primary onClick={() => game.openScreen('hub')} testId="post-continue">
+              {t('nav.action.continue')}
+            </Pill>
             <Pill alt onClick={prev} disabled={index <= 0}>
               {t('match.prev')}
             </Pill>
