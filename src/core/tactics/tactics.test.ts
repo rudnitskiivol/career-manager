@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
-import type { Club, Player, Position } from '../model/types.ts';
+import type { Club, FormationId, Player, Position } from '../model/types.ts';
 import { FORMATION_IDS } from '../model/types.ts';
 import {
   DEFAULT_FORMATION,
@@ -182,6 +182,107 @@ describe('состав по тактике', () => {
   it('состав из неполного списка отвергается', () => {
     const broken = { ...club.tactics, lineup: club.tactics.lineup.slice(0, 10) };
     expect(() => withTactics(club, broken)).toThrow(/11 игроками/);
+  });
+});
+
+/** Вклад состава в силу команды: сумма рейтингов с весом слота во всех линиях. */
+function weightedSum(squad: readonly Player[], ids: readonly string[], formationId: FormationId): number {
+  const formation = formationById(formationId);
+  const weights = formationWeights(formation);
+  const byId = new Map(squad.map((player) => [player.id, player]));
+  return ids.reduce((sum, id, slot) => {
+    const weight =
+      (weights.defence[slot] as number) + (weights.midfield[slot] as number) + (weights.attack[slot] as number);
+    return sum + weight * effectiveRating(byId.get(id) as Player, formation.slots[slot] as Position);
+  }, 0);
+}
+
+/** Прежний автосостав: слоты по порядку формации, каждому — сильнейший из оставшихся. */
+function greedyLineup(squad: readonly Player[], formationId: FormationId): string[] {
+  const pool = squad.filter((player) => player.injuryDaysLeft === 0 && player.suspendedMatches === 0);
+  return formationById(formationId).slots.map((position) => {
+    let best = 0;
+    for (let i = 1; i < pool.length; i += 1) {
+      if (effectiveRating(pool[i] as Player, position) > effectiveRating(pool[best] as Player, position)) {
+        best = i;
+      }
+    }
+    return (pool.splice(best, 1)[0] as Player).id;
+  });
+}
+
+describe('автосостав без жадности по слотам', () => {
+  const clubs = generateLeague(parseLeagueDataset(datasetJson), 2027).clubs;
+
+  it('не слабее прежнего жадного ни у одного клуба и ни в одной формации', () => {
+    let better = 0;
+    for (const one of clubs) {
+      for (const id of FORMATION_IDS) {
+        const optimal = weightedSum(one.squad, autoTactics(one.squad, id).lineup, id);
+        const greedy = weightedSum(one.squad, greedyLineup(one.squad, id), id);
+        expect(optimal, `${one.id} ${id}`).toBeGreaterThanOrEqual(greedy);
+        if (optimal > greedy) {
+          better += 1;
+        }
+      }
+    }
+    expect(better).toBeGreaterThan(0);
+  });
+
+  it('ни обмен двух игроков, ни замена со скамейки не улучшают состав', () => {
+    for (const id of FORMATION_IDS) {
+      const one = clubs[3] as Club;
+      const lineup = autoTactics(one.squad, id).lineup;
+      const base = weightedSum(one.squad, lineup, id);
+      const outside = one.squad.map((player) => player.id).filter((pid) => !lineup.includes(pid));
+      for (let a = 0; a < lineup.length; a += 1) {
+        for (let b = a + 1; b < lineup.length; b += 1) {
+          const swapped = [...lineup];
+          swapped[a] = lineup[b] as string;
+          swapped[b] = lineup[a] as string;
+          expect(weightedSum(one.squad, swapped, id), `${id} ${a}<->${b}`).toBeLessThanOrEqual(base);
+        }
+        for (const pid of outside) {
+          const replaced = [...lineup];
+          replaced[a] = pid;
+          expect(weightedSum(one.squad, replaced, id), `${id} ${a}<-${pid}`).toBeLessThanOrEqual(base);
+        }
+      }
+    }
+  });
+
+  it('сильнейший нападающий играет на острие, а не в центре защиты', () => {
+    const one = clubs[0] as Club;
+    const striker = [...one.squad]
+      .filter((player) => player.position === 'ST')
+      .sort((a, b) => b.overall - a.overall)[0] as Player;
+    // Нападающий сильнее всех защитников даже в центре обороны — ловушка для жадного обхода.
+    const star: Player = { ...striker, overall: 92, attributes: { ...striker.attributes, defending: 90, physical: 90 } };
+    const squad = one.squad.map((player) => (player.id === star.id ? star : player));
+    const tactics = autoTactics(squad, '4-3-3');
+    const slots = formationById('4-3-3').slots;
+    expect(slots[tactics.lineup.indexOf(star.id)]).toBe('ST');
+  });
+
+  it('прирост силы — в пределах пары пунктов OVR команды', () => {
+    let gain = 0;
+    for (const one of clubs) {
+      const optimal = weightedSum(one.squad, autoTactics(one.squad, DEFAULT_FORMATION).lineup, DEFAULT_FORMATION);
+      const greedy = weightedSum(one.squad, greedyLineup(one.squad, DEFAULT_FORMATION), DEFAULT_FORMATION);
+      gain += optimal - greedy;
+    }
+    // Сумма весов слотов — 300, поэтому прирост в пунктах OVR × 100 — это gain × 100 / 300 на клуб.
+    const perClubX100 = Math.trunc((gain * 100) / 300 / clubs.length);
+    expect(perClubX100).toBeGreaterThanOrEqual(0);
+    expect(perClubX100).toBeLessThanOrEqual(200);
+  });
+
+  it('пустые слоты закрываются так же, как автосостав', () => {
+    const one = clubs[2] as Club;
+    const empty: Club = { ...one, tactics: { ...one.tactics, lineup: [], bench: [] } };
+    expect(resolveLineup(empty).map((player) => player.id)).toEqual(
+      autoTactics(one.squad, one.tactics.formation).lineup,
+    );
   });
 });
 

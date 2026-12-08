@@ -5,8 +5,9 @@ import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import type { Club, League, Player } from '../model/types.ts';
 import { createRng } from '../random/rng.ts';
+import type { SeasonState } from '../season/season.ts';
 import { createSeason } from '../season/season.ts';
-import { playRound, playSeason } from '../season/day.ts';
+import { playSeason } from '../season/day.ts';
 import { acceptIncoming, makeOffer, rejectIncoming } from '../season/transfers.ts';
 import { applyDeal } from './apply.ts';
 import { runMarketDay } from './ai.ts';
@@ -222,6 +223,21 @@ describe('рынок ИИ', () => {
   });
 });
 
+/**
+ * Сезон с входящим предложением. Покупатель на такте рынка выбирается PRNG из
+ * всей лиги, поэтому такт повторяется с разными seed, пока ИИ не выйдет на
+ * игрока клуба тренера: тест проверяет ответ на предложение, а не удачу seed.
+ */
+function withIncoming(season: SeasonState): SeasonState {
+  for (let seed = 1; seed <= 500; seed += 1) {
+    const market = runMarketDay(season.world, season.transfer, season.date, createRng(seed), managedId);
+    if (market.transfer.incoming.length > 0) {
+      return { ...season, world: market.world, transfer: market.transfer };
+    }
+  }
+  throw new Error('За 500 тактов рынка ни одного предложения клубу тренера');
+}
+
 describe('действия игрока', () => {
   const fresh = createSeason(league, 2026, managedId);
 
@@ -242,10 +258,7 @@ describe('действия игрока', () => {
   });
 
   it('входящее предложение принимается и отклоняется', () => {
-    let state = fresh;
-    while (state.transfer.incoming.length === 0 && state.nextRound <= 4) {
-      state = playRound(state);
-    }
+    const state = withIncoming(fresh);
     const offer = state.transfer.incoming[0] as TransferOffer;
     expect(offer).toBeDefined();
     const accepted = acceptIncoming(state, offer.id);
@@ -258,10 +271,7 @@ describe('действия игрока', () => {
   });
 
   it('после дедлайна входящее не принимается, а снимается', () => {
-    let state = fresh;
-    while (state.transfer.incoming.length === 0 && state.nextRound <= 4) {
-      state = playRound(state);
-    }
+    const state = withIncoming(fresh);
     const offer = state.transfer.incoming[0] as TransferOffer;
     const late = acceptIncoming({ ...state, date: OCTOBER }, offer.id);
     expect(late.transfer.incoming.some((one) => one.id === offer.id)).toBe(false);

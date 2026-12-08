@@ -149,7 +149,11 @@ function bringOn(side: QuickSide, slot: number, benchIndex: number, minute: numb
   };
 }
 
-/** Плановая замена: самый уставший полевой, если скамейка даёт прибавку. */
+/**
+ * Плановая замена — как в поминутном движке: самый слабый в эту минуту полевой
+ * (рейтинг с усталостью), если скамейка даёт прибавку. Выбор самого уставшего
+ * расходился с эталоном, когда автосостав ставит слабейшего в слот с малым весом.
+ */
 function tacticalSub(side: QuickSide, minute: number): MatchEvent[] {
   if (side.subsUsed >= MAX_SUBS) {
     return [];
@@ -160,9 +164,9 @@ function tacticalSub(side: QuickSide, minute: number): MatchEvent[] {
     if (stint === undefined || stint.position === 'GK') {
       return;
     }
-    const fitness = fitnessAt(stint.player, minute - stint.from);
-    if (fitness < lowest) {
-      lowest = fitness;
+    const rating = ratingWithFitness(stint.player, stint.position, fitnessAt(stint.player, minute - stint.from));
+    if (rating < lowest) {
+      lowest = rating;
       slot = index;
     }
   });

@@ -8,7 +8,9 @@ import { toV23 } from '../save/testing.ts';
 import type { SeasonState } from '../season/season.ts';
 import { createSeason } from '../season/season.ts';
 import { bidToOwner, cancelTalk, offerTerms, talkFor } from '../season/transfers.ts';
-import { advanceDay, playRound } from '../season/day.ts';
+import { dayLetters } from '../season/mail.ts';
+import { createRng } from '../random/rng.ts';
+import { runMarketDay } from './ai.ts';
 import { applyDeal } from './apply.ts';
 import type { MarketEntry } from './market.ts';
 import { searchMarket } from './market.ts';
@@ -207,10 +209,11 @@ describe('сейв', () => {
 describe('отступные в рынке ИИ', () => {
   it('ИИ-клуб платит отступные и забирает игрока без вопроса, приходит письмо', () => {
     const star = [...buyer.squad].sort((a, b) => b.overall - a.overall)[0] as Player;
-    // Отступные вдвое ниже стоимости: звезда по такой цене нужна почти любому
-    // покупателю, и тест не зависит от того, чей клуб выпал на такте рынка.
+    // Отступные вдвое ниже стоимости. Покупатель на такте рынка выбирается PRNG
+    // из всей лиги, поэтому такт повторяется с разными seed, пока ИИ не выйдет
+    // на звезду: тест проверяет сделку по отступным, а не удачу seed.
     const clause = Math.trunc(star.value / 2);
-    let state: SeasonState = {
+    const before: SeasonState = {
       ...fresh,
       world: {
         ...fresh.world,
@@ -226,14 +229,17 @@ describe('отступные в рынке ИИ', () => {
         ),
       },
     };
-    for (let day = 0; day < 40 && clubOf(state.world, buyerId).squad.some((one) => one.id === star.id); day += 1) {
-      const step = advanceDay(state);
-      state = step.stop === 'match-day' ? playRound(state) : step.season;
+    let state = before;
+    for (let seed = 1; seed <= 2000 && clubOf(state.world, buyerId).squad.some((one) => one.id === star.id); seed += 1) {
+      const market = runMarketDay(before.world, before.transfer, before.date, createRng(seed), buyerId);
+      state = { ...before, world: market.world, transfer: market.transfer };
     }
     expect(clubOf(state.world, buyerId).squad.some((one) => one.id === star.id)).toBe(false);
     const deal = state.transfer.deals.find((one) => one.playerId === star.id);
     expect(deal?.fee).toBe(clause);
-    expect(state.mail.letters.some((letter) => letter.kind === 'release-clause' && letter.playerId === star.id)).toBe(true);
+    expect(dayLetters(before, state).some((letter) => letter.kind === 'release-clause' && letter.playerId === star.id)).toBe(
+      true,
+    );
     expect(state.transfer.incoming.some((offer) => offer.playerId === star.id)).toBe(false);
   });
 });

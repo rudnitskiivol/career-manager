@@ -281,7 +281,7 @@ describe('миграции', () => {
     transferDaysToRounds(root as OldSave);
     delete root.game.season.date;
     for (const fixture of root.game.season.fixtures) delete fixture.date;
-    expect(parseSave(canonicalJson(root))).toEqual(game);
+    expect(withoutReassigned(parseSave(canonicalJson(root)))).toEqual(withoutReassigned(game));
   });
 
   it('сейв версии 7 получает дни предложений и сделок по датам туров', () => {
@@ -319,7 +319,9 @@ describe('миграции', () => {
     const loaded = parseSave(canonicalJson(root));
     expect(loaded.season.mail).toEqual(EMPTY_MAIL);
     const expected = unrated(midSeason);
-    expect(loaded).toEqual({ ...expected, season: { ...expected.season, mail: EMPTY_MAIL } });
+    expect(withoutReassigned(loaded)).toEqual(
+      withoutReassigned({ ...expected, season: { ...expected.season, mail: EMPTY_MAIL } }),
+    );
   });
 
   it('сейв версии 9 получает статистику без оценок, оценки копятся с новых матчей', () => {
@@ -331,7 +333,7 @@ describe('миграции', () => {
     toV14(root);
     dropRatingStats(root);
     const loaded = parseSave(canonicalJson(root));
-    expect(loaded).toEqual(unrated(midSeason));
+    expect(withoutReassigned(loaded)).toEqual(withoutReassigned(unrated(midSeason)));
     const next = playRound(loaded.season);
     expect(next.playerStats.some((row) => row.ratedMatches === 1 && row.matches >= 2)).toBe(true);
   });
@@ -376,7 +378,7 @@ describe('мир в сейве', () => {
     root.version = 14;
     toV14(root);
     const loaded = parseSave(canonicalJson(root));
-    expect(loaded).toEqual(midSeason);
+    expect(withoutReassigned(loaded)).toEqual(withoutReassigned(midSeason));
     expect(loaded.season.world.countries).toHaveLength(1);
     expect(loaded.season.world.countries[0]!.divisions[0]).toMatchObject({
       id: league.id,
@@ -386,7 +388,7 @@ describe('мир в сейве', () => {
       playoff: false,
     });
     expect(loaded.season.fixtures.every((fixture) => fixture.competitionId === league.id)).toBe(true);
-    expect(playRound(loaded.season)).toEqual(playRound(midSeason.season));
+    expect(playRound(loaded.season)).toEqual(playRound(traitsFrom(midSeason, loaded).season));
   });
 
   it('сейв версии 17 получает кубки страны и играется как раньше', () => {
@@ -394,9 +396,9 @@ describe('мир в сейве', () => {
     root.version = 17;
     toV17(root);
     const loaded = parseSave(canonicalJson(root));
-    expect(loaded).toEqual(midSeason);
+    expect(withoutReassigned(loaded)).toEqual(withoutReassigned(midSeason));
     expect(loaded.season.cups.map((cup) => [cup.countryId, cup.kind])).toEqual([[league.id, 'cup']]);
-    expect(playRound(loaded.season)).toEqual(playRound(midSeason.season));
+    expect(playRound(loaded.season)).toEqual(playRound(traitsFrom(midSeason, loaded).season));
   });
 
   it('кубок неизвестной страны отвергается', () => {
@@ -450,7 +452,7 @@ describe('датасет лиги в сейве', () => {
     toV14(root);
     const loaded = parseSave(canonicalJson(root));
     expect(loaded.dataset).toBeUndefined();
-    expect(loaded).toEqual(midSeason);
+    expect(withoutReassigned(loaded)).toEqual(withoutReassigned(midSeason));
   });
 
   it('датасет другой лиги отвергается', () => {
@@ -489,6 +491,24 @@ function toV14(root: unknown): void {
 
 function parseJsonVersion(text: string): number {
   return (JSON.parse(text) as { version: number }).version;
+}
+
+/**
+ * Черты и номера игроков — из другого сейва. Миграции до версий 19 и 20 раздают
+ * их по нынешним составам, а за два тура ИИ-клубы успевают купить игроков,
+ * поэтому сравнение «играется как раньше» ведётся при тех же чертах и номерах.
+ */
+function traitsFrom(game: SaveGame, source: SaveGame): SaveGame {
+  const byId = new Map(source.season.world.clubs.flatMap((club) => club.squad).map((player) => [player.id, player]));
+  const world = game.season.world;
+  const clubs = world.clubs.map((club) => ({
+    ...club,
+    squad: club.squad.map((player) => {
+      const from = byId.get(player.id);
+      return from === undefined ? player : { ...player, traits: from.traits, number: from.number };
+    }),
+  }));
+  return { ...game, season: { ...game.season, world: { ...world, clubs } } };
 }
 
 /** Сейв без черт и номеров игроков: для сравнения, когда миграция раздаёт их заново. */

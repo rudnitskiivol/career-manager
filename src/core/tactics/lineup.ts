@@ -1,11 +1,14 @@
 /**
- * Разбор тактики в конкретных игроков и автосостав. Слоты закрываются жадно
- * в порядке формации: для каждого берётся сильнейший доступный по эффективному
- * рейтингу, при равенстве — идущий раньше в составе, поэтому выбор воспроизводим.
+ * Разбор тактики в конкретных игроков и автосостав. Слоты закрываются не по
+ * очереди, а все сразу задачей о назначениях: максимум суммы эффективных
+ * рейтингов с весом слота в силе команды. Жадный обход по порядку формации
+ * отдавал сильнейшего нападающего в центр защиты, потому что защитные слоты
+ * идут первыми. При равенстве предпочитаются игроки, идущие раньше в составе,
+ * поэтому выбор воспроизводим.
  */
-import type { Club, FormationId, Player, PlayerId, Tactics } from '../model/types.ts';
+import type { Club, FormationId, Player, PlayerId, Position, Tactics } from '../model/types.ts';
 import type { Formation } from './formations.ts';
-import { formationById, SLOTS_PER_LINEUP } from './formations.ts';
+import { formationById, formationWeights, SLOTS_PER_LINEUP } from './formations.ts';
 import { effectiveRating, positionRating } from './rating.ts';
 
 /** Сколько запасных держим наготове для замен. */
@@ -16,18 +19,90 @@ function available(squad: readonly Player[]): Player[] {
   return squad.filter((player) => player.injuryDaysLeft === 0 && player.suspendedMatches === 0);
 }
 
-/** Забирает из пула сильнейшего для слота; пул уменьшается. */
-function takeBestFor(pool: Player[], position: Player['position']): Player {
-  let bestIndex = 0;
-  let bestRating = -1;
-  for (let i = 0; i < pool.length; i += 1) {
-    const rating = effectiveRating(pool[i] as Player, position);
-    if (rating > bestRating) {
-      bestRating = rating;
-      bestIndex = i;
+/** Вес слота в общей силе команды: сумма его долей в трёх линиях. */
+function slotWeights(formation: Formation): number[] {
+  const weights = formationWeights(formation);
+  return formation.slots.map(
+    (_, index) =>
+      (weights.defence[index] as number) + (weights.midfield[index] as number) + (weights.attack[index] as number),
+  );
+}
+
+/**
+ * Венгерский алгоритм (вариант с потенциалами) для прямоугольной матрицы
+ * стоимостей rows × cols, rows ≤ cols. Возвращает столбец для каждой строки.
+ * Только целые числа: результат одинаков на любой платформе.
+ */
+function minCostAssignment(cost: readonly (readonly number[])[], cols: number): number[] {
+  const rows = cost.length;
+  const inf = Number.MAX_SAFE_INTEGER;
+  const u = new Array<number>(rows + 1).fill(0);
+  const v = new Array<number>(cols + 1).fill(0);
+  const owner = new Array<number>(cols + 1).fill(0);
+  const way = new Array<number>(cols + 1).fill(0);
+  for (let row = 1; row <= rows; row += 1) {
+    owner[0] = row;
+    let col0 = 0;
+    const minv = new Array<number>(cols + 1).fill(inf);
+    const used = new Array<boolean>(cols + 1).fill(false);
+    do {
+      used[col0] = true;
+      const row0 = owner[col0] as number;
+      let delta = inf;
+      let col1 = 0;
+      for (let col = 1; col <= cols; col += 1) {
+        if (used[col] === true) {
+          continue;
+        }
+        const reduced =
+          ((cost[row0 - 1] as readonly number[])[col - 1] as number) - (u[row0] as number) - (v[col] as number);
+        if (reduced < (minv[col] as number)) {
+          minv[col] = reduced;
+          way[col] = col0;
+        }
+        if ((minv[col] as number) < delta) {
+          delta = minv[col] as number;
+          col1 = col;
+        }
+      }
+      for (let col = 0; col <= cols; col += 1) {
+        if (used[col] === true) {
+          const holder = owner[col] as number;
+          u[holder] = (u[holder] as number) + delta;
+          v[col] = (v[col] as number) - delta;
+        } else {
+          minv[col] = (minv[col] as number) - delta;
+        }
+      }
+      col0 = col1;
+    } while (owner[col0] !== 0);
+    do {
+      const col1 = way[col0] as number;
+      owner[col0] = owner[col1] as number;
+      col0 = col1;
+    } while (col0 !== 0);
+  }
+  const result = new Array<number>(rows).fill(-1);
+  for (let col = 1; col <= cols; col += 1) {
+    const row = owner[col] as number;
+    if (row !== 0) {
+      result[row - 1] = col - 1;
     }
   }
-  return pool.splice(bestIndex, 1)[0] as Player;
+  return result;
+}
+
+/**
+ * Лучшие игроки пула на позиции: максимум суммы рейтинг × вес слота.
+ * Номер игрока в пуле добавлен к стоимости как младший разряд — он решает
+ * только ничьи и никогда не перевешивает пункт рейтинга.
+ */
+function assignBest(pool: readonly Player[], positions: readonly Position[], weights: readonly number[]): Player[] {
+  const scale = positions.length * pool.length + 1;
+  const cost = positions.map((position, slot) =>
+    pool.map((player, index) => -(effectiveRating(player, position) * (weights[slot] as number) * scale) + index),
+  );
+  return minCostAssignment(cost, pool.length).map((index) => pool[index] as Player);
 }
 
 /** Лучший рейтинг игрока среди слотов формации: мера полезности для скамейки. */
@@ -57,8 +132,14 @@ export function autoTactics(squad: readonly Player[], formationId: FormationId):
   if (pool.length < SLOTS_PER_LINEUP) {
     throw new Error(`Не хватает доступных игроков на состав из ${SLOTS_PER_LINEUP}`);
   }
-  const lineup = formation.slots.map((position) => takeBestFor(pool, position).id);
-  return { formation: formationId, lineup, bench: sortedBench(pool, formation).map((p) => p.id) };
+  const starters = assignBest(pool, formation.slots, slotWeights(formation));
+  const chosen = new Set(starters.map((player) => player.id));
+  const rest = pool.filter((player) => !chosen.has(player.id));
+  return {
+    formation: formationId,
+    lineup: starters.map((player) => player.id),
+    bench: sortedBench(rest, formation).map((p) => p.id),
+  };
 }
 
 /**
@@ -85,18 +166,23 @@ export function resolveLineup(club: Club): Player[] {
     return player;
   });
 
-  const pool = available(club.squad).filter((player) => !used.has(player.id));
-  for (let index = 0; index < slots.length; index += 1) {
-    if (slots[index] !== undefined) {
-      continue;
-    }
-    if (pool.length === 0) {
-      throw new Error(`Клубу ${club.id} не хватает доступных игроков на стартовый состав`);
-    }
-    const player = takeBestFor(pool, formation.slots[index] as Player['position']);
-    used.add(player.id);
-    slots[index] = player;
+  const empty = slots.flatMap((player, index) => (player === undefined ? [index] : []));
+  if (empty.length === 0) {
+    return slots as Player[];
   }
+  const pool = available(club.squad).filter((player) => !used.has(player.id));
+  if (pool.length < empty.length) {
+    throw new Error(`Клубу ${club.id} не хватает доступных игроков на стартовый состав`);
+  }
+  const weights = slotWeights(formation);
+  const fillers = assignBest(
+    pool,
+    empty.map((index) => formation.slots[index] as Position),
+    empty.map((index) => weights[index] as number),
+  );
+  empty.forEach((slot, order) => {
+    slots[slot] = fillers[order];
+  });
   return slots as Player[];
 }
 
