@@ -14,5 +14,17 @@
   "demand": "Потребовать большего",
   "silent": "Промолчать",
   "accept": "Принять",
-  "reject": "Отклонить"
+  "reject": "Отклонить",
+  "from": "От: {sender}",
+  "metaSender": "{date} · {sender}",
+  "sender.board": "Совет директоров",
+  "sender.director": "Спортивный директор",
+  "sender.assistant": "Помощник тренера",
+  "sender.medical": "Медицинский штаб",
+  "sender.chiefScout": "Главный скаут",
+  "sender.youth": "Глава академии",
+  "sender.press": "Пресс-служба клуба",
+  "sender.league": "Лига",
+  "sender.player": "Игрок",
+  "sender.otherClub": "Совет директоров {club}"
 }

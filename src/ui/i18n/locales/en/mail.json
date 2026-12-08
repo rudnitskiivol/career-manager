@@ -14,5 +14,17 @@
   "demand": "Demand more",
   "silent": "Say nothing",
   "accept": "Accept",
-  "reject": "Decline"
+  "reject": "Decline",
+  "from": "From: {sender}",
+  "metaSender": "{date} · {sender}",
+  "sender.board": "Board of Directors",
+  "sender.director": "Sporting Director",
+  "sender.assistant": "Assistant Manager",
+  "sender.medical": "Medical Team",
+  "sender.chiefScout": "Chief Scout",
+  "sender.youth": "Head of Youth Development",
+  "sender.press": "Club Press Office",
+  "sender.league": "League",
+  "sender.player": "Player",
+  "sender.otherClub": "{club} Board"
 }

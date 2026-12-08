@@ -5199,3 +5199,11 @@ b[data-tone='loss'] {
     grid-template-columns: 1fr;
   }
 }
+
+/* Отправитель письма — строкой под датой, как подпись в почте FC. */
+.mail__from {
+  margin: 0;
+  color: var(--color-accent-ink);
+  font-size: var(--font-sm);
+  font-weight: 600;
+}

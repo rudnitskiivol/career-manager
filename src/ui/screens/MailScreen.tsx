@@ -8,6 +8,7 @@ import { isAwaitingReply, MAIL_CATEGORIES, mailCategory, unreadCount } from '@co
 import { Badge, Button } from '../components/index.tsx';
 import { Pill, ScreenHeader as FcHeader } from '../components/Shell.tsx';
 import { padAction } from '../state/actions.ts';
+import { senderName } from '../senders.ts';
 import { useScreenActions } from '../state/layers.ts';
 import { dayMonth } from '../format.ts';
 import { categoryLabel, letterStatus, letterText } from '../mail.ts';
@@ -85,7 +86,7 @@ export function MailScreen({ game }: { readonly game: GameApi }): React.JSX.Elem
                   onClick={() => open(letter)}
                 >
                   <span className="mail__meta">
-                    {t('mail.meta', { date: dayMonth(letter.day), category: categoryLabel(mailCategory(letter.kind)) })}
+                    {t('mail.metaSender', { date: dayMonth(letter.day), sender: senderName(letter, season.world.clubs) })}
                   </span>
                   <span className="mail__subject">{letterText(letter, season, euroNames(game.dataset)).subject}</span>
                   <LetterStatus letter={letter} />
@@ -131,6 +132,9 @@ function LetterView({
     <article className="tile mail__letter" aria-label={t('mail.letter')}>
       <p className="tile__title">
         {t('mail.meta', { date: dayMonth(letter.day), category: categoryLabel(mailCategory(letter.kind)) })}
+      </p>
+      <p className="mail__from" data-testid="letter-from">
+        {t('mail.from', { sender: senderName(letter, game.season.world.clubs) })}
       </p>
       <h2 className="section__title">{subject}</h2>
       <p className="mail__body">{body}</p>
