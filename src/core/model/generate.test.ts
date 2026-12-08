@@ -157,7 +157,8 @@ describe('generateLeague: игроки пакета', () => {
     // берётся из своего потока PRNG и остальной генерации не сдвигает. Тактика
     // не входит: автосостав проверяется своими тестами и менялся отдельно.
     // Отпечатки обновлены, когда вратари перестали получать вторые позиции —
-    // остальные поля игроков совпали побайтово.
+    // остальные поля игроков совпали побайтово; и когда пулы фамилий потеряли
+    // громкие реальные «Maldini» и «van Dijk» (замена на месте, размер пула тот же).
     const withoutNations = (league: League) => ({
       ...league,
       clubs: league.clubs.map((club) => {
@@ -175,8 +176,8 @@ describe('generateLeague: игроки пакета', () => {
         };
       }),
     });
-    expect(fingerprint(withoutNations(generateLeague(dataset, 1)))).toBe('e143319e');
-    expect(fingerprint(withoutNations(generateLeague(dataset, 12345)))).toBe('cee1abad');
+    expect(fingerprint(withoutNations(generateLeague(dataset, 1)))).toBe('337081dc');
+    expect(fingerprint(withoutNations(generateLeague(dataset, 12345)))).toBe('bc79b2f1');
   });
 
   it('берёт заданные поля как есть и достраивает квоты', () => {

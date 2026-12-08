@@ -23,9 +23,9 @@ import { Crest } from '../components/Crest.tsx';
 import { ShirtNumber } from '../components/Identity.tsx';
 import { Pill, ValueRow } from '../components/Shell.tsx';
 import { crestStyle } from '../crest.ts';
-import { matchEventLabel, playerNameMap, positionLabel } from '../format.ts';
+import { matchEventLabel, positionLabel } from '../format.ts';
 import { dataName, useI18n } from '../i18n/index.ts';
-import { shortName } from '../names.ts';
+import { matchShortNames, shortName } from '../names.ts';
 import { slotPoints } from '../pitch.ts';
 import { padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
@@ -172,6 +172,7 @@ function FeedLine({
   readonly clubs: ReadonlyMap<string, Club>;
 }): React.JSX.Element {
   const { t } = useI18n();
+  // names — уже короткие имена матча (matchShortNames).
   const player = names.get(event.playerId) ?? event.playerId;
   const club = clubs.get(event.clubId)?.shortName ?? '';
   if (event.kind === 'substitution') {
@@ -182,8 +183,8 @@ function FeedLine({
         <span>
           {t('live.subText', {
             club,
-            out: shortName(event.replacedId === undefined ? '' : (names.get(event.replacedId) ?? event.replacedId)),
-            in: shortName(player),
+            out: event.replacedId === undefined ? '' : (names.get(event.replacedId) ?? event.replacedId),
+            in: player,
           })}
         </span>
       </li>
@@ -197,10 +198,10 @@ function FeedLine({
       <span>
         {t('live.eventText', {
           event: matchEventLabel(event.kind),
-          player: shortName(player),
+          player,
           club,
         })}
-        {other !== undefined && ` · ${shortName(names.get(other) ?? other)}`}
+        {other !== undefined && ` · ${names.get(other) ?? other}`}
         {event.kind === 'goal' && ` · ${event.homeGoals}:${event.awayGoals}`}
       </span>
     </li>
@@ -230,9 +231,9 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
 
   const { season } = game;
   const clubs = new Map(season.world.clubs.map((club) => [club.id, club]));
-  const names = playerNameMap(season.world.clubs);
   const home = clubs.get(live.homeId);
   const away = clubs.get(live.awayId);
+  const names = matchShortNames([...(home?.squad ?? []), ...(away?.squad ?? [])]);
   const ownId = live.managedHome ? live.homeId : live.awayId;
   const own = liveSlots(live);
   const rival = liveOpponentSlots(live);
