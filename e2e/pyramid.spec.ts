@@ -1,13 +1,13 @@
 /**
  * Пирамида: карьера во втором дивизионе Англии. При seed и тренере по
- * умолчанию Bramley Town выигрывает дивизион и поднимается напрямую, а
+ * умолчанию FC Lindhaven выигрывает дивизион и поднимается напрямую, а
  * плей-офф за третье место играют другие — тест проходит сезон и проверяет
  * повышение и плей-офф на экранах. Если смена движка или баланса сдвинет
  * этот исход, клуб выбирается заново: раньше им был FC Lindhaven, затем
- * Bramley Town через плей-офф с пятого места; исходы сдвигали сыгранность
- * (итерация 29), мораль от трансферов (итерация 35), вес класса в xG
- * (итерация 38) и автосостав без жадности по слотам (итерация 41) — с ним
- * ни один клуб из зоны плей-офф этот плей-офф не выигрывает.
+ * Bramley Town через плей-офф с пятого места и напрямую; исходы сдвигали
+ * сыгранность (итерация 29), мораль от трансферов (итерация 35), вес класса
+ * в xG (итерация 38), автосостав без жадности по слотам и интерес ИИ к
+ * составу тренера (итерация 41).
  */
 import { expect, test } from '@playwright/test';
 import { open, openSection, wholeSeason } from './nav.ts';
@@ -29,17 +29,17 @@ test('сезон во втором дивизионе заканчивается
   await divisions.getByRole('button', { name: 'Первый дивизион' }).click();
   const clubs = page.getByRole('group', { name: 'Клубы лиги' });
   await expect(clubs.getByRole('button')).toHaveCount(20);
-  const bramley = clubs.getByRole('button', { name: 'Bramley Town' });
-  await expect(bramley).toBeVisible();
-  await bramley.click();
-  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Bramley Town · Первый дивизион · Англия');
+  const lindhaven = clubs.getByRole('button', { name: 'FC Lindhaven' });
+  await expect(lindhaven).toBeVisible();
+  await lindhaven.click();
+  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: FC Lindhaven · Первый дивизион · Англия');
   await page.getByRole('button', { name: 'Выбрать клуб' }).click();
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');
   await onboarding.getByRole('button', { name: 'Начать' }).click();
   await expect(onboarding).toBeHidden();
 
-  await expect(page.getByTestId('club-name')).toHaveText('Bramley Town');
+  await expect(page.getByTestId('club-name')).toHaveText('FC Lindhaven');
   await expect(page.getByText(/ · Первый дивизион · тур 1 из 38/)).toBeVisible();
   // Кубки клуба — на карточке «Турниры» в Офисе.
   await openSection(page, 'Офис');
@@ -51,12 +51,12 @@ test('сезон во втором дивизионе заканчивается
 
   await open(page, 'Таблица');
   const table = page.getByRole('table', { name: 'Таблица лиги' });
-  await expect(table.getByRole('row').nth(1)).toContainText('Bramley Town');
+  await expect(table.getByRole('row').nth(1)).toContainText('FC Lindhaven');
   await expect(page.getByRole('list', { name: 'Зоны таблицы' })).toHaveText(/повышение.*плей-офф.*вылет/s);
   // Плей-офф дивизиона: два полуфинала и финал, без клуба — он поднялся напрямую.
   const playoff = page.getByRole('table', { name: 'Матчи плей-офф' });
   await expect(playoff.getByRole('row')).toHaveCount(4);
-  await expect(playoff).not.toContainText('BRA');
+  await expect(playoff).not.toContainText('LIN');
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/table-division.png`, fullPage: true });
 
   await divisions.getByRole('button', { name: 'Высший дивизион' }).click();
@@ -70,7 +70,7 @@ test('сезон во втором дивизионе заканчивается
   // Англия: по три вниз из высшего и первого, по три наверх из первого и
   // второго; у пяти стран из двух дивизионов — по три в каждую сторону.
   await expect(moves.getByRole('row')).toHaveCount(1 + 12 + 5 * 6);
-  const promoted = moves.getByRole('row').filter({ hasText: 'Bramley Town' });
+  const promoted = moves.getByRole('row').filter({ hasText: 'FC Lindhaven' });
   await expect(promoted).toContainText('Первый дивизионВысший дивизионповышение');
   await expect(promoted).not.toContainText('через плей-офф');
   const history = page.getByRole('table', { name: 'Итоги сезонов' });
