@@ -283,6 +283,9 @@ export interface GameApi extends Game {
   readonly submitContract: (terms: ContractOffer) => void;
   /** Ответ игрока на последнее предложение контракта. */
   readonly contractNote: string;
+  /** Подписание, о котором объявляет карточка поверх экрана; undefined — карточки нет. */
+  readonly signing: Signing | undefined;
+  readonly closeSigning: () => void;
   /** Ставка клубу-владельцу в открытых переговорах. */
   readonly bid: (fee: number, sellOnPct: number) => void;
   /** Контракт игроку в открытых переговорах. */
@@ -371,6 +374,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   const [talkNote, setTalkNote] = useState('');
   const [contractTalk, setContractTalk] = useState<ContractTalk | undefined>(undefined);
   const [contractNote, setContractNote] = useState('');
+  const [signing, setSigning] = useState<Signing | undefined>(undefined);
+  const closeSigning = useCallback(() => setSigning(undefined), []);
   const [networkNote, setNetworkNote] = useState('');
   const [financeNote, setFinanceNote] = useState('');
   const [devNote, setDevNote] = useState('');
@@ -743,9 +748,22 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       if (contractTalk === undefined) return;
       const run =
         contractTalk.kind === 'renew' ? renewContract : contractTalk.kind === 'pre' ? signPreContract : signFreeAgent;
-      const step = run(latest.current.season, contractTalk.playerId, terms);
+      const before = latest.current.season;
+      const step = run(before, contractTalk.playerId, terms);
       setGame((current) => ({ ...current, season: step.season }));
       setContractNote(renewalReplyText(step.reply));
+      // Новый игрок — момент, как в FC: панель уступает место объявлению. Продление — нет.
+      if (step.reply.kind === 'signed' && contractTalk.kind !== 'renew') {
+        const from = before.world.clubs.find((club) => club.squad.some((one) => one.id === contractTalk.playerId));
+        setSigning({
+          playerId: contractTalk.playerId,
+          kind: contractTalk.kind,
+          fee: 0,
+          terms,
+          ...(from === undefined ? {} : { fromClubId: from.id }),
+        });
+        setContractTalk(undefined);
+      }
     },
     [contractTalk],
   );
@@ -770,6 +788,15 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       setTalkNote(talkReplyText(outcome.reply));
       if (outcome.reply.kind === 'signed') {
         setTransferNote(talkReplyText(outcome.reply));
+        const deal = [...outcome.season.transfer.deals].reverse().find((one) => one.playerId === negotiation.playerId);
+        setSigning({
+          playerId: negotiation.playerId,
+          kind: negotiation.kind,
+          fee: deal?.fee ?? 0,
+          terms,
+          ...(deal === undefined ? {} : { fromClubId: deal.fromClubId }),
+        });
+        setNegotiation(undefined);
       }
     },
     [negotiation],
@@ -946,6 +973,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       closeContract,
       submitContract,
       contractNote,
+      signing,
+      closeSigning,
       bid,
       sign,
       cancelNegotiation,
@@ -1015,6 +1044,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       closeContract,
       submitContract,
       contractNote,
+      signing,
+      closeSigning,
       bid,
       sign,
       cancelNegotiation,
@@ -1131,6 +1162,16 @@ function runDevelopment(season: SeasonState, action: DevAction) {
     case 'main':
       return setMainPosition(season, action.playerId, action.position);
   }
+}
+
+/** Объявление о подписании: сделка уже исполнена, карточка показывает её условия. */
+export interface Signing {
+  readonly playerId: string;
+  readonly kind: TransferKind | 'free' | 'pre';
+  readonly fee: number;
+  readonly terms: ContractOffer;
+  /** Клуб, откуда пришёл игрок; у свободного агента нет. */
+  readonly fromClubId?: ClubId;
 }
 
 /** Переговоры о контракте: продление своего игрока или предконтракт с чужим. */

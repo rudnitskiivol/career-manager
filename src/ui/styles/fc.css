@@ -5036,3 +5036,93 @@ b[data-tone='loss'] {
     flex-basis: 100%;
   }
 }
+
+/* Объявление о подписании: карточка по центру поверх затемнённого экрана. */
+.overlay.signing {
+  z-index: 30;
+  background: rgb(4 8 14 / 82%);
+}
+
+.signing__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 28px 32px;
+  border-radius: var(--radius-3);
+  background: var(--color-popover);
+  box-shadow: 0 0 0 1px var(--color-accent), 0 24px 60px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  animation: signing-in 320ms ease-out;
+}
+
+.signing__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.signing__name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.signing__last {
+  font-size: 34px;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.signing__badge {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.signing__badge b {
+  font-size: 26px;
+}
+
+.signing__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 24px;
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.signing__fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.signing__fact b {
+  font-size: 17px;
+}
+
+.signing__note {
+  margin: 0;
+}
+
+@keyframes signing-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signing__card {
+    animation: none;
+  }
+}

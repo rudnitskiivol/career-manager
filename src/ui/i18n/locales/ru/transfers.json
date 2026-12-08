@@ -48,5 +48,28 @@
   "incomingCaption": "Предложения по игрокам клуба",
   "incomingEmpty": "Предложений по игрокам клуба пока нет",
   "dealsCaption": "Состоявшиеся переходы",
-  "dealsEmpty": "Переходов ещё не было"
+  "dealsEmpty": "Переходов ещё не было",
+  "signing.kicker.buy": "Трансфер завершён",
+  "signing.kicker.loan": "Аренда оформлена",
+  "signing.kicker.free": "Свободный агент подписан",
+  "signing.kicker.pre": "Предконтракт подписан",
+  "signing.fee": "Сумма",
+  "signing.free": "Бесплатно",
+  "signing.wage": "Зарплата",
+  "signing.contract": "Контракт",
+  "signing.loanUntil": "Аренда до конца сезона",
+  "signing.years": {
+    "one": "на {count} сезон",
+    "few": "на {count} сезона",
+    "many": "на {count} сезонов",
+    "other": "на {count} сезона"
+  },
+  "signing.from": "Из клуба",
+  "signing.age": {
+    "one": "{count} год",
+    "few": "{count} года",
+    "many": "{count} лет",
+    "other": "{count} года"
+  },
+  "signing.preNote": "Игрок перейдёт в клуб летом, когда истечёт его контракт"
 }

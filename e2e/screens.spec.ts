@@ -413,10 +413,12 @@ test('свободный агент подписывается в любой д�
   const demand = await contract.getByTestId('contract-demand').getAttribute('data-amount');
   await contract.getByRole('spinbutton', { name: /Зарплата в неделю/ }).fill(demand ?? '0');
   await contract.getByRole('button', { name: 'Подписать агента' }).click();
-  await expect(contract).toContainText('контракт подписан');
-  await expect(contract.getByRole('button', { name: /Подписать/ })).toHaveCount(0);
+  const signing = page.getByTestId('signing-card');
+  await expect(signing).toContainText('Свободный агент подписан');
+  await expect(signing).toContainText('Бесплатно');
+  await expect(contract).toBeHidden();
   await shot(page, info, 'free-agent');
-  await contract.getByRole('button', { name: 'Закрыть' }).click();
+  await signing.getByTestId('signing-continue').click();
 
   await expect(page.getByRole('group', { name: 'Результаты поиска' })).not.toContainText(name);
   await open(page, 'Состав');
@@ -668,9 +670,17 @@ test('покупка идёт через торг с клубом и контр�
   await expect(panel.getByTestId('talk-note')).toContainText('клуб согласен');
   await shot(page, info, 'negotiation');
   await panel.getByRole('button', { name: 'Предложить контракт' }).click();
-  await expect(panel.getByTestId('talk-note')).toHaveText('контракт подписан, игрок в команде');
-  await panel.getByRole('button', { name: 'Закрыть' }).click();
+  // Подписание — момент: панель переговоров уступает место объявлению.
+  const signing = page.getByTestId('signing-card');
+  await expect(signing).toContainText('Трансфер завершён');
+  await expect(signing).toContainText(name.split(' ').slice(-1)[0] ?? name);
   await expect(panel).toBeHidden();
+  // Карточка появляется с анимацией: снимок — после неё.
+  await expect(signing.locator('.signing__card')).toHaveCSS('opacity', '1');
+  await page.waitForTimeout(400);
+  await shot(page, info, 'signing');
+  await signing.getByTestId('signing-continue').click();
+  await expect(signing).toBeHidden();
 
   await expect(page.getByTestId('transfer-note')).toHaveText('контракт подписан, игрок в команде');
   await open(page, 'История сделок');
@@ -695,8 +705,7 @@ test('новичок из-за границы приходит несыгран�
   await panel.getByRole('button', { name: /^Согласиться на/ }).click();
   await expect(panel.getByTestId('talk-note')).toContainText('клуб согласен');
   await panel.getByRole('button', { name: 'Предложить контракт' }).click();
-  await expect(panel.getByTestId('talk-note')).toHaveText('контракт подписан, игрок в команде');
-  await panel.getByRole('button', { name: 'Закрыть' }).click();
+  await page.getByTestId('signing-continue').click();
 
   // Сыгранность — в карточке выбранного игрока справа от списка.
   const chemistryOf = async () => {

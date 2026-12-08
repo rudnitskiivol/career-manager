@@ -22,6 +22,7 @@ import { MatchScreen } from './screens/MatchScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
 import { NewCareerScreen } from './screens/NewCareerScreen.tsx';
 import { SeasonScreen } from './screens/SeasonScreen.tsx';
+import { SigningCard } from './components/SigningCard.tsx';
 import { SquadHubScreen } from './screens/SquadHubScreen.tsx';
 import { TacticsScreen, TeamManagementScreen } from './screens/TeamScreens.tsx';
 import { StandingsScreen, TournamentsScreen } from './screens/TableScreen.tsx';
@@ -257,6 +258,7 @@ export function App(): React.JSX.Element {
       )}
       {game.negotiation !== undefined && <NegotiationPanel game={game} />}
       {game.contractTalk !== undefined && <ContractPanel game={game} />}
+      {game.signing !== undefined && <SigningCard game={game} signing={game.signing} />}
       {panel === 'pause' && (
         <PauseMenu game={game} settings={settings} onHelp={toggleHelp} onClose={closePanel} />
       )}

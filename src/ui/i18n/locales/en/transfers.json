@@ -48,5 +48,24 @@
   "incomingCaption": "Offers for club players",
   "incomingEmpty": "No offers for your players yet",
   "dealsCaption": "Completed transfers",
-  "dealsEmpty": "No transfers yet"
+  "dealsEmpty": "No transfers yet",
+  "signing.kicker.buy": "Transfer complete",
+  "signing.kicker.loan": "Loan signed",
+  "signing.kicker.free": "Free agent signed",
+  "signing.kicker.pre": "Pre-contract signed",
+  "signing.fee": "Fee",
+  "signing.free": "Free",
+  "signing.wage": "Wage",
+  "signing.contract": "Contract",
+  "signing.loanUntil": "Loan until the end of the season",
+  "signing.years": {
+    "one": "for {count} season",
+    "other": "for {count} seasons"
+  },
+  "signing.from": "From",
+  "signing.age": {
+    "one": "age {count}",
+    "other": "age {count}"
+  },
+  "signing.preNote": "The player joins in the summer, when his contract runs out"
 }
