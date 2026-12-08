@@ -18,6 +18,8 @@
   "stop.deadline": "Last day of the transfer window",
   "stop.season-end": "The season is over: the off-season is next",
   "stop.fired": "The board has sacked you",
+  "stop.window": "The transfer window is open",
+  "stop.key-injury": "A first-team player is out long-term — see your inbox",
   "window.summer": "summer window open",
   "window.winter": "winter window open",
   "window.closed": "window closed",

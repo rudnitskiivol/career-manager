@@ -9,7 +9,16 @@ import { daysLeftInWindow } from '../transfer/window.ts';
 import type { SeasonState } from './season.ts';
 import { createSeason, isMatchDay, isSeasonFinished, playMatchDay, seasonTable } from './season.ts';
 import type { StopReason } from './day.ts';
-import { advanceDay, continueToStop, playRound, playSeason, restDay, toMatchDay } from './day.ts';
+import {
+  advanceDay,
+  continueToStop,
+  KEY_INJURY_DAYS,
+  playRound,
+  playSeason,
+  restDay,
+  simToEvent,
+  toMatchDay,
+} from './day.ts';
 import { recoveredFitness } from './fitness.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
@@ -131,6 +140,73 @@ describe('быстрая симуляция', () => {
     expect(quick.transfer.deals).toEqual(
       byContinue.season.transfer.deals.filter((deal) => deal.day <= quick.date),
     );
+  });
+});
+
+/** Проход сезона кнопкой «До события»: остановки с днём и письмами, пришедшими с прошлой. */
+function playByEvents(state: SeasonState): {
+  season: SeasonState;
+  stops: { stop: StopReason; before: SeasonState; after: SeasonState }[];
+} {
+  let current = state;
+  const stops: { stop: StopReason; before: SeasonState; after: SeasonState }[] = [];
+  for (;;) {
+    const step = simToEvent(current);
+    stops.push({ stop: step.stop, before: current, after: step.season });
+    current = step.season;
+    if (step.stop === 'season-end') return { season: current, stops };
+  }
+}
+
+const byEvents = playByEvents(fresh);
+
+describe('«До события»', () => {
+  it('детерминировано по seed и не меняет вход', () => {
+    const snapshot = JSON.stringify(fresh);
+    expect(playByEvents(createSeason(league, 2026))).toEqual(byEvents);
+    expect(JSON.stringify(fresh)).toBe(snapshot);
+  });
+
+  it('сезон выходит тем же, что и через «Продолжить»', () => {
+    expect(byEvents.season.date).toBe(seasonEndDay(1));
+    expect(byEvents.season.fixtures).toEqual(byContinue.season.fixtures);
+    expect(byEvents.season.transfer.deals).toEqual(byContinue.season.transfer.deals);
+  });
+
+  it('встаёт на окне, дедлайне и предложениях, но реже, чем идут туры', () => {
+    const reasons = byEvents.stops.map((one) => one.stop);
+    expect(reasons).toContain('window');
+    expect(reasons).toContain('deadline');
+    expect(reasons).toContain('mail');
+    expect(reasons).not.toContain('match-day');
+    // Калибровка: в прогонах seed 1–4 и 2026 — от 9 до 22 остановок на 38 туров.
+    for (const seed of [2026, 1, 2]) {
+      const count = playByEvents(createSeason(generateLeague(dataset, seed), seed)).stops.length;
+      expect(count, `seed ${seed}`).toBeGreaterThanOrEqual(5);
+      expect(count, `seed ${seed}`).toBeLessThanOrEqual(30);
+    }
+  });
+
+  it('встаёт на долгой травме игрока стартового состава и на письме, ждущем ответа', () => {
+    const stops = [byEvents, playByEvents(createSeason(generateLeague(dataset, 1), 1))].flatMap((run) => run.stops);
+    expect(stops.some((one) => one.stop === 'key-injury')).toBe(true);
+    for (const { stop, before, after } of stops) {
+      const arrived = after.mail.letters.slice(before.mail.letters.length);
+      if (stop === 'key-injury') {
+        const club = after.world.clubs.find((one) => one.id === after.managedClubId);
+        expect(
+          arrived.some(
+            (letter) =>
+              letter.kind === 'player-injured' &&
+              (letter.value ?? 0) >= KEY_INJURY_DAYS &&
+              club?.squad.some((player) => player.id === letter.playerId),
+          ),
+        ).toBe(true);
+      }
+      if (stop === 'mail') {
+        expect(arrived.some((letter) => letter.dueDay !== undefined && letter.kind !== 'press-conference')).toBe(true);
+      }
+    }
   });
 });
 

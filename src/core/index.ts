@@ -371,10 +371,13 @@ export {
   advanceDay,
   atSeasonEnd,
   continueToStop,
+  eventStep,
+  KEY_INJURY_DAYS,
   MAX_DAYS_PER_CONTINUE,
   playRound,
   playSeason,
   restDay,
+  simToEvent,
   STOP_REASONS,
   toMatchDay,
 } from './season/day.ts';

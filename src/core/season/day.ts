@@ -38,8 +38,10 @@ import { controlledClubId, isMatchDay, isSeasonFinished, lastRoundDay, playDay, 
  * Почему время остановилось. `match-day` — сегодня тур; `mail` — пришло то,
  * на что нужно ответить; `deadline` — последний день трансферного окна;
  * `season-end` — сезон сыгран и дошёл до 31 мая; `fired` — тренер уволен.
+ * Только у «До события»: `window` — открылось трансферное окно; `key-injury` —
+ * надолго травмирован игрок стартового состава.
  */
-export const STOP_REASONS = ['match-day', 'mail', 'deadline', 'season-end', 'fired'] as const;
+export const STOP_REASONS = ['match-day', 'mail', 'deadline', 'season-end', 'fired', 'window', 'key-injury'] as const;
 
 export type StopReason = (typeof STOP_REASONS)[number];
 
@@ -277,6 +279,82 @@ export function continueToStop(state: SeasonState): Required<DayStep> {
     current = step.season;
   }
   throw new Error(`За ${MAX_DAYS_PER_CONTINUE} дней не нашлось ни одной остановки`);
+}
+
+/** С какой травмы игрок основы останавливает «До события»: лёгкие ушибы не в счёт. */
+export const KEY_INJURY_DAYS = 14;
+
+/**
+ * Новости шага, ради которых «До события» встаёт: письмо с ответом, окно, травма
+ * основы. Пресс-конференции не останавливают: они после каждого второго тура, а
+ * пропущенная равна молчанию — кнопка иначе стала бы «следующим туром».
+ */
+function eventStop(before: SeasonState, after: SeasonState): StopReason | undefined {
+  const fresh = after.mail.letters.slice(before.mail.letters.length);
+  if (fresh.some((letter) => letter.dueDay !== undefined && letter.kind !== 'press-conference')) {
+    return 'mail';
+  }
+  if (before.career.employed && !after.career.employed) {
+    return 'fired';
+  }
+  const starters = new Set(
+    before.world.clubs.find((club) => club.id === before.managedClubId)?.tactics.lineup ?? [],
+  );
+  if (
+    fresh.some(
+      (letter) =>
+        letter.kind === 'player-injured' &&
+        (letter.value ?? 0) >= KEY_INJURY_DAYS &&
+        letter.playerId !== undefined &&
+        starters.has(letter.playerId),
+    )
+  ) {
+    return 'key-injury';
+  }
+  return fresh.some((letter) => letter.kind === 'window-opened') ? 'window' : undefined;
+}
+
+/**
+ * Шаг «До события»: дни до тура и его матчи, если раньше ничто не потребовало
+ * решения. Тур играется быстрой симуляцией, как у `playRound`, поэтому сезон
+ * выходит тем же при любом способе прохождения.
+ */
+export function eventStep(state: SeasonState): DayStep {
+  let current = state;
+  for (let day = 0; day <= MAX_DAYS_PER_CONTINUE; day += 1) {
+    if (isMatchDay(current)) {
+      const played = playMatchDay(current);
+      const stop = eventStop(current, played);
+      return stop === undefined ? { season: played } : { season: played, stop };
+    }
+    const step = advanceDay(current);
+    if (step.stop === 'season-end') {
+      return step;
+    }
+    // День тура не повод вставать: его матчи сыграет следующий виток. Почту
+    // «До события» разбирает сама — не всякое письмо с ответом её останавливает.
+    const dayStop = step.stop === 'match-day' || step.stop === 'mail' ? undefined : step.stop;
+    const stop = dayStop ?? eventStop(current, step.season);
+    if (stop !== undefined) {
+      return { season: step.season, stop };
+    }
+    current = step.season;
+  }
+  throw new Error(`За ${MAX_DAYS_PER_CONTINUE} дней не нашлось ни тура, ни события`);
+}
+
+/** «До события»: туры играются, пока не случится то, на что тренеру стоит посмотреть. */
+export function simToEvent(state: SeasonState): Required<DayStep> {
+  let current = state;
+  // Тур за виток: больше витков, чем дней в сезоне, не бывает.
+  for (let round = 0; round <= MAX_DAYS_PER_CONTINUE; round += 1) {
+    const step = eventStep(current);
+    if (step.stop !== undefined) {
+      return { season: step.season, stop: step.stop };
+    }
+    current = step.season;
+  }
+  throw new Error(`За ${MAX_DAYS_PER_CONTINUE} туров не нашлось ни одного события`);
 }
 
 /** Сезон в день следующего тура: дни идут без остановок на почту и дедлайны. */
