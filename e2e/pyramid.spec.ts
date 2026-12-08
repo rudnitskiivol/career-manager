@@ -1,11 +1,13 @@
 /**
  * Пирамида: карьера во втором дивизионе Англии. При seed и тренере по
- * умолчанию Bramley Town занимает пятое место и выигрывает плей-офф —
- * тест проходит сезон и проверяет повышение на экранах. Если смена движка
- * или баланса сдвинет этот исход, клуб выбирается заново: раньше им был
- * FC Lindhaven, затем Bramley Town; исходы сдвигали сыгранность
- * (итерация 29), мораль от трансферов (итерация 35) и вес класса в xG
- * (итерация 38).
+ * умолчанию Bramley Town выигрывает дивизион и поднимается напрямую, а
+ * плей-офф за третье место играют другие — тест проходит сезон и проверяет
+ * повышение и плей-офф на экранах. Если смена движка или баланса сдвинет
+ * этот исход, клуб выбирается заново: раньше им был FC Lindhaven, затем
+ * Bramley Town через плей-офф с пятого места; исходы сдвигали сыгранность
+ * (итерация 29), мораль от трансферов (итерация 35), вес класса в xG
+ * (итерация 38) и автосостав без жадности по слотам (итерация 41) — с ним
+ * ни один клуб из зоны плей-офф этот плей-офф не выигрывает.
  */
 import { expect, test } from '@playwright/test';
 import { open, openSection, wholeSeason } from './nav.ts';
@@ -49,12 +51,12 @@ test('сезон во втором дивизионе заканчивается
 
   await open(page, 'Таблица');
   const table = page.getByRole('table', { name: 'Таблица лиги' });
-  await expect(table.getByRole('row').nth(5)).toContainText('Bramley Town');
+  await expect(table.getByRole('row').nth(1)).toContainText('Bramley Town');
   await expect(page.getByRole('list', { name: 'Зоны таблицы' })).toHaveText(/повышение.*плей-офф.*вылет/s);
-  // Плей-офф дивизиона: два полуфинала и финал, клуб прошёл оба раунда.
+  // Плей-офф дивизиона: два полуфинала и финал, без клуба — он поднялся напрямую.
   const playoff = page.getByRole('table', { name: 'Матчи плей-офф' });
   await expect(playoff.getByRole('row')).toHaveCount(4);
-  await expect(playoff.getByRole('row').filter({ hasText: 'финал' }).last()).toContainText(/BRA$/);
+  await expect(playoff).not.toContainText('BRA');
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/table-division.png`, fullPage: true });
 
   await divisions.getByRole('button', { name: 'Высший дивизион' }).click();
@@ -68,9 +70,9 @@ test('сезон во втором дивизионе заканчивается
   // Англия: по три вниз из высшего и первого, по три наверх из первого и
   // второго; у пяти стран из двух дивизионов — по три в каждую сторону.
   await expect(moves.getByRole('row')).toHaveCount(1 + 12 + 5 * 6);
-  await expect(moves.getByRole('row').filter({ hasText: 'Bramley Town' })).toContainText(
-    'Первый дивизионВысший дивизионповышение через плей-офф',
-  );
+  const promoted = moves.getByRole('row').filter({ hasText: 'Bramley Town' });
+  await expect(promoted).toContainText('Первый дивизионВысший дивизионповышение');
+  await expect(promoted).not.toContainText('через плей-офф');
   const history = page.getByRole('table', { name: 'Итоги сезонов' });
   await expect(history.getByRole('row').nth(1)).toContainText('повышение');
   await page.screenshot({ path: `artifacts/screens/${info.project.name}/season-promotion.png`, fullPage: true });
