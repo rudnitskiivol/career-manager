@@ -6,11 +6,12 @@
  * Сделки между ИИ исполняются сразу, предложения по игрокам клуба игрока ждут
  * его ответа во входящих.
  */
-import type { ClubId, League } from '../model/types.ts';
+import type { Club, ClubId, League } from '../model/types.ts';
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
 import { applyDeal } from './apply.ts';
-import { bestTarget } from './market.ts';
+import type { MarketEntry } from './market.ts';
+import { bestTarget, bestTargetIn } from './market.ts';
 import { checkOffer, dealOfOffer, respondToOffer } from './offer.ts';
 import type { TransferDeal, TransferKind, TransferOffer, TransferState } from './types.ts';
 import { offerId } from './types.ts';
@@ -19,6 +20,14 @@ import { willJoin } from './value.ts';
 
 /** Сколько клубов в среднем выходит на рынок за неделю открытого окна. */
 export const AI_BUYERS_PER_WEEK = 3;
+
+/**
+ * Раз в столько дней открытого окна (в среднем) какой-то ИИ-клуб присматривается
+ * именно к составу тренера. Лучшую цель покупатель ищет по всему миру, и в мире
+ * из сотен клубов клуб тренера почти никогда не оказывается лучшим — без этого
+ * интереса предложений за его игроков нет, как в плейтесте 2026-12.
+ */
+export const INTEREST_DAYS = 14;
 
 /** Через сколько дней непринятое предложение снимается. */
 export const OFFER_LIFETIME_DAYS = 14;
@@ -61,25 +70,23 @@ export function runMarketDay<T extends League>(
   let current = league;
   const deals: TransferDeal[] = [...transfer.deals];
   let no = transfer.nextOfferNo;
-  if (rng.nextInt(1, 7) > AI_BUYERS_PER_WEEK) {
-    return { world: league, transfer: { ...transfer, incoming } };
-  }
-  const buyers = shuffle(
-    rng,
-    league.clubs.map((club) => club.id),
-  )
-    .filter((id) => id !== managedClubId)
-    .slice(0, 1);
+  const buyers =
+    rng.nextInt(1, 7) > AI_BUYERS_PER_WEEK
+      ? []
+      : shuffle(
+          rng,
+          league.clubs.map((club) => club.id),
+        )
+          .filter((id) => id !== managedClubId)
+          .slice(0, 1);
 
-  for (const buyerId of buyers) {
-    const buyer = current.clubs.find((club) => club.id === buyerId);
-    if (buyer === undefined) {
-      continue;
-    }
-    const target = bestTarget(current, buyer);
-    if (target === undefined || incoming.some((one) => one.playerId === target.player.id)) {
-      continue;
-    }
+  const settle = (deal: TransferDeal): void => {
+    current = applyDeal(current, deal);
+    deals.push(deal);
+  };
+
+  /** Предложение покупателя: игроку тренера — во входящие, между ИИ — сделка сразу. */
+  const approach = (buyer: Club, target: MarketEntry): void => {
     const seller = current.clubs.find((club) => club.id === target.clubId);
     // На покупку вниз по пирамиде игрок может не согласиться, на аренду — согласиться.
     const buyRefused = seller !== undefined && !willJoin(current, seller, buyer, target.player, 'buy');
@@ -104,21 +111,49 @@ export function runMarketDay<T extends League>(
       const deal = triggered ? dealOfOffer(current, offer) : undefined;
       if (deal === undefined) {
         incoming.push(offer);
-        continue;
+        return;
       }
-      current = applyDeal(current, deal);
-      deals.push(deal);
-      continue;
+      settle(deal);
+      return;
     }
     if (respondToOffer(current, offer).status !== 'accepted') {
-      continue;
+      return;
     }
     const deal = dealOfOffer(current, offer);
     if (deal === undefined) {
+      return;
+    }
+    settle(deal);
+  };
+
+  for (const buyerId of buyers) {
+    const buyer = current.clubs.find((club) => club.id === buyerId);
+    if (buyer === undefined) {
       continue;
     }
-    current = applyDeal(current, deal);
-    deals.push(deal);
+    const target = bestTarget(current, buyer);
+    if (target === undefined || incoming.some((one) => one.playerId === target.player.id)) {
+      continue;
+    }
+    approach(buyer, target);
+  }
+
+  // Интерес к составу тренера: первый по жребию клуб, которому есть кого у него взять.
+  if (managedClubId !== '' && rng.nextInt(1, INTEREST_DAYS) === 1) {
+    for (const suitorId of shuffle(
+      rng,
+      current.clubs.map((club) => club.id),
+    )) {
+      const suitor = current.clubs.find((club) => club.id === suitorId);
+      const target = suitor === undefined ? undefined : bestTargetIn(current, suitor, managedClubId);
+      if (suitor === undefined || target === undefined) {
+        continue;
+      }
+      if (!incoming.some((one) => one.playerId === target.player.id)) {
+        approach(suitor, target);
+      }
+      break;
+    }
   }
 
   return { world: current, transfer: { ...transfer, incoming, deals, nextOfferNo: no } };

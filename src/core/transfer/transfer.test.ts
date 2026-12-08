@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { gateEarnings } from '../season/finance.ts';
+import builtinJson from '../../../data/leagues/builtin.json';
 import datasetJson from '../../../data/leagues/default.json';
-import { parseLeagueDataset } from '../data/dataset.ts';
+import { datasetCoefficients, parseLeagueDataset, worldOfDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import type { Club, League, Player } from '../model/types.ts';
 import { createRng } from '../random/rng.ts';
@@ -210,6 +211,27 @@ describe('рынок ИИ', () => {
       expect(deal.fromClubId).not.toBe(managedId);
     }
   });
+
+  it('в мире из многих стран ИИ присматривается к составу тренера: предложения приходят каждый сезон', () => {
+    const builtin = parseLeagueDataset(builtinJson);
+    const counts: number[] = [];
+    for (const seed of [1, 2, 3]) {
+      const generated = generateLeague(builtin, seed);
+      const club = generated.clubs.find((one) => one.name === 'Hollowbrook FC') as Club;
+      const start = createSeason(worldOfDataset(builtin, generated), seed, club.id, 1, undefined, datasetCoefficients(builtin));
+      const played = playSeason(start);
+      const own = new Set(
+        [start, played].flatMap((state) => clubById(state.world, club.id).squad.map((player) => player.id)),
+      );
+      const offers = played.mail.letters.filter((letter) => letter.kind === 'offer-received');
+      expect(offers.every((letter) => letter.playerId !== undefined && own.has(letter.playerId))).toBe(true);
+      counts.push(offers.length);
+    }
+    // До интереса к составу тренера в мире из 244 клубов — 0–1 предложение за сезон.
+    // Калибровка: seed 1–3 — от 2 до 6.
+    expect(Math.min(...counts), counts.join()).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...counts), counts.join()).toBeLessThanOrEqual(12);
+  }, 60_000);
 
   it('составы всех клубов остаются в допустимых границах', () => {
     const played = playSeason(fresh);

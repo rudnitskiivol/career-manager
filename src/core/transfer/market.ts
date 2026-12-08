@@ -43,18 +43,15 @@ function compareEntries(a: MarketEntry, b: MarketEntry): number {
 
 /** Все игроки других клубов, которых владелец готов отпустить. */
 export function marketEntries(league: League, buyerId: ClubId): MarketEntry[] {
-  const entries: MarketEntry[] = [];
-  for (const club of league.clubs) {
-    if (club.id === buyerId) {
-      continue;
-    }
-    for (const player of club.squad) {
-      if (canRelease(club, player)) {
-        entries.push(entryOf(club, player));
-      }
-    }
-  }
-  return entries.sort(compareEntries);
+  return league.clubs
+    .filter((club) => club.id !== buyerId)
+    .flatMap(clubEntries)
+    .sort(compareEntries);
+}
+
+/** Игроки одного клуба, которых владелец готов отпустить; без порядка. */
+export function clubEntries(club: Club): MarketEntry[] {
+  return club.squad.filter((player) => canRelease(club, player)).map((player) => entryOf(club, player));
 }
 
 /** Насколько игрок усилит позицию покупателя: разница с его лучшим на позиции. */
@@ -70,12 +67,27 @@ export const UPGRADE_MARGIN = 3;
  * помещаются в бюджет. При равном усилении берётся более сильный игрок.
  */
 export function bestTarget(league: League, buyer: Club): MarketEntry | undefined {
+  return pickTarget(league, buyer, marketEntries(league, buyer.id));
+}
+
+/** Лучшая цель покупателя в составе одного клуба: так ИИ присматривается к игрокам тренера. */
+export function bestTargetIn(league: League, buyer: Club, sellerId: ClubId): MarketEntry | undefined {
+  const seller = league.clubs.find((club) => club.id === sellerId);
+  if (seller === undefined || seller.id === buyer.id) {
+    return undefined;
+  }
+  return pickTarget(league, buyer, clubEntries(seller));
+}
+
+function pickTarget(league: League, buyer: Club, entries: readonly MarketEntry[]): MarketEntry | undefined {
   let best: MarketEntry | undefined;
   let bestGain = UPGRADE_MARGIN - 1;
-  for (const entry of marketEntries(league, buyer.id)) {
+  for (const entry of entries) {
     const gain = upgradeGain(buyer, entry.player);
+    // При равном усилении — тот, кто выше в списке рынка.
+    const better = gain > bestGain || (gain === bestGain && best !== undefined && compareEntries(entry, best) < 0);
     if (
-      gain <= bestGain ||
+      !better ||
       entry.price > buyer.budget.transfer ||
       entry.wage > buyer.budget.wage
     ) {
