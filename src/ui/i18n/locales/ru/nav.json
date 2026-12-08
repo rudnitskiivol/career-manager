@@ -13,7 +13,7 @@
   "key.space": "Пробел",
   "action.continue": "Продолжить",
   "action.quick": "Быстрая симуляция",
-  "action.season": "Сыграть сезон",
+  "action.toEvent": "До события",
   "action.newSeason": "Новый сезон",
   "action.prev": "Предыдущий раздел",
   "action.next": "Следующий раздел",

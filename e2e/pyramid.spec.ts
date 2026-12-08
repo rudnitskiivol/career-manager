@@ -47,7 +47,7 @@ test('сезон во втором дивизионе заканчивается
   await openSection(page, 'Центр');
 
   await wholeSeason(page);
-  await expect(page.getByText('сезон завершён')).toBeVisible();
+  await expect(page.getByTestId('season-note').filter({ hasText: 'сезон завершён' })).toBeVisible();
 
   await open(page, 'Таблица');
   const table = page.getByRole('table', { name: 'Таблица лиги' });

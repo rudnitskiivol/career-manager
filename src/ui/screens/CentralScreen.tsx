@@ -146,12 +146,12 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
     padAction('B', 'menu:close', t('nav.close'), () => setMenu(false), menu),
     { ...padAction('X', primary.id, primary.title, primary.run, !locked, false), alt: 'Space' },
     {
-      id: 'season:whole',
-      title: t('nav.action.season'),
+      id: 'season:to-event',
+      title: t('nav.action.toEvent'),
       code: 'Space',
       shift: true,
-      enabled: !finished && !locked,
-      run: game.wholeSeason,
+      enabled: !seasonOver && !locked,
+      run: game.toEvent,
     },
     // Новый сезон с клавиатуры (N) — как пункт меню, когда туры сыграны.
     {
@@ -234,13 +234,14 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
                   type="button"
                   role="menuitem"
                   className="menu__item"
-                  disabled={finished || locked}
+                  disabled={seasonOver || locked}
+                  data-testid="sim-to-event"
                   onClick={() => {
                     setMenu(false);
-                    game.wholeSeason();
+                    game.toEvent();
                   }}
                 >
-                  {t('nav.action.season')}
+                  {t('nav.action.toEvent')}
                 </button>
                 {finished && !seasonOver && (
                   <button

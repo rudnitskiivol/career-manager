@@ -13,7 +13,7 @@
   "key.space": "Space",
   "action.continue": "Continue",
   "action.quick": "Quick sim",
-  "action.season": "Sim season",
+  "action.toEvent": "Sim to next event",
   "action.newSeason": "New season",
   "action.prev": "Previous section",
   "action.next": "Next section",

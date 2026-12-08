@@ -5,7 +5,7 @@
   "roundRunning": "Matchday in progress",
   "fullTime": "Full time",
   "minute": "{minute}′",
-  "season": "Season simulation",
+  "season": "Simulating to next event",
   "round": "Matchday {round} of {total}",
   "datePlace": "{date} · position {place}",
   "stop": "Stop",

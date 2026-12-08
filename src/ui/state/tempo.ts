@@ -2,15 +2,14 @@
  * Темп симуляции. Интерфейс проходит те же шаги ядра, что и мгновенные
  * действия, только по одному на таймер: время в игре идёт заметно, как в
  * консольном карьерном режиме. Итог совпадает с `continueToStop`, `playRound`
- * и `playSeason` — меняется только то, сколько ждать.
+ * и `simToEvent` — меняется только то, сколько ждать.
  */
 import type { ClubId, Fixture, SeasonState, StopReason } from '@core/index';
 import {
   advanceDay,
   continueToStop,
-  isSeasonFinished,
+  eventStep,
   MINUTES_PER_MATCH,
-  playRound,
 } from '@core/index';
 import { t } from '../i18n/index.ts';
 
@@ -29,7 +28,7 @@ interface TempoTiming {
   readonly minute: number;
   /** Сколько держится итоговый счёт или экран межсезонья. */
   readonly hold: number;
-  /** Один тур «Сыграть сезон». */
+  /** Один тур «До события». */
   readonly round: number;
 }
 
@@ -109,8 +108,10 @@ export function stepBusy(paced: Paced): Paced {
             busy: { ...busy, minute: Math.min(busy.minute + SIM_MINUTE_STEP, MINUTES_PER_MATCH) },
           };
     case 'season': {
-      const next = playRound(season);
-      return { season: next, stop: undefined, busy: isSeasonFinished(next) ? undefined : busy };
+      const step = eventStep(season);
+      return step.stop === undefined
+        ? { season: step.season, stop: undefined, busy }
+        : { season: step.season, stop: step.stop, busy: undefined };
     }
     case 'offseason':
       return { season: busy.target, stop: undefined, busy: undefined };

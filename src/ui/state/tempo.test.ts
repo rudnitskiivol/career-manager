@@ -9,7 +9,7 @@ import {
   MINUTES_PER_MATCH,
   parseLeagueDataset,
   playRound,
-  playSeason,
+  simToEvent,
   toMatchDay,
 } from '@core/index';
 import type { Paced } from './tempo.ts';
@@ -84,11 +84,13 @@ describe('темп симуляции', () => {
     });
   });
 
-  it('сезон тур за туром совпадает с мгновенным и останавливается по просьбе', () => {
+  it('«До события» тур за туром совпадает с мгновенным и останавливается по просьбе', () => {
     const start: Paced = { season: fresh, stop: undefined, busy: { kind: 'season', fromRound: 1 } };
     const { paced, steps } = runOut(start);
-    expect(paced.season).toEqual(playSeason(fresh));
-    expect(steps).toBe(38);
+    const instant = simToEvent(fresh);
+    expect(paced.season).toEqual(instant.season);
+    expect(paced.stop).toBe(instant.stop);
+    expect(steps).toBeGreaterThan(1);
     const stopped: SeasonState = skipBusy(stepBusy(start)).season;
     expect(stopped.nextRound).toBe(2);
   });

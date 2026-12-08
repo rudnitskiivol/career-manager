@@ -48,7 +48,7 @@ test('клуб проходит этап лиги еврокубка', async ({ 
 
   await open(page, 'Хаб');
   await wholeSeason(page);
-  await expect(page.getByText('сезон завершён')).toBeVisible();
+  await expect(page.getByTestId('season-note').filter({ hasText: 'сезон завершён' })).toBeVisible();
 
   await open(page, 'Турниры');
   await tournaments.getByRole('button', { name: 'Лига Континента' }).click();

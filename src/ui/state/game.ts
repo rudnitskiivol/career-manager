@@ -48,12 +48,12 @@ import {
   worldOfDataset,
   parseSave,
   playRound,
-  playSeason,
   rejectIncoming,
   rejectJob,
   restoreLive,
   runOffseason,
   seedFromString,
+  simToEvent,
   serializeSave,
   setClubTactics,
   setManagerStyle,
@@ -244,7 +244,8 @@ export interface GameApi extends Game {
   /** «Продолжить»: дни идут до ближайшего события, которое требует решения. */
   readonly continueDay: () => void;
   readonly nextRound: () => void;
-  readonly wholeSeason: () => void;
+  /** «До события»: туры играются, пока не придёт предложение, окно, травма основы или конец сезона. */
+  readonly toEvent: () => void;
   /** Прервать идущую симуляцию: дни и матч досчитываются, сезон встаёт после тура. */
   readonly skipSim: () => void;
   /** Начальный свисток матча управляемого клуба: открывается экран живого матча. */
@@ -548,7 +549,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     }));
   }, [paced, begin]);
 
-  const wholeSeason = useCallback(() => {
+  const toEvent = useCallback(() => {
     if (paced) {
       begin((current) => ({
         kind: 'season',
@@ -557,11 +558,10 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       return;
     }
     autosaveArmed.current = true;
-    setGame((current) => ({
-      ...current,
-      season: playSeason(current.season),
-      stop: undefined,
-    }));
+    setGame((current) => {
+      const step = simToEvent(current.season);
+      return { ...current, season: step.season, stop: step.stop };
+    });
   }, [paced, begin]);
 
   const newSeason = useCallback(() => {
@@ -947,7 +947,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       readAllMail,
       continueDay,
       nextRound,
-      wholeSeason,
+      toEvent,
       skipSim,
       beginLive,
       liveMinutes,
@@ -1018,7 +1018,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       readAllMail,
       continueDay,
       nextRound,
-      wholeSeason,
+      toEvent,
       skipSim,
       beginLive,
       liveMinutes,

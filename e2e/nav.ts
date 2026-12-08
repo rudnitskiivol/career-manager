@@ -4,6 +4,7 @@
  * экранов сохраняются, чтобы сценарии читались как раньше.
  */
 import type { Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 const SECTIONS = ['Центр', 'Уведомления', 'Состав', 'Трансферы', 'Академия', 'Офис'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -104,13 +105,24 @@ export async function playLive(page: Page): Promise<void> {
 }
 
 /** Вторичные действия симуляции — в меню рядом с «Продолжить». */
-export async function simMenu(page: Page, item: 'Сыграть сезон' | 'Новый сезон') {
+export async function simMenu(page: Page, item: 'До события' | 'Новый сезон') {
   await page.getByTestId('sim-menu').click();
   return page.getByRole('menuitem', { name: item });
 }
 
+/** Одно нажатие «До события»: туры до ближайшей остановки. */
+export async function toEvent(page: Page): Promise<void> {
+  await (await simMenu(page, 'До события')).click();
+}
+
+/** Сезон до 31 мая: «До события», пока главная кнопка не станет «Новым сезоном». */
 export async function wholeSeason(page: Page): Promise<void> {
-  await (await simMenu(page, 'Сыграть сезон')).click();
+  const done = page.getByTestId('advance').filter({ hasText: 'Новый сезон' });
+  // Остановок за сезон — около двух десятков; запас на случай щедрого рынка.
+  for (let press = 0; press < 80 && !(await done.isVisible()); press += 1) {
+    await toEvent(page);
+  }
+  await expect(done).toBeVisible();
 }
 
 /** Разбор сезона: главная кнопка «Новый сезон» после последнего дня сезона, раньше — пункт меню. */

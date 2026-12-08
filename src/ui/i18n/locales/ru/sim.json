@@ -5,7 +5,7 @@
   "roundRunning": "Тур идёт",
   "fullTime": "Финальный свисток",
   "minute": "{minute}′",
-  "season": "Симуляция сезона",
+  "season": "Симуляция до события",
   "round": "Тур {round} из {total}",
   "datePlace": "{date} · место {place}",
   "stop": "Остановить",

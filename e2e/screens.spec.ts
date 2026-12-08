@@ -14,6 +14,7 @@ import {
   resultCard,
   simMenu,
   stepFilter,
+  toEvent,
   wholeSeason,
 } from './nav.ts';
 
@@ -187,24 +188,22 @@ test('навигация открывает все экраны', async ({ page 
   await shot(page, info, 'table-empty');
 });
 
-test('сезон симулируется одной кнопкой', async ({ page }, info) => {
-  await wholeSeason(page);
-  await expect(page.getByText('сезон завершён')).toBeVisible();
-  // Туры сыграны, но до 31 мая ещё есть дни: главная кнопка — «Продолжить».
-  await expect(matchDayButton(page)).toHaveCount(0);
-  // Вторичные действия симуляции — в меню рядом с «Продолжить».
-  await expect(await simMenu(page, 'Сыграть сезон')).toBeDisabled();
-  await page.keyboard.press('Escape');
-  // До 31 мая: по пути может прийти письмо от игрока — тогда жмём дальше.
+test('сезон симулируется кнопкой «До события»', async ({ page }, info) => {
+  // «До события» играет туры, пока не придёт предложение, окно, травма основы или дедлайн.
+  await toEvent(page);
   const stop = page.getByTestId('stop-note');
-  for (let step = 0; step < 5; step += 1) {
-    await page.getByRole('button', { name: 'Продолжить' }).click();
-    if ((await stop.textContent()) === 'Сезон завершён: впереди межсезонье') break;
-  }
+  await expect(stop).toBeVisible();
+  await expect(stop).not.toHaveText('Сезон завершён: впереди межсезонье');
+  await expect(page.getByText(/^1 августа 2026 · /)).toHaveCount(0);
+
+  await wholeSeason(page);
+  await expect(page.getByTestId('season-note').filter({ hasText: 'сезон завершён' })).toBeVisible();
   await expect(stop).toHaveText('Сезон завершён: впереди межсезонье');
   await expect(page.getByText(/^31 мая 2027 · /)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Продолжить' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Новый сезон' })).toBeEnabled();
+  await expect(await simMenu(page, 'До события')).toBeDisabled();
+  await page.keyboard.press('Escape');
   await shot(page, info, 'hub-finished');
 
   await open(page, 'Таблица');
@@ -1021,8 +1020,12 @@ test('сезон проходится с клавиатуры', async ({ page })
   await expect(page.getByTestId('stop-note')).toBeVisible();
   await expect(page.getByText(/^1 августа 2026 · /)).toHaveCount(0);
 
-  await page.keyboard.press('Shift+Space');
-  await expect(page.getByText('сезон завершён')).toBeVisible();
+  // Shift+Пробел — «До события»: туры до ближайшей остановки, и так до конца сезона.
+  const finished = page.getByTestId('season-note').filter({ hasText: 'сезон завершён' });
+  for (let press = 0; press < 80 && !(await finished.isVisible()); press += 1) {
+    await page.keyboard.press('Shift+Space');
+  }
+  await expect(finished).toBeVisible();
 
   await page.keyboard.press('KeyN');
   // N открывает разбор сезона; фокус на «Начать новый сезон», Enter запускает межсезонье.
@@ -1270,15 +1273,15 @@ test('обычный темп: дни идут заметно, матч и се�
   await shot(page, info, 'sim-days');
   await expect(page.getByTestId('sim-days')).toBeHidden({ timeout: 10000 });
 
-  // Сезон — тур за туром; «Остановить» прерывает его после текущего тура.
-  await wholeSeason(page);
+  // «До события» — тур за туром; «Остановить» прерывает её после текущего тура.
+  await toEvent(page);
   const season = page.getByTestId('sim-season');
   await expect(season).toBeVisible();
   await expect(season).toContainText('Тур');
   await shot(page, info, 'sim-season');
   await season.getByRole('button', { name: 'Остановить' }).click();
   await expect(season).toBeHidden();
-  await expect(await simMenu(page, 'Сыграть сезон')).toBeEnabled();
+  await expect(await simMenu(page, 'До события')).toBeEnabled();
 });
 
 /**
