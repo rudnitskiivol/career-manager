@@ -15,6 +15,17 @@ import type { ClubLike } from './Crest.tsx';
 import { Crest } from './Crest.tsx';
 import { useI18n } from '../i18n/index.ts';
 
+/**
+ * После выбора раздела мышью фокус переходит на главную карточку раздела:
+ * иначе он остаётся на вкладке, и Enter снова открывает раздел, а не карточку.
+ */
+function enterSection(): void {
+  requestAnimationFrame(() => {
+    const target = document.querySelector<HTMLElement>('main [data-primary]');
+    target?.focus({ preventScroll: true });
+  });
+}
+
 /** Знак игры слева в шапке: своё оформление, не логотип EA. */
 export function Brand(): React.JSX.Element {
   return (
@@ -146,7 +157,10 @@ export function SectionTabs({
               type="button"
               className="sections__tab"
               aria-current={current === section ? 'page' : undefined}
-              onClick={() => onOpen(section)}
+              onClick={() => {
+                onOpen(section);
+                enterSection();
+              }}
             >
               {sectionTitle(section)}
               {section === 'inbox' && unread > 0 && (

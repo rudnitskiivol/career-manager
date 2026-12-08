@@ -195,6 +195,11 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
         ? t('central.windowLast')
         : t('central.windowOpen', { count: windowLeft }),
   ].filter((part) => part !== undefined);
+  // Остановка «письмо ждёт ответа» устаревает, как только на письмо ответили.
+  const showStop =
+    game.stop !== undefined &&
+    !idle &&
+    (game.stop !== 'mail' || season.mail.letters.some((letter) => isAwaitingReply(letter)));
 
   return (
     <div className="central">
@@ -206,7 +211,7 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
           {seasonNote}
         </p>
         {subline.length > 0 && <p className="central__sub">{subline.join(' · ')}</p>}
-        {game.stop !== undefined && !idle && (
+        {showStop && (
           <p className="central__stop" role="status" data-testid="stop-note">
             {stopText(game.stop)}
           </p>

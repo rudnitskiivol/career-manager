@@ -10,6 +10,8 @@
   --color-surface: rgba(22, 36, 41, 0.88);
   --color-surface-2: rgba(255, 255, 255, 0.05);
   --color-surface-3: rgba(255, 255, 255, 0.08);
+  /** Выпадающие меню поверх содержимого: непрозрачный фон, иначе строка под ним просвечивает. */
+  --color-popover: #172a30;
   --color-line: #27383e;
   --color-rule: #34454b;
   --color-text: #e8eef0;
@@ -107,6 +109,7 @@
   --color-surface: rgba(255, 255, 255, 0.94);
   --color-surface-2: rgba(10, 40, 45, 0.05);
   --color-surface-3: rgba(10, 40, 45, 0.09);
+  --color-popover: #ffffff;
   --color-line: #cfdcdf;
   --color-rule: #b8c9cd;
   --color-text: #122024;
@@ -140,6 +143,7 @@
   --color-surface: #000000;
   --color-surface-2: #1a1a1a;
   --color-surface-3: #262626;
+  --color-popover: #1a1a1a;
   --color-line: #ffffff;
   --color-rule: #ffffff;
   --color-text: #ffffff;
