@@ -922,7 +922,7 @@ test('клавиши открывают разделы и панель спра�
   await page.keyboard.press('KeyQ');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Трансферы');
   // Любой экран — за два нажатия: раздел и карточка.
-  await page.getByTestId('carousel-enter').click();
+  await page.getByTestId('carousel-open').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Поиск игроков');
   await expect(page.getByTestId('card-search')).toHaveCount(0);
   await page.keyboard.press('Escape');
