@@ -122,8 +122,10 @@ export function TargetSide({
         <Portrait player={player} club={club} size={84} />
         <span className="hub-side__name">
           <span className="hx hub-side__ovr">
-            <b style={{ color: ratingColor(estimate.overall.low) }}>{rangeText(estimate.overall)}</b>{' '}
-            <span className="dim">|</span> {positionLabel(player.position)}
+            <b className="rchip" style={{ background: ratingColor(estimate.overall.low) }}>
+              {rangeText(estimate.overall)}
+            </b>{' '}
+            {positionLabel(player.position)}
           </span>
           <span className="mut">{first}</span>
           <span className="hx hub-side__last">

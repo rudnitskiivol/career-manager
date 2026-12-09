@@ -101,11 +101,8 @@ export function PlayerCard({
   return (
     <div className={compact ? 'player-card player-card--compact' : 'player-card'}>
       <span className="player-card__rating">
-        <span className="player-card__overall" data-testid="player-overall" style={{ color: ratingColor(low) }}>
+        <span className="rchip player-card__overall" data-testid="player-overall" style={{ background: ratingColor(low) }}>
           {overall}
-        </span>
-        <span className="player-card__bar" aria-hidden="true">
-          |
         </span>
         <span className="player-card__position">{positionLabel(player.position)}</span>
         <ShirtNumber number={player.number} />

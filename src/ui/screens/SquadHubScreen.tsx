@@ -79,7 +79,9 @@ function Side({ club, player }: { readonly club: Club; readonly player: Player }
         <Portrait player={player} club={club} size={84} />
         <span className="hub-side__name">
           <span className="hx hub-side__ovr">
-            <b style={{ color: ratingColor(player.overall) }}>{player.overall}</b> <span className="dim">|</span>{' '}
+            <b className="rchip" style={{ background: ratingColor(player.overall) }}>
+              {player.overall}
+            </b>{' '}
             {positionLabel(player.position)}
           </span>
           <span className="mut">{first}</span>

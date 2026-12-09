@@ -485,6 +485,18 @@ h3 {
   color: var(--color-text);
 }
 
+/* Рейтинг плашкой: цвет силы фоном, тёмные цифры — подпись «74 ВРТ» над фамилией. */
+.rchip {
+  display: inline-block;
+  min-width: 1.9em;
+  padding: 0 0.22em;
+  border-radius: 3px;
+  color: #0e1114;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  text-align: center;
+}
+
 .stars {
   color: var(--color-draw);
   letter-spacing: 1px;
@@ -2257,7 +2269,7 @@ h3 {
   box-shadow: var(--shadow-panel);
 }
 
-/* Карточка игрока: «OVR | POS», имя мелко, ФАМИЛИЯ крупно, портрет. */
+/* Карточка игрока: рейтинг плашкой цвета силы и позиция, имя мелко, фамилия крупно, портрет. */
 .player-card {
   display: flex;
   flex-direction: column;
@@ -2276,10 +2288,6 @@ h3 {
 
 .player-card__overall {
   font-variant-numeric: tabular-nums;
-}
-
-.player-card__bar {
-  color: var(--color-dim);
 }
 
 .player-card__rating .shirt-number {

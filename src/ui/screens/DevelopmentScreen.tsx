@@ -136,7 +136,9 @@ export function DevelopmentScreen({ game }: { readonly game: GameApi }): React.J
                 <Portrait player={current} club={club} size={64} />
                 <span className="hub-side__name">
                   <span className="hx hub-side__ovr">
-                    <b style={{ color: ratingColor(current.overall) }}>{current.overall}</b> <span className="dim">|</span>{' '}
+                    <b className="rchip" style={{ background: ratingColor(current.overall) }}>
+                      {current.overall}
+                    </b>{' '}
                     {positionLabel(current.position)}
                   </span>
                   <span className="hx hub-side__last">{nameParts(current.name).last}</span>

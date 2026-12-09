@@ -76,7 +76,9 @@ export function SigningCard({ game, signing }: { readonly game: GameApi; readonl
           <span className="hx signing__last">{last}</span>
         </span>
         <span className="signing__badge">
-          <b style={{ color: ratingColor(player.overall) }}>{player.overall}</b>
+          <b className="rchip" style={{ background: ratingColor(player.overall) }}>
+            {player.overall}
+          </b>
           <span>{positionLabel(player.position)}</span>
           <span className="mut">{t('transfers.signing.age', { count: player.age })}</span>
         </span>
