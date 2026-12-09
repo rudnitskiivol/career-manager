@@ -9,8 +9,6 @@
     "other": "{count} дня"
   },
   "ordinal": "{value}-е",
-  "security": "Доверие совета: {value} из 5",
-  "home": "Главная",
   "mail": "Почта",
   "prevTab": "Предыдущая вкладка",
   "nextTab": "Следующая вкладка",

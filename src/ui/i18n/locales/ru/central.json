@@ -1,21 +1,6 @@
 {
-  "date": "{weekday}, {date}",
   "when": "{weekday}, {date}",
-  "nextIn": {
-    "one": "Следующий матч через {count} день",
-    "few": "Следующий матч через {count} дня",
-    "many": "Следующий матч через {count} дней",
-    "other": "Следующий матч через {count} дня"
-  },
-  "matchToday": "Сегодня матч",
   "seasonOver": "Все туры сыграны",
-  "windowLast": "последний день трансферного окна",
-  "windowOpen": {
-    "one": "трансферное окно: ещё {count} день",
-    "few": "трансферное окно: ещё {count} дня",
-    "many": "трансферное окно: ещё {count} дней",
-    "other": "трансферное окно: ещё {count} дня"
-  },
   "next": "Следующий матч",
   "noMatches": "Матчей в сезоне больше нет",
   "toMatch": "К матчу",
@@ -47,15 +32,31 @@
     "many": "{count} новых писем",
     "other": "{count} новых письма"
   },
-  "cards": "Карточки",
-  "prevCard": "Предыдущая карточка",
-  "nextCard": "Следующая карточка",
-  "flip": "Листать карточки",
   "fullTable": "Вся таблица",
   "seasonCard": "Сезон",
   "objective": "Задача совета",
   "clubs": "Клубов в лиге",
   "firstMatch": "Первый матч",
-  "goal": "{club} — {player}",
-  "minute": "{minute}'"
+  "minute": "{minute}'",
+  "today": "Сегодня",
+  "daysUnit": {
+    "one": "день",
+    "few": "дня",
+    "many": "дней",
+    "other": "дня"
+  },
+  "matchWhen": "{date} · {venue}",
+  "home": "дома",
+  "away": "в гостях",
+  "placePoints": "{place} место · {points}",
+  "points": {
+    "one": "{count} очко",
+    "few": "{count} очка",
+    "many": "{count} очков",
+    "other": "{count} очка"
+  },
+  "form": "Форма: {form}",
+  "rounds": "{played} из {total}",
+  "notStarted": "до первого тура",
+  "vs": "VS"
 }

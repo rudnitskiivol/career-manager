@@ -1,13 +1,13 @@
 /**
- * Центр, как Central в FC 26: слева крупная дата, следующее событие с
- * эмблемами и местами в таблице, одна кнопка «Продолжить» и список задач;
- * справа карусель карточек «Последний матч» и «Таблица». Вторичные действия
- * симуляции (сезон целиком, новый сезон) — в меню рядом с «Продолжить».
+ * Центр: афиша следующего матча во всю ширину (отсчёт дней, обе эмблемы с
+ * местом и формой, «Продолжить» и меню симуляции), под ней сразу три панели —
+ * задачи, последний матч, таблица. Вторичные действия симуляции (до события,
+ * новый сезон) — в меню рядом с «Продолжить».
  */
 import type { Club, ClubId, Letter, Player } from '@core/index';
 import {
   atSeasonEnd,
-  daysLeftInWindow,
+  divisionFixtures,
   expiringPlayers,
   isAwaitingReply,
   isMatchDay,
@@ -17,16 +17,28 @@ import {
   seasonRoundCount,
   seasonTable,
   tablePosition,
-  windowAt,
   weekday,
 } from '@core/index';
+import type { CSSProperties } from 'react';
 import { useState } from 'react';
 import type { ClubMatch } from '../competitions.ts';
 import { clubMatches } from '../competitions.ts';
 import { Crest } from '../components/Crest.tsx';
 import { Pill } from '../components/Shell.tsx';
+import { crestStyle } from '../crest.ts';
 import { euroNames } from '../europe.ts';
-import { dayMonth, fullDate, objectiveText, playerNameMap, ratingText, score, stopText, weekdayShort } from '../format.ts';
+import {
+  dayMonth,
+  fullDate,
+  objectiveText,
+  outcomeFor,
+  outcomeLabel,
+  playerNameMap,
+  ratingText,
+  score,
+  stopText,
+  weekdayShort,
+} from '../format.ts';
 import { letterText } from '../mail.ts';
 import { shortName } from '../names.ts';
 import { matchRatingColor } from '../rating.ts';
@@ -36,71 +48,23 @@ import { useScreenActions } from '../state/layers.ts';
 import { dataName, useI18n } from '../i18n/index.ts';
 import { tableWindow } from './OfficeSection.tsx';
 
-type TaskIcon = 'mail' | 'injury' | 'contract' | 'ban' | 'offer';
+/** Цвет полосы задачи: срочное письмо, выбывший игрок, контракт, просто почта. */
+type TaskTone = 'warn' | 'loss' | 'acc' | 'info';
 
 interface Task {
   readonly id: string;
-  readonly icon: TaskIcon;
   readonly text: string;
-  readonly tone?: 'warn' | 'loss';
+  readonly tone: TaskTone;
+  /** Срок справа: «сегодня» или дата ответа на письмо. */
+  readonly meta?: string | undefined;
+  readonly urgent?: boolean;
   readonly run: () => void;
 }
 
-/** Значки задач — свои линии в стиле макета, не иконки EA. */
-function TaskGlyph({ icon }: { readonly icon: TaskIcon }): React.JSX.Element {
-  const paths: Record<TaskIcon, React.JSX.Element> = {
-    mail: (
-      <>
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <path d="M3 7l9 6 9-6" />
-      </>
-    ),
-    injury: (
-      <>
-        <rect x="4" y="4" width="16" height="16" rx="3" />
-        <path d="M12 8v8M8 12h8" />
-      </>
-    ),
-    contract: (
-      <>
-        <path d="M6 3h9l4 4v14H6z" />
-        <path d="M14 3v5h5M9 13h7M9 17h5" />
-      </>
-    ),
-    ban: (
-      <>
-        <rect x="7" y="3" width="10" height="16" rx="2" />
-        <path d="M4 21h16" />
-      </>
-    ),
-    offer: <path d="M4 8l4-4 4 4M8 4v12M20 16l-4 4-4-4M16 20V8" />,
-  };
-  return (
-    <svg
-      className="task__icon"
-      data-icon={icon}
-      width="22"
-      height="22"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-    >
-      {paths[icon]}
-    </svg>
-  );
-}
+const FORM_LENGTH = 5;
+const TABLE_ROWS = 7;
 
-/** Значок турнира: инициалы названия, как круглый логотип в FC. */
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter((word) => word.length > 0)
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join('');
-}
+type Table = ReturnType<typeof seasonTable>;
 
 export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { t } = useI18n();
@@ -120,10 +84,9 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
   const matchDay = isMatchDay(season);
   const finished = isSeasonFinished(season);
   const seasonOver = atSeasonEnd(season);
-  const [card, setCard] = useState(0);
   const [menu, setMenu] = useState(false);
 
-  // Новый сезон — через разбор сезона с вердиктом совета, как в FC.
+  // Новый сезон — через разбор сезона с вердиктом совета.
   const review = () => game.openScreen('review');
   // Главная кнопка дня: в день тура — к матчу, после сезона — новый сезон.
   const primary =
@@ -132,14 +95,6 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
       : matchDay
         ? { id: 'season:prematch', title: t('central.toMatch'), run: () => game.openScreen('prematch') }
         : { id: 'season:continue', title: t('nav.action.continue'), run: game.continueDay };
-
-  const cards = [
-    ...(last === undefined ? [] : (['last'] as const)),
-    ...(started ? (['table'] as const) : []),
-    ...(!started ? (['season'] as const) : []),
-  ];
-  const shown = cards[Math.min(card, cards.length - 1)] ?? 'season';
-  const flip = (step: number) => setCard((index) => (Math.min(index, cards.length - 1) + step + cards.length) % cards.length);
 
   useScreenActions([
     // B закрывает открытое меню симуляции раньше, чем «Выход» из Центра.
@@ -161,14 +116,11 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
       enabled: finished && !locked,
       run: review,
     },
-    padAction('RS_LEFT', 'cards:prev', t('central.prevCard'), () => flip(-1), cards.length > 1, false),
-    padAction('RS_RIGHT', 'cards:next', t('central.nextCard'), () => flip(1), cards.length > 1, false),
-    { ...padAction('RS', 'cards:hint', t('central.flip'), () => undefined, cards.length > 1), keys: '[ ]' },
-    padAction('Y', 'cards:table', t('central.fullTable'), () => game.openScreen('standings'), shown === 'table', false),
+    padAction('Y', 'central:table', t('central.fullTable'), () => game.openScreen('standings')),
   ]);
 
   const tasks = buildTasks(game, t);
-  // Строка сезона: год, дивизион и тур — то, чего в крупной дате нет.
+  // Строка сезона: дата, дивизион и тур; по ней же тесты видят, что время идёт.
   const noteParams = {
     date: fullDate(season.date),
     division: dataName('division', division.id, division.name),
@@ -181,50 +133,65 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
       ? t('hub.note.waiting', noteParams)
       : t('hub.note.round', noteParams);
   const daysTo = next === undefined ? undefined : next.date - season.date;
-  const window = windowAt(season.date);
-  const windowLeft = daysLeftInWindow(season.date);
-  const subline = [
-    daysTo === undefined
-      ? finished
-        ? t('central.seasonOver')
-        : undefined
-      : daysTo === 0
-        ? t('central.matchToday')
-        : t('central.nextIn', { count: daysTo }),
-    window === 'closed'
-      ? undefined
-      : windowLeft <= 1
-        ? t('central.windowLast')
-        : t('central.windowOpen', { count: windowLeft }),
-  ].filter((part) => part !== undefined);
   // Остановка «письмо ждёт ответа» устаревает, как только на письмо ответили.
   const showStop =
     game.stop !== undefined &&
     !idle &&
     (game.stop !== 'mail' || season.mail.letters.some((letter) => isAwaitingReply(letter)));
 
+  // Форма — последние матчи дивизиона, новые справа.
+  const played = divisionFixtures(season.fixtures, division)
+    .filter((fixture) => fixture.result !== undefined)
+    .sort((a, b) => b.date - a.date);
+  const formOf = (id: ClubId) =>
+    played
+      .filter((fixture) => fixture.homeId === id || fixture.awayId === id)
+      .slice(0, FORM_LENGTH)
+      .reverse()
+      .map((fixture) => outcomeFor(fixture, id));
+  const colour = (id: ClubId | undefined) => {
+    const club = id === undefined ? undefined : byId.get(id);
+    return club === undefined ? 'transparent' : crestStyle(club.id, club.shortName).primary;
+  };
+  const bannerStyle = { '--home': colour(next?.homeId), '--away': colour(next?.awayId) } as CSSProperties;
+
   return (
-    <div className="central">
-      <div className="central__main">
-        <h1 className="central__date">
-          {t('central.date', { weekday: weekdayShort(weekday(season.date)), date: dayMonth(season.date) })}
-        </h1>
-        <p className="central__season" data-testid="season-note">
-          {seasonNote}
-        </p>
-        {subline.length > 0 && <p className="central__sub">{subline.join(' · ')}</p>}
-        {showStop && (
-          <p className="central__stop" role="status" data-testid="stop-note">
-            {stopText(game.stop)}
-          </p>
-        )}
-        <span className="central__rule" aria-hidden="true" />
-        <NextEvent game={game} next={next} started={started} table={table} byId={byId} />
-        <div className="central__actions">
+    <div className="cen">
+      <section className="panel cen__banner" aria-label={t('central.next')} style={bannerStyle}>
+        <div className="cen__when">
+          <span className="lbl">{t('central.next')}</span>
+          <span className="cen__season" data-testid="season-note">
+            {seasonNote}
+          </span>
+          <span className="cen__count">
+            {daysTo === undefined ? (
+              <b>—</b>
+            ) : daysTo === 0 ? (
+              <b className="cen__today">{t('central.today')}</b>
+            ) : (
+              <>
+                <b>{daysTo}</b>
+                <span>{t('central.daysUnit', { count: daysTo })}</span>
+              </>
+            )}
+          </span>
+          <span className="mut cen__date">
+            {next === undefined
+              ? finished
+                ? t('central.seasonOver')
+                : t('central.noMatches')
+              : t('central.matchWhen', {
+                  date: t('central.when', { weekday: weekdayShort(weekday(next.date)), date: dayMonth(next.date) }),
+                  venue: next.homeId === clubId ? t('central.home') : t('central.away'),
+                })}
+          </span>
+        </div>
+        <NextEvent game={game} next={next} started={started} table={table} byId={byId} formOf={formOf} />
+        <div className="cen__actions">
           <Pill pad="X" primary onClick={primary.run} disabled={locked} testId="advance">
             {primary.title}
           </Pill>
-          <span className="central__menu">
+          <span className="cen__menu">
             <Pill alt onClick={() => setMenu((open) => !open)} testId="sim-menu">
               {t('central.simMenu')}
             </Pill>
@@ -260,111 +227,76 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
               </span>
             )}
           </span>
+          {showStop && (
+            <span className="cen__stop" role="status" data-testid="stop-note">
+              {stopText(game.stop)}
+            </span>
+          )}
         </div>
-        <ul className="tasks" aria-label={t('central.tasks')}>
-          {tasks.slice(0, 5).map((task) => (
-            <li key={task.id}>
-              <button type="button" className="task" data-tone={task.tone} onClick={task.run}>
-                <TaskGlyph icon={task.icon} />
-                <span>{task.text}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="central__count">
-          {tasks.length === 0 ? t('central.noTasks') : t('central.taskCount', { count: tasks.length })}
-        </p>
-      </div>
-      <aside className="central__side" aria-label={t('central.cards')}>
-        {shown === 'last' && last !== undefined && <LastMatchCard game={game} match={last} byId={byId} />}
-        {shown === 'table' && (
-          <section className="panel ccard ccard--static" aria-label={t('nav.screen.standings')}>
-            <h2 className="ccard__title">{t('nav.screen.standings')}</h2>
-            <span className="ccard__status">{dataName('division', division.id, division.name)}</span>
-            <span className="ccard__body">
-              {tableWindow(table, clubId).map((row) => {
-                const rowClub = byId.get(row.clubId);
-                return (
-                  <span key={row.clubId} className="trow" data-own={row.clubId === clubId}>
-                    <span className="mut">{table.indexOf(row) + 1}</span>
-                    <span className="trow__club">
-                      {rowClub !== undefined && <Crest club={rowClub} size={16} />}
-                      {rowClub?.name}
-                    </span>
-                    <b>{row.points}</b>
-                  </span>
-                );
-              })}
-            </span>
-            <button type="button" className="ccard__more" onClick={() => game.openScreen('standings')}>
-              {t('central.fullTable')}
-            </button>
-          </section>
-        )}
-        {shown === 'season' && (
-          <section className="panel ccard ccard--static" aria-label={t('central.seasonCard')}>
-            <h2 className="ccard__title">{t('central.seasonCard')}</h2>
-            <span className="ccard__status">{dataName('division', division.id, division.name)}</span>
-            <span className="ccard__body">
-              <span className="cbox">
-                <span className="mut">{t('central.objective')}</span>
-                <b>{objectiveText(season.career.objective.targetPlace, division)}</b>
-              </span>
-              <span className="cline">
-                <span className="mut">{t('central.clubs')}</span>
-                <b>{division.clubIds.length}</b>
-              </span>
-              {next !== undefined && (
-                <span className="cline">
-                  <span className="mut">{t('central.firstMatch')}</span>
-                  <b>{dayMonth(next.date)}</b>
-                </span>
-              )}
-            </span>
-          </section>
-        )}
-        {cards.length > 1 && (
-          <div className="dots" role="group" aria-label={t('central.cards')}>
-            {cards.map((id, index) => (
-              <button
-                key={id}
-                type="button"
-                tabIndex={-1}
-                className="dots__dot"
-                data-on={id === shown}
-                aria-label={id === 'last' ? t('hub.last') : t('nav.screen.standings')}
-                onClick={() => setCard(index)}
-              />
-            ))}
+      </section>
+
+      <div className="cen__panels">
+        <section className="panel cen__panel cen__tasks" aria-label={t('central.tasks')}>
+          <div className="cen__head">
+            <h2 className="cen__title">{t('central.tasks')}</h2>
+            {tasks.length > 0 && <span className="cen__badge">{tasks.length}</span>}
           </div>
+          {tasks.length === 0 ? (
+            <p className="mut cen__empty">{t('central.noTasks')}</p>
+          ) : (
+            <ul className="cen__list" aria-label={t('central.tasks')}>
+              {tasks.slice(0, 5).map((task) => (
+                <li key={task.id}>
+                  <button type="button" className="ctask" data-tone={task.tone} onClick={task.run}>
+                    <span className="ctask__bar" aria-hidden="true" />
+                    <span className="ctask__text">{task.text}</span>
+                    {task.meta !== undefined && (
+                      <span className="ctask__meta" data-urgent={task.urgent === true}>
+                        {task.meta}
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {tasks.length > 5 && (
+            <p className="dim cen__more">{t('central.taskCount', { count: tasks.length })}</p>
+          )}
+        </section>
+
+        {last === undefined ? (
+          <SeasonPanel game={game} next={next} />
+        ) : (
+          <LastMatchPanel game={game} match={last} byId={byId} />
         )}
-      </aside>
+
+        <TablePanel game={game} table={table} started={started} byId={byId} colour={colour} />
+      </div>
     </div>
   );
 }
 
-/** Следующее событие: турнир и дата, две эмблемы и названия с местом в таблице. */
+/** Две эмблемы со своим местом, очками и формой; между ними «VS». */
 function NextEvent({
   game,
   next,
   started,
   table,
   byId,
+  formOf,
 }: {
   readonly game: GameApi;
   readonly next: ClubMatch | undefined;
   readonly started: boolean;
-  readonly table: ReturnType<typeof seasonTable>;
+  readonly table: Table;
   readonly byId: ReadonlyMap<ClubId, Club>;
+  readonly formOf: (id: ClubId) => ReturnType<typeof outcomeFor>[];
 }): React.JSX.Element {
   const { t } = useI18n();
   const division = managedDivision(game.season);
   if (next === undefined) {
-    return (
-      <section className="event" aria-label={t('central.next')}>
-        <span className="event__line">{t('central.noMatches')}</span>
-      </section>
-    );
+    return <div className="cen__vs cen__vs--empty mut">{t('central.noMatches')}</div>;
   }
   const competition =
     next.kind === 'league' || next.kind === 'playoff'
@@ -372,45 +304,49 @@ function NextEvent({
       : next.short.length > 0
         ? next.short
         : next.title;
-  // Места в таблице — только когда она есть: до первого тура все нули.
-  const place = (id: ClubId) => {
-    const position = started && table.some((row) => row.clubId === id) ? tablePosition(table, id) : undefined;
-    return position === undefined ? undefined : t('shell.ordinal', { value: position });
+  const side = (id: ClubId) => {
+    const club = byId.get(id);
+    // Место и очки — только когда таблица есть: до первого тура все нули.
+    const row = started ? table.find((one) => one.clubId === id) : undefined;
+    const form = formOf(id);
+    return (
+      <span className="cen__club" data-own={id === game.clubId}>
+        {club !== undefined && <Crest club={club} size={72} />}
+        <b className="cen__name">{club?.name ?? id}</b>
+        {row !== undefined && (
+          <span className="mut cen__place">
+            {t('central.placePoints', {
+              place: t('shell.ordinal', { value: tablePosition(table, id) }),
+              points: t('central.points', { count: row.points }),
+            })}
+          </span>
+        )}
+        {form.length > 0 && (
+          <span className="std__form" aria-label={t('central.form', { form: form.map(outcomeLabel).join(', ') })}>
+            {form.map((outcome, index) => (
+              <i key={index} data-outcome={outcome}>
+                {outcomeLabel(outcome).slice(0, 1).toUpperCase()}
+              </i>
+            ))}
+          </span>
+        )}
+      </span>
+    );
   };
   return (
-    <section className="event" aria-label={t('central.next')} data-testid="next-event">
-      <span className="event__line">
-        <span className="event__chip" aria-hidden="true">
-          {initials(competition)}
-        </span>
-        <span>
-          <b>{next.title}</b>
-          {' · '}
-          {t('central.when', { weekday: weekdayShort(weekday(next.date)).toLowerCase(), date: dayMonth(next.date) })}
-        </span>
+    <div className="cen__vs" data-testid="next-event">
+      <span className="cen__comp">{next.kind === 'league' || next.kind === 'playoff' ? next.title : competition}</span>
+      {side(next.homeId)}
+      <span className="cen__vsmark" aria-hidden="true">
+        {t('central.vs')}
       </span>
-      <span className="event__clubs">
-        <span className="event__crests">
-          {[next.homeId, next.awayId].map((id) => {
-            const one = byId.get(id);
-            return one === undefined ? null : <Crest key={id} club={one} size={44} />;
-          })}
-        </span>
-        <span className="event__names">
-          {[next.homeId, next.awayId].map((id) => (
-            <span key={id} data-own={id === game.clubId}>
-              {byId.get(id)?.name ?? id}
-              {place(id) !== undefined && <span className="event__place">{place(id)}</span>}
-            </span>
-          ))}
-        </span>
-      </span>
-    </section>
+      {side(next.awayId)}
+    </div>
   );
 }
 
-/** Карточка последнего матча: счёт с эмблемами, голы по минутам, игрок матча. */
-function LastMatchCard({
+/** Последний матч: счёт с эмблемами, голы по минутам, игрок матча с оценкой. */
+function LastMatchPanel({
   game,
   match,
   byId,
@@ -423,55 +359,132 @@ function LastMatchCard({
   const names = playerNameMap(game.season.world.clubs);
   const goals = (match.events ?? []).filter((event) => event.kind === 'goal');
   const best = match.ratings?.find((one) => one.playerId === match.playerOfMatch);
-  const side = (id: ClubId) => {
-    const one = byId.get(id);
+  const side = (id: ClubId, end: boolean) => {
+    const club = byId.get(id);
     return (
-      <span className="lastm__side">
-        {one !== undefined && <Crest club={one} size={48} />}
-        <span>{one === undefined ? id : (one.name.split(' ')[0] ?? one.name)}</span>
+      <span className="cen__lside" data-end={end}>
+        {club !== undefined && <Crest club={club} size={26} />}
+        <b>{club?.shortName ?? id}</b>
       </span>
     );
   };
   return (
-    <section className="panel ccard ccard--static" aria-label={t('hub.last')}>
-      <span className="ccard__head">
-        <h2 className="ccard__title">{t('hub.last')}</h2>
-        <span className="mut">{dayMonth(match.date)}</span>
-      </span>
+    <section className="panel cen__panel" aria-label={t('hub.last')}>
+      <div className="cen__head">
+        <h2 className="cen__title">{t('hub.last')}</h2>
+        <span className="dim cen__aside">{dayMonth(match.date)}</span>
+      </div>
       <button
         type="button"
-        className="lastm"
+        className="cen__score"
         aria-label={t('nav.screen.postmatch')}
         onClick={() => game.openScreen('postmatch')}
       >
-        {side(match.homeId)}
-        <span className="lastm__score">{score(match.result)}</span>
-        {side(match.awayId)}
+        {side(match.homeId, false)}
+        <span className="cen__result">{score(match.result)}</span>
+        {side(match.awayId, true)}
       </button>
-      <span className="ccard__body">
-        {goals.slice(0, 5).map((goal, index) => (
-          <span key={index} className="lastm__goal">
-            <span>{t('central.goal', { club: byId.get(goal.clubId)?.name ?? '', player: names.get(goal.playerId) ?? '' })}</span>
-            <span className="mut">{t('central.minute', { minute: goal.minute })}</span>
+      <span className="cen__goals">
+        {goals.slice(0, 4).map((goal, index) => (
+          <span key={index} className="cen__goal">
+            <span>{names.get(goal.playerId) ?? byId.get(goal.clubId)?.name ?? ''}</span>
+            <span className="dim">{t('central.minute', { minute: goal.minute })}</span>
           </span>
         ))}
       </span>
       {match.playerOfMatch !== undefined && (
-        <span className="lastm__best">
-          <span className="lastm__initials" aria-hidden="true">
-            {initials(names.get(match.playerOfMatch) ?? '')}
-          </span>
-          <span className="cline__main">
-            <span className="cline__sub">{t('hub.playerOfMatch')}</span>
-            <span>{shortName(names.get(match.playerOfMatch) ?? '')}</span>
+        <span className="cen__best">
+          <span className="cen__bestText">
+            <span className="lbl">{t('hub.playerOfMatch')}</span>
+            <b>{shortName(names.get(match.playerOfMatch) ?? '')}</b>
           </span>
           {best !== undefined && (
-            <b className="lastm__rating" style={{ background: matchRatingColor(best.rating) }}>
+            <b className="cen__rating" style={{ color: matchRatingColor(best.rating) }}>
               {ratingText(best.rating)}
             </b>
           )}
         </span>
       )}
+    </section>
+  );
+}
+
+/** До первого матча вместо последнего матча — задача сезона и первый матч. */
+function SeasonPanel({ game, next }: { readonly game: GameApi; readonly next: ClubMatch | undefined }): React.JSX.Element {
+  const { t } = useI18n();
+  const { season } = game;
+  const division = managedDivision(season);
+  return (
+    <section className="panel cen__panel" aria-label={t('central.seasonCard')}>
+      <div className="cen__head">
+        <h2 className="cen__title">{t('central.seasonCard')}</h2>
+        <span className="dim cen__aside">{dataName('division', division.id, division.name)}</span>
+      </div>
+      <span className="cen__best cen__goal--box">
+        <span className="cen__bestText">
+          <span className="lbl">{t('central.objective')}</span>
+          <b>{objectiveText(season.career.objective.targetPlace, division)}</b>
+        </span>
+      </span>
+      <span className="cline">
+        <span className="mut">{t('central.clubs')}</span>
+        <b>{division.clubIds.length}</b>
+      </span>
+      {next !== undefined && (
+        <span className="cline">
+          <span className="mut">{t('central.firstMatch')}</span>
+          <b>{dayMonth(next.date)}</b>
+        </span>
+      )}
+    </section>
+  );
+}
+
+/** Кусок таблицы вокруг своего клуба; до первого тура очков нет — прочерк. */
+function TablePanel({
+  game,
+  table,
+  started,
+  byId,
+  colour,
+}: {
+  readonly game: GameApi;
+  readonly table: Table;
+  readonly started: boolean;
+  readonly byId: ReadonlyMap<ClubId, Club>;
+  readonly colour: (id: ClubId) => string;
+}): React.JSX.Element {
+  const { t } = useI18n();
+  const { season, clubId } = game;
+  const own = table.find((row) => row.clubId === clubId);
+  return (
+    <section className="panel cen__panel" aria-label={t('nav.screen.standings')}>
+      <div className="cen__head">
+        <h2 className="cen__title">{t('nav.screen.standings')}</h2>
+        <span className="dim cen__aside">
+          {started
+            ? t('central.rounds', { played: own?.played ?? 0, total: seasonRoundCount(season) })
+            : t('central.notStarted')}
+        </span>
+      </div>
+      <span className="cen__table">
+        {tableWindow(table, clubId, TABLE_ROWS).map((row) => (
+          <span key={row.clubId} className="cen__trow" data-own={row.clubId === clubId}>
+            <span className="dim">{table.indexOf(row) + 1}</span>
+            <span className="cen__tclub">
+              <i style={{ background: colour(row.clubId) }} aria-hidden="true" />
+              {byId.get(row.clubId)?.name ?? row.clubId}
+            </span>
+            <b>{started ? row.points : '—'}</b>
+          </span>
+        ))}
+      </span>
+      <button type="button" className="cen__link" onClick={() => game.openScreen('standings')}>
+        <span className="sk" aria-hidden="true">
+          Y
+        </span>
+        {t('central.fullTable')}
+      </button>
     </section>
   );
 }
@@ -486,13 +499,20 @@ function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly
   const waiting: Letter[] = letters.filter((letter) => isAwaitingReply(letter));
   const unread = letters.filter((letter) => !letter.read && !isAwaitingReply(letter)).length;
   const inbox = () => game.openScreen('inbox');
+  const due = (letter: Letter) =>
+    letter.dueDay === undefined
+      ? undefined
+      : letter.dueDay <= season.date
+        ? t('central.today')
+        : dayMonth(letter.dueDay);
   return [
     ...[...waiting].reverse().map(
       (letter): Task => ({
         id: letter.id,
-        icon: letter.offerId === undefined ? 'mail' : 'offer',
         text: letterText(letter, season, europe).subject,
         tone: 'warn',
+        meta: due(letter),
+        urgent: letter.dueDay !== undefined && letter.dueDay <= season.date,
         run: inbox,
       }),
     ),
@@ -501,7 +521,6 @@ function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly
       .map(
         (player): Task => ({
           id: `injury-${player.id}`,
-          icon: 'injury',
           text: t('central.task.injury', { player: shortName(player.name), count: player.injuryDaysLeft }),
           tone: 'loss',
           run: () => game.openPlayer(player.id),
@@ -512,7 +531,6 @@ function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly
       .map(
         (player): Task => ({
           id: `ban-${player.id}`,
-          icon: 'ban',
           text: t('central.task.ban', { player: shortName(player.name), count: player.suspendedMatches }),
           tone: 'loss',
           run: () => game.openPlayer(player.id),
@@ -521,13 +539,13 @@ function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly
     ...expiringPlayers(season).map(
       (player): Task => ({
         id: `contract-${player.id}`,
-        icon: 'contract',
         text: t('central.task.contract', { player: shortName(player.name) }),
+        tone: 'acc',
         run: () => game.openContract(player.id, 'renew'),
       }),
     ),
     ...(unread > 0
-      ? [{ id: 'unread', icon: 'mail' as const, text: t('central.task.unread', { count: unread }), run: inbox }]
+      ? [{ id: 'unread', text: t('central.task.unread', { count: unread }), tone: 'info' as const, run: inbox }]
       : []),
   ];
 }
