@@ -163,19 +163,20 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
           <span className="cen__season" data-testid="season-note">
             {seasonNote}
           </span>
-          <span className="cen__count">
-            {daysTo === undefined ? (
-              <b>—</b>
-            ) : daysTo === 0 ? (
-              <b className="cen__today">{t('central.today')}</b>
-            ) : (
-              <>
-                <b>{daysTo}</b>
-                <span>{t('central.daysUnit', { count: daysTo })}</span>
-              </>
-            )}
-          </span>
-          <span className="mut cen__date">
+          {/* Матчей больше нет — отсчёта нет: внизу колонки остаётся только подпись. */}
+          {daysTo !== undefined && (
+            <span className="cen__count">
+              {daysTo === 0 ? (
+                <b className="cen__today">{t('central.today')}</b>
+              ) : (
+                <>
+                  <b>{daysTo}</b>
+                  <span>{t('central.daysUnit', { count: daysTo })}</span>
+                </>
+              )}
+            </span>
+          )}
+          <span className={daysTo === undefined ? 'mut cen__date cen__date--end' : 'mut cen__date'}>
             {next === undefined
               ? finished
                 ? t('central.seasonOver')

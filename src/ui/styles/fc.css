@@ -1370,6 +1370,10 @@ h3 {
   font-size: 13px;
 }
 
+.cen__date--end {
+  margin-top: auto;
+}
+
 .cen__vs {
   display: grid;
   grid-template-columns: 1fr 90px 1fr;
