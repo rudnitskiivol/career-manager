@@ -233,6 +233,12 @@ h3 {
   height: 100%;
 }
 
+/* Вкладки не сжимаются: на узком экране полоса прокручивается, а не налезает. */
+.subtabs__tab {
+  flex: none;
+  white-space: nowrap;
+}
+
 .count {
   display: inline-block;
   min-width: 18px;
