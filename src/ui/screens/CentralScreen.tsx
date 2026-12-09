@@ -325,7 +325,7 @@ function NextEvent({
           <span className="std__form" aria-label={t('central.form', { form: form.map(outcomeLabel).join(', ') })}>
             {form.map((outcome, index) => (
               <i key={index} data-outcome={outcome}>
-                {outcomeLabel(outcome).slice(0, 1).toUpperCase()}
+                {outcomeLabel(outcome)}
               </i>
             ))}
           </span>

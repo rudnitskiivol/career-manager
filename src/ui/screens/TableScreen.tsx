@@ -207,7 +207,7 @@ export function StandingsScreen({ game }: { readonly game: GameApi }): React.JSX
                         <span className="std__form">
                           {formOf(row.clubId).map((outcome, at) => (
                             <i key={at} data-outcome={outcome} title={outcomeLabel(outcome)}>
-                              {outcomeLabel(outcome).slice(0, 1).toUpperCase()}
+                              {outcomeLabel(outcome)}
                             </i>
                           ))}
                         </span>

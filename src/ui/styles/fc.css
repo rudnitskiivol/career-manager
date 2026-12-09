@@ -5326,7 +5326,8 @@ b[data-tone='loss'] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
+  min-width: 18px;
+  padding: 0 2px;
   height: 18px;
   border-radius: 2px;
   background: var(--color-line);
