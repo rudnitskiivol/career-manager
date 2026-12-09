@@ -1,10 +1,13 @@
 /**
- * Каркас экранов в духе FC 26: шапка раздела с вкладками L1/R1, шапка экрана
- * второго уровня «Раздел · Экран | подвкладки», полоса подсказок кнопок,
- * пилюли действий и строки «название — ◄ значение ►». Игровых правил здесь нет.
+ * Каркас экранов: шапка раздела (клуб слева, разделы L1/R1, игровая дата
+ * справа), шапка экрана второго уровня «Раздел · Экран | подвкладки», полоса
+ * подсказок кнопок, кнопки действий и строки «название — ◄ значение ►».
+ * Игровых правил здесь нет.
  */
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
+import { daysLeftInWindow, weekday, windowAt } from '@core/index';
+import { fullDate, trustTone, weekdayShort } from '../format.ts';
 import type { PadButton, UiAction } from '../state/actions.ts';
 import { keyLabel, padAction, screenTitle, sectionTitle } from '../state/actions.ts';
 import type { GameApi, ScreenId, SectionId } from '../state/game.ts';
@@ -24,15 +27,6 @@ function enterSection(): void {
     const target = document.querySelector<HTMLElement>('main [data-primary]');
     target?.focus({ preventScroll: true });
   });
-}
-
-/** Знак игры слева в шапке: своё оформление, не логотип EA. */
-export function Brand(): React.JSX.Element {
-  return (
-    <span className="brand" aria-hidden="true">
-      CM
-    </span>
-  );
 }
 
 /** Значок кнопки: кружок для A/B/X/Y и ≡, плашка для L1/R1 и стиков. */
@@ -117,15 +111,14 @@ export function HintBar({
   );
 }
 
-/** Полоска надёжности поста: пять сегментов по доверию совета. */
-export function SecurityBar({ trust }: { readonly trust: number }): React.JSX.Element {
+/** Доверие совета словом и цветной точкой: «Доверие совета: высокое». */
+function TrustLine({ trust }: { readonly trust: number }): React.JSX.Element {
   const { t } = useI18n();
-  const lit = Math.max(0, Math.min(5, Math.ceil(trust / 20)));
+  const tone = trustTone(trust);
   return (
-    <span className="security" role="img" aria-label={t('shell.security', { value: trust })}>
-      {[0, 1, 2, 3, 4].map((index) => (
-        <i key={index} data-lit={index < lit} data-tone={trust < 30 ? 'loss' : trust < 50 ? 'draw' : 'win'} />
-      ))}
+    <span className="top__trust">
+      <i className="top__dot" data-tone={tone} aria-hidden="true" />
+      {t('shell.trustLine', { state: t(`shell.trust.${tone}`) })}
     </span>
   );
 }
@@ -146,9 +139,8 @@ export function SectionTabs({
   const { t } = useI18n();
   return (
     <nav className="sections" aria-label={t('nav.sections')}>
-      <span className="sections__keys" aria-hidden="true">
-        <span className="sk">L1</span>
-        <span className="sk">R1</span>
+      <span className="sk sections__key" aria-hidden="true">
+        L1
       </span>
       <ul className="sections__list">
         {SECTIONS.map((section) => (
@@ -172,11 +164,14 @@ export function SectionTabs({
           </li>
         ))}
       </ul>
+      <span className="sk sections__key" aria-hidden="true">
+        R1
+      </span>
     </nav>
   );
 }
 
-/** Шапка первого уровня: знак, «Главная», вкладки разделов, клуб и надёжность поста. */
+/** Шапка первого уровня: клуб и доверие совета, вкладки разделов, игровая дата. */
 export function SectionHeader({
   game,
   unread,
@@ -187,25 +182,34 @@ export function SectionHeader({
   readonly club: ClubLike | undefined;
 }): React.JSX.Element {
   const { t } = useI18n();
+  const { date } = game.season;
+  const window = windowAt(date);
+  const left = daysLeftInWindow(date);
   return (
-    <header className="top">
-      <Brand />
-      <span className="top__level">{t('shell.home')}</span>
+    <header className="top top--bar">
       {/* Раздел виден по выделенной вкладке; заголовок страницы — для экранного диктора. */}
-      {game.screen !== 'hub' && <h1 className="sr-only">{sectionTitle(SECTION_OF[game.screen])}</h1>}
-      <span className="top__rule" aria-hidden="true" />
-      <SectionTabs current={SECTION_OF[game.screen]} unread={unread} onOpen={game.openScreen} />
+      <h1 className="sr-only">{sectionTitle(SECTION_OF[game.screen])}</h1>
       {club !== undefined && (
         <div className="top__club">
-          <Crest club={club} size={36} />
+          <Crest club={club} size={34} />
           <span className="top__club-text">
             <span className="top__club-name" data-testid="club-name">
               {club.name}
             </span>
-            <SecurityBar trust={game.season.career.trust} />
+            <TrustLine trust={game.season.career.trust} />
           </span>
         </div>
       )}
+      <span className="top__rule" aria-hidden="true" />
+      <SectionTabs current={SECTION_OF[game.screen]} unread={unread} onOpen={game.openScreen} />
+      <div className="top__date">
+        <span className="top__day">{t('shell.date', { weekday: weekdayShort(weekday(date)), date: fullDate(date) })}</span>
+        {window !== 'closed' && (
+          <span className="top__window">
+            {left <= 1 ? t('shell.window.last') : t('shell.window.open', { count: left })}
+          </span>
+        )}
+      </div>
     </header>
   );
 }
@@ -268,8 +272,7 @@ export function ScreenHeader({
   const sectionLabel = section ?? (screen === undefined ? '' : sectionTitle(SECTION_OF[screen]));
   const heading = title ?? (screen === undefined ? '' : screenTitle(screen));
   return (
-    <header className="top top--screen">
-      <Brand />
+    <header className="top top--bar top--screen">
       {onSection === undefined ? (
         <span className="top__section">{sectionLabel}</span>
       ) : (

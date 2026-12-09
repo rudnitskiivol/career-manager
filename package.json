@@ -28,6 +28,7 @@
   "license": "UNLICENSED",
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/fira-sans-condensed": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
     "fflate": "^0.8.2",
     "react": "^19.3.0",

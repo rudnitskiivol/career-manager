@@ -76,9 +76,10 @@
 
   /**
    * Заголовки, счёт, даты и разделы — узким Barlow Condensed (OFL, в сборке)
-   * в обычном регистре; без него — системный узкий Bahnschrift, вёрстка не ломается.
+   * в обычном регистре. В нём нет кириллицы: русские буквы — из узкого Fira Sans
+   * Condensed (OFL, в сборке только кириллица); без них — системный Bahnschrift.
    */
-  --font-display: 'Barlow Condensed', 'Bahnschrift', system-ui, var(--font-script), sans-serif;
+  --font-display: 'Barlow Condensed', 'Fira Sans Condensed', 'Bahnschrift', system-ui, var(--font-script), sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, var(--font-script), sans-serif;
   /*
    * Запасные системные шрифты письменностей, которых нет в латинских шрифтах

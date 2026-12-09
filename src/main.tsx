@@ -11,6 +11,11 @@ import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
+// В Barlow Condensed нет кириллицы: русские буквы берутся из узкого Fira Sans Condensed.
+import '@fontsource/fira-sans-condensed/cyrillic-500.css';
+import '@fontsource/fira-sans-condensed/cyrillic-600.css';
+import '@fontsource/fira-sans-condensed/cyrillic-700.css';
+import '@fontsource/fira-sans-condensed/cyrillic-800.css';
 import './ui/styles/global.css';
 
 const container = document.getElementById('root');
