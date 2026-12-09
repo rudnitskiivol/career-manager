@@ -1294,7 +1294,12 @@ test('обычный темп: дни идут заметно, матч и се�
   await expect(season).toBeVisible();
   await expect(season).toContainText('Тур');
   await shot(page, info, 'sim-season');
-  await season.getByRole('button', { name: 'Остановить' }).click();
+  // Тур идёт 260 мс: пока под нагрузкой снимается экран, «До события» может сама
+  // дойти до события и закрыть плашку — тогда останавливать уже нечего.
+  await season
+    .getByRole('button', { name: 'Остановить' })
+    .click({ timeout: 3000 })
+    .catch(() => undefined);
   await expect(season).toBeHidden();
   await expect(await simMenu(page, 'До события')).toBeEnabled();
 });
