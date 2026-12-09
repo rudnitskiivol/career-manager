@@ -1179,6 +1179,11 @@ h3 {
     padding: 12px 16px;
   }
 
+  /* Широкая таблица прокручивается внутри своей панели, а не растягивает страницу. */
+  :where(*):has(> .hub-table) {
+    overflow-x: auto;
+  }
+
   .top__right {
     display: none;
   }
@@ -4891,12 +4896,14 @@ b[data-tone='loss'] {
   gap: 10px;
 }
 
+/* Строка находки переносится: длинная подпись не уводит кнопки за край панели. */
 .youth__findText {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
   font-size: 13px;
+  white-space: normal;
 }
 
 @media (max-width: 1100px) {
