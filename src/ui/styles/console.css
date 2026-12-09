@@ -1,21 +1,17 @@
 /**
- * Консольный слой стиля поверх базовых компонентов: фон с подсветкой, сжатый
- * шрифт заголовков и кнопок, плитки с акцентной гранью. Разметка экранов от него не зависит — без этого
- * файла интерфейс остаётся рабочим, только плоским.
+ * Консольный слой стиля поверх базовых компонентов: узкий шрифт заголовков и
+ * кнопок, плитки с акцентной гранью. Разметка экранов от него не зависит — без
+ * этого файла интерфейс остаётся рабочим, только проще.
  */
 body {
-  background:
-    radial-gradient(1100px 520px at 88% -8%, color-mix(in srgb, var(--color-accent-2) 13%, transparent), transparent 62%),
-    radial-gradient(900px 480px at -8% 108%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 60%),
-    var(--color-bg);
-  background-attachment: fixed;
+  background: var(--color-bg);
 }
 
 :root[data-theme='contrast'] body {
   background: var(--color-bg);
 }
 
-/* Заголовки и подписи — сжатым шрифтом заглавными: так читаются экраны спортивных игр. */
+/* Заголовки и подписи — узким шрифтом в обычном регистре. */
 .section__title,
 .tile__title,
 .field__label,
@@ -26,8 +22,6 @@ body {
 
 .section__title {
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .tile__title {
@@ -44,7 +38,7 @@ body {
 .tile {
   position: relative;
   border-radius: var(--radius-1);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-surface-2) 80%, transparent), var(--color-surface) 70%);
+  background: var(--color-surface);
   transition:
     border-color 160ms ease,
     transform 160ms ease;
@@ -76,13 +70,13 @@ body {
   transform: translateY(-2px);
 }
 
-/* Кнопки — прямоугольные, заглавными, главная светится акцентом. */
+/* Кнопки — прямоугольные, сплошные, без градиента и свечения. */
 .button {
   border-radius: 4px;
   font-family: var(--font-display);
+  font-size: 17px;
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   transition:
     transform 120ms ease,
     box-shadow 160ms ease,
@@ -91,8 +85,7 @@ body {
 }
 
 .button--primary {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 85%, #fff), var(--color-accent));
-  box-shadow: 0 0 18px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  background: var(--color-accent);
   font-weight: 700;
 }
 

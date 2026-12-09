@@ -3,32 +3,46 @@
  * экраны и компоненты обращаются только к переменным.
  */
 :root {
-  /* Тёмно-бирюзовая тема FC 26: фон с радиальной подсветкой, полупрозрачные панели. */
-  --color-bg: #0a1316;
-  --color-bg-glow: #1d3a42;
-  --color-bg-top: #0c171b;
-  --color-surface: rgba(22, 36, 41, 0.88);
-  --color-surface-2: rgba(255, 255, 255, 0.05);
-  --color-surface-3: rgba(255, 255, 255, 0.08);
+  /*
+   * Стиль «Табло»: плоский графит с едва заметными полосами газона, сплошные
+   * панели с тонкой рамкой, акцент без свечения. Выбранное — светлее и с
+   * полосой акцента, а не с обводкой.
+   */
+  --color-bg: #0e1114;
+  --color-bg-top: #13171c;
+  /** Полосы газона на фоне: чередование через 96px. */
+  --color-stripe: rgba(255, 255, 255, 0.018);
+  --color-surface: #181d24;
+  /** Приподнятая поверхность: выбранная карточка, строка, плашка внутри панели. */
+  --color-surface-2: #1f252e;
+  --color-surface-3: #262d37;
+  /** Шапка и полоса подсказок: темнее фона, сплошные. */
+  --color-bar: #0f1216;
+  --color-bar-line: #222932;
   /** Выпадающие меню поверх содержимого: непрозрачный фон, иначе строка под ним просвечивает. */
-  --color-popover: #172a30;
-  --color-line: #27383e;
-  --color-rule: #34454b;
-  --color-text: #e8eef0;
-  --color-muted: #a3b5bb;
-  --color-dim: #6c8189;
+  --color-popover: #1f252e;
+  --color-line: #262d37;
+  --color-rule: #2a323d;
+  /** Рамка выделенного и контурной кнопки. */
+  --color-edge: #3a4452;
+  --color-text: #e9edf1;
+  --color-text-2: #c7cfd8;
+  --color-muted: #9aa4b1;
+  --color-dim: #6b7684;
   --color-accent: #35d49a;
   --color-accent-soft: rgba(53, 212, 154, 0.12);
   --color-accent-ink: #7fe3bd;
-  --color-accent-text: #06231a;
-  --pill-from: #1f8f6a;
-  --pill-to: #2bb383;
-  /** Второй акцент — холодный: подсветка фона и вторичные метки, не кнопки. */
+  --color-accent-text: #08241a;
+  /** Внимание: сроки, дедлайн, «сегодня». */
+  --color-warn: #ffb547;
+  /** Второй акцент — холодный: вторичные метки, не кнопки. */
   --color-accent-2: #8fb3ff;
   --color-win: #35d49a;
   --color-draw: #e6c34a;
   --color-loss: #ef6a5f;
-  --shadow-panel: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 16px 40px rgba(0, 0, 0, 0.4);
+  --shadow-panel: 0 0 0 1px var(--color-line);
+  /** Подъём выбранной карточки: тень вниз, без свечения. */
+  --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.45);
 
   /* Пороги рейтинга (ui/rating.ts): 80+, 70-е, 60-е, 50-е, ниже. */
   --rating-elite: #35d49a;
@@ -44,9 +58,9 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  --radius-1: 6px;
-  --radius-2: 10px;
-  --radius-3: 14px;
+  --radius-1: 4px;
+  --radius-2: 4px;
+  --radius-3: 6px;
 
   --font-xs: 12px;
   --font-sm: 13px;
@@ -61,11 +75,10 @@
   --nav-height: 60px;
 
   /**
-   * Заголовки, кнопки и разделы — сжатым шрифтом, как в спортивных играх.
-   * Файлов шрифтов в сборке нет: берётся системный (Bahnschrift есть в Windows),
-   * иначе обычный — вёрстка от этого не ломается.
+   * Заголовки, счёт, даты и разделы — узким Barlow Condensed (OFL, в сборке)
+   * в обычном регистре; без него — системный узкий Bahnschrift, вёрстка не ломается.
    */
-  --font-display: 'Unbounded', 'Bahnschrift', system-ui, var(--font-script), sans-serif;
+  --font-display: 'Barlow Condensed', 'Bahnschrift', system-ui, var(--font-script), sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, var(--font-script), sans-serif;
   /*
    * Запасные системные шрифты письменностей, которых нет в латинских шрифтах
@@ -103,29 +116,33 @@
 
 /** Светлая тема: те же токены, другие цвета. Разметка и размеры не меняются. */
 :root[data-theme='light'] {
-  --color-bg: #eef3f4;
-  --color-bg-glow: #d3e7e6;
-  --color-bg-top: #f6f9f9;
-  --color-surface: rgba(255, 255, 255, 0.94);
-  --color-surface-2: rgba(10, 40, 45, 0.05);
-  --color-surface-3: rgba(10, 40, 45, 0.09);
+  --color-bg: #e7eaee;
+  --color-bg-top: #eef0f3;
+  --color-stripe: rgba(0, 0, 0, 0.022);
+  --color-surface: #ffffff;
+  --color-surface-2: #f2f4f7;
+  --color-surface-3: #e3e7ec;
+  --color-bar: #f7f8fa;
+  --color-bar-line: #d3d9e0;
   --color-popover: #ffffff;
-  --color-line: #cfdcdf;
-  --color-rule: #b8c9cd;
-  --color-text: #122024;
-  --color-muted: #4d6168;
-  --color-dim: #6f8288;
+  --color-line: #d3d9e0;
+  --color-rule: #c5ccd5;
+  --color-edge: #a9b2bd;
+  --color-text: #141a21;
+  --color-text-2: #2c3540;
+  --color-muted: #4c5663;
+  --color-dim: #6b7684;
   --color-accent: #0f8a5f;
   --color-accent-soft: rgba(15, 138, 95, 0.12);
   --color-accent-ink: #0b6e4b;
   --color-accent-text: #ffffff;
-  --pill-from: #0f7d57;
-  --pill-to: #149a6c;
+  --color-warn: #a65f00;
   --color-accent-2: #2a5bb8;
   --color-win: #0f8a5f;
   --color-draw: #8a6d10;
   --color-loss: #b3261e;
-  --shadow-panel: 0 0 0 1px rgba(10, 40, 45, 0.1), 0 10px 24px rgba(10, 40, 45, 0.08);
+  --shadow-panel: 0 0 0 1px var(--color-line);
+  --shadow-lift: 0 12px 28px rgba(20, 26, 33, 0.16);
   --rating-elite: #0f8a5f;
   --rating-good: #5f7d12;
   --rating-fair: #8a6d10;
@@ -138,29 +155,32 @@
 /** Контрастная тема: максимальная разница яркости для плохой видимости экрана. */
 :root[data-theme='contrast'] {
   --color-bg: #000000;
-  --color-bg-glow: #000000;
   --color-bg-top: #000000;
+  --color-stripe: transparent;
   --color-surface: #000000;
   --color-surface-2: #1a1a1a;
   --color-surface-3: #262626;
+  --color-bar: #000000;
+  --color-bar-line: #ffffff;
   --color-popover: #1a1a1a;
   --color-line: #ffffff;
   --color-rule: #ffffff;
+  --color-edge: #ffffff;
   --color-text: #ffffff;
+  --color-text-2: #ffffff;
   --color-muted: #d0d0d0;
   --color-dim: #bdbdbd;
   --color-accent: #ffe100;
   --color-accent-soft: rgba(255, 225, 0, 0.18);
   --color-accent-ink: #ffe100;
   --color-accent-text: #000000;
-  --pill-from: #ffe100;
-  --pill-to: #ffe100;
-  --pill-ink: #000000;
+  --color-warn: #ffb04d;
   --color-accent-2: #00e5ff;
   --color-win: #59ff8f;
   --color-draw: #ffe100;
   --color-loss: #ff7a70;
   --shadow-panel: 0 0 0 2px #ffffff;
+  --shadow-lift: 0 0 0 2px #ffffff;
   --rating-elite: #59ff8f;
   --rating-good: #c8ff59;
   --rating-fair: #ffe100;
