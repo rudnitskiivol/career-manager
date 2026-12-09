@@ -1169,6 +1169,10 @@ h3 {
     overflow-x: auto;
   }
 
+  .profile > .top {
+    padding: 12px 16px;
+  }
+
   .top__right {
     display: none;
   }
@@ -1964,7 +1968,7 @@ h3 {
 }
 
 .form__chip[data-tone='draw'] {
-  background: #8a9aa0;
+  background: var(--color-muted);
 }
 
 .form__chip[data-tone='loss'] {
@@ -2028,13 +2032,18 @@ h3 {
   overflow: auto;
   padding-bottom: 72px;
   background:
-    radial-gradient(ellipse 70% 55% at 60% 42%, #1d3a42 0%, rgba(13, 28, 33, 0) 70%),
-    linear-gradient(180deg, #0c171b 0%, #0a1316 100%);
+    repeating-linear-gradient(90deg, var(--color-stripe) 0 96px, transparent 96px 192px),
+    linear-gradient(180deg, var(--color-bg-top), var(--color-bg));
 }
 
-/* Оверлей вне `.app`: поля шапки — свои. */
+/* Оверлей вне `.app`: у профиля нет полей, которые шапка перекрывает отрицательными отступами. */
 .profile > .top {
+  margin: 0;
   padding: 0 48px;
+}
+
+.talks > .top--screen {
+  margin-top: 0;
 }
 
 .profile__nav {
@@ -2229,7 +2238,7 @@ h3 {
   min-width: 46px;
   padding: 5px 0;
   border-radius: 3px;
-  color: #0d1a1e;
+  color: #0e1114;
   font-size: 13px;
   font-weight: 700;
   text-align: center;
@@ -2533,7 +2542,7 @@ b[data-tone='loss'] {
 .rowmenu td {
   height: auto;
   padding: 10px 8px 14px;
-  background: rgba(7, 13, 16, 0.55);
+  background: rgba(14, 17, 20, 0.55);
 }
 
 .rowmenu__groups {
@@ -2740,7 +2749,7 @@ b[data-tone='loss'] {
   padding: 6px 4px;
   border: 0;
   border-radius: 4px;
-  background: rgba(7, 13, 16, 0.78);
+  background: rgba(14, 17, 20, 0.78);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: var(--color-text);
   font: inherit;
@@ -2806,7 +2815,7 @@ b[data-tone='loss'] {
   height: 4px;
   overflow: hidden;
   border-radius: 2px;
-  background: #2b3d43;
+  background: var(--color-surface-3);
 }
 
 .plate__energy > i {
@@ -3206,8 +3215,8 @@ b[data-tone='loss'] {
   overflow: auto;
   padding: 0 48px 72px;
   background:
-    radial-gradient(ellipse 70% 55% at 60% 42%, #1d3a42 0%, rgba(13, 28, 33, 0) 70%),
-    linear-gradient(180deg, #0c171b 0%, #0a1316 100%);
+    repeating-linear-gradient(90deg, var(--color-stripe) 0 96px, transparent 96px 192px),
+    linear-gradient(180deg, var(--color-bg-top), var(--color-bg));
 }
 
 .talks__kind {
@@ -3350,7 +3359,7 @@ b[data-tone='loss'] {
   flex: 1;
   height: 8px;
   border-radius: 4px;
-  background: #2b3d43;
+  background: var(--color-surface-3);
 }
 
 .talks__patience i[data-on] {
@@ -3720,7 +3729,7 @@ b[data-tone='loss'] {
   margin: 0;
   padding: 10px 22px;
   border-radius: 4px;
-  background: rgba(10, 20, 24, 0.85);
+  background: rgba(14, 17, 20, 0.85);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
   font-family: var(--font-display);
   font-size: 18px;
@@ -3844,7 +3853,7 @@ b[data-tone='loss'] {
 .live__statBar i {
   height: 4px;
   border-radius: 2px;
-  background: #4a5d63;
+  background: var(--color-edge);
 }
 
 .live__statBar i:first-child {
@@ -3914,7 +3923,7 @@ b[data-tone='loss'] {
   align-items: start;
   overflow: auto;
   padding: 32px 48px 72px;
-  background: rgba(8, 16, 19, 0.94);
+  background: rgba(14, 17, 20, 0.94);
 }
 
 .live__subsCol {
@@ -4039,7 +4048,7 @@ b[data-tone='loss'] {
   min-width: 40px;
   padding: 3px 0;
   border-radius: 3px;
-  color: #0d1a1e;
+  color: #0e1114;
   font-size: 13px;
   font-weight: 700;
   text-align: center;
