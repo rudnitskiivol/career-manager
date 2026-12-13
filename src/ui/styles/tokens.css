@@ -10,8 +10,10 @@
    */
   --color-bg: #0e1114;
   --color-bg-top: #13171c;
-  /** Полосы газона на фоне: чередование через 96px. */
+  /** Полосы газона для фона «Полосы газона»: чередование через 96px. */
   --color-stripe: rgba(255, 255, 255, 0.018);
+  /** Узор под панелями поверх градиента фона; ровный фон — прозрачный слой. */
+  --bg-pattern: linear-gradient(transparent, transparent);
   --color-surface: #181d24;
   /** Приподнятая поверхность: выбранная карточка, строка, плашка внутри панели. */
   --color-surface-2: #1f252e;
@@ -115,6 +117,44 @@
   --font-script: 'Microsoft JhengHei', 'PingFang TC', 'Noto Sans CJK TC', 'Noto Sans TC';
 }
 
+/*
+ * Фон и акцент из настроек (data-bg, data-accent ставит ui/state/settings.ts).
+ * Правила стоят до тем: светлая тема ниже переопределяет акцент своими
+ * парами, а контрастная — всё, ей нужны свои жёсткие цвета.
+ */
+:root[data-bg='stripes'] {
+  --bg-pattern: repeating-linear-gradient(90deg, var(--color-stripe) 0 96px, transparent 96px 192px);
+}
+
+:root[data-bg='glow'] {
+  --bg-pattern: radial-gradient(
+    ellipse 80% 60% at 50% -10%,
+    color-mix(in srgb, var(--color-accent) 16%, transparent),
+    transparent 70%
+  );
+}
+
+:root[data-accent='sky'] {
+  --color-accent: #5aa9ff;
+  --color-accent-soft: rgba(90, 169, 255, 0.12);
+  --color-accent-ink: #9cccff;
+  --color-accent-text: #04192e;
+}
+
+:root[data-accent='lilac'] {
+  --color-accent: #b394ff;
+  --color-accent-soft: rgba(179, 148, 255, 0.12);
+  --color-accent-ink: #d3c2ff;
+  --color-accent-text: #1c0f3a;
+}
+
+:root[data-accent='rose'] {
+  --color-accent: #ff7aa8;
+  --color-accent-soft: rgba(255, 122, 168, 0.12);
+  --color-accent-ink: #ffb0cb;
+  --color-accent-text: #3a0a1b;
+}
+
 /** Светлая тема: те же токены, другие цвета. Разметка и размеры не меняются. */
 :root[data-theme='light'] {
   --color-bg: #e7eaee;
@@ -153,11 +193,33 @@
   color-scheme: light;
 }
 
+:root[data-theme='light'][data-accent='sky'] {
+  --color-accent: #1f62c4;
+  --color-accent-soft: rgba(31, 98, 196, 0.12);
+  --color-accent-ink: #164c99;
+  --color-accent-text: #ffffff;
+}
+
+:root[data-theme='light'][data-accent='lilac'] {
+  --color-accent: #6b45c9;
+  --color-accent-soft: rgba(107, 69, 201, 0.12);
+  --color-accent-ink: #55349f;
+  --color-accent-text: #ffffff;
+}
+
+:root[data-theme='light'][data-accent='rose'] {
+  --color-accent: #c02a65;
+  --color-accent-soft: rgba(192, 42, 101, 0.12);
+  --color-accent-ink: #9a1f50;
+  --color-accent-text: #ffffff;
+}
+
 /** Контрастная тема: максимальная разница яркости для плохой видимости экрана. */
 :root[data-theme='contrast'] {
   --color-bg: #000000;
   --color-bg-top: #000000;
   --color-stripe: transparent;
+  --bg-pattern: linear-gradient(transparent, transparent);
   --color-surface: #000000;
   --color-surface-2: #1a1a1a;
   --color-surface-3: #262626;

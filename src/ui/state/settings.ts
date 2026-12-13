@@ -1,6 +1,8 @@
 /**
- * Настройки интерфейса: тема, звук, анимации. Хранятся в платформенном слое,
- * тема применяется атрибутом data-theme на корне документа — цвета живут в токенах.
+ * Настройки интерфейса: тема, фон, акцент, звук, анимации. Хранятся в платформенном
+ * слое; тема, фон и акцент применяются атрибутами data-theme, data-bg и data-accent
+ * на корне документа — цвета живут в токенах. Акцент «цвета клуба» считается в
+ * ui/accent.ts и ставится переменными из App: он зависит от клуба карьеры.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { platform } from '@platform/index';
@@ -16,8 +18,31 @@ export function themeTitle(theme: ThemeId): string {
   return t(`settings.theme.${theme}`);
 }
 
+/** Фон под панелями: ровный по умолчанию, полосы газона и мягкая подсветка акцентом — по желанию. */
+export const BACKGROUNDS = ['flat', 'stripes', 'glow'] as const;
+
+export type BackgroundId = (typeof BACKGROUNDS)[number];
+
+export function backgroundTitle(background: BackgroundId): string {
+  return t(`settings.background.${background}`);
+}
+
+/**
+ * Цвет акцента: кнопки, выбор, активная вкладка. Оттенки подобраны вне жёлтого,
+ * оранжевого и красного — те заняты рейтингами, сроками и поражениями.
+ */
+export const ACCENTS = ['mint', 'sky', 'lilac', 'rose', 'club'] as const;
+
+export type AccentId = (typeof ACCENTS)[number];
+
+export function accentTitle(accent: AccentId): string {
+  return t(`settings.accent.${accent}`);
+}
+
 export interface Settings {
   readonly theme: ThemeId;
+  readonly background: BackgroundId;
+  readonly accent: AccentId;
   readonly sound: boolean;
   /** Громкость каналов микшера 0..100: щелчки интерфейса и звуки матча. */
   readonly uiVolume: number;
@@ -31,6 +56,8 @@ export interface Settings {
 
 export interface SettingsApi extends Settings {
   readonly setTheme: (theme: ThemeId) => void;
+  readonly setBackground: (background: BackgroundId) => void;
+  readonly setAccent: (accent: AccentId) => void;
   readonly setSound: (sound: boolean) => void;
   readonly setVolume: (channel: 'ui' | 'match', volume: number) => void;
   readonly setMotion: (motion: boolean) => void;
@@ -39,6 +66,8 @@ export interface SettingsApi extends Settings {
 }
 
 const KEY_THEME = 'theme';
+const KEY_BACKGROUND = 'background';
+const KEY_ACCENT = 'accent';
 const KEY_SOUND = 'sound';
 const KEY_MOTION = 'motion';
 const KEY_TEMPO = 'tempo';
@@ -61,6 +90,14 @@ function isTheme(value: string | null): value is ThemeId {
   return value !== null && (THEMES as readonly string[]).includes(value);
 }
 
+function isBackground(value: string | null): value is BackgroundId {
+  return value !== null && (BACKGROUNDS as readonly string[]).includes(value);
+}
+
+function isAccent(value: string | null): value is AccentId {
+  return value !== null && (ACCENTS as readonly string[]).includes(value);
+}
+
 /** Система может просить меньше движения: это значение по умолчанию для анимаций. */
 function prefersMotion(): boolean {
   return !(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
@@ -69,9 +106,13 @@ function prefersMotion(): boolean {
 function stored(): Settings {
   const prefs = platform().preferences;
   const theme = prefs.get(KEY_THEME);
+  const background = prefs.get(KEY_BACKGROUND);
+  const accent = prefs.get(KEY_ACCENT);
   const motion = prefs.get(KEY_MOTION);
   return {
     theme: isTheme(theme) ? theme : 'dark',
+    background: isBackground(background) ? background : 'flat',
+    accent: isAccent(accent) ? accent : 'mint',
     sound: prefs.get(KEY_SOUND) === 'on',
     uiVolume: volumeOf(prefs.get(KEY_UI_VOLUME)),
     matchVolume: volumeOf(prefs.get(KEY_MATCH_VOLUME)),
@@ -85,9 +126,12 @@ export function useSettings(): SettingsApi {
   const [settings, setSettings] = useState<Settings>(stored);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = settings.theme;
-    document.documentElement.dataset.motion = settings.motion ? 'on' : 'off';
-  }, [settings.theme, settings.motion]);
+    const root = document.documentElement.dataset;
+    root.theme = settings.theme;
+    root.bg = settings.background;
+    root.accent = settings.accent;
+    root.motion = settings.motion ? 'on' : 'off';
+  }, [settings.theme, settings.background, settings.accent, settings.motion]);
 
   useEffect(() => {
     platform().sounds.setVolumes({ ui: settings.uiVolume, match: settings.matchVolume });
@@ -96,6 +140,16 @@ export function useSettings(): SettingsApi {
   const setTheme = useCallback((theme: ThemeId) => {
     platform().preferences.set(KEY_THEME, theme);
     setSettings((current) => ({ ...current, theme }));
+  }, []);
+
+  const setBackground = useCallback((background: BackgroundId) => {
+    platform().preferences.set(KEY_BACKGROUND, background);
+    setSettings((current) => ({ ...current, background }));
+  }, []);
+
+  const setAccent = useCallback((accent: AccentId) => {
+    platform().preferences.set(KEY_ACCENT, accent);
+    setSettings((current) => ({ ...current, accent }));
   }, []);
 
   const setSound = useCallback((sound: boolean) => {
@@ -127,7 +181,17 @@ export function useSettings(): SettingsApi {
   }, []);
 
   return useMemo(
-    () => ({ ...settings, setTheme, setSound, setVolume, setMotion, setTempo, finishOnboarding }),
-    [settings, setTheme, setSound, setVolume, setMotion, setTempo, finishOnboarding],
+    () => ({
+      ...settings,
+      setTheme,
+      setBackground,
+      setAccent,
+      setSound,
+      setVolume,
+      setMotion,
+      setTempo,
+      finishOnboarding,
+    }),
+    [settings, setTheme, setBackground, setAccent, setSound, setVolume, setMotion, setTempo, finishOnboarding],
   );
 }

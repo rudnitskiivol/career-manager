@@ -1,7 +1,7 @@
 /**
  * Стиль «Табло» — свой облик игры. Устройство экранов знакомо игроку
  * спортивных менеджеров (разделы, L1/R1, карточки разделов, полоса подсказок),
- * а вид свой: плоский графит с полосами газона, сплошные панели с тонкой
+ * а вид свой: ровный графит (узор фона — настройка), сплошные панели с тонкой
  * рамкой, узкий шрифт в обычном регистре, кнопки без градиента, выбранное —
  * подъёмом и полосой акцента, а не свечением. Экран рассчитан на 1280×800
  * (Steam Deck) и растягивается; узкая раскладка — та же разметка в одну
@@ -11,7 +11,7 @@
 /* Специфичнее базового правила global.css, которое идёт после импортов. */
 :root body {
   background:
-    repeating-linear-gradient(90deg, var(--color-stripe) 0 96px, transparent 96px 192px),
+    var(--bg-pattern),
     linear-gradient(180deg, var(--color-bg-top) 0%, var(--color-bg) 100%);
   background-attachment: fixed;
   font-family: var(--font-body);
@@ -2047,7 +2047,7 @@ h3 {
   overflow: auto;
   padding-bottom: 72px;
   background:
-    repeating-linear-gradient(90deg, var(--color-stripe) 0 96px, transparent 96px 192px),
+    var(--bg-pattern),
     linear-gradient(180deg, var(--color-bg-top), var(--color-bg));
 }
 
@@ -3230,7 +3230,7 @@ b[data-tone='loss'] {
   overflow: auto;
   padding: 0 48px 72px;
   background:
-    repeating-linear-gradient(90deg, var(--color-stripe) 0 96px, transparent 96px 192px),
+    var(--bg-pattern),
     linear-gradient(180deg, var(--color-bg-top), var(--color-bg));
 }
 
@@ -4294,7 +4294,7 @@ b[data-tone='loss'] {
 }
 
 .start__stack i[data-full] {
-  background: rgba(53, 212, 154, 0.16);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
 }
 
 .start__slots {
@@ -4582,7 +4582,7 @@ b[data-tone='loss'] {
   width: 140px;
   height: 140px;
   border-radius: 50%;
-  background: rgba(53, 212, 154, 0.12);
+  background: var(--color-accent-soft);
   box-shadow: 0 0 0 2px var(--color-accent);
   font-size: 72px;
 }
@@ -4957,7 +4957,7 @@ b[data-tone='loss'] {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: rgba(53, 212, 154, 0.14);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
   color: var(--color-accent);
   font-size: 22px;
   font-weight: 800;

@@ -955,6 +955,12 @@ test('настройки меняют тему и переживают пере�
 
   await panel.getByTestId('theme-select').selectOption('light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  // Фон по умолчанию ровный; узор и акцент — выбор игрока.
+  await expect(page.locator('html')).toHaveAttribute('data-bg', 'flat');
+  await panel.getByTestId('background-select').selectOption('stripes');
+  await panel.getByTestId('accent-select').selectOption('sky');
+  await expect(page.locator('html')).toHaveAttribute('data-bg', 'stripes');
+  await expect(page.locator('html')).toHaveAttribute('data-accent', 'sky');
   await shot(page, info, 'settings-light');
 
   // Громкость каналов доступна только при включённом звуке.
@@ -968,6 +974,12 @@ test('настройки меняют тему и переживают пере�
   // Настройки лежат отдельно от сохранений, поэтому переживают перезагрузку страницы.
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('html')).toHaveAttribute('data-bg', 'stripes');
+  // У светлой темы своя пара для каждого акцента — темнее, чтобы читаться на белом.
+  const accent = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--color-accent').trim(),
+  );
+  expect(accent).toBe('#1f62c4');
   await startCareer(page);
   await open(page, 'Настройки');
   await expect(panel.getByTestId('sound-toggle')).toBeChecked();

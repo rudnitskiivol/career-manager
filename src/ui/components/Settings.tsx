@@ -1,6 +1,13 @@
-/** Панель настроек: язык, тема, звук, анимации. Значения живут в src/ui/state/settings.ts и src/ui/i18n. */
-import type { SettingsApi, ThemeId } from '../state/settings.ts';
-import { themeTitle, THEMES } from '../state/settings.ts';
+/** Панель настроек: язык, тема, фон, акцент, звук, анимации. Значения живут в src/ui/state/settings.ts и src/ui/i18n. */
+import type { AccentId, BackgroundId, SettingsApi, ThemeId } from '../state/settings.ts';
+import {
+  ACCENTS,
+  accentTitle,
+  BACKGROUNDS,
+  backgroundTitle,
+  themeTitle,
+  THEMES,
+} from '../state/settings.ts';
 import type { TempoId } from '../state/tempo.ts';
 import { tempoTitle, TEMPOS } from '../state/tempo.ts';
 import { Button } from './index.tsx';
@@ -44,6 +51,38 @@ export function SettingsFields({ settings }: { readonly settings: SettingsApi })
           {THEMES.map((theme) => (
             <option key={theme} value={theme}>
               {themeTitle(theme)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="field">
+        <span className="field__label">{t('settings.background')}</span>
+        <select
+          className="field__control"
+          data-testid="background-select"
+          value={settings.background}
+          onChange={(event) => settings.setBackground(event.target.value as BackgroundId)}
+        >
+          {BACKGROUNDS.map((background) => (
+            <option key={background} value={background}>
+              {backgroundTitle(background)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {/* В контрастной теме акцент закреплён: жёлтый на чёрном читается лучше любого другого. */}
+      <label className="field">
+        <span className="field__label">{t('settings.accent')}</span>
+        <select
+          className="field__control"
+          data-testid="accent-select"
+          value={settings.accent}
+          disabled={settings.theme === 'contrast'}
+          onChange={(event) => settings.setAccent(event.target.value as AccentId)}
+        >
+          {ACCENTS.map((accent) => (
+            <option key={accent} value={accent}>
+              {accentTitle(accent)}
             </option>
           ))}
         </select>
