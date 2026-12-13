@@ -3,9 +3,11 @@ import { ScoutsScreen } from './screens/ScoutsScreen.tsx';
 import { TransferHubScreen } from './screens/TransferHubScreen.tsx';
 import { TransferResultsScreen } from './screens/TransferResultsScreen.tsx';
 import { TransferSearchScreen } from './screens/TransferSearchScreen.tsx';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { unreadCount } from '@core/index';
 import { Hotkeys } from './components/Hotkeys.tsx';
+import { ACCENT_VARS, clubAccent } from './accent.ts';
+import { crestStyle } from './crest.ts';
 import { HintBar, SectionHeader, SectionTabs } from './components/Shell.tsx';
 import { Onboarding } from './components/Onboarding.tsx';
 import { Settings } from './components/Settings.tsx';
@@ -131,6 +133,20 @@ export function App(): React.JSX.Element {
   );
   const [panel, setPanel] = useState<PanelId>('none');
   const club = game.season.world.clubs.find((item) => item.id === game.clubId);
+  // Акцент «Цвета клуба» зависит от клуба карьеры, поэтому ставится здесь, а не в настройках.
+  // В контрастной теме акцент закреплён за темой.
+  const clubVars = useMemo(() => {
+    if (settings.accent !== 'club' || settings.theme === 'contrast' || club === undefined) return undefined;
+    const crest = crestStyle(club.id, club.shortName);
+    return clubAccent(crest.primary, crest.secondary, settings.theme);
+  }, [settings.accent, settings.theme, club]);
+  useEffect(() => {
+    const style = document.documentElement.style;
+    for (const name of ACCENT_VARS) {
+      if (clubVars === undefined) style.removeProperty(name);
+      else style.setProperty(name, clubVars[name]);
+    }
+  }, [clubVars]);
 
   const toggleHelp = useCallback(() => setPanel((current) => (current === 'help' ? 'none' : 'help')), []);
   const toggleSettings = useCallback(() => setPanel((current) => (current === 'settings' ? 'none' : 'settings')), []);
