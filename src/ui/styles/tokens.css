@@ -128,9 +128,9 @@
 
 :root[data-bg='glow'] {
   --bg-pattern: radial-gradient(
-    ellipse 80% 60% at 50% -10%,
-    color-mix(in srgb, var(--color-accent) 16%, transparent),
-    transparent 70%
+    ellipse 75% 60% at 50% 12%,
+    color-mix(in srgb, var(--color-accent) 20%, transparent),
+    transparent 72%
   );
 }
 
