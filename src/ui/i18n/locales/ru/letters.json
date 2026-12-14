@@ -76,6 +76,7 @@
   "cup-draw.body": "Соперник в кубке — {club}.",
   "cup-draw.bodyDated": "Соперник в кубке — {club}, {date}.",
   "euro-result.unknownSubject": "Еврокубок: матч с {club}",
+  "euro-result.archivedSubject": "Еврокубок: {line}",
   "euro-result.unknownBody": "Матч прошлого сезона.",
   "euro-result.subject": "{competition}: {line}",
   "euro-result.body": "{stage}: {line}. {outcome}",

@@ -327,6 +327,7 @@ export {
 export type {
   Letter,
   LetterDraft,
+  LetterMatch,
   MailCategory,
   MailKind,
   MailResolution,

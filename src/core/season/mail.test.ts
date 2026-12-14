@@ -218,4 +218,20 @@ describe('совет и межсезонье', () => {
     expect(ofKind('job-offer', offseason)).toHaveLength(next.career.offers.length);
     expect(next.mail.letters.filter(isAwaitingReply).every((one) => one.day === next.date)).toBe(true);
   });
+
+  it('письма прошлого сезона помнят свой матч: в новом календаре его уже нет', () => {
+    const played = playSeason(fresh);
+    const next = runOffseason(played, dataset);
+    const results = ofKind('match-result', next.mail.letters.slice(0, played.mail.letters.length));
+    expect(results.length).toBeGreaterThan(0);
+    for (const letter of results) {
+      const fixture = played.fixtures.find((one) => one.id === letter.fixtureId);
+      expect(letter.match, letter.id).toEqual({
+        homeId: fixture?.homeId,
+        awayId: fixture?.awayId,
+        round: fixture?.round,
+        result: fixture?.result,
+      });
+    }
+  });
 });

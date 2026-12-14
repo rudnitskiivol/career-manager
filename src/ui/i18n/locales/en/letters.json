@@ -68,6 +68,7 @@
   "cup-draw.body": "Your cup opponents are {club}.",
   "cup-draw.bodyDated": "Your cup opponents are {club}, {date}.",
   "euro-result.unknownSubject": "Continental cup: match against {club}",
+  "euro-result.archivedSubject": "Continental cup: {line}",
   "euro-result.unknownBody": "A match from last season.",
   "euro-result.subject": "{competition}: {line}",
   "euro-result.body": "{stage}: {line}. {outcome}",

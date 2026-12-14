@@ -8,7 +8,7 @@
  * знать о почте, а событие не теряется, даже если его породил новый код.
  */
 import { TRANSFER_REQUEST_MORALE } from './morale.ts';
-import type { ClubId, FixtureId, PlayerId, Position } from '../model/types.ts';
+import type { ClubId, FixtureId, MatchResult, PenaltyScore, PlayerId, Position } from '../model/types.ts';
 import type { CareerEventKind, JobOffer } from '../career/types.ts';
 import type { DepartureReason } from '../offseason/summary.ts';
 import type { TransferDeal, TransferOffer } from '../transfer/types.ts';
@@ -155,6 +155,48 @@ export interface Letter {
   readonly dueDay?: number;
   /** Чем закончилось письмо со сроком; отсутствует, пока ответа нет. */
   readonly resolution?: MailResolution;
+  /** Матч письма, сохранённый в конце сезона: в новом сезоне календарь и кубки другие. */
+  readonly match?: LetterMatch;
+}
+
+export interface LetterMatch {
+  readonly homeId: ClubId;
+  readonly awayId: ClubId;
+  readonly round: number;
+  readonly result?: MatchResult;
+  readonly penalties?: PenaltyScore;
+  /** Финал кубка: по нему письмо о победе остаётся письмом о трофее. */
+  readonly final?: boolean;
+}
+
+/** Матч, на который может ссылаться письмо: тур лиги, кубковая пара, матч еврокубка. */
+export interface LetterMatchSource extends LetterMatch {
+  readonly id: string;
+}
+
+/**
+ * Письма уходящего сезона запоминают свои матчи: после межсезонья их id в
+ * календаре уже нет, и тема письма иначе сводилась бы к названию клуба.
+ */
+export function archiveLetterMatches(mail: MailState, sources: readonly LetterMatchSource[]): MailState {
+  const byId = new Map(sources.map((source) => [source.id, source]));
+  return {
+    ...mail,
+    letters: mail.letters.map((letter) => {
+      const source = letter.fixtureId === undefined || letter.match !== undefined ? undefined : byId.get(letter.fixtureId);
+      if (source === undefined) return letter;
+      const { homeId, awayId, round, result, penalties, final } = source;
+      const match: LetterMatch = {
+        homeId,
+        awayId,
+        round,
+        ...(result === undefined ? {} : { result }),
+        ...(penalties === undefined ? {} : { penalties }),
+        ...(final === true ? { final } : {}),
+      };
+      return { ...letter, match };
+    }),
+  };
 }
 
 export type LetterDraft = Omit<Letter, 'id' | 'read'>;

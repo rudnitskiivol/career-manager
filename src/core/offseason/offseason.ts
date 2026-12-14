@@ -51,6 +51,7 @@ import {
   expireOffers,
   jobOfferLetter,
   objectiveLetter,
+  archiveLetterMatches,
   sendMail,
 } from '../season/mail.ts';
 
@@ -434,7 +435,14 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     seasonNo,
     history: [...state.history, summary],
     career,
-    mail: state.mail,
+    mail: archiveLetterMatches(state.mail, [
+      ...state.fixtures,
+      ...state.cups.flatMap((cup) => {
+        const last = Math.max(...cup.ties.map((tie) => tie.round));
+        return cup.ties.map((tie) => ({ ...tie, final: tie.round === last }));
+      }),
+      ...europeCups(state.europe).flatMap((cup) => cup.fixtures),
+    ]),
     // Просьбы и обещания живут сезон: их письма в новом сезоне просрочены.
     requests: [],
     pledges: [],

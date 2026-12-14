@@ -48,7 +48,7 @@ import type { SeasonState } from '../season/season.ts';
 import type { LiveMove, LiveMoveKind, LiveSnapshot } from '../season/live.ts';
 import { LIVE_MOVE_KINDS } from '../season/live.ts';
 import type { PlayerSeasonStats } from '../season/stats.ts';
-import type { Letter, MailKind, MailResolution, MailState } from '../season/mail.ts';
+import type { Letter, LetterMatch, MailKind, MailResolution, MailState } from '../season/mail.ts';
 import { MAIL_KINDS, MAIL_RESOLUTIONS } from '../season/mail.ts';
 import type { Pledge, PlayerRequest } from '../season/pledges.ts';
 import type { PressConference } from '../season/press.ts';
@@ -528,6 +528,19 @@ function readLetter(value: unknown, path: string): Letter {
     ...optional('resolution', (item, at) =>
       readEnum<MailResolution>(item, MAIL_RESOLUTIONS, at),
     ),
+    ...optional('match', readLetterMatch),
+  };
+}
+
+function readLetterMatch(value: unknown, path: string): LetterMatch {
+  const source = readObject(value, path);
+  return {
+    homeId: readString(source.homeId, `${path}.homeId`),
+    awayId: readString(source.awayId, `${path}.awayId`),
+    round: readInt(source.round, `${path}.round`),
+    ...(source.result === undefined ? {} : { result: readResult(source.result, `${path}.result`) }),
+    ...(source.penalties === undefined ? {} : { penalties: readPenalties(source.penalties, `${path}.penalties`) }),
+    ...(source.final === undefined || !readBool(source.final, `${path}.final`) ? {} : { final: true }),
   };
 }
 
