@@ -592,14 +592,16 @@ h3 {
 
 .vrow__control {
   display: flex;
+  /* Не сжимается: не хватило места рядом с подписью — уходит строкой ниже. */
+  flex: none;
   align-items: center;
   gap: 14px;
-  min-width: 0;
+  max-width: 100%;
   margin-inline-start: auto;
 }
 
 .vrow__value {
-  min-width: min(150px, 100%);
+  min-width: 150px;
   overflow-wrap: anywhere;
   padding: 0;
   border: 0;
@@ -3109,11 +3111,16 @@ b[data-tone='loss'] {
     padding: 4px 2px;
   }
 
-  /* Номер в углу узкой карточки ложился на рейтинг — на телефоне его нет, как и портрета. */
   .plate .portrait,
-  .plate .shirt-number,
   .plate__meta {
     display: none;
+  }
+
+  /* Номер в углу узкой карточки ложился на рейтинг: на телефоне он отдельной строкой сверху. */
+  .plate .shirt-number {
+    position: static;
+    font-size: 9px;
+    line-height: 1;
   }
 
   .plate__name,

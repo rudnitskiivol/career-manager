@@ -1092,8 +1092,8 @@ test('сезон проходится главной кнопкой дня, ни
     'просрочено',
   );
   await page.getByRole('group', { name: 'Категории' }).getByRole('button', { name: /^Лига/ }).click();
-  // Матчей чемпионата — 38; письма кубков и еврокубка в той же категории считаются отдельно.
-  const cups = /[Кк]уб(ок|ка)|Лига Континента/;
+  // Матчей чемпионата — 38; письма кубков, еврокубка и прессы в той же категории считаются отдельно.
+  const cups = /[Кк]уб(ок|ка)|Лига Континента|Пресс-конференция/;
   await expect(letters.getByRole('button').filter({ hasNotText: cups })).toHaveCount(38);
   expect(await letters.getByRole('button').filter({ hasText: /Лига Континента/ }).count()).toBeGreaterThan(0);
   expect(await letters.getByRole('button').filter({ hasText: /[Кк]уб(ок|ка)/ }).count()).toBeGreaterThan(0);
@@ -1116,7 +1116,8 @@ test('на пресс-конференцию отвечают из письма'
   const letter = page.getByRole('article', { name: 'Письмо' });
   await expect(letter.getByRole('button', { name: 'Похвалить команду' })).toBeVisible();
   await letter.getByRole('button', { name: 'Потребовать большего' }).click();
-  await expect(letter.getByText('принято', { exact: true })).toBeVisible();
+  // Ответ прессе — не «принято», а «ответ дан»; молчание — «без комментариев».
+  await expect(letter.getByText('ответ дан', { exact: true })).toBeVisible();
   await expect(letter.getByRole('button', { name: 'Похвалить команду' })).toHaveCount(0);
 });
 
