@@ -46,6 +46,8 @@ export interface Translator {
   readonly percent: (value: number) => string;
   /** Деньги коротко: 12,5 млн €, 850 тыс. €, 850 €. */
   readonly money: (euro: number) => string;
+  /** Деньги до евро: 31 500 €. Для сумм, где шаг меньше тысячи, — иначе «32 тыс.» против «32 тыс.». */
+  readonly moneyExact: (euro: number) => string;
   /** Игровой день как «8 августа». */
   readonly dayMonth: (day: number) => string;
   /** Игровой день с годом. */
@@ -164,6 +166,7 @@ export function createTranslator(locale: Locale, catalogs: Catalogs): Translator
       if (size >= 1_000_000) return millions.format(amount);
       return size >= 1000 ? thousands.format(amount) : plain.format(amount);
     },
+    moneyExact: (amount) => plain.format(amount),
     dayMonth: (day) => {
       const date = calendarDate(day);
       return dayMonthFormat.format(utc(date.year, date.month, date.day));

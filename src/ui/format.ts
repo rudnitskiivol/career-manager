@@ -64,6 +64,11 @@ export function money(euro: number): string {
   return i18n().money(euro);
 }
 
+/** Деньги до евро: 31 500 €. */
+export function moneyExact(euro: number): string {
+  return i18n().moneyExact(euro);
+}
+
 /** Счёт матча или прочерк, пока он не сыгран. */
 export function score(result: MatchResult | undefined): string {
   return result === undefined ? '—' : `${result.homeGoals}:${result.awayGoals}`;

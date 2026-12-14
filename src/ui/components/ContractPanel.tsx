@@ -21,7 +21,7 @@ import {
   SQUAD_ROLES,
   TALK_PATIENCE,
 } from '@core/index';
-import { dayMonth, money, moraleTone, roleLabel } from '../format.ts';
+import { dayMonth, money, moneyExact, moraleTone, roleLabel } from '../format.ts';
 import { t } from '../i18n/index.ts';
 import { padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
@@ -47,6 +47,8 @@ export function MoneyRow({
 }): React.JSX.Element {
   // Шаг растёт с суммой: 25 тыс. на ставке в 30 млн — сотни нажатий.
   const stride = value >= step * 400 ? step * 10 : step;
+  // Шаг мельче тысячи — сумма до евро, иначе соседние значения выглядят одинаково.
+  const shown = step < 1000 ? moneyExact(value) : money(value);
   return (
     <div className="vrow talks__money" data-testid={testId}>
       <span className="vrow__label">
@@ -70,12 +72,12 @@ export function MoneyRow({
             min={0}
             step={step}
             value={value}
-            aria-label={t('contract.moneyField', { label, amount: money(value) })}
+            aria-label={t('contract.moneyField', { label, amount: shown })}
             onChange={(event) => onChange(Math.max(Math.trunc(Number(event.target.value) || 0), 0))}
           />
           {/* Сумма видна по-человечески; сырое число — только пока поле в фокусе для ввода. */}
           <b className="talks__shown" aria-hidden="true">
-            {money(value)}
+            {shown}
           </b>
         </span>
         <button
@@ -230,7 +232,7 @@ function Terms({
         </section>
         <section className="talks__center" aria-label={t('contract.terms')}>
           <p className="talks__reply" data-tone={tone} data-testid="contract-note" role="status">
-            {reply === '' ? t('contract.agentSays', { role: roleLabel(expected), amount: money(demand) }) : reply}
+            {reply === '' ? t('contract.agentSays', { role: roleLabel(expected), amount: moneyExact(demand) }) : reply}
           </p>
           {blocked && talk?.blockedUntil !== undefined ? (
             <p className="talks__reply" data-tone="loss">
@@ -298,7 +300,7 @@ function Terms({
           <span className="prow">
             <span className="mut">{t('contract.demand')}</span>
             <b data-testid="contract-demand" data-amount={demand}>
-              {t('contract.perWeek', { amount: money(demand) })}
+              {t('contract.perWeek', { amount: moneyExact(demand) })}
             </b>
           </span>
           {wage < demand && (

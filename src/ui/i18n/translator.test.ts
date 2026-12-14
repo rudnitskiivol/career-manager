@@ -101,6 +101,8 @@ describe('переводчик', () => {
       '4 тыс. €',
       '850 €',
     ]);
+    // Точная сумма — для шагов мельче тысячи: 31 500 и 32 000 не сливаются в «32 тыс.».
+    expect(ru.moneyExact(31_500).replace(/\s/g, ' ')).toBe('31 500 €');
     expect(ru.dayMonth(7)).toBe('8 августа');
     expect(ru.monthName(8)).toBe('Август');
     expect(ru.weekdayShort(0)).toBe('Пн');
