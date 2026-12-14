@@ -51,6 +51,6 @@
   "slots.place": "{value}-е место",
   "slots.date": "{weekday}, {date} · сезон {season}",
   "nextMatch": "Следующий матч",
-  "slots.nextHome": "далее: {club} (д)",
-  "slots.nextAway": "далее: {club} (г)"
+  "slots.nextHome": "далее: дома с {club}",
+  "slots.nextAway": "далее: в гостях у {club}"
 }

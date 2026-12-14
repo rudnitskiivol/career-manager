@@ -110,7 +110,8 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'objective-set': 'board',
   'career-event': 'board',
   'job-offer': 'board',
-  'press-conference': 'board',
+  // Пресса — о матче, а не о совете: письмо лежит рядом с итогом тура.
+  'press-conference': 'league',
   'scout-report': 'squad',
   'academy-left': 'squad',
   'release-clause': 'transfers',

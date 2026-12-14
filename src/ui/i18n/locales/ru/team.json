@@ -16,6 +16,8 @@
   },
   "info.title": "Информация",
   "info.traits": "Особенности",
+  "info.today": "Сегодня",
+  "info.todayDiff": "{rating} ({diff} к OVR)",
   "info.energy": "Энергия",
   "info.inSquad": "В составе",
   "info.starter": "основа",

@@ -153,6 +153,8 @@
   "resolution.accepted": "принято",
   "resolution.rejected": "отклонено",
   "resolution.expired": "просрочено",
+  "resolution.press.accepted": "ответ дан",
+  "resolution.press.rejected": "без комментариев",
   "dueBy": "ответить до {date}",
   "transfer-news.subject": {
     "one": "Рынок за неделю: {count} сделка",

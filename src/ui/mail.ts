@@ -387,6 +387,10 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
 /** Статус письма со сроком: ждёт ответа, принято, отклонено, просрочено. */
 export function letterStatus(letter: Letter): string | undefined {
   if (letter.resolution !== undefined) {
+    // Промолчать на пресс-конференции — не «отклонить» предложение.
+    if (letter.kind === 'press-conference' && letter.resolution !== 'expired') {
+      return t(`letters.resolution.press.${letter.resolution}`);
+    }
     return t(`letters.resolution.${letter.resolution}`);
   }
   return letter.dueDay === undefined ? undefined : t('letters.dueBy', { date: dayMonth(letter.dueDay) });

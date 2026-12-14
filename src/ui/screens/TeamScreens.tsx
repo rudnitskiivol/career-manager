@@ -153,12 +153,30 @@ function BenchCard({
   );
 }
 
-function Info({ club, player, starter }: { readonly club: Club; readonly player: Player; readonly starter: boolean }): React.JSX.Element {
+function Info({
+  club,
+  player,
+  starter,
+  slot,
+}: {
+  readonly club: Club;
+  readonly player: Player;
+  readonly starter: boolean;
+  readonly slot?: Position | undefined;
+}): React.JSX.Element {
   const { t } = useI18n();
   const { first, last } = nameParts(player.name);
   const keys = panelAttributes(player.position);
   const mood = moraleTone(player.morale);
+  // На карточке поля — рейтинг в слоте сегодня (форма, мораль, энергия); здесь OVR. Разницу называем.
+  const today = effectiveRating(player, slot ?? player.position);
+  const diff = today > player.overall ? `+${today - player.overall}` : `−${player.overall - today}`;
   const left: readonly (readonly [string, React.ReactNode, (string | undefined)?])[] = [
+    [
+      t('team.info.today'),
+      today === player.overall ? today : t('team.info.todayDiff', { rating: today, diff }),
+      ratingColor(today),
+    ],
     [t('team.info.energy'), t('squad.percent', { value: player.fitness }), energyColor(player.fitness)],
     [t('squad.morale'), player.morale, ratingColor(player.morale)],
     [t('squad.form'), t(`squadHub.trend.${player.form > 0 ? 'up' : player.form < 0 ? 'down' : 'flat'}`)],
@@ -324,7 +342,14 @@ export function TeamManagementScreen({ game }: { readonly game: GameApi }): Reac
             )}
           </section>
         </div>
-        {current !== undefined && <Info club={club} player={current} starter={onPitch.has(current.id)} />}
+        {current !== undefined && (
+          <Info
+            club={club}
+            player={current}
+            starter={onPitch.has(current.id)}
+            slot={formation.slots[starters.findIndex((one) => one.id === current.id)] as Position | undefined}
+          />
+        )}
       </div>
       <div className="pills team__pills">
         <Pill pad="Y" onClick={game.autoLineup}>

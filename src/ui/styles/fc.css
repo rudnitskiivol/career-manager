@@ -5312,8 +5312,8 @@ b[data-tone='loss'] {
 }
 
 .cal__date {
+  /* Без capitalize: он делал «28 Августа»; день недели уже с большой буквы. */
   font-size: 24px;
-  text-transform: capitalize;
 }
 
 .cal__match {

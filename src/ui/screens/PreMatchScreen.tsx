@@ -197,7 +197,7 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
       </div>
       {briefing.replaced.length > 0 && (
         <p className="central__stop" role="status">
-          {t('briefing.replaced', { players: briefing.replaced.map(nameOf).join(', ') })}
+          {t('briefing.replaced', { players: briefing.replaced.map(nameOf).join(', '), count: briefing.replaced.length })}
         </p>
       )}
       {briefing.autopickGain > 0 && (

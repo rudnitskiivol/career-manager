@@ -19,7 +19,12 @@
   "col.ovr": "OVR",
   "col.status": "Статус",
   "ranking": "Рейтинг стран",
-  "euroNote": "{name} · {count} клубов",
+  "euroNote": {
+    "one": "{name} · {count} клуб",
+    "few": "{name} · {count} клуба",
+    "many": "{name} · {count} клубов",
+    "other": "{name} · {count} клуба"
+  },
   "rankingNote": "Рейтинг стран · сезон {season}",
   "stage": "Стадия",
   "penalties": " (пен. {home}:{away})",

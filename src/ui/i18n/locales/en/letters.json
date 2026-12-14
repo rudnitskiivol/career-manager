@@ -139,6 +139,8 @@
   "resolution.accepted": "accepted",
   "resolution.rejected": "declined",
   "resolution.expired": "expired",
+  "resolution.press.accepted": "answered",
+  "resolution.press.rejected": "no comment",
   "dueBy": "reply by {date}",
   "transfer-news.subject": {
     "one": "The week's market: {count} deal",
