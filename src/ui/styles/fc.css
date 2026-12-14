@@ -332,6 +332,13 @@ h3 {
   color: var(--color-text);
 }
 
+/* На сенсорном экране клавиш нет: подсказка — просто кнопка с подписью. */
+@media (pointer: coarse) {
+  :root:not([data-input='pad']) .hints__key {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------------- панели и элементы */
 
 .panel {
@@ -1200,6 +1207,20 @@ h3 {
   /* Широкая таблица прокручивается внутри своей панели, а не растягивает страницу. */
   :where(*):has(> .hub-table) {
     overflow-x: auto;
+  }
+
+  /* Подсказки на телефоне: полоса прокручивается, а не обрезается справа. */
+  .hints {
+    gap: 18px;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .hints__item {
+    flex: none;
   }
 
   .top__right {
@@ -2746,6 +2767,16 @@ b[data-tone='loss'] {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
 
+/* Светлая тема: поле остаётся тёмным, а её рейтинговые цвета рассчитаны на белый фон. */
+:root[data-theme='light'] .pitch-fc {
+  --rating-elite: #35d49a;
+  --rating-good: #b7d65a;
+  --rating-fair: #e6c34a;
+  --rating-poor: #ec8a3c;
+  --rating-bad: #ef6a5f;
+  --color-muted: #9aa6ad;
+}
+
 .pitch-fc__lines {
   position: absolute;
   inset: 2.5% 2%;
@@ -2792,7 +2823,8 @@ b[data-tone='loss'] {
   border-radius: 4px;
   background: rgba(14, 17, 20, 0.78);
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
-  color: var(--color-text);
+  /* Поле и карточки тёмные в любой теме: текст темы в светлой сливался с ними. */
+  color: #e8eef0;
   font: inherit;
   cursor: pointer;
 }
@@ -3077,7 +3109,9 @@ b[data-tone='loss'] {
     padding: 4px 2px;
   }
 
+  /* Номер в углу узкой карточки ложился на рейтинг — на телефоне его нет, как и портрета. */
   .plate .portrait,
+  .plate .shirt-number,
   .plate__meta {
     display: none;
   }
@@ -3738,8 +3772,27 @@ b[data-tone='loss'] {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Таблица найма умещается в телефон: срок переносится, кнопка не уходит за край. */
   .scouts__hire {
+    padding: 14px;
     overflow-x: auto;
+  }
+
+  .scouts__hire .hub-table td,
+  .scouts__hire .hub-table th {
+    padding: 0 4px;
+  }
+
+  .scouts__hire .hub-table td:nth-child(2) {
+    white-space: normal;
+  }
+
+  .scouts__hire .stars {
+    font-size: 11px;
+  }
+
+  .scouts__hire .pill {
+    padding: 0 12px;
   }
 }
 
