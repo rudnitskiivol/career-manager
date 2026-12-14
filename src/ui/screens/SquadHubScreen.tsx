@@ -161,7 +161,8 @@ function Side({ club, player }: { readonly club: Club; readonly player: Player }
 export function SquadHubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { t } = useI18n();
   const club = game.season.world.clubs.find((item) => item.id === game.clubId) as Club;
-  const [view, setView] = useState<View>('overview');
+  // Карточка раздела может открыть экран сразу на нужной вкладке («Контракты»).
+  const [view, setView] = useState<View>(VIEWS.find((one) => one === game.tab) ?? 'overview');
   const [selected, setSelected] = useState<string | undefined>(undefined);
   const [menu, setMenu] = useState<string | undefined>(undefined);
   const starters = resolveLineup(club);

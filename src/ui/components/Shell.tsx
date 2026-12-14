@@ -5,7 +5,7 @@
  * Игровых правил здесь нет.
  */
 import type { ReactNode } from 'react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { daysLeftInWindow, weekday, windowAt } from '@core/index';
 import { fullDate, trustTone, weekdayShort } from '../format.ts';
 import type { PadButton, UiAction } from '../state/actions.ts';
@@ -251,6 +251,17 @@ export function ScreenHeader({
   const list = tabs ?? [];
   const active = list.findIndex((item) => item.id === tab);
   const index = active < 0 ? 0 : active;
+  const strip = useRef<HTMLElement>(null);
+  // Полоса вкладок на узком окне прокручивается: выбранная вкладка не уходит за край.
+  useEffect(() => {
+    const current = strip.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    const box = strip.current;
+    if (current === null || current === undefined || box === null) return;
+    const left = current.offsetLeft - box.offsetLeft;
+    if (left < box.scrollLeft || left + current.offsetWidth > box.scrollLeft + box.clientWidth) {
+      box.scrollLeft = left - (box.clientWidth - current.offsetWidth) / 2;
+    }
+  }, [index]);
   const shift = (step: number) => {
     const next = list[(index + step + list.length) % list.length];
     if (next !== undefined) {
@@ -288,7 +299,7 @@ export function ScreenHeader({
       {list.length > 0 && (
         <>
           <span className="top__rule" aria-hidden="true" />
-          <nav className="subtabs" aria-label={t('shell.subtabs')}>
+          <nav ref={strip} className="subtabs" aria-label={t('shell.subtabs')}>
             {list.length > 1 && (
               <span className="sk" aria-hidden="true">
                 L1
