@@ -3,6 +3,10 @@
  * яркости к теме. У эмблем бывают чёрные, белые и тёмно-синие цвета — как есть
  * на кнопке они не читаются, поэтому светлота сдвигается, пока контраст с
  * панелью не станет не ниже 4.5:1, а оттенок остаётся клубным.
+ *
+ * Жёлтый, оранжевый и жёлто-зелёный заняты сроками, рейтингами и ничьими —
+ * такой цвет эмблемы пропускается. Красный занят поражениями — он уводится
+ * в малиновый, клубный по духу, но не похожий на «плохо».
  */
 import { contrast } from './crest.ts';
 
@@ -20,6 +24,11 @@ const INK_LIGHT = '#ffffff';
 const MIN_CONTRAST = 4.5;
 /** Почти серые цвета (белый, чёрный, серый) не дают оттенка — акцент остаётся по умолчанию. */
 const MIN_SATURATION = 0.25;
+/** Оттенки (градусы), занятые предупреждениями и рейтингами: акцентом не берутся. */
+const WARM_FROM = 15;
+const WARM_TO = 80;
+/** Красный (от 345° до 15°) уводится сюда — в малиновый. */
+const RED_TO = 335;
 
 interface Hsl {
   readonly h: number;
@@ -59,7 +68,10 @@ function rgba(hex: string, alpha: number): string {
 
 /** Акцент из цветов эмблемы; undefined — у клуба нет цветного тона, остаётся акцент по умолчанию. */
 export function clubAccent(primary: string, secondary: string, theme: AccentTheme): AccentVars | undefined {
-  const base = [primary, secondary].map(toHsl).find((color) => color.s >= MIN_SATURATION);
+  const base = [primary, secondary]
+    .map(toHsl)
+    .filter((color) => color.s >= MIN_SATURATION && (color.h < WARM_FROM || color.h >= WARM_TO))
+    .map((color) => (color.h < WARM_FROM || color.h >= 345 ? { ...color, h: RED_TO } : color))[0];
   if (base === undefined) return undefined;
   const surface = SURFACE[theme];
   // Насыщенность не ниже 0.55: блёклый оттенок на кнопке выглядит как неактивный.
