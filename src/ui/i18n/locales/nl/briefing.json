@@ -14,7 +14,10 @@
   "inForm": "In vorm",
   "heading.home": "Voorbeschouwing · speelronde {round}, {date} · thuis tegen {opponent}",
   "heading.away": "Voorbeschouwing · speelronde {round}, {date} · uit bij {opponent}",
-  "replaced": "Deze spelers vallen af uit de aangekondigde opstelling: {players}. Ze worden automatisch vervangen.",
+  "replaced": {
+    "one": "Deze spelers vallen af uit de aangekondigde opstelling: {players}. Ze worden automatisch vervangen.",
+    "other": "Deze spelers vallen af uit de aangekondigde opstelling: {players}. Ze worden automatisch vervangen."
+  },
   "own": "Jouw club",
   "opponent": "Tegenstander",
   "percent": "{value}%"

@@ -16,7 +16,12 @@
   "inForm": "W formie",
   "heading.home": "Zapowiedź meczu · kolejka {round}, {date} · u siebie z {opponent}",
   "heading.away": "Zapowiedź meczu · kolejka {round}, {date} · na wyjeździe: {opponent}",
-  "replaced": "Ci zawodnicy wypadną z ogłoszonego składu: {players}. Zostaną zastąpieni automatycznie.",
+  "replaced": {
+    "one": "Ci zawodnicy wypadną z ogłoszonego składu: {players}. Zostaną zastąpieni automatycznie.",
+    "few": "Ci zawodnicy wypadną z ogłoszonego składu: {players}. Zostaną zastąpieni automatycznie.",
+    "many": "Ci zawodnicy wypadną z ogłoszonego składu: {players}. Zostaną zastąpieni automatycznie.",
+    "other": "Ci zawodnicy wypadną z ogłoszonego składu: {players}. Zostaną zastąpieni automatycznie."
+  },
   "own": "Twój klub",
   "opponent": "Rywal",
   "percent": "{value}%"

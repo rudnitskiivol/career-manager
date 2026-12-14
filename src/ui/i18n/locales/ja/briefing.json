@@ -13,7 +13,9 @@
   "inForm": "好調",
   "heading.home": "試合プレビュー · 第{round}節、{date} · ホーム vs {opponent}",
   "heading.away": "試合プレビュー · 第{round}節、{date} · アウェイ @ {opponent}",
-  "replaced": "発表済みのスタメンから外れる選手: {players}。自動的に交代されます。",
+  "replaced": {
+    "other": "発表済みのスタメンから外れる選手: {players}。自動的に交代されます。"
+  },
   "own": "自クラブ",
   "opponent": "対戦相手",
   "percent": "{value}%"

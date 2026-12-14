@@ -19,7 +19,14 @@
   "col.ovr": "OVR",
   "col.status": "الحالة",
   "ranking": "ترتيب الدول",
-  "euroNote": "{name} · {count} أندية",
+  "euroNote": {
+    "zero": "{name} · {count} أندية",
+    "one": "{name} · {count} أندية",
+    "two": "{name} · {count} أندية",
+    "few": "{name} · {count} أندية",
+    "many": "{name} · {count} أندية",
+    "other": "{name} · {count} أندية"
+  },
   "rankingNote": "ترتيب الدول · الموسم {season}",
   "stage": "الدور",
   "penalties": " (ركلات الترجيح {home}:{away})",

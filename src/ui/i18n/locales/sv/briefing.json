@@ -14,7 +14,10 @@
   "inForm": "I form",
   "heading.home": "Matchförhandstitt · omgång {round}, {date} · hemma mot {opponent}",
   "heading.away": "Matchförhandstitt · omgång {round}, {date} · borta mot {opponent}",
-  "replaced": "Dessa spelare ryker ur den utsedda startelvan: {players}. De ersätts automatiskt.",
+  "replaced": {
+    "one": "Dessa spelare ryker ur den utsedda startelvan: {players}. De ersätts automatiskt.",
+    "other": "Dessa spelare ryker ur den utsedda startelvan: {players}. De ersätts automatiskt."
+  },
   "own": "Din klubb",
   "opponent": "Motståndare",
   "percent": "{value} %"

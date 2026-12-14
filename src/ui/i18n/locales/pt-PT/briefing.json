@@ -15,7 +15,11 @@
   "inForm": "Em forma",
   "heading.home": "Antevisão · jornada {round}, {date} · em casa contra o {opponent}",
   "heading.away": "Antevisão · jornada {round}, {date} · fora, no campo do {opponent}",
-  "replaced": "Estes jogadores saem do onze anunciado: {players}. Serão substituídos automaticamente.",
+  "replaced": {
+    "one": "Estes jogadores saem do onze anunciado: {players}. Serão substituídos automaticamente.",
+    "many": "Estes jogadores saem do onze anunciado: {players}. Serão substituídos automaticamente.",
+    "other": "Estes jogadores saem do onze anunciado: {players}. Serão substituídos automaticamente."
+  },
   "own": "O teu clube",
   "opponent": "Adversário",
   "percent": "{value}%"

@@ -15,7 +15,11 @@
   "inForm": "Em boa fase",
   "heading.home": "Prévia do jogo · rodada {round}, {date} · em casa contra {opponent}",
   "heading.away": "Prévia do jogo · rodada {round}, {date} · fora contra {opponent}",
-  "replaced": "Estes jogadores sairão da escalação anunciada: {players}. Serão substituídos automaticamente.",
+  "replaced": {
+    "one": "Estes jogadores sairão da escalação anunciada: {players}. Serão substituídos automaticamente.",
+    "many": "Estes jogadores sairão da escalação anunciada: {players}. Serão substituídos automaticamente.",
+    "other": "Estes jogadores sairão da escalação anunciada: {players}. Serão substituídos automaticamente."
+  },
   "own": "Seu clube",
   "opponent": "Adversário",
   "percent": "{value}%"

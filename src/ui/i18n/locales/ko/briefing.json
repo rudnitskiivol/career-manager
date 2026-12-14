@@ -13,7 +13,9 @@
   "inForm": "상승세",
   "heading.home": "경기 프리뷰 · {round}라운드, {date} · 홈 vs {opponent}",
   "heading.away": "경기 프리뷰 · {round}라운드, {date} · 원정 vs {opponent}",
-  "replaced": "다음 선수들은 발표된 라인업에서 제외됩니다: {players}. 자동으로 교체됩니다.",
+  "replaced": {
+    "other": "다음 선수들은 발표된 라인업에서 제외됩니다: {players}. 자동으로 교체됩니다."
+  },
   "own": "우리 팀",
   "opponent": "상대",
   "percent": "{value}%"

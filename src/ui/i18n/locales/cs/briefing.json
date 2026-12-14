@@ -16,7 +16,12 @@
   "inForm": "Ve formě",
   "heading.home": "Před zápasem · {round}. kolo, {date} · doma s {opponent}",
   "heading.away": "Před zápasem · {round}. kolo, {date} · venku u {opponent}",
-  "replaced": "Tito hráči vypadnou z oznámené sestavy: {players}. Budou automaticky nahrazeni.",
+  "replaced": {
+    "one": "Tito hráči vypadnou z oznámené sestavy: {players}. Budou automaticky nahrazeni.",
+    "few": "Tito hráči vypadnou z oznámené sestavy: {players}. Budou automaticky nahrazeni.",
+    "many": "Tito hráči vypadnou z oznámené sestavy: {players}. Budou automaticky nahrazeni.",
+    "other": "Tito hráči vypadnou z oznámené sestavy: {players}. Budou automaticky nahrazeni."
+  },
   "own": "Váš klub",
   "opponent": "Soupeř",
   "percent": "{value} %"

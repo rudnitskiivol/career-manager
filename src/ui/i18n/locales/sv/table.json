@@ -19,7 +19,10 @@
   "col.ovr": "OVR",
   "col.status": "Status",
   "ranking": "Landsranking",
-  "euroNote": "{name} · {count} klubbar",
+  "euroNote": {
+    "one": "{name} · {count} klubbar",
+    "other": "{name} · {count} klubbar"
+  },
   "rankingNote": "Landsranking · säsong {season}",
   "stage": "Omgång",
   "penalties": " (str. {home}:{away})",

@@ -13,7 +13,9 @@
   "inForm": "状态火热",
   "heading.home": "赛前简报 · 第{round}轮，{date} · 主场对阵{opponent}",
   "heading.away": "赛前简报 · 第{round}轮，{date} · 客场挑战{opponent}",
-  "replaced": "以下球员将退出公布的首发名单：{players}。将自动替换。",
+  "replaced": {
+    "other": "以下球员将退出公布的首发名单：{players}。将自动替换。"
+  },
   "own": "我方",
   "opponent": "对手",
   "percent": "{value}%"

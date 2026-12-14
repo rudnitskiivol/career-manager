@@ -19,7 +19,9 @@
   "col.ovr": "OVR",
   "col.status": "狀態",
   "ranking": "國家排名",
-  "euroNote": "{name}・{count} 支球會",
+  "euroNote": {
+    "other": "{name}・{count} 支球會"
+  },
   "rankingNote": "國家排名・第 {season} 賽季",
   "stage": "階段",
   "penalties": "（點球 {home}:{away}）",

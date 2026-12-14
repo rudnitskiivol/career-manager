@@ -19,7 +19,11 @@
   "col.ovr": "OVR",
   "col.status": "Statut",
   "ranking": "Classement des pays",
-  "euroNote": "{name} · {count} clubs",
+  "euroNote": {
+    "one": "{name} · {count} clubs",
+    "many": "{name} · {count} clubs",
+    "other": "{name} · {count} clubs"
+  },
   "rankingNote": "Classement des pays · saison {season}",
   "stage": "Tour",
   "penalties": " (t.a.b. {home}:{away})",

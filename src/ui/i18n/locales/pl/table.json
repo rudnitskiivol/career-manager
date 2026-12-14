@@ -19,7 +19,12 @@
   "col.ovr": "OVR",
   "col.status": "Status",
   "ranking": "Ranking krajów",
-  "euroNote": "{name} · klubów: {count}",
+  "euroNote": {
+    "one": "{name} · klubów: {count}",
+    "few": "{name} · klubów: {count}",
+    "many": "{name} · klubów: {count}",
+    "other": "{name} · klubów: {count}"
+  },
   "rankingNote": "Ranking krajów · sezon {season}",
   "stage": "Etap",
   "penalties": " (k. {home}:{away})",

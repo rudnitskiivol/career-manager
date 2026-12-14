@@ -19,7 +19,9 @@
   "col.ovr": "OVR",
   "col.status": "状態",
   "ranking": "国別ランキング",
-  "euroNote": "{name} · {count}クラブ",
+  "euroNote": {
+    "other": "{name} · {count}クラブ"
+  },
   "rankingNote": "国別ランキング · {season}シーズン",
   "stage": "ステージ",
   "penalties": " (PK {home}-{away})",

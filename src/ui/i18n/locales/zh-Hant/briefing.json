@@ -13,7 +13,9 @@
   "inForm": "狀態火熱",
   "heading.home": "賽前簡報・第 {round} 輪，{date}・主場對 {opponent}",
   "heading.away": "賽前簡報・第 {round} 輪，{date}・客場對 {opponent}",
-  "replaced": "以下球員將退出已公布的先發陣容：{players}。系統會自動替補。",
+  "replaced": {
+    "other": "以下球員將退出已公布的先發陣容：{players}。系統會自動替補。"
+  },
   "own": "我方球會",
   "opponent": "對手",
   "percent": "{value}%"

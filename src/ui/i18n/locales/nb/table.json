@@ -19,7 +19,10 @@
   "col.ovr": "OVR",
   "col.status": "Status",
   "ranking": "Landsrangering",
-  "euroNote": "{name} · {count} klubber",
+  "euroNote": {
+    "one": "{name} · {count} klubber",
+    "other": "{name} · {count} klubber"
+  },
   "rankingNote": "Landsrangering · sesong {season}",
   "stage": "Runde",
   "penalties": " (str. {home}:{away})",

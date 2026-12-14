@@ -14,7 +14,10 @@
   "inForm": "I form",
   "heading.home": "Kampforhåndsvisning · spillerunde {round}, {date} · hjemme mod {opponent}",
   "heading.away": "Kampforhåndsvisning · spillerunde {round}, {date} · ude mod {opponent}",
-  "replaced": "Disse spillere udgår af den annoncerede startopstilling: {players}. De erstattes automatisk.",
+  "replaced": {
+    "one": "Disse spillere udgår af den annoncerede startopstilling: {players}. De erstattes automatisk.",
+    "other": "Disse spillere udgår af den annoncerede startopstilling: {players}. De erstattes automatisk."
+  },
   "own": "Din klub",
   "opponent": "Modstander",
   "percent": "{value} %"

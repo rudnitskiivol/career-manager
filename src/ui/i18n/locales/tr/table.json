@@ -19,7 +19,10 @@
   "col.ovr": "OVR",
   "col.status": "Durum",
   "ranking": "Ülke sıralaması",
-  "euroNote": "{name} · {count} kulüp",
+  "euroNote": {
+    "one": "{name} · {count} kulüp",
+    "other": "{name} · {count} kulüp"
+  },
   "rankingNote": "Ülke sıralaması · {season}. sezon",
   "stage": "Aşama",
   "penalties": " (pen. {home}-{away})",

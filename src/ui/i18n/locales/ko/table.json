@@ -19,7 +19,9 @@
   "col.ovr": "OVR",
   "col.status": "상태",
   "ranking": "국가 랭킹",
-  "euroNote": "{name} · {count}개 구단",
+  "euroNote": {
+    "other": "{name} · {count}개 구단"
+  },
   "rankingNote": "국가 랭킹 · {season}시즌",
   "stage": "단계",
   "penalties": " (승부차기 {home}:{away})",

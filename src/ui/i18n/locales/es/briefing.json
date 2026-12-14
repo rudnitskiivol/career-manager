@@ -15,7 +15,11 @@
   "inForm": "En forma",
   "heading.home": "Previa · jornada {round}, {date} · en casa contra {opponent}",
   "heading.away": "Previa · jornada {round}, {date} · visita a {opponent}",
-  "replaced": "Estos jugadores saldrán de la alineación anunciada: {players}. Serán sustituidos automáticamente.",
+  "replaced": {
+    "one": "Estos jugadores saldrán de la alineación anunciada: {players}. Serán sustituidos automáticamente.",
+    "many": "Estos jugadores saldrán de la alineación anunciada: {players}. Serán sustituidos automáticamente.",
+    "other": "Estos jugadores saldrán de la alineación anunciada: {players}. Serán sustituidos automáticamente."
+  },
   "own": "Tu club",
   "opponent": "Rival",
   "percent": "{value} %"

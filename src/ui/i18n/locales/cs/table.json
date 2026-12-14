@@ -19,7 +19,12 @@
   "col.ovr": "OVR",
   "col.status": "Stav",
   "ranking": "Pořadí zemí",
-  "euroNote": "{name} · klubů: {count}",
+  "euroNote": {
+    "one": "{name} · klubů: {count}",
+    "few": "{name} · klubů: {count}",
+    "many": "{name} · klubů: {count}",
+    "other": "{name} · klubů: {count}"
+  },
   "rankingNote": "Pořadí zemí · sezóna {season}",
   "stage": "Fáze",
   "penalties": " (pen. {home}:{away})",

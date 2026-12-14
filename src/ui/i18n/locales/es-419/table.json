@@ -19,7 +19,11 @@
   "col.ovr": "MED",
   "col.status": "Estado",
   "ranking": "Ranking de países",
-  "euroNote": "{name} · {count} clubes",
+  "euroNote": {
+    "one": "{name} · {count} clubes",
+    "many": "{name} · {count} clubes",
+    "other": "{name} · {count} clubes"
+  },
   "rankingNote": "Ranking de países · temporada {season}",
   "stage": "Fase",
   "penalties": " (pen. {home}:{away})",

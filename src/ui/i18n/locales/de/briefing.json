@@ -14,7 +14,10 @@
   "inForm": "In Form",
   "heading.home": "Spielvorschau · Spieltag {round}, {date} · Heimspiel gegen {opponent}",
   "heading.away": "Spielvorschau · Spieltag {round}, {date} · Auswärtsspiel bei {opponent}",
-  "replaced": "Diese Spieler fallen aus der angekündigten Aufstellung: {players}. Sie werden automatisch ersetzt.",
+  "replaced": {
+    "one": "Diese Spieler fallen aus der angekündigten Aufstellung: {players}. Sie werden automatisch ersetzt.",
+    "other": "Diese Spieler fallen aus der angekündigten Aufstellung: {players}. Sie werden automatisch ersetzt."
+  },
   "own": "Dein Verein",
   "opponent": "Gegner",
   "percent": "{value} %"
