@@ -4752,11 +4752,22 @@ b[data-tone='loss'] {
   cursor: pointer;
 }
 
+/* Подсветка одна — у пункта под курсором или фокусом; открытый раздел помечен только чертой. */
 .pause__item:hover,
-.pause__item:focus-visible,
-.pause__item[aria-pressed='true'] {
+.pause__item:focus-visible {
   background: var(--color-surface-2);
+}
+
+.pause__item[aria-pressed='true'] {
   box-shadow: inset 4px 0 0 var(--color-accent);
+}
+
+/* На телефоне панели идут столбиком с зазорами: сквозь них экран под паузой мешал читать. */
+@media (max-width: 720px) {
+  .pause {
+    background: var(--color-bg);
+    backdrop-filter: none;
+  }
 }
 
 .pause__body {

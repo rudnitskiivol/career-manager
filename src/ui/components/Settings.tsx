@@ -1,5 +1,5 @@
 /** Панель настроек: язык, тема, фон, акцент, звук, анимации. Значения живут в src/ui/state/settings.ts и src/ui/i18n. */
-import type { AccentId, BackgroundId, SettingsApi, ThemeId } from '../state/settings.ts';
+import type { SettingsApi } from '../state/settings.ts';
 import {
   ACCENTS,
   accentTitle,
@@ -8,10 +8,9 @@ import {
   themeTitle,
   THEMES,
 } from '../state/settings.ts';
-import type { TempoId } from '../state/tempo.ts';
 import { tempoTitle, TEMPOS } from '../state/tempo.ts';
 import { Button } from './index.tsx';
-import type { Locale } from '../i18n/index.ts';
+import { ValueRow } from './Shell.tsx';
 import { LOCALES, localeInfo, setLocale, useI18n } from '../i18n/index.ts';
 
 export interface SettingsProps {
@@ -19,127 +18,98 @@ export interface SettingsProps {
   readonly onClose: () => void;
 }
 
-/** Поля настроек строками «название — значение», как в FC; их же показывает пауза. */
+/** Следующее значение по кругу: ◄ ► листают список, как строки настроек FC. */
+function cycle<T>(list: readonly T[], current: T, step: number): T {
+  const index = list.indexOf(current);
+  return list[(index + step + list.length) % list.length] ?? current;
+}
+
+const VOLUME_STEP = 10;
+
+/** Поля настроек строками «◄ значение ►», как в FC; их же показывает пауза. */
 export function SettingsFields({ settings }: { readonly settings: SettingsApi }): React.JSX.Element {
   const { t, locale } = useI18n();
+  // Значение строки помечено для тестов: подпись зависит от языка, код — нет.
+  const shown = (code: string, label: string) => <span data-value={code}>{label}</span>;
+  const choice = <T extends string>(
+    testId: string,
+    label: string,
+    list: readonly T[],
+    current: T,
+    title: (value: T) => string,
+    pick: (value: T) => void,
+    disabled = false,
+  ) => (
+    <ValueRow
+      testId={testId}
+      label={label}
+      value={shown(current, title(current))}
+      onPrev={() => pick(cycle(list, current, -1))}
+      onNext={() => pick(cycle(list, current, 1))}
+      disabled={disabled}
+    />
+  );
+  const volume = (channel: 'ui' | 'match') => {
+    const value = channel === 'ui' ? settings.uiVolume : settings.matchVolume;
+    return (
+      <ValueRow
+        key={channel}
+        testId={`volume-${channel}`}
+        label={t(`settings.volumeOf.${channel}`)}
+        value={shown(String(value), t('squad.percent', { value }))}
+        disabled={!settings.sound}
+        onPrev={() => settings.setVolume(channel, value - VOLUME_STEP)}
+        onNext={() => settings.setVolume(channel, value + VOLUME_STEP)}
+      />
+    );
+  };
+  const toggle = (testId: string, label: string, on: boolean, set: (on: boolean) => void) => (
+    <ValueRow
+      testId={testId}
+      label={label}
+      value={shown(on ? 'on' : 'off', t(on ? 'settings.on' : 'settings.off'))}
+      onPrev={() => set(!on)}
+      onNext={() => set(!on)}
+    />
+  );
   return (
-    <div className="setrows">
+    <div className="vrows setrows">
       {/* Языки подписаны самоназваниями: свой язык узнаётся при любом языке интерфейса. */}
-      <label className="field">
-        <span className="field__label">{t('settings.language')}</span>
-        <select
-          className="field__control"
-          data-testid="locale-select"
-          value={locale}
-          onChange={(event) => void setLocale(event.target.value as Locale)}
-        >
-          {LOCALES.map((code) => (
-            <option key={code} value={code} lang={code} dir={localeInfo(code).dir}>
-              {localeInfo(code).endonym}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        <span className="field__label">{t('settings.theme')}</span>
-        <select
-          className="field__control"
-          data-testid="theme-select"
-          value={settings.theme}
-          onChange={(event) => settings.setTheme(event.target.value as ThemeId)}
-        >
-          {THEMES.map((theme) => (
-            <option key={theme} value={theme}>
-              {themeTitle(theme)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        <span className="field__label">{t('settings.background')}</span>
-        <select
-          className="field__control"
-          data-testid="background-select"
-          value={settings.background}
-          onChange={(event) => settings.setBackground(event.target.value as BackgroundId)}
-        >
-          {BACKGROUNDS.map((background) => (
-            <option key={background} value={background}>
-              {backgroundTitle(background)}
-            </option>
-          ))}
-        </select>
-      </label>
-      {/* В контрастной теме акцент закреплён: жёлтый на чёрном читается лучше любого другого. */}
-      <label className="field">
-        <span className="field__label">{t('settings.accent')}</span>
-        <select
-          className="field__control"
-          data-testid="accent-select"
-          value={settings.accent}
-          disabled={settings.theme === 'contrast'}
-          onChange={(event) => settings.setAccent(event.target.value as AccentId)}
-        >
-          {ACCENTS.map((accent) => (
-            <option key={accent} value={accent}>
-              {accentTitle(accent)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="field">
-        <span className="field__label">{t('settings.tempo')}</span>
-        <select
-          className="field__control"
-          data-testid="tempo-select"
-          value={settings.tempo}
-          onChange={(event) => settings.setTempo(event.target.value as TempoId)}
-        >
-          {TEMPOS.map((tempo) => (
-            <option key={tempo} value={tempo}>
-              {tempoTitle(tempo)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="switch">
-        <input
-          type="checkbox"
-          className="switch__input"
-          data-testid="sound-toggle"
-          checked={settings.sound}
-          onChange={(event) => settings.setSound(event.target.checked)}
-        />
-        <span>{t('settings.sound')}</span>
-      </label>
-      {(['ui', 'match'] as const).map((channel) => (
-        <label key={channel} className="field">
-          <span className="field__label">
-            {t(`settings.volume.${channel}`, { volume: channel === 'ui' ? settings.uiVolume : settings.matchVolume })}
+      <ValueRow
+        testId="locale-select"
+        label={t('settings.language')}
+        value={
+          <span data-value={locale} lang={locale} dir={localeInfo(locale).dir}>
+            {localeInfo(locale).endonym}
           </span>
-          <input
-            type="range"
-            className="field__range"
-            min={0}
-            max={100}
-            step={5}
-            data-testid={`volume-${channel}`}
-            disabled={!settings.sound}
-            value={channel === 'ui' ? settings.uiVolume : settings.matchVolume}
-            onChange={(event) => settings.setVolume(channel, Number(event.target.value))}
-          />
-        </label>
-      ))}
-      <label className="switch">
-        <input
-          type="checkbox"
-          className="switch__input"
-          data-testid="motion-toggle"
-          checked={settings.motion}
-          onChange={(event) => settings.setMotion(event.target.checked)}
-        />
-        <span>{t('settings.motion')}</span>
-      </label>
+        }
+        onPrev={() => void setLocale(cycle(LOCALES, locale, -1))}
+        onNext={() => void setLocale(cycle(LOCALES, locale, 1))}
+      />
+      {choice('theme-select', t('settings.theme'), THEMES, settings.theme, themeTitle, settings.setTheme)}
+      {choice(
+        'background-select',
+        t('settings.background'),
+        BACKGROUNDS,
+        settings.background,
+        backgroundTitle,
+        settings.setBackground,
+      )}
+      {/* В контрастной теме акцент закреплён: жёлтый на чёрном читается лучше любого другого. */}
+      {choice(
+        'accent-select',
+        t('settings.accent'),
+        ACCENTS,
+        settings.accent,
+        accentTitle,
+        settings.setAccent,
+        settings.theme === 'contrast',
+      )}
+      {choice('tempo-select', t('settings.tempo'), TEMPOS, settings.tempo, tempoTitle, settings.setTempo)}
+      {toggle('sound-toggle', t('settings.sound'), settings.sound, settings.setSound)}
+      {volume('ui')}
+      {volume('match')}
+      {toggle('motion-toggle', t('settings.motion'), settings.motion, settings.setMotion)}
     </div>
   );
 }

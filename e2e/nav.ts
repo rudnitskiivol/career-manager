@@ -3,7 +3,7 @@
  * внизу экрана), затем карточка карусели экрана второго уровня. Старые имена
  * экранов сохраняются, чтобы сценарии читались как раньше.
  */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 const SECTIONS = ['Центр', 'Уведомления', 'Состав', 'Трансферы', 'Академия', 'Офис'] as const;
@@ -166,4 +166,27 @@ export async function resultCard(page: Page, index = 0) {
   const card = page.getByRole('group', { name: 'Результаты поиска' }).getByRole('button').nth(index);
   const label = (await card.getAttribute('aria-label')) ?? '';
   return { card, name: label.split(' · ')[0] ?? '', overall: label.split(' · ')[2] ?? '' };
+}
+
+/**
+ * Строка «◄ значение ►» (настройки): ► (или ◄ для громкости, у неё нет круга)
+ * листает, пока код значения в `data-value` не станет нужным. Подписи зависят
+ * от языка, коды — нет.
+ */
+export async function pickRow(row: Locator, value: string, way: 'next' | 'prev' = 'next'): Promise<void> {
+  const current = row.locator('[data-value]');
+  for (let step = 0; step < 40; step += 1) {
+    const now = await current.getAttribute('data-value');
+    if (now === value) {
+      return;
+    }
+    await (way === 'next' ? row.locator('.arr').last() : row.locator('.arr').first()).click();
+    await expect(current).not.toHaveAttribute('data-value', now ?? '');
+  }
+  throw new Error(`значение ${value} не найдено в строке`);
+}
+
+/** Код текущего значения строки «◄ значение ►». */
+export function rowValue(row: Locator): Locator {
+  return row.locator('[data-value]');
 }

@@ -16,6 +16,8 @@ import {
   stepFilter,
   toEvent,
   wholeSeason,
+  pickRow,
+  rowValue,
 } from './nav.ts';
 
 const MIN_TAP = 44;
@@ -953,22 +955,22 @@ test('настройки меняют тему и переживают пере�
   await expect(panel).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-  await panel.getByTestId('theme-select').selectOption('light');
+  await pickRow(panel.getByTestId('theme-select'), 'light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   // Фон по умолчанию ровный; узор и акцент — выбор игрока.
   await expect(page.locator('html')).toHaveAttribute('data-bg', 'flat');
-  await panel.getByTestId('background-select').selectOption('stripes');
-  await panel.getByTestId('accent-select').selectOption('sky');
+  await pickRow(panel.getByTestId('background-select'), 'stripes');
+  await pickRow(panel.getByTestId('accent-select'), 'sky');
   await expect(page.locator('html')).toHaveAttribute('data-bg', 'stripes');
   await expect(page.locator('html')).toHaveAttribute('data-accent', 'sky');
   await shot(page, info, 'settings-light');
 
   // Громкость каналов доступна только при включённом звуке.
-  await expect(panel.getByTestId('volume-match')).toBeDisabled();
-  await panel.getByTestId('sound-toggle').check();
-  await panel.getByTestId('volume-match').fill('40');
-  await expect(panel.getByText('Матч: 40')).toBeVisible();
-  await panel.getByTestId('motion-toggle').uncheck();
+  await expect(panel.getByTestId('volume-match').locator('.arr').last()).toBeDisabled();
+  await pickRow(panel.getByTestId('sound-toggle'), 'on');
+  await pickRow(panel.getByTestId('volume-match'), '40', 'prev');
+  await expect(panel.getByTestId('volume-match')).toContainText('40%');
+  await pickRow(panel.getByTestId('motion-toggle'), 'off');
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'off');
 
   // Настройки лежат отдельно от сохранений, поэтому переживают перезагрузку страницы.
@@ -982,10 +984,10 @@ test('настройки меняют тему и переживают пере�
   expect(accent).toBe('#1f62c4');
   await startCareer(page);
   await open(page, 'Настройки');
-  await expect(panel.getByTestId('sound-toggle')).toBeChecked();
-  await expect(panel.getByTestId('volume-match')).toHaveValue('40');
-  await expect(panel.getByTestId('volume-ui')).toHaveValue('80');
-  await expect(panel.getByTestId('motion-toggle')).not.toBeChecked();
+  await expect(rowValue(panel.getByTestId('sound-toggle'))).toHaveAttribute('data-value', 'on');
+  await expect(rowValue(panel.getByTestId('volume-match'))).toHaveAttribute('data-value', '40');
+  await expect(rowValue(panel.getByTestId('volume-ui'))).toHaveAttribute('data-value', '80');
+  await expect(rowValue(panel.getByTestId('motion-toggle'))).toHaveAttribute('data-value', 'off');
 
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
@@ -996,7 +998,7 @@ test('включённый звук не мешает сыграть тур', as
   page.on('pageerror', (error) => failures.push(error.message));
 
   await open(page, 'Настройки');
-  await page.getByTestId('settings').getByTestId('sound-toggle').check();
+  await pickRow(page.getByTestId('settings').getByTestId('sound-toggle'), 'on');
   await page.keyboard.press('Escape');
 
   // Тон матча считается в WebAudio: проверяется, что расчёт не валит страницу.
@@ -1281,7 +1283,7 @@ test('на 1024×768 полоса разделов помещается, стр�
 test('обычный темп: дни идут заметно, матч и сезон показывают ход симуляции', async ({ page }, info) => {
   // Настройки открываются клавишей в обеих раскладках: в узкой кнопка спрятана в «Ещё».
   await page.keyboard.press('KeyS');
-  await page.getByTestId('tempo-select').selectOption('normal');
+  await pickRow(page.getByTestId('tempo-select'), 'normal');
   await page.keyboard.press('Escape');
 
   // Первый тур — быстрая симуляция: экран с бегущими минутами, потом хаб с результатом.

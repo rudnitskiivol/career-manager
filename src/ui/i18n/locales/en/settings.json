@@ -22,5 +22,9 @@
   "sound": "Sound",
   "volume.ui": "Interface: {volume}",
   "volume.match": "Match: {volume}",
-  "motion": "Interface animations"
+  "motion": "Interface animations",
+  "volumeOf.ui": "Interface volume",
+  "volumeOf.match": "Match volume",
+  "on": "On",
+  "off": "Off"
 }
