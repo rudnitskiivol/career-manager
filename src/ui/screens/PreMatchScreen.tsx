@@ -149,7 +149,8 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
     return (
       <span className="prematch__club" data-end={end}>
         <span className="prematch__name">
-          <b>{club?.shortName === undefined ? id : (club.name.split(' ')[0] ?? club.name)}</b>
+          {/* Полное название: первое слово часто — «FF», «IK», «Real», по нему клуб не узнать. */}
+          <b>{club?.name ?? id}</b>
           {/* До первого тура места в таблице нет: «9-е · 0 очков» читается как итог. */}
           {side.played > 0 && (
             <span className="mut">{t('briefing.place', { place: t('shell.ordinal', { value: side.place }), count: side.points })}</span>

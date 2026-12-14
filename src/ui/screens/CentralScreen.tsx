@@ -160,6 +160,12 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
       <section className="panel cen__banner" aria-label={t('central.next')} style={bannerStyle}>
         <div className="cen__when">
           <span className="lbl">{t('central.next')}</span>
+          {/* Кубковый или еврокубковый матч называется сам: строка сезона говорит о туре лиги. */}
+          {next !== undefined && next.kind !== 'league' && next.kind !== 'playoff' && (
+            <b className="cen__cup" data-testid="next-title">
+              {next.title}
+            </b>
+          )}
           <span className="cen__season" data-testid="season-note">
             {seasonNote}
           </span>

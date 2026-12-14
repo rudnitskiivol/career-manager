@@ -1392,6 +1392,14 @@ h3 {
   justify-content: center;
 }
 
+.cen__cup {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
 .cen__comp {
   grid-column: 1 / -1;
   color: var(--color-muted);
