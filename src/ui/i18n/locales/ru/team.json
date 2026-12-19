@@ -22,6 +22,8 @@
   "info.inSquad": "В составе",
   "info.starter": "основа",
   "info.sub": "запас",
+  "info.pledge": "Обещание",
+  "info.pledgeValue": "стартов {starts} из {needed} · туров: {rounds}",
   "info.positions": "Позиции",
   "pick": "Выбрать / заменить",
   "editTactics": "Изменить тактику",

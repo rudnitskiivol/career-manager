@@ -208,6 +208,28 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
           })}
         </p>
       )}
+      {/* Обещания места: игрок помнит, а «До события» встаёт, только когда обещание уже горит. */}
+      {briefing.pledges.map((pledge) => {
+        const burning = pledge.urgent && briefing.pledgesBenched.includes(pledge.playerId);
+        return (
+          <p
+            key={pledge.playerId}
+            className="central__stop"
+            role="status"
+            data-testid="briefing-pledge"
+            data-burning={burning || undefined}
+          >
+            {burning
+              ? t('briefing.pledgeBurning', { player: nameOf(pledge.playerId) })
+              : t('briefing.pledge', {
+                  player: nameOf(pledge.playerId),
+                  starts: pledge.starts,
+                  needed: pledge.needed,
+                  count: pledge.roundsLeft,
+                })}
+          </p>
+        );
+      })}
       {/* Панели в порядке шапки: хозяева слева, как и их эмблема. */}
       <div className="prematch__panels">{briefing.home ? panels : [...panels].reverse()}</div>
       <div className="pills">

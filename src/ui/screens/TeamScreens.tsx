@@ -6,13 +6,14 @@
  * сила линий, справа сравнение схем. Ролей и тактического видения у нас нет.
  */
 import { useState } from 'react';
-import type { Club, FormationId, Player, Position } from '@core/index';
+import type { Club, FormationId, Player, PledgeStatus, Position } from '@core/index';
 import {
   effectiveRating,
   formationById,
   FORMATION_IDS,
   integrationOf,
   lineupIntegrationPct,
+  pledgeStatuses,
   reshapeTactics,
   resolveBench,
   resolveLineup,
@@ -158,11 +159,14 @@ function Info({
   player,
   starter,
   slot,
+  pledge,
 }: {
   readonly club: Club;
   readonly player: Player;
   readonly starter: boolean;
   readonly slot?: Position | undefined;
+  /** Обещано место в составе: ход обещания виден там же, где состав и собирают. */
+  readonly pledge?: PledgeStatus | undefined;
 }): React.JSX.Element {
   const { t } = useI18n();
   const { first, last } = nameParts(player.name);
@@ -192,6 +196,15 @@ function Info({
       unavailable(player) ? 'var(--color-loss)' : undefined,
     ],
     [t('team.info.inSquad'), starter ? t('team.info.starter') : t('team.info.sub')],
+    ...(pledge === undefined
+      ? []
+      : [
+          [
+            t('team.info.pledge'),
+            t('team.info.pledgeValue', { starts: pledge.starts, needed: pledge.needed, rounds: pledge.roundsLeft }),
+            pledge.urgent && !starter ? 'var(--color-loss)' : undefined,
+          ] as const,
+        ]),
   ];
   const right: readonly (readonly [string, React.ReactNode, (string | undefined)?])[] = [
     ...keys.map((key): [string, React.ReactNode, string] => [attributeLabel(key), player.attributes[key], ratingColor(player.attributes[key])]),
@@ -254,6 +267,7 @@ export function TeamManagementScreen({ game }: { readonly game: GameApi }): Reac
   const [from, setFrom] = useState<string | undefined>(undefined);
   const current = club.squad.find((player) => player.id === selected) ?? starters[0];
   const byId = new Map(club.squad.map((player) => [player.id, player]));
+  const pledges = new Map(pledgeStatuses(game.season).map((one) => [one.playerId, one]));
 
   // Первое нажатие берёт игрока, второе — меняет местами с другим.
   const pick = (id: string) => {
@@ -348,6 +362,7 @@ export function TeamManagementScreen({ game }: { readonly game: GameApi }): Reac
             player={current}
             starter={onPitch.has(current.id)}
             slot={formation.slots[starters.findIndex((one) => one.id === current.id)] as Position | undefined}
+            pledge={pledges.get(current.id)}
           />
         )}
       </div>

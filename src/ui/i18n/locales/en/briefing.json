@@ -19,6 +19,11 @@
     "other": "These players will drop out of the announced lineup: {players}. They will be replaced automatically."
   },
   "notOptimal": "Your lineup is not optimal: Autopick is {gain} stronger. Ready to start: {players}.",
+  "pledge": {
+    "one": "Starting place promised: {player} — {starts} of {needed} starts, {count} round left.",
+    "other": "Starting place promised: {player} — {starts} of {needed} starts, {count} rounds left."
+  },
+  "pledgeBurning": "{player} was promised a starting place but is not in the lineup: without a start this round the promise is broken.",
   "autopick": "Autopick",
   "own": "Your club",
   "opponent": "Opponent",

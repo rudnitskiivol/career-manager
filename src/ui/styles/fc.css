@@ -1823,6 +1823,12 @@ h3 {
   color: var(--color-warn);
 }
 
+/* Обещание сгорит в этом туре: не просто совет, а последний шанс. */
+.central__stop[data-burning] {
+  color: var(--color-loss);
+  font-weight: 600;
+}
+
 .menu {
   position: absolute;
   inset-block-start: calc(100% + 6px);
