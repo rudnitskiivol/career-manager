@@ -198,6 +198,17 @@ test('сезон симулируется кнопкой «До события»
   await expect(stop).not.toHaveText('Сезон завершён: впереди межсезонье');
   await expect(page.getByText(/^1 августа 2026 · /)).toHaveCount(0);
 
+  // Прыжок через несколько матчей показывает их все: исход, соперник, турнир, счёт.
+  // В трансферное окно прыжки короткие (предложения по игрокам), после него — длиннее.
+  const jump = page.getByTestId('jump-summary');
+  for (let press = 0; press < 20 && !(await jump.isVisible()); press += 1) {
+    await toEvent(page);
+  }
+  await expect(jump).toBeVisible();
+  expect(await jump.getByRole('listitem').count()).toBeGreaterThan(1);
+  await expect(jump.getByRole('listitem').first()).toContainText(/\d+:\d+/);
+  await shot(page, info, 'hub-jump');
+
   await wholeSeason(page);
   await expect(page.getByTestId('season-note').filter({ hasText: 'сезон завершён' })).toBeVisible();
   await expect(stop).toHaveText('Сезон завершён: впереди межсезонье');

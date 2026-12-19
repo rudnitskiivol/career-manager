@@ -58,5 +58,12 @@
   "form": "Форма: {form}",
   "rounds": "{played} из {total}",
   "notStarted": "до первого тура",
-  "vs": "VS"
+  "vs": "VS",
+  "jump": "За это время",
+  "jumpCount": {
+    "one": "{count} матч",
+    "few": "{count} матча",
+    "many": "{count} матчей",
+    "other": "{count} матча"
+  }
 }

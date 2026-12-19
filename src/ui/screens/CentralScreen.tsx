@@ -63,6 +63,8 @@ interface Task {
 
 const FORM_LENGTH = 5;
 const TABLE_ROWS = 7;
+/** Сколько матчей прыжка «До события» помещается в панель; старые уходят. */
+const JUMP_ROWS = 6;
 
 type Table = ReturnType<typeof seasonTable>;
 
@@ -79,6 +81,11 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
   const matches = clubMatches(season, clubId, europe);
   const next = matches.find((match) => match.result === undefined && match.date >= season.date);
   const last = [...matches].reverse().find((match) => match.result !== undefined);
+  // Прыжок «До события» сыграл несколько матчей подряд: показываем все, а не только последний.
+  const jumped =
+    game.jumpFrom === undefined
+      ? []
+      : matches.filter((match) => match.result !== undefined && match.date >= (game.jumpFrom as number));
   const idle = !season.career.employed;
   const locked = idle || game.busy !== undefined;
   const matchDay = isMatchDay(season);
@@ -272,7 +279,9 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
           )}
         </section>
 
-        {last === undefined ? (
+        {jumped.length > 1 ? (
+          <JumpPanel game={game} matches={jumped} byId={byId} />
+        ) : last === undefined ? (
           <SeasonPanel game={game} next={next} />
         ) : (
           <LastMatchPanel game={game} match={last} byId={byId} />
@@ -412,6 +421,48 @@ function LastMatchPanel({
           )}
         </span>
       )}
+    </section>
+  );
+}
+
+/** После «До события» — сыгранное за прыжок: исход, соперник, турнир, счёт. */
+function JumpPanel({
+  game,
+  matches,
+  byId,
+}: {
+  readonly game: GameApi;
+  readonly matches: readonly ClubMatch[];
+  readonly byId: ReadonlyMap<ClubId, Club>;
+}): React.JSX.Element {
+  const { t } = useI18n();
+  return (
+    <section className="panel cen__panel" aria-label={t('central.jump')} data-testid="jump-summary">
+      <div className="cen__head">
+        <h2 className="cen__title">{t('central.jump')}</h2>
+        <span className="dim cen__aside">{t('central.jumpCount', { count: matches.length })}</span>
+      </div>
+      <ul className="cen__jump">
+        {matches.slice(-JUMP_ROWS).map((match) => {
+          const outcome = outcomeFor(match, game.clubId);
+          const home = match.homeId === game.clubId;
+          const rival = home ? match.awayId : match.homeId;
+          return (
+            <li key={match.id} className="cen__jrow">
+              <span className="std__form">
+                <i data-outcome={outcome}>{outcomeLabel(outcome)}</i>
+              </span>
+              <span className="cen__jname">
+                <b>{byId.get(rival)?.name ?? rival}</b>
+                <span className="dim">
+                  {match.title} · {home ? t('central.home') : t('central.away')}
+                </span>
+              </span>
+              <b className="cen__jscore">{score(match.result)}</b>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

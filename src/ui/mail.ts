@@ -184,15 +184,23 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
           ? letter.match?.final === true
           : cup?.winnerId !== undefined && tie.winnerId === cup.winnerId;
       const outcome = won ? (final ? 'trophy' : 'through') : 'out';
+      // Два кубка за сезон — в теме письма название: «Кубок лиги: вылет» не путается с кубком страны.
       return {
-        subject: t(`letters.cup-result.subject.${outcome}`, { line }),
+        subject:
+          cup === undefined
+            ? t(`letters.cup-result.subject.${outcome}`, { line })
+            : t(`letters.cup-result.subjectNamed.${outcome}`, { cup: t(`competitions.cup.${cup.kind}`), line }),
         body: t(`letters.cup-result.body.${outcome}`, { line }),
       };
     }
     case 'cup-draw': {
-      const tie = cupOfTie(season, letter.fixtureId)?.ties.find((one) => one.id === letter.fixtureId);
+      const drawn = cupOfTie(season, letter.fixtureId);
+      const tie = drawn?.ties.find((one) => one.id === letter.fixtureId);
       return {
-        subject: t('letters.cup-draw.subject', { club: club(letter.clubId) }),
+        subject:
+          drawn === undefined
+            ? t('letters.cup-draw.subject', { club: club(letter.clubId) })
+            : t('letters.cup-draw.subjectNamed', { cup: t(`competitions.cup.${drawn.kind}`), club: club(letter.clubId) }),
         body:
           tie === undefined
             ? t('letters.cup-draw.body', { club: club(letter.clubId) })

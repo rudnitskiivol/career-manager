@@ -209,6 +209,11 @@ export interface Game {
   readonly stop: StopReason | undefined;
   /** Идущая симуляция; пока она есть, сезон двигает таймер темпа. */
   readonly busy: Busy | undefined;
+  /**
+   * День, с которого шёл последний прыжок «До события»: Центр показывает
+   * сыгранные за него матчи. Сбрасывается любым другим ходом.
+   */
+  readonly jumpFrom?: number | undefined;
 }
 
 /** Подвкладки профиля игрока. */
@@ -511,9 +516,13 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   }, [game.busy, game.season, tempo]);
 
   /** Запуск симуляции; новая не начинается поверх идущей. */
-  const begin = useCallback((make: (current: Game) => Busy) => {
+  const begin = useCallback((make: (current: Game) => Busy, jump = false) => {
     autosaveArmed.current = true;
-    setGame((current) => (current.busy === undefined ? { ...current, stop: undefined, busy: make(current) } : current));
+    setGame((current) =>
+      current.busy === undefined
+        ? { ...current, stop: undefined, busy: make(current), jumpFrom: jump ? current.season.date : undefined }
+        : current,
+    );
   }, []);
 
   const continueDay = useCallback(() => {
@@ -524,7 +533,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     autosaveArmed.current = true;
     setGame((current) => {
       const step = continueToStop(current.season);
-      return { ...current, season: step.season, stop: step.stop };
+      return { ...current, season: step.season, stop: step.stop, jumpFrom: undefined };
     });
   }, [paced, begin]);
 
@@ -546,21 +555,25 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       ...current,
       season: playRound(current.season),
       stop: undefined,
+      jumpFrom: undefined,
     }));
   }, [paced, begin]);
 
   const toEvent = useCallback(() => {
     if (paced) {
-      begin((current) => ({
-        kind: 'season',
-        fromRound: current.season.nextRound,
-      }));
+      begin(
+        (current) => ({
+          kind: 'season',
+          fromRound: current.season.nextRound,
+        }),
+        true,
+      );
       return;
     }
     autosaveArmed.current = true;
     setGame((current) => {
       const step = simToEvent(current.season);
-      return { ...current, season: step.season, stop: step.stop };
+      return { ...current, season: step.season, stop: step.stop, jumpFrom: current.season.date };
     });
   }, [paced, begin]);
 
@@ -577,6 +590,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
       ...current,
       season: runOffseason(current.season, current.dataset),
       stop: undefined,
+      jumpFrom: undefined,
     }));
   }, [paced, begin]);
 
@@ -612,6 +626,7 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
         season: applyLiveRound(current.season, current.live),
         live: undefined,
         stop: undefined,
+        jumpFrom: undefined,
         // После финального свистка — итоги матча, как в FC.
         screen: 'postmatch',
         tab: undefined,
