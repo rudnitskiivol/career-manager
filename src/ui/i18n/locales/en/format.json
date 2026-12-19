@@ -20,6 +20,7 @@
   "stop.fired": "The board has sacked you",
   "stop.window": "The transfer window is open",
   "stop.key-injury": "A first-team player is out long-term — see your inbox",
+  "stop.pledge": "A promised starting place runs out this round — the player is not in the lineup",
   "window.summer": "summer window open",
   "window.winter": "winter window open",
   "window.closed": "window closed",

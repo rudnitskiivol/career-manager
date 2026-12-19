@@ -3,10 +3,14 @@
  * времени просит места в составе письмом со сроком. Тренер обещает — мораль
  * растёт, но обещание надо сдержать за несколько туров; отказывает — мораль
  * падает. Нарушенное обещание бьёт сильнее отказа, промолчать — почти как
- * отказать. Всё детерминировано: случайности здесь нет.
+ * отказать. Ответ игрок помнит: после просьбы он долго не приходит снова, а
+ * после нарушенного обещания — до конца сезона; дальше недовольство ведёт к
+ * просьбе о трансфере. Всё детерминировано: случайности здесь нет.
  */
 import type { PlayerId } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
+import { resolveLineup } from '../tactics/lineup.ts';
+import { seasonStartDay } from '../time/date.ts';
 import { corePlayers, MORALE_MAX, MORALE_MIN } from './morale.ts';
 import type { LetterDraft } from './mail.ts';
 import { resolveOffer, sendMail } from './mail.ts';
@@ -21,6 +25,11 @@ export const PLEDGE_ROUNDS = 5;
 export const PLEDGE_STARTS = 2;
 /** Столько минут в матче засчитываются как место в составе. */
 export const START_MINUTES = 45;
+/**
+ * После просьбы игрок столько дней не приходит снова, каким бы ни был ответ:
+ * иначе недовольный запасной просил бы место после каждого тура.
+ */
+export const REQUEST_COOLDOWN_DAYS = 56;
 
 export const PROMISE_MORALE = 10;
 export const REFUSE_MORALE = -8;
@@ -70,8 +79,25 @@ function withMorale(state: SeasonState, playerId: PlayerId, delta: number): Seas
 }
 
 /**
+ * Кто сейчас не придёт с просьбой. Память берётся из почты, а не из отдельного
+ * поля сейва: недавняя просьба — ответ уже получен; нарушенное в этом сезоне
+ * обещание — тренеру больше не верят, дальше только просьба о трансфере.
+ */
+function quietPlayers(state: SeasonState): Set<PlayerId> {
+  const seasonStart = seasonStartDay(state.seasonNo);
+  const quiet = new Set<PlayerId>();
+  for (const letter of state.mail.letters) {
+    if (letter.playerId === undefined) continue;
+    const recent = letter.kind === 'player-request' && state.date - letter.day < REQUEST_COOLDOWN_DAYS;
+    const broken = letter.kind === 'pledge-broken' && letter.day >= seasonStart;
+    if (recent || broken) quiet.add(letter.playerId);
+  }
+  return quiet;
+}
+
+/**
  * Новая просьба: самый недовольный игрок основы, если у него нет открытой
- * просьбы и действующего обещания. Не больше одной просьбы за раз.
+ * просьбы, действующего обещания и свежего ответа. Не больше одной просьбы за раз.
  */
 export function newRequest(state: SeasonState): { season: SeasonState; drafts: LetterDraft[] } {
   const club = state.world.clubs.find((one) => one.id === state.managedClubId);
@@ -81,6 +107,7 @@ export function newRequest(state: SeasonState): { season: SeasonState; drafts: L
   const busy = new Set([
     ...state.requests.map((one) => one.playerId),
     ...state.pledges.map((one) => one.playerId),
+    ...quietPlayers(state),
   ]);
   const core = corePlayers(club);
   const unhappy = club.squad
@@ -191,4 +218,50 @@ export function settlePledges(state: SeasonState, playedRound: number): SeasonSt
     }
   }
   return { ...next, pledges, mail: sendMail(next.mail, drafts) };
+}
+
+/** Ход обещания для интерфейса: предматч, управление командой. */
+export interface PledgeStatus {
+  readonly playerId: PlayerId;
+  readonly starts: number;
+  readonly needed: number;
+  readonly deadlineRound: number;
+  /** Туров до срока, включая ближайший. */
+  readonly roundsLeft: number;
+  /** Без старта в ближайшем туре обещание уже не выполнить. */
+  readonly urgent: boolean;
+}
+
+export function pledgeStatuses(state: SeasonState): PledgeStatus[] {
+  return state.pledges.map((pledge) => {
+    const roundsLeft = Math.max(pledge.deadlineRound - state.nextRound + 1, 0);
+    return {
+      playerId: pledge.playerId,
+      starts: pledge.starts,
+      needed: PLEDGE_STARTS,
+      deadlineRound: pledge.deadlineRound,
+      roundsLeft,
+      urgent: PLEDGE_STARTS - pledge.starts >= roundsLeft,
+    };
+  });
+}
+
+/**
+ * Обещания, которые сгорят в ближайшем туре: игрок здоров, но не в стартовом
+ * составе, а туров на нужные старты больше нет. На них «До события» встаёт.
+ */
+export function pledgesAtRisk(state: SeasonState): PlayerId[] {
+  const club = state.world.clubs.find((one) => one.id === state.managedClubId);
+  if (club === undefined) {
+    return [];
+  }
+  const starters = new Set(resolveLineup(club).map((player) => player.id));
+  const fit = new Set(
+    club.squad
+      .filter((player) => player.injuryDaysLeft === 0 && player.suspendedMatches === 0)
+      .map((player) => player.id),
+  );
+  return pledgeStatuses(state)
+    .filter((one) => one.urgent && fit.has(one.playerId) && !starters.has(one.playerId))
+    .map((one) => one.playerId);
 }

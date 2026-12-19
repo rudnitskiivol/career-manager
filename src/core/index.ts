@@ -360,11 +360,14 @@ export {
 } from './season/cup.ts';
 export type { PressAnswer, PressConference, PressEffect } from './season/press.ts';
 export { answerConference, PRESS_ANSWERS, PRESS_EFFECTS, pressWorthy } from './season/press.ts';
-export type { Pledge, PlayerRequest } from './season/pledges.ts';
+export type { Pledge, PledgeStatus, PlayerRequest } from './season/pledges.ts';
 export {
   answerRequest,
   PLEDGE_ROUNDS,
   PLEDGE_STARTS,
+  pledgesAtRisk,
+  pledgeStatuses,
+  REQUEST_COOLDOWN_DAYS,
   REQUEST_MORALE,
 } from './season/pledges.ts';
 export type { Absence, MatchBriefing, PlayerNote, SideBriefing } from './season/briefing.ts';

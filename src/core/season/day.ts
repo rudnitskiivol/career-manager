@@ -27,7 +27,7 @@ import { payEarnings } from '../europe/rewards.ts';
 import { playoffLetters } from './playoffs.ts';
 import type { LetterDraft } from './mail.ts';
 import { dayLetters, expireOffers, sendMail } from './mail.ts';
-import { ignoredRequests, newRequest } from './pledges.ts';
+import { ignoredRequests, newRequest, pledgesAtRisk } from './pledges.ts';
 import { newConference } from './press.ts';
 import { revealReports } from '../academy/academy.ts';
 import { scoutDay } from '../scouting/scouting.ts';
@@ -39,9 +39,19 @@ import { controlledClubId, isMatchDay, isSeasonFinished, lastRoundDay, playDay, 
  * на что нужно ответить; `deadline` — последний день трансферного окна;
  * `season-end` — сезон сыгран и дошёл до 31 мая; `fired` — тренер уволен.
  * Только у «До события»: `window` — открылось трансферное окно; `key-injury` —
- * надолго травмирован игрок стартового состава.
+ * надолго травмирован игрок стартового состава; `pledge` — в ближайшем туре
+ * сгорит обещание, а игрока нет в составе.
  */
-export const STOP_REASONS = ['match-day', 'mail', 'deadline', 'season-end', 'fired', 'window', 'key-injury'] as const;
+export const STOP_REASONS = [
+  'match-day',
+  'mail',
+  'deadline',
+  'season-end',
+  'fired',
+  'window',
+  'key-injury',
+  'pledge',
+] as const;
 
 export type StopReason = (typeof STOP_REASONS)[number];
 
@@ -323,6 +333,11 @@ export function eventStep(state: SeasonState): DayStep {
   let current = state;
   for (let day = 0; day <= MAX_DAYS_PER_CONTINUE; day += 1) {
     if (isMatchDay(current)) {
+      // Обещание горит, а игрока нет в составе: решать тренеру, тур подождёт.
+      // В день тура кнопку нажали уже после предматча — тогда играем.
+      if (day > 0 && pledgesAtRisk(current).length > 0) {
+        return { season: current, stop: 'pledge' };
+      }
       const played = playMatchDay(current);
       const stop = eventStop(current, played);
       return stop === undefined ? { season: played } : { season: played, stop };

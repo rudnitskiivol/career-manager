@@ -14,6 +14,8 @@ import { lineupIntegrationPct } from '../chemistry/chemistry.ts';
 import { tablePosition } from '../league/table.ts';
 import { divisionOf } from '../world/world.ts';
 import { toMatchDay } from './day.ts';
+import type { PledgeStatus } from './pledges.ts';
+import { pledgeStatuses } from './pledges.ts';
 import type { SeasonState } from './season.ts';
 import { divisionTable, nextFixtureFor } from './season.ts';
 import { topScorers } from './stats.ts';
@@ -73,6 +75,10 @@ export interface MatchBriefing {
   readonly autopickGain: number;
   /** Кого автосостав выпустил бы в основу вместо нынешних. */
   readonly wanted: readonly PlayerId[];
+  /** Обещания места в составе: сколько стартов уже есть и сколько туров осталось. */
+  readonly pledges: readonly PledgeStatus[];
+  /** Обещанные, кого нет в стартовом составе этого матча. */
+  readonly pledgesBenched: readonly PlayerId[];
 }
 
 function sideOf(state: SeasonState, club: Club): SideBriefing {
@@ -162,5 +168,7 @@ export function matchBriefing(state: SeasonState): MatchBriefing | undefined {
     opponent: sideOf(day, other),
     replaced: own.tactics.lineup.filter((id) => !fielded.has(id)),
     ...autopickHint(own, fielded),
+    pledges: pledgeStatuses(day),
+    pledgesBenched: day.pledges.map((one) => one.playerId).filter((id) => !fielded.has(id)),
   };
 }
