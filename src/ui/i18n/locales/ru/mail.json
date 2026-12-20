@@ -27,5 +27,6 @@
   "sender.league": "Лига",
   "sender.player": "Игрок",
   "sender.otherClub": "Совет директоров {club}",
-  "sender.news": "Трансферные новости"
+  "sender.news": "Трансферные новости",
+  "goTo": "Перейти: {screen}"
 }

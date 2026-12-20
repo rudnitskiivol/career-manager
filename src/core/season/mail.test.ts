@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
+import type { CareerEventKind } from '../career/types.ts';
 import type { Club } from '../model/types.ts';
 import { runOffseason } from '../offseason/offseason.ts';
 import type { TransferOffer } from '../transfer/types.ts';
@@ -9,6 +10,7 @@ import { setManagedClub } from './board.ts';
 import { advanceDay, continueToStop, playSeason } from './day.ts';
 import type { Letter, MailKind } from './mail.ts';
 import {
+  careerLetters,
   EMPTY_MAIL,
   isAwaitingReply,
   mailCategory,
@@ -204,14 +206,29 @@ describe('совет и межсезонье', () => {
     expect(fresh.every((one) => one.clubId === other)).toBe(true);
   });
 
+  it('провал с предупреждением или увольнением — одно письмо о решении', () => {
+    const mark = (kind: CareerEventKind) => ({ seasonNo: 1, kind, clubId: fresh.managedClubId, trust: 30 });
+    const known = fresh.career.events.length;
+    const letters = (...kinds: CareerEventKind[]) =>
+      careerLetters({ ...fresh, career: { ...fresh.career, events: [...fresh.career.events, ...kinds.map(mark)] } }, known, 1).map(
+        (letter) => letter.careerEvent,
+      );
+    expect(letters('objective-failed', 'warned')).toEqual(['warned']);
+    expect(letters('objective-failed', 'fired')).toEqual(['fired']);
+    expect(letters('objective-failed')).toEqual(['objective-failed']);
+    expect(letters('objective-met')).toEqual(['objective-met']);
+  });
+
   it('новый сезон приносит итоги, решение совета и задачу', () => {
     const next = runOffseason(playSeason(fresh), dataset);
     const before = playSeason(fresh).mail.letters.length;
     const offseason = next.mail.letters.slice(before);
     expect(offseason.every((letter) => letter.day === next.date)).toBe(true);
     expect(ofKind('season-summary', offseason)).toHaveLength(1);
+    // Решение совета — одно письмо, а не «задача провалена» плюс «предупреждение».
     const verdict = ofKind('career-event', offseason).map((letter) => letter.careerEvent);
-    expect(verdict.some((kind) => kind === 'objective-met' || kind === 'objective-failed')).toBe(true);
+    expect(verdict).toHaveLength(1);
+    expect(['objective-met', 'objective-failed', 'warned', 'fired']).toContain(verdict[0]);
     if (next.career.employed) {
       expect(ofKind('objective-set', offseason)).toHaveLength(1);
     }

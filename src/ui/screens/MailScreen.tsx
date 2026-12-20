@@ -12,7 +12,7 @@ import { senderName } from '../senders.ts';
 import { useScreenActions } from '../state/layers.ts';
 import { Crest } from '../components/Crest.tsx';
 import { dayMonth, money } from '../format.ts';
-import { categoryLabel, letterStatus, letterText, newsHeadlines } from '../mail.ts';
+import { categoryLabel, letterLink, letterStatus, letterText, newsHeadlines } from '../mail.ts';
 import { euroNames } from '../europe.ts';
 import type { GameApi } from '../state/game.ts';
 import { t } from '../i18n/index.ts';
@@ -158,6 +158,14 @@ function LetterView({
   const offerId = letter.offerId;
   const canReply = isAwaitingReply(letter) && offerId !== undefined;
   const job = letter.kind === 'job-offer';
+  const link = letterLink(letter);
+  const go = () => {
+    if (link !== undefined) {
+      game.openScreen(link.screen, link.tab);
+    }
+  };
+  const goLabel = link === undefined ? '' : t('mail.goTo', { screen: t(`nav.screen.${link.screen}`) });
+  useScreenActions(link === undefined ? [] : [padAction('X', 'mail:goTo', goLabel, go)]);
   return (
     <article className="tile mail__letter" aria-label={t('mail.letter')}>
       <p className="tile__title">
@@ -170,6 +178,13 @@ function LetterView({
       <p className="mail__body">{body}</p>
       {letter.kind === 'transfer-news' && <NewsList letter={letter} game={game} />}
       <LetterStatus letter={letter} />
+      {link !== undefined && (
+        <div className="pills">
+          <Pill pad="X" onClick={go} testId="letter-link">
+            {goLabel}
+          </Pill>
+        </div>
+      )}
       {canReply && letter.kind === 'player-request' && (
         <div className="screen-header__actions">
           <Button variant="primary" onClick={() => game.answerRequest(offerId, true)}>

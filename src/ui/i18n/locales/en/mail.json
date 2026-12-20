@@ -27,5 +27,6 @@
   "sender.league": "League",
   "sender.player": "Player",
   "sender.otherClub": "{club} Board",
-  "sender.news": "Transfer News"
+  "sender.news": "Transfer News",
+  "goTo": "Go to: {screen}"
 }

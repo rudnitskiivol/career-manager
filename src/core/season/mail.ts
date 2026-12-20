@@ -433,9 +433,15 @@ export function matchDayLetters(before: SeasonState, after: SeasonState): Letter
   return [...drafts, ...squadLetters(before, after, day)];
 }
 
-/** Письма о новых событиях карьеры: всё, что появилось после `knownEvents` первых. */
+/**
+ * Письма о новых событиях карьеры: всё, что появилось после `knownEvents` первых.
+ * Решение совета по сезону — одно письмо: «задача провалена» вместе с
+ * предупреждением или увольнением сказано в письме о решении, а не отдельно.
+ */
 export function careerLetters(state: SeasonState, knownEvents: number, day: number): LetterDraft[] {
-  return state.career.events.slice(knownEvents).map((event) => ({
+  const fresh = state.career.events.slice(knownEvents);
+  const decided = fresh.some((event) => event.kind === 'warned' || event.kind === 'fired');
+  return fresh.filter((event) => !(decided && event.kind === 'objective-failed')).map((event) => ({
     day,
     kind: 'career-event',
     careerEvent: event.kind,

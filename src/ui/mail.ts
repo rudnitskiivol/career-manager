@@ -26,9 +26,10 @@ import {
 } from '@core/index';
 import type { EuroMatch } from './europe.ts';
 import { bracketStage, defaultEuroNames, euroMatches, euroStageLabel, euroZone, stageLabel } from './europe.ts';
-import { careerEventLabel, dayMonth, departureLabel, money, positionLabel, ratingText, score } from './format.ts';
+import { dayMonth, departureLabel, money, positionLabel, ratingText, score } from './format.ts';
 import { capitalize } from './i18n/translator.ts';
 import { dataName, i18n, t } from './i18n/index.ts';
+import type { ScreenId } from './state/game.ts';
 
 export function categoryLabel(category: MailCategory): string {
   return t(`letters.category.${category}`);
@@ -334,13 +335,16 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         body: t('letters.objective-set.body', { club: club(letter.clubId), place: value, goals: goalsNote(season) }),
       };
     case 'career-event':
-      return {
-        subject: t('letters.career-event.subject', {
-          event:
-            letter.careerEvent === undefined ? t('letters.career-event.decision') : careerEventLabel(letter.careerEvent),
-        }),
-        body: t('letters.career-event.body', { club: club(letter.clubId), trust: value }),
-      };
+      // Совет пишет решением и словами, без голого числа доверия.
+      return letter.careerEvent === undefined
+        ? {
+            subject: t('letters.career-event.subject', { event: t('letters.career-event.decision') }),
+            body: t('letters.career-event.body', { club: club(letter.clubId), trust: value }),
+          }
+        : {
+            subject: t(`letters.board.${letter.careerEvent}.subject`, { club: club(letter.clubId) }),
+            body: t(`letters.board.${letter.careerEvent}.body`, { club: club(letter.clubId) }),
+          };
     case 'job-offer':
       return {
         subject: t('letters.job-offer.subject', { club: club(letter.clubId) }),
@@ -438,4 +442,45 @@ function euroOutcome({ cup, fixture }: EuroMatch, clubId: string): string {
 function goalsNote(season: SeasonState): string {
   const count = season.career.objective.goals?.length ?? 0;
   return count === 0 ? '' : t('letters.goalsNote', { count });
+}
+
+/** Куда ведёт письмо: экран, где с его поводом можно что-то сделать. */
+export interface LetterLink {
+  readonly screen: ScreenId;
+  readonly tab?: string;
+}
+
+const LETTER_LINKS: Partial<Record<Letter['kind'], LetterLink>> = {
+  'objective-set': { screen: 'objectives' },
+  'career-event': { screen: 'objectives' },
+  'season-summary': { screen: 'summary' },
+  'scout-report': { screen: 'youthScouts' },
+  'scout-player': { screen: 'scouts' },
+  'contracts-expiring': { screen: 'squadHub', tab: 'contracts' },
+  'pre-contract': { screen: 'squadHub', tab: 'contracts' },
+  'development-summary': { screen: 'development' },
+  'dev-position': { screen: 'development' },
+  'player-injured': { screen: 'teamManagement' },
+  'player-suspended': { screen: 'teamManagement' },
+  'player-request': { screen: 'teamManagement' },
+  'pledge-kept': { screen: 'teamManagement' },
+  'pledge-broken': { screen: 'teamManagement' },
+  'transfer-request': { screen: 'teamManagement' },
+  'window-opened': { screen: 'transferHub' },
+  'window-deadline': { screen: 'transferHub' },
+  'cup-draw': { screen: 'tournaments' },
+  'cup-result': { screen: 'tournaments' },
+  'euro-draw': { screen: 'tournaments' },
+  'euro-result': { screen: 'tournaments' },
+  'playoff-draw': { screen: 'standings' },
+  'playoff-result': { screen: 'standings' },
+  'division-move': { screen: 'standings' },
+};
+
+/** Ссылка письма; уволенному тренеру задачи клуба уже не его — ведём в «Мою карьеру». */
+export function letterLink(letter: Letter): LetterLink | undefined {
+  if (letter.kind === 'career-event' && letter.careerEvent === 'fired') {
+    return { screen: 'career' };
+  }
+  return LETTER_LINKS[letter.kind];
 }

@@ -476,7 +476,15 @@ test('совет ставит дополнительные задачи с пр�
   await shot(page, info, 'board-goals');
   await open(page, 'Почта');
   await page.getByText(/^Задача совета/).first().click();
-  await expect(page.getByText(/в разделе «Совет»: от них тоже зависит доверие/).first()).toBeVisible();
+  await expect(page.getByText(/в Офисе, на экране «Задачи»: от них тоже зависит доверие/).first()).toBeVisible();
+  // Письмо ведёт на экран, о котором говорит.
+  await page.getByTestId('letter-link').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Задачи');
+
+  // Первое письмо карьеры — приветствие совета, а не журнальная строка.
+  await open(page, 'Почта');
+  await page.getByText(/^Добро пожаловать в /).first().click();
+  await expect(page.getByText(/Доверие совета: \d+/)).toHaveCount(0);
 });
 
 test('мораль объясняет себя: причины в карточке, атмосфера в составе', async ({ page }, info) => {
