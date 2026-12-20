@@ -77,6 +77,14 @@ describe('сезон пирамиды', () => {
   const next = runOffseason(finished, dataset);
   const summary = next.history[next.history.length - 1]!;
 
+  it('награды сезона — из дивизиона тренера, как чемпион и место', () => {
+    // Сильнейший игрок мира играет в высшем дивизионе; итоги второго о нём не пишут.
+    const own = new Set(managedDivision(finished).clubIds);
+    expect(own.has(summary.championClubId)).toBe(true);
+    expect(own.has(summary.bestPlayer!.clubId)).toBe(true);
+    expect(own.has(summary.topScorer!.clubId)).toBe(true);
+  });
+
   it('плей-офф: полуфиналы и финал во втором и третьем дивизионах среди мест 3–6', () => {
     for (const divisionId of ['d2', 'd3']) {
       const division = allDivisions(finished.world).find((one) => one.id === divisionId)!;
