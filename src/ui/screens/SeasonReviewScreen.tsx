@@ -111,7 +111,12 @@ export function SeasonReviewScreen({ game }: { readonly game: GameApi }): React.
         ? t('season.review.verdict.warned')
         : t('season.review.verdict.failed');
 
-  const leagueScorer = topScorerAward(season.world, season.playerStats);
+  // Бомбардир своего дивизиона: игрок другой страны в итогах сезона ни к чему.
+  const divisionIds = new Set(division.clubIds);
+  const leagueScorer = topScorerAward(
+    season.world,
+    season.playerStats.filter((row) => divisionIds.has(row.clubId)),
+  );
   const own: readonly PlayerSeasonStats[] = season.playerStats.filter((row) => row.clubId === clubId);
   const ownScorer = topScorers(own, 1)[0];
   // Игрок сезона клуба — лучшая средняя оценка среди тех, кто играл регулярно.

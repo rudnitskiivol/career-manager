@@ -151,8 +151,8 @@ export function topScorerAward(
   };
 }
 
-/** Сильнейший игрок лиги; при равенстве силы берётся меньший id. */
-export function bestPlayerAward(league: League): AwardEntry | undefined {
+/** Сильнейший игрок среди клубов `league`; при равенстве силы берётся меньший id. */
+export function bestPlayerAward(league: Pick<League, 'clubs'>): AwardEntry | undefined {
   let best: AwardEntry | undefined;
   for (const club of league.clubs) {
     for (const player of club.squad) {

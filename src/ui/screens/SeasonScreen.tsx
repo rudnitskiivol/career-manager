@@ -42,6 +42,10 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
   const last = season.history[season.history.length - 1];
   // Ушедшие показываются по последнему межсезонью: в текущем сезоне их ещё нет.
   const departures = last?.departures ?? [];
+  // Итоги задач совета по сезонам — из той же истории карьеры, что вердикты и письма.
+  const verdicts = season.career.events
+    .map((event) => event.kind)
+    .filter((kind) => kind === 'objective-met' || kind === 'objective-failed');
 
   const growthColumns: readonly Column<GrowthEntry>[] = [
     { key: 'name', title: t('table.col.player'), text: true, render: (row) => row.playerName },
@@ -107,8 +111,12 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
           ? '—'
           : t('season.playerValue', { player: row.bestPlayer.playerName, value: row.bestPlayer.value }),
     },
-    { key: 'left', title: t('season.left'), render: (row) => row.departures.length },
-    { key: 'came', title: t('season.came'), render: (row) => row.recruits },
+    // Ушедшие — из своего клуба: число по всему миру ничего не говорит о карьере.
+    {
+      key: 'left',
+      title: t('season.leftClub'),
+      render: (row) => row.departures.filter((one) => one.clubId === row.managedClubId).length,
+    },
   ];
 
   const moveColumns: readonly Column<DivisionMove>[] = [
@@ -177,7 +185,12 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
 
       <div className="grid">
         <Tile title={t('season.current')}>
-          <Stat big label={t('season.place')} value={place(tablePosition(table, clubId), division.clubIds.length)} />
+          <Stat
+            big
+            label={t('season.place')}
+            // До первого тура места нет: таблица из нулей — это алфавит, а не положение.
+            value={season.nextRound === 1 ? '—' : place(tablePosition(table, clubId), division.clubIds.length)}
+          />
           <Stat
             label={division.tier === 1 ? t('season.champion') : t('season.divisionWinner')}
             value={
@@ -193,8 +206,14 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
             label={t('season.titles')}
             value={season.history.filter((row) => row.championClubId === clubId).length}
           />
-          <Stat label={t('season.departed')} value={departures.length} />
-          <Stat label={t('season.recruits')} value={last?.recruits ?? 0} />
+          <Stat
+            label={t('season.objectivesMet')}
+            value={t('season.objectivesMetValue', { met: verdicts.filter((kind) => kind === 'objective-met').length, total: verdicts.length })}
+          />
+          <Stat
+            label={t('season.departedClub')}
+            value={departures.filter((one) => one.clubId === last?.managedClubId).length}
+          />
         </Tile>
       </div>
 
@@ -228,7 +247,7 @@ export function SeasonScreen({ game }: { readonly game: GameApi }): React.JSX.El
           columns={historyColumns}
           items={[...season.history].reverse()}
           rowKey={(row) => String(row.seasonNo)}
-          emptyNote={t('season.historyEmpty')}
+          emptyNote={finished ? t('season.historyFirst') : t('season.historyEmpty')}
         />
       </Section>
 

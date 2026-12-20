@@ -881,10 +881,16 @@ test('межсезонье открывает новый сезон и пише�
   await wholeSeason(page);
   await open(page, 'Сезон');
   await expect(page.getByText('сезон 1 · завершён')).toBeVisible();
+  // Завершённый сезон не называется незавершённым.
+  await expect(page.getByText('Первый сезон ещё не завершён')).toHaveCount(0);
+  await expect(page.getByText(/Итоги первого сезона появятся после кнопки/)).toBeVisible();
   await shot(page, info, 'season-finished');
 
   await page.getByRole('button', { name: 'Начать новый сезон' }).click();
   await expect(page.getByText('сезон 2 · тур 1 из 38')).toBeVisible();
+  // До первого тура места нет; итог задачи совета — в блоке карьеры.
+  await expect(page.locator('p.stat').filter({ hasText: /^Место/ })).toContainText('—');
+  await expect(page.locator('p.stat').filter({ hasText: 'Задачи совета выполнены' })).toContainText(/из 1$/);
 
   const history = page.getByRole('table', { name: 'Итоги сезонов' });
   await expect(history.getByRole('row')).toHaveCount(2);

@@ -13,7 +13,7 @@ import { EMPTY_CONTRACTS, preContractPlayer } from '../season/renewal.ts';
 import { START_HOMEGROWN } from '../chemistry/chemistry.ts';
 import type { LeagueDataset } from '../data/dataset.ts';
 import type { Club, ClubId, League, Player, PlayerId, World } from '../model/types.ts';
-import { allDivisions, countryOf } from '../world/world.ts';
+import { allDivisions, countryOf, divisionOf } from '../world/world.ts';
 import { clubHomeNations, nationIds, nationStream, pickNationality } from '../model/nations.ts';
 import type { Trait } from '../model/traits.ts';
 import { joinAll, joinSquad } from '../model/numbers.ts';
@@ -275,8 +275,13 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   if (champion === undefined) {
     throw new Error('Итоги сезона: таблица пуста');
   }
-  const topScorer = topScorerAward(state.world, state.playerStats);
-  const bestPlayer = bestPlayerAward(state.world);
+  // Награды сезона — по дивизиону тренера, как чемпион и место в итогах: чужие лиги не его история.
+  const ownDivision = new Set(divisionOf(state.world, state.managedClubId).clubIds);
+  const topScorer = topScorerAward(
+    state.world,
+    state.playerStats.filter((row) => ownDivision.has(row.clubId)),
+  );
+  const bestPlayer = bestPlayerAward({ clubs: state.world.clubs.filter((club) => ownDivision.has(club.id)) });
   // Репутация движется в каждом дивизионе по его собственной таблице.
   const tables = allDivisions(state.world).map((division) =>
     divisionTable(state.world, state.fixtures, division),
