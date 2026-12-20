@@ -9,6 +9,7 @@ import {
   averageRating,
   managedDivision,
   seasonTable,
+  seasonBaseTrust,
   seasonVerdict,
   topScorerAward,
   topScorers,
@@ -179,7 +180,7 @@ export function SeasonReviewScreen({ game }: { readonly game: GameApi }): React.
             <span className="prow">
               <span className="mut">{t('career.trust')}</span>
               <b>
-                {t('season.review.trust', { before: season.career.trust, after: verdict.trust, max: TRUST_MAX })}
+                {t('season.review.trust', { before: seasonBaseTrust(season.career), after: verdict.trust, max: TRUST_MAX })}
               </b>
             </span>
             <span className="office__segments" aria-hidden="true">

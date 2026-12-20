@@ -12,7 +12,17 @@ import { runOffseason } from '../offseason/offseason.ts';
 import { seasonVerdict } from '../season/goals.ts';
 import { worldOfLeague } from '../world/world.ts';
 import { clubsByReputation, OBJECTIVE_SLACK, objectiveMet, targetPlace } from './objective.ts';
-import { roundTrustDelta, seasonTrustDelta, TRUST_ROUND_MAX, TRUST_SEASON_MAX, withTrust } from './trust.ts';
+import {
+  roundTrustDelta,
+  seasonTrustDelta,
+  TRUST_JUDGE_ROUND,
+  TRUST_OFF_TRACK,
+  TRUST_ON_TRACK,
+  TRUST_ROUND_MAX,
+  TRUST_SEASON_MAX,
+  verdictTrust,
+  withTrust,
+} from './trust.ts';
 import type { CareerState } from './types.ts';
 import { TRUST_MAX, TRUST_MIN, TRUST_START } from './types.ts';
 import {
@@ -118,19 +128,62 @@ describe('задача совета', () => {
   });
 });
 
+/** Доверие на начало сезона: итог считается от последнего события карьеры. */
+function based(career: CareerState, trust: number): CareerState {
+  return { ...career, trust, events: career.events.map((event, index, all) => (index === all.length - 1 ? { ...event, trust } : event)) };
+}
+
 describe('доверие', () => {
+  const round = TRUST_JUDGE_ROUND;
+
   it('дельта за тур не выходит за предел', () => {
-    for (const outcome of ['win', 'draw', 'loss'] as const) {
-      for (const place of [1, 10, 20]) {
-        const delta = roundTrustDelta(outcome, place, 10);
-        expect(Math.abs(delta)).toBeLessThanOrEqual(TRUST_ROUND_MAX);
+    for (const trust of [0, 40, 65, 100]) {
+      for (const outcome of ['win', 'draw', 'loss'] as const) {
+        for (const place of [1, 10, 20]) {
+          const delta = roundTrustDelta(trust, 60, outcome, place, 10, round);
+          expect(Math.abs(delta)).toBeLessThanOrEqual(TRUST_ROUND_MAX);
+        }
       }
     }
   });
 
+  it('первые туры совет не судит', () => {
+    expect(roundTrustDelta(60, 60, 'loss', 20, 5, 1)).toBe(0);
+    expect(roundTrustDelta(60, 60, 'win', 1, 5, round - 1)).toBe(0);
+  });
+
   it('победа наверху таблицы прибавляет, поражение внизу отнимает', () => {
-    expect(roundTrustDelta('win', 1, 5)).toBeGreaterThan(0);
-    expect(roundTrustDelta('loss', 20, 5)).toBeLessThan(0);
+    expect(roundTrustDelta(60, 60, 'win', 1, 5, round)).toBeGreaterThan(0);
+    expect(roundTrustDelta(60, 60, 'loss', 20, 5, round)).toBeLessThan(0);
+  });
+
+  it('доверие тянется к уровню по задаче, а не блуждает', () => {
+    // Тот же исход по ходу сезона: настроение приходит к уровню и стоит на нём.
+    const settle = (place: number, outcome: 'win' | 'draw' | 'loss', base: number) => {
+      let trust = base;
+      for (let step = 0; step < 38; step += 1) {
+        trust = withTrust(trust, roundTrustDelta(trust, base, outcome, place, 10, round));
+      }
+      return trust;
+    };
+    expect(settle(5, 'draw', 60)).toBe(TRUST_ON_TRACK);
+    expect(settle(15, 'draw', 60)).toBe(TRUST_OFF_TRACK);
+    // Победы и поражения качают настроение у уровня, а не уводят к краю шкалы.
+    expect(settle(5, 'win', 60)).toBeLessThanOrEqual(TRUST_ON_TRACK + 1);
+    expect(settle(15, 'loss', 60)).toBeGreaterThanOrEqual(TRUST_OFF_TRACK - 1);
+    // Довольный совет не остывает, пока всё по плану; предупреждённый не прощает, пока клуб отстаёт.
+    expect(settle(5, 'draw', 90)).toBe(90);
+    expect(settle(15, 'draw', 25)).toBe(25);
+    // Предупреждённый тренер, идущий по задаче, возвращает доверие.
+    expect(settle(5, 'draw', 25)).toBe(TRUST_ON_TRACK);
+  });
+
+  it('выполненная задача оставляет совет довольным', () => {
+    expect(verdictTrust(25, 10, true)).toBe(TRUST_START);
+    expect(verdictTrust(70, 10, true)).toBe(80);
+    expect(verdictTrust(25, -10, false)).toBe(15);
+    // Провал хотя бы в еврокубке доверия не прибавляет, даже при хорошем месте.
+    expect(verdictTrust(60, 17, false)).toBe(60);
   });
 
   it('дельта за сезон зависит от отклонения и ограничена', () => {
@@ -230,12 +283,22 @@ describe('карьера в сезоне', () => {
     expect(season.career.objective.targetPlace).toBe(targetPlace(clubs, top.id));
   });
 
-  it('тур двигает доверие совета', () => {
-    const season = createSeason(league, 2026, top.id);
-    const after = playRound(season);
-    expect(after.career.trust).not.toBe(season.career.trust);
-    expect(after.career.trust).toBeLessThanOrEqual(TRUST_MAX);
-    expect(after.career.trust).toBeGreaterThanOrEqual(TRUST_MIN);
+  it('тур двигает доверие совета, но не в первые туры', () => {
+    let season = createSeason(league, 2026, top.id);
+    while (season.nextRound < TRUST_JUDGE_ROUND) {
+      season = playRound(season);
+      expect(season.career.trust).toBe(TRUST_START);
+    }
+    const trail: number[] = [];
+    for (let round = 0; round < 6; round += 1) {
+      season = playRound(season);
+      trail.push(season.career.trust);
+    }
+    expect(trail.some((trust) => trust !== TRUST_START)).toBe(true);
+    for (const trust of trail) {
+      expect(trust).toBeLessThanOrEqual(TRUST_MAX);
+      expect(trust).toBeGreaterThanOrEqual(TRUST_MIN);
+    }
   });
 
   it('смена клуба через совет обнуляет доверие и ставит новую задачу', () => {
@@ -260,9 +323,9 @@ describe('карьера в сезоне', () => {
     const cases = [
       finished,
       // Провал при низком доверии: вердикт обязан предсказать увольнение.
-      { ...finished, career: { ...finished.career, trust: 5, objective: { ...finished.career.objective, targetPlace: 0 } } },
+      { ...finished, career: { ...based(finished.career, 5), objective: { ...finished.career.objective, targetPlace: 0 } } },
       // Провал без увольнения: предупреждение.
-      { ...finished, career: { ...finished.career, trust: 40, objective: { ...finished.career.objective, targetPlace: 0 } } },
+      { ...finished, career: { ...based(finished.career, 40), objective: { ...finished.career.objective, targetPlace: 0 } } },
     ];
     for (const state of cases) {
       const verdict = seasonVerdict(state);
@@ -282,8 +345,7 @@ describe('карьера в сезоне', () => {
     const finished = playSeason(createSeason(league, 2026, top.id));
     // Задача заведомо невыполнима: увольнение не зависит от того, как лёг сезон.
     const doomed = {
-      ...finished.career,
-      trust: 5,
+      ...based(finished.career, 5),
       objective: { ...finished.career.objective, targetPlace: 0 },
     };
     const next = runOffseason({ ...finished, career: doomed }, dataset);

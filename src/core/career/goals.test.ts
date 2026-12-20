@@ -111,9 +111,11 @@ describe('прогресс', () => {
     expect(next.career.objective.goals).toEqual(boardGoals(next.world, own, 2));
 
     // Итог задач — ровно разница доверия между «всё выполнено» и «всё провалено».
-    const career = { ...played.career, trust: 50 };
-    const all = settleCareer(career, next.world, 3, 2, createRng(1), undefined, undefined, [true, true]);
-    const none = settleCareer(career, next.world, 3, 2, createRng(1), undefined, undefined, [false, false]);
+    // Место на одно хуже задачи: без порога «задача выполнена — совет доволен».
+    const career = { ...played.career, events: played.career.events.map((event) => ({ ...event, trust: 50 })) };
+    const missed = career.objective.targetPlace + 1;
+    const all = settleCareer(career, next.world, missed, 2, createRng(1), undefined, undefined, [true, true]);
+    const none = settleCareer(career, next.world, missed, 2, createRng(1), undefined, undefined, [false, false]);
     expect(all.trust - none.trust).toBe(2 * (GOAL_TRUST.high + GOAL_TRUST.medium));
 
     const save = { seed: 2026, clubId: own, season: next, dataset };

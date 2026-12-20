@@ -13,7 +13,7 @@ import { shuffle } from '../random/rng.ts';
 import type { Manager } from './manager.ts';
 import { normalizeManager } from './manager.ts';
 import { objectiveMet, targetPlace } from './objective.ts';
-import { seasonTrustDelta, TRUST_EUROPE, withTrust } from './trust.ts';
+import { seasonBaseTrust, seasonTrustDelta, TRUST_EUROPE, verdictTrust } from './trust.ts';
 import type { CareerEvent, CareerState, JobOffer } from './types.ts';
 import {
   jobOfferId,
@@ -154,15 +154,17 @@ export function careerVerdict(
   const objective = career.objective;
   // Задача в еврокубке — часть сезонной: провал в ней проваливает и сезон.
   const met = objectiveMet(objective.targetPlace, place) && europeMet !== false;
-  const trust = withTrust(
-    career.trust,
+  const trust = verdictTrust(
+    seasonBaseTrust(career),
     seasonTrustDelta(place, objective.targetPlace) +
       (europeMet === undefined ? 0 : europeMet ? TRUST_EUROPE : -TRUST_EUROPE) +
       // Дополнительные задачи двигают доверие сверх оценки за место.
       goalsTrust(objective.goals ?? [], goalsMet),
+    met,
   );
   const fired = boardFires(trust, met);
-  return { met, trust, fired, warned: !fired && trust < TRUST_WARNING };
+  // Одно решение совета: выполнил задачу — доволен, без предупреждения.
+  return { met, trust, fired, warned: !fired && !met && trust < TRUST_WARNING };
 }
 
 /**
@@ -185,7 +187,7 @@ export function settleCareer(
     return career;
   }
   const objective = career.objective;
-  const { met, trust, fired } = careerVerdict(career, place, europeMet, goalsMet);
+  const { met, trust, fired, warned } = careerVerdict(career, place, europeMet, goalsMet);
   const gap = objective.targetPlace - place;
   // Повышение и вылет говорят о тренере больше, чем место в таблице.
   const reputation = clampInt(
@@ -205,7 +207,7 @@ export function settleCareer(
   const events: CareerEvent[] = [...career.events, mark(met ? 'objective-met' : 'objective-failed')];
   if (fired) {
     events.push(mark('fired'));
-  } else if (trust < TRUST_WARNING) {
+  } else if (warned) {
     events.push(mark('warned'));
   }
   const settled: CareerState = { ...career, trust, reputation, events };

@@ -29,7 +29,7 @@ import type { CareerState } from '../career/types.ts';
 import type { Manager, ManagerStyle } from '../career/manager.ts';
 import { applyStyleToClub } from '../career/manager.ts';
 import { startCareer } from '../career/job.ts';
-import { matchOutcome, roundTrustDelta, withTrust } from '../career/trust.ts';
+import { matchOutcome, roundTrustDelta, seasonBaseTrust, withTrust } from '../career/trust.ts';
 import type { MatchReport } from '../match/minutes.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
 import { simulateQuickFixtures } from '../match/quick.ts';
@@ -306,7 +306,10 @@ function careerAfterRound(
   );
   return {
     ...career,
-    trust: withTrust(career.trust, roundTrustDelta(outcome, place, career.objective.targetPlace)),
+    trust: withTrust(
+      career.trust,
+      roundTrustDelta(career.trust, seasonBaseTrust(career), outcome, place, career.objective.targetPlace, state.nextRound),
+    ),
   };
 }
 

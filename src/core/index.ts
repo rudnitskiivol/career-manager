@@ -453,14 +453,19 @@ export type { RoundOutcome } from './career/trust.ts';
 export {
   matchOutcome,
   roundTrustDelta,
+  seasonBaseTrust,
   seasonTrustDelta,
   TRUST_DRAW,
+  TRUST_JUDGE_ROUND,
   TRUST_LOSS,
   TRUST_OBJECTIVE_BONUS,
+  TRUST_OFF_TRACK,
+  TRUST_ON_TRACK,
   TRUST_PER_PLACE,
   TRUST_ROUND_MAX,
   TRUST_SEASON_MAX,
   TRUST_WIN,
+  verdictTrust,
   withTrust,
 } from './career/trust.ts';
 export {
