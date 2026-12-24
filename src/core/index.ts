@@ -372,6 +372,8 @@ export {
 } from './season/pledges.ts';
 export type { Absence, MatchBriefing, PlayerNote, SideBriefing } from './season/briefing.ts';
 export { AUTOPICK_HINT_GAIN, FORM_NOTABLE, matchBriefing, RECENT_MATCHES, TIRED_FITNESS } from './season/briefing.ts';
+export type { OfferStop, PressStop, StopRules } from './season/stops.ts';
+export { DEFAULT_STOP_RULES, OFFER_STOPS, PRESS_STOPS } from './season/stops.ts';
 export type { DayStep, StopReason } from './season/day.ts';
 export {
   advanceDay,
