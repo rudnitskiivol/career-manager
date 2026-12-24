@@ -358,8 +358,19 @@ export {
   nextCupTie,
   playCupDay,
 } from './season/cup.ts';
-export type { PressAnswer, PressConference, PressEffect } from './season/press.ts';
-export { answerConference, PRESS_ANSWERS, PRESS_EFFECTS, pressWorthy } from './season/press.ts';
+export type { PressAnswer, PressConference, PressEffect, PressQuestion, PressTopic } from './season/press.ts';
+export {
+  answerConference,
+  conferenceOutcome,
+  currentQuestion,
+  leaveConference,
+  PRESS_ANSWERS,
+  PRESS_EFFECTS,
+  PRESS_TOPIC_EFFECTS,
+  PRESS_TOPICS,
+  pressEffect,
+  pressWorthy,
+} from './season/press.ts';
 export type { Pledge, PledgeStatus, PlayerRequest } from './season/pledges.ts';
 export {
   answerRequest,

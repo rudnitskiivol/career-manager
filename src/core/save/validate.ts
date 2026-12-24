@@ -51,7 +51,8 @@ import type { PlayerSeasonStats } from '../season/stats.ts';
 import type { Letter, LetterMatch, MailKind, MailResolution, MailState } from '../season/mail.ts';
 import { MAIL_KINDS, MAIL_RESOLUTIONS } from '../season/mail.ts';
 import type { Pledge, PlayerRequest } from '../season/pledges.ts';
-import type { PressConference } from '../season/press.ts';
+import type { PressAnswer, PressConference, PressQuestion, PressTopic } from '../season/press.ts';
+import { PRESS_ANSWERS, PRESS_TOPICS } from '../season/press.ts';
 import type { CupKind, CupState, CupTie } from '../season/cup.ts';
 import type { EuroCup, KnockoutStage } from '../europe/knockout.ts';
 import { KNOCKOUT_STAGES } from '../europe/knockout.ts';
@@ -578,6 +579,23 @@ function readConference(value: unknown, path: string): PressConference {
   return {
     id: readString(source.id, `${path}.id`),
     fixtureId: readString(source.fixtureId, `${path}.fixtureId`),
+    questions: readArray(source.questions, `${path}.questions`).map((item, index) =>
+      readPressQuestion(item, `${path}.questions[${index}]`),
+    ),
+    answers: readArray(source.answers, `${path}.answers`).map((item, index) =>
+      readEnum<PressAnswer>(item, PRESS_ANSWERS, `${path}.answers[${index}]`),
+    ),
+  };
+}
+
+function readPressQuestion(value: unknown, path: string): PressQuestion {
+  const source = readObject(value, path);
+  return {
+    topic: readEnum<PressTopic>(source.topic, PRESS_TOPICS, `${path}.topic`),
+    ...(source.playerId === undefined ? {} : { playerId: readString(source.playerId, `${path}.playerId`) }),
+    ...(source.playerName === undefined ? {} : { playerName: readString(source.playerName, `${path}.playerName`) }),
+    ...(source.clubId === undefined ? {} : { clubId: readString(source.clubId, `${path}.clubId`) }),
+    ...(source.value === undefined ? {} : { value: readInt(source.value, `${path}.value`) }),
   };
 }
 
