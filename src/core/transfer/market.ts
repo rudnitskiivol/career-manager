@@ -75,13 +75,18 @@ export function bestTargetFrom(league: League, buyer: Club, entries: readonly Ma
   return pickTarget(league, buyer, entries);
 }
 
-/** Лучшая цель покупателя в составе одного клуба: так ИИ присматривается к игрокам тренера. */
-export function bestTargetIn(league: League, buyer: Club, sellerId: ClubId): MarketEntry | undefined {
+/** Лучшая цель покупателя среди `open` игроков одного клуба: так ИИ присматривается к игрокам тренера. */
+export function bestTargetIn(
+  league: League,
+  buyer: Club,
+  sellerId: ClubId,
+  open: (entry: MarketEntry) => boolean = () => true,
+): MarketEntry | undefined {
   const seller = league.clubs.find((club) => club.id === sellerId);
   if (seller === undefined || seller.id === buyer.id) {
     return undefined;
   }
-  return pickTarget(league, buyer, clubEntries(seller));
+  return pickTarget(league, buyer, clubEntries(seller).filter(open));
 }
 
 function pickTarget(league: League, buyer: Club, entries: readonly MarketEntry[]): MarketEntry | undefined {

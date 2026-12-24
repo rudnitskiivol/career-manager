@@ -436,7 +436,13 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     rngState: rng.getState(),
     playerStats: [],
     managedClubId: state.managedClubId,
-    transfer: EMPTY_TRANSFER_STATE,
+    // Закрытые для предложений игроки остаются закрытыми и в новом сезоне — пока они в клубе.
+    transfer: {
+      ...EMPTY_TRANSFER_STATE,
+      blocked: state.transfer.blocked.filter((id) =>
+        world.clubs.some((club) => club.id === state.managedClubId && club.squad.some((one) => one.id === id)),
+      ),
+    },
     seasonNo,
     history: [...state.history, summary],
     career,

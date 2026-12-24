@@ -536,6 +536,7 @@ export {
   cancelTalk,
   offerTerms,
   rejectIncoming,
+  setOffersBlocked,
   talkFor,
   toggleShortlist,
 } from './season/transfers.ts';

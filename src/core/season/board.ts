@@ -22,7 +22,11 @@ export function setManagedClub(state: SeasonState, clubId: ClubId): SeasonState 
   const hired: SeasonState = {
     ...state,
     managedClubId: clubId,
-    transfer: { ...state.transfer, incoming: [] },
+    transfer: {
+      ...state.transfer,
+      incoming: [],
+      blocked: state.managedClubId === clubId ? state.transfer.blocked : [],
+    },
     career: hireAt(state.career, state.world, clubId, state.seasonNo),
     // Академия и скауты принадлежат клубу, а не тренеру.
     academy: state.managedClubId === clubId ? state.academy : EMPTY_ACADEMY,

@@ -99,5 +99,11 @@ export function toV29(root: unknown): void {
 
 /** Сейв текущей версии в форме версии 30: журнала денег нет. */
 export function toV30(root: unknown): void {
+  toV32(root);
   delete (root as { game: { season: Record<string, unknown> } }).game.season.finance;
+}
+
+/** Сейв текущей версии в форме версии 32: закрытых для предложений игроков нет. */
+export function toV32(root: unknown): void {
+  delete (root as { game: { season: { transfer: Record<string, unknown> } } }).game.season.transfer.blocked;
 }

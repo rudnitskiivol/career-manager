@@ -498,6 +498,9 @@ function readTransferState(value: unknown, path: string): TransferState {
     ),
     nextOfferNo: readInt(source.nextOfferNo, `${path}.nextOfferNo`),
     talks: readArray(source.talks, `${path}.talks`).map((item, index) => readTalk(item, `${path}.talks[${index}]`)),
+    blocked: readArray(source.blocked, `${path}.blocked`).map((item, index) =>
+      readString(item, `${path}.blocked[${index}]`),
+    ),
   };
 }
 

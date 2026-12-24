@@ -95,6 +95,18 @@ export function runMarketDay<T extends League>(
           .filter((id) => id !== managedClubId)
           .slice(0, buyerCount);
 
+  // Закрытый тренером игрок рынку не виден. Отступные сильнее запрета: клуб обещал их
+  // в контракте, и заплативший полную сумму забирает игрока как прежде.
+  const blocked = new Set(transfer.blocked);
+  const isOpen = (entry: MarketEntry): boolean => {
+    const clause = entry.player.contract.releaseClause;
+    return (
+      entry.clubId !== managedClubId ||
+      !blocked.has(entry.player.id) ||
+      (clause !== undefined && entry.price >= clause)
+    );
+  };
+
   // Игроки на продажу по клубам: сделка заменяет объекты лишь затронутых клубов,
   // списки остальных годны весь день — пересобирать их на каждого покупателя дорого.
   const entriesByClub = new Map<ClubId, { readonly club: Club; readonly entries: readonly MarketEntry[] }>();
@@ -106,7 +118,9 @@ export function runMarketDay<T extends League>(
     // Покупатель ищет тех, без кого клуб обойдётся, — игроков вне основы: иначе лучшие
     // игроки сильных клубов уходят в аренду к слабым и разрыв в дивизионах тает.
     // К основе тренера присматривается только интерес к его составу (INTEREST_DAYS).
-    const entries = clubEntries(club).filter((entry) => !club.tactics.lineup.includes(entry.player.id));
+    const entries = clubEntries(club).filter(
+      (entry) => !club.tactics.lineup.includes(entry.player.id) && isOpen(entry),
+    );
     entriesByClub.set(club.id, { club, entries });
     return entries;
   };
@@ -145,7 +159,9 @@ export function runMarketDay<T extends League>(
         kind === 'buy' && clause !== undefined && offer.fee >= clause && checkOffer(current, offer) === 'ok';
       const deal = triggered ? dealOfOffer(current, offer) : undefined;
       if (deal === undefined) {
-        incoming.push(offer);
+        if (!blocked.has(target.player.id)) {
+          incoming.push(offer);
+        }
         return;
       }
       settle(deal);
@@ -187,7 +203,7 @@ export function runMarketDay<T extends League>(
       current.clubs.map((club) => club.id),
     )) {
       const suitor = current.clubs.find((club) => club.id === suitorId);
-      const target = suitor === undefined ? undefined : bestTargetIn(current, suitor, managedClubId);
+      const target = suitor === undefined ? undefined : bestTargetIn(current, suitor, managedClubId, isOpen);
       if (suitor === undefined || target === undefined) {
         continue;
       }

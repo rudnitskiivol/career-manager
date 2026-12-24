@@ -69,6 +69,30 @@ export function acceptIncoming(state: SeasonState, id: string): SeasonState {
   };
 }
 
+/**
+ * Закрыть или открыть игрока своего клуба для предложений. Уже пришедшие по
+ * нему снимаются отказом: иначе «закрыт» спорило бы с письмом, ждущим ответа.
+ * Арендованного закрыть нельзя — он принадлежит другому клубу.
+ */
+export function setOffersBlocked(state: SeasonState, playerId: PlayerId, blocked: boolean): SeasonState {
+  const player = state.world.clubs
+    .find((club) => club.id === state.managedClubId)
+    ?.squad.find((one) => one.id === playerId);
+  if (player === undefined || player.loan !== undefined || state.transfer.blocked.includes(playerId) === blocked) {
+    return state;
+  }
+  const others = state.transfer.blocked.filter((id) => id !== playerId);
+  const next: SeasonState = {
+    ...state,
+    transfer: { ...state.transfer, blocked: blocked ? [...others, playerId] : others },
+  };
+  return blocked
+    ? state.transfer.incoming
+        .filter((offer) => offer.playerId === playerId)
+        .reduce((current, offer) => rejectIncoming(current, offer.id), next)
+    : next;
+}
+
 /** Клуб-владелец игрока; undefined — игрока нет ни в одном составе. */
 export function ownerOf(state: SeasonState, playerId: PlayerId): ClubId | undefined {
   return state.world.clubs.find((club) => club.squad.some((one) => one.id === playerId))?.id;

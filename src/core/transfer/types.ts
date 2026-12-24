@@ -92,9 +92,11 @@ export interface TransferState {
   readonly nextOfferNo: number;
   /** Переговоры тренера; закрытие окна их обрывает. */
   readonly talks: readonly Talk[];
+  /** Игроки клуба тренера, по которым предложения не принимаются («Block Offers» в FC). */
+  readonly blocked: readonly PlayerId[];
 }
 
-export const EMPTY_TRANSFER_STATE: TransferState = { incoming: [], deals: [], nextOfferNo: 1, talks: [] };
+export const EMPTY_TRANSFER_STATE: TransferState = { incoming: [], deals: [], nextOfferNo: 1, talks: [], blocked: [] };
 
 /** Идентификатор предложения по его номеру. */
 export function offerId(no: number): string {
