@@ -145,6 +145,8 @@ export interface Letter {
   readonly playerName?: string;
   /** Трансферное предложение или предложение работы, на которое письмо ждёт ответа. */
   readonly offerId?: string;
+  /** Предложение — аренда, а не покупка: сумма в письме тогда плата за аренду. */
+  readonly loan?: true;
   readonly fixtureId?: FixtureId;
   /** Число по смыслу письма: дни травмы, матчи дисквалификации, место, дни окна. */
   readonly value?: number;
@@ -391,6 +393,7 @@ export function dayLetters(before: SeasonState, after: SeasonState): LetterDraft
       playerId: offer.playerId,
       playerName: names.get(offer.playerId)?.name ?? offer.playerId,
       offerId: offer.id,
+      ...(offer.kind === 'loan' ? { loan: true as const } : {}),
       value: offer.fee,
       dueDay: offerDueDay(offer, day),
     });

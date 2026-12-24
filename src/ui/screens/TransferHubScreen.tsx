@@ -138,6 +138,7 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
     playerId !== undefined && freeScout !== undefined && game.network({ kind: 'assign', scoutId: freeScout.id, playerId });
   const accept = () => offer !== undefined && game.acceptOffer(offer.id);
   const reject = () => offer !== undefined && game.rejectOffer(offer.id);
+  const haggle = () => offer !== undefined && game.openHaggle(offer.id);
 
   useScreenActions(
     current === undefined
@@ -152,7 +153,8 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
           : tab === 'incoming'
             ? [
                 padAction('Y', 'hub:accept', t('transfers.accept'), accept),
-                padAction('X', 'hub:reject', t('transfers.reject'), reject),
+                padAction('X', 'hub:haggle', t('contract.haggle.open'), haggle),
+                padAction('RS', 'hub:reject', t('transfers.reject'), reject),
               ]
             : [],
   );
@@ -334,7 +336,10 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
                   <Pill pad="Y" primary onClick={accept}>
                     {t('transfers.accept')}
                   </Pill>
-                  <Pill pad="X" alt onClick={reject}>
+                  <Pill pad="X" alt onClick={haggle}>
+                    {t('contract.haggle.open')}
+                  </Pill>
+                  <Pill pad="RS" alt onClick={reject}>
                     {t('transfers.reject')}
                   </Pill>
                 </>

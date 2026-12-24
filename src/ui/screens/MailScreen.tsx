@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { Letter, MailCategory } from '@core/index';
 import { isAwaitingReply, MAIL_CATEGORIES, mailCategory, unreadCount } from '@core/index';
 import { Badge, Button } from '../components/index.tsx';
+import { OfferFacts } from '../components/HagglePanel.tsx';
 import { Pill, ScreenHeader as FcHeader } from '../components/Shell.tsx';
 import { padAction } from '../state/actions.ts';
 import { senderName } from '../senders.ts';
@@ -202,6 +203,7 @@ function LetterView({
           <Button onClick={() => game.answerPress(offerId, 'silent')}>{t('mail.silent')}</Button>
         </div>
       )}
+      {canReply && letter.kind === 'offer-received' && <OfferFacts season={game.season} offerId={offerId} />}
       {canReply && (letter.kind === 'offer-received' || job) && (
         <div className="screen-header__actions">
           <Button
@@ -210,6 +212,7 @@ function LetterView({
           >
             {t('mail.accept')}
           </Button>
+          {!job && <Button onClick={() => game.openHaggle(offerId)}>{t('contract.haggle.open')}</Button>}
           <Button onClick={() => (job ? game.declineJob(offerId) : game.rejectOffer(offerId))}>
             {t('mail.reject')}
           </Button>

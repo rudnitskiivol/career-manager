@@ -1157,7 +1157,7 @@ test('сезон проходится главной кнопкой дня, ни
   await open(page, 'Почта');
   await expect(page.getByText(/ждут ответа: [01]$/)).toBeVisible();
   const letters = page.getByRole('list', { name: 'Письма' });
-  await expect(letters.getByRole('button', { name: /хочет купить игрока/ }).first()).toContainText(
+  await expect(letters.getByRole('button', { name: /хочет (купить|взять в аренду) игрока/ }).first()).toContainText(
     'просрочено',
   );
   await page.getByRole('group', { name: 'Категории' }).getByRole('button', { name: /^Лига/ }).click();
@@ -1200,7 +1200,7 @@ test('почта копит письма, предложение принима�
   const stop = page.getByTestId('stop-note');
   const letters = page.getByRole('list', { name: 'Письма' });
   const awaitingOffer = letters
-    .getByRole('button', { name: /хочет купить игрока/ })
+    .getByRole('button', { name: /хочет (купить|взять в аренду) игрока/ })
     .filter({ hasText: /ответить до \d+ / });
   for (let step = 0; step < 60; step += 1) {
     if (await matchDayButton(page).isVisible()) {
@@ -1224,8 +1224,22 @@ test('почта копит письма, предложение принима�
   await offer.click();
 
   const letter = page.getByRole('article', { name: 'Письмо' });
-  await expect(letter.getByRole('heading')).toContainText('хочет купить игрока');
+  await expect(letter.getByRole('heading')).toContainText(/хочет (купить|взять в аренду) игрока/);
   await shot(page, info, 'mail');
+  // Письмо говорит, много это или мало, и пускает в торг.
+  await expect(letter.getByTestId('offer-facts')).toContainText('Стоимость игрока');
+  await letter.getByRole('button', { name: 'Торговаться' }).click();
+  const haggle = page.getByTestId('haggle-panel');
+  await expect(haggle.getByTestId('haggle-patience')).toHaveText('Клуб выслушает ещё 3 запроса');
+  await shot(page, info, 'haggle');
+  // Завышенный запрос тратит терпение, но предложение остаётся в силе.
+  await haggle.getByTestId('haggle-ask').getByRole('spinbutton').fill('900000000');
+  await haggle.getByRole('button', { name: 'Запросить' }).click();
+  await expect(haggle.getByTestId('haggle-note')).toContainText('запрос завышенным');
+  await expect(haggle.getByTestId('haggle-patience')).toHaveText('Клуб выслушает ещё 2 запроса');
+  await haggle.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(haggle).toBeHidden();
+
   await letter.getByRole('button', { name: 'Принять' }).click();
   await expect(letter.getByText('принято', { exact: true })).toBeVisible();
   await expect(page.getByText(new RegExp(`ждут ответа: ${before - 1}$`))).toBeVisible();
@@ -1234,7 +1248,7 @@ test('почта копит письма, предложение принима�
   await page.getByRole('group', { name: 'Категории' }).getByRole('button', { name: /^Лига/ }).click();
   // В строке письма — отправитель: матчи клуба пишет помощник, жребии и итоги — лига.
   await expect(letters.getByRole('button').first()).toContainText(/Помощник тренера|Лига/);
-  await expect(letters.getByRole('button', { name: /хочет купить/ })).toHaveCount(0);
+  await expect(letters.getByRole('button', { name: /хочет (купить|взять)/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Прочитать все' }).click();
   await expect(page.getByTestId('unread-count')).toHaveCount(0);

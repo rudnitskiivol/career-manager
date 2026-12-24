@@ -9,6 +9,7 @@ import type {
   Club,
   ClubId,
   FormationId,
+  HaggleReply,
   LeagueDataset,
   LiveRound,
   Manager,
@@ -51,6 +52,7 @@ import {
   parseSave,
   playRound,
   rejectIncoming,
+  haggleIncoming,
   setOffersBlocked,
   rejectJob,
   restoreLive,
@@ -289,6 +291,12 @@ export interface GameApi extends Game {
   readonly negotiation: Negotiation | undefined;
   readonly openTalk: (playerId: string, kind: TransferKind) => void;
   readonly closeTalk: () => void;
+  /** Торг по входящему предложению; ответ клуба остаётся, даже когда предложения уже нет. */
+  readonly haggle: Haggling | undefined;
+  readonly openHaggle: (offerId: string) => void;
+  readonly closeHaggle: () => void;
+  /** Запросить у покупателя больше; согласие продаёт игрока сразу. */
+  readonly askBuyer: (ask: number) => void;
   /** Открытые переговоры о контракте: продление своего или предконтракт с чужим. */
   readonly contractTalk: ContractTalk | undefined;
   readonly openContract: (playerId: string, kind: ContractTalk['kind']) => void;
@@ -389,6 +397,7 @@ export function useGame(
   const [youthNote, setYouthNote] = useState('');
   const [negotiation, setNegotiation] = useState<Negotiation | undefined>(undefined);
   const [talkNote, setTalkNote] = useState('');
+  const [haggle, setHaggle] = useState<Haggling | undefined>(undefined);
   const [contractTalk, setContractTalk] = useState<ContractTalk | undefined>(undefined);
   const [contractNote, setContractNote] = useState('');
   const [signing, setSigning] = useState<Signing | undefined>(undefined);
@@ -764,6 +773,19 @@ export function useGame(
   }, []);
   const closeTalk = useCallback(() => setNegotiation(undefined), []);
 
+  const openHaggle = useCallback((offerId: string) => setHaggle({ offerId }), []);
+  const closeHaggle = useCallback(() => setHaggle(undefined), []);
+  const askBuyer = useCallback(
+    (ask: number) => {
+      if (haggle === undefined) return;
+      const outcome = haggleIncoming(latest.current.season, haggle.offerId, ask);
+      setGame((current) => ({ ...current, season: outcome.season }));
+      setHaggle({ offerId: haggle.offerId, reply: outcome.reply });
+      if (outcome.reply.kind === 'agreed') setTransferNote(t('notes.offerAccepted'));
+    },
+    [haggle],
+  );
+
   const openContract = useCallback((playerId: string, kind: ContractTalk['kind']) => {
     setContractTalk({ playerId, kind });
     setContractNote('');
@@ -898,11 +920,11 @@ export function useGame(
   }, []);
 
   const acceptOffer = useCallback((id: string) => {
-    setGame((current) => ({
-      ...current,
-      season: acceptIncoming(current.season, id),
-    }));
-    setTransferNote(t('notes.offerAccepted'));
+    // Окно могло закрыться, а покупатель — потратиться: подпись говорит, что вышло.
+    const before = latest.current.season;
+    const season = acceptIncoming(before, id);
+    setGame((current) => ({ ...current, season }));
+    setTransferNote(t(season.transfer.deals.length > before.transfer.deals.length ? 'notes.offerAccepted' : 'notes.offerGone'));
   }, []);
 
   const blockOffers = useCallback((playerId: string, blocked: boolean) => {
@@ -1002,6 +1024,10 @@ export function useGame(
       negotiation,
       openTalk,
       closeTalk,
+      haggle,
+      openHaggle,
+      closeHaggle,
+      askBuyer,
       contractTalk,
       openContract,
       closeContract,
@@ -1074,6 +1100,10 @@ export function useGame(
       negotiation,
       openTalk,
       closeTalk,
+      haggle,
+      openHaggle,
+      closeHaggle,
+      askBuyer,
       contractTalk,
       openContract,
       closeContract,
@@ -1142,6 +1172,11 @@ function runYouth(season: SeasonState, dataset: LeagueDataset, action: YouthActi
     case 'promote':
       return promoteYouth(season, action.playerId);
   }
+}
+
+export interface Haggling {
+  readonly offerId: string;
+  readonly reply?: HaggleReply;
 }
 
 export interface Negotiation {

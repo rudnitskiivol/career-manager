@@ -14,6 +14,7 @@ import { Settings } from './components/Settings.tsx';
 import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen, FinancesScreen, ObjectivesScreen } from './screens/OfficeScreens.tsx';
 import { YouthScoutsScreen, YouthSquadScreen } from './screens/AcademyScreens.tsx';
+import { HagglePanel } from './components/HagglePanel.tsx';
 import { NegotiationPanel } from './components/NegotiationPanel.tsx';
 import { ContractPanel } from './components/ContractPanel.tsx';
 import { CentralScreen } from './screens/CentralScreen.tsx';
@@ -153,19 +154,22 @@ export function App(): React.JSX.Element {
   const openPause = useCallback(() => setPanel('pause'), []);
   const closePlayer = game.closePlayer;
   const closeTalk = game.closeTalk;
+  const closeHaggle = game.closeHaggle;
   const closeContract = game.closeContract;
   // Esc закрывает и панели, и экран игрока: он тоже открыт поверх раздела.
   const closePanel = useCallback(() => {
     setPanel('none');
     closePlayer();
     closeTalk();
+    closeHaggle();
     closeContract();
-  }, [closePlayer, closeTalk, closeContract]);
+  }, [closePlayer, closeTalk, closeHaggle, closeContract]);
   // Подсказка первого запуска тоже поверх экрана: пауза под ней не открывается.
   const panelOpen =
     panel !== 'none' ||
     game.viewedPlayer !== undefined ||
     game.negotiation !== undefined ||
+    game.haggle !== undefined ||
     game.contractTalk !== undefined ||
     (game.phase === 'play' && !settings.onboarded);
   const playing = game.phase === 'play' && game.live === undefined;
@@ -276,6 +280,7 @@ export function App(): React.JSX.Element {
         />
       )}
       {game.negotiation !== undefined && <NegotiationPanel game={game} />}
+      {game.haggle !== undefined && <HagglePanel game={game} haggle={game.haggle} />}
       {game.contractTalk !== undefined && <ContractPanel game={game} />}
       {game.signing !== undefined && <SigningCard game={game} signing={game.signing} />}
       {panel === 'pause' && (

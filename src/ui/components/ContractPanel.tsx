@@ -37,6 +37,7 @@ export function MoneyRow({
   step,
   onChange,
   testId,
+  exact = false,
 }: {
   readonly label: string;
   readonly note?: string;
@@ -44,11 +45,13 @@ export function MoneyRow({
   readonly step: number;
   readonly onChange: (value: number) => void;
   readonly testId?: string;
+  /** Сумма до евро: в торге шаг мельче, чем видно в «1,4 млн». */
+  readonly exact?: boolean;
 }): React.JSX.Element {
   // Шаг растёт с суммой: 25 тыс. на ставке в 30 млн — сотни нажатий.
   const stride = value >= step * 400 ? step * 10 : step;
   // Шаг мельче тысячи — сумма до евро, иначе соседние значения выглядят одинаково.
-  const shown = step < 1000 ? moneyExact(value) : money(value);
+  const shown = exact || step < 1000 ? moneyExact(value) : money(value);
   return (
     <div className="vrow talks__money" data-testid={testId}>
       <span className="vrow__label">

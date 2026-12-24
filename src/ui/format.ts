@@ -6,6 +6,7 @@ import type {
   Range,
   SquadRole,
   TalkReason,
+  HaggleReply,
   TalkReply,
   AttributeKey,
   CareerEventKind,
@@ -269,6 +270,34 @@ export function talkReplyText(reply: TalkReply): string {
         ? t('format.talkReply.salary', { amount: money(reply.amount ?? 0) })
         : t('format.talkReply.rejected', { reason: talkReasonText(reply.reason) });
   }
+}
+
+/** Ответ покупателя на запрос тренера по своему игроку. */
+export function haggleReplyText(reply: HaggleReply): string {
+  if (reply.kind !== 'closed') {
+    return t(`contract.haggle.reply.${reply.kind}`, { amount: moneyExact(reply.amount ?? 0) });
+  }
+  // Проверки ядра написаны глазами покупателя, а здесь продаём мы.
+  switch (reply.reason) {
+    case 'budget':
+    case 'wage':
+      return t('contract.haggle.closed.money');
+    case 'squad-small':
+      return t('contract.haggle.closed.small');
+    case 'squad-full':
+      return t('contract.haggle.closed.full');
+    default:
+      return t('format.talkReply.rejected', { reason: offerReason(reply.reason ?? 'missing') });
+  }
+}
+
+/** Сумма предложения против стоимости игрока словами. */
+export function offerVsValueText(fee: number, value: number): string {
+  const pct = value === 0 ? 0 : Math.round(((fee - value) * 100) / value);
+  if (pct === 0) {
+    return t('contract.haggle.equal');
+  }
+  return pct > 0 ? t('contract.haggle.above', { pct }) : t('contract.haggle.below', { pct: -pct });
 }
 
 export function roleLabel(role: SquadRole): string {

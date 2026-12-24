@@ -85,11 +85,17 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
       : '';
 
   switch (letter.kind) {
-    case 'offer-received':
+    case 'offer-received': {
+      // Письма старых сейвов без пометки: вид подскажет предложение, пока оно живо.
+      const loan =
+        letter.loan === true ||
+        season.transfer.incoming.some((offer) => offer.id === letter.offerId && offer.kind === 'loan');
+      const kind = loan ? 'loan' : 'buy';
       return {
-        subject: t('letters.offer-received.subject', { club: club(letter.clubId), player }),
-        body: t('letters.offer-received.body', { club: club(letter.clubId), fee: money(value), player, deadline: deadline(true) }),
+        subject: t(`letters.offer-received.subject.${kind}`, { club: club(letter.clubId), player }),
+        body: t(`letters.offer-received.body.${kind}`, { club: club(letter.clubId), fee: money(value), player, deadline: deadline(true) }),
       };
+    }
     case 'window-opened':
       return {
         subject: t(`letters.window-opened.subject.${window}`),

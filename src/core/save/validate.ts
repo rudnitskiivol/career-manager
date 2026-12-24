@@ -534,6 +534,7 @@ function readLetter(value: unknown, path: string): Letter {
     ),
     ...optional('window', (item, at) => readEnum<TransferWindow>(item, TRANSFER_WINDOWS, at)),
     ...optional('position', (item, at) => readEnum<Position>(item, POSITIONS, at)),
+    ...(source.loan === true ? { loan: true as const } : {}),
     ...optional('dueDay', readInt),
     ...optional('resolution', (item, at) =>
       readEnum<MailResolution>(item, MAIL_RESOLUTIONS, at),

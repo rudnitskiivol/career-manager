@@ -504,7 +504,7 @@ function addBlockedOffers(data: SaveData): SaveData {
   return { ...data, season: { ...season, transfer: { ...transfer, blocked: [] } } };
 }
 
-/** Версия 33 не знала торга по входящим: поле предложения необязательно, данные не меняются. */
+/** Версия 33 не знала торга по входящим и аренды в письмах: оба поля необязательны, данные не меняются. */
 function addHaggle(data: SaveData): SaveData {
   return data;
 }
