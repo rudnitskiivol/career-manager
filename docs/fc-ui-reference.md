@@ -19,7 +19,9 @@
   (Spoony Pizzas, `youtube.com/watch?v=BIsOnM3dn4U`, главы с таймкодами — по
   экрану на главу), «My Official FC 26 Career Mode Walkthrough» (CaniSports,
   `2po72ZCGV5A`), «I asked AI for the BEST Simulation Tactics in FC 26»
-  (`VkYwae2xN3Q`), настройки симуляции (`4tCB2KQoxkg`).
+  (`VkYwae2xN3Q`), настройки симуляции (`4tCB2KQoxkg`), «How to Manage
+  Advancement Settings in Player Career Mode» (`nZC7vFd604M`), «How to Block
+  Offers for Players in Manager Career Mode» (`xxUSGwnzLxU`).
 - **[EA]** — EA, «Pitch Notes: FC 26 Career Mode Deep Dive» (1 августа 2025).
 - **[память]** — по памяти о FC 24–25, на кадрах FC 26 не подтверждено.
 
@@ -102,6 +104,13 @@
   **названия клубов с местом в таблице** («BURNLEY 13TH / LIVERPOOL 20TH»);
   вне матчей — значок и название события («PRE-SEASON TOURNAMENT INVITE»).
 - Кнопка-пилюля **«Advance»** — единственная кнопка времени.
+- **«Advancement Interruption»** — в меню паузы из Central: строки «◄ значение ►»
+  по видам событий, что останавливает время. На кадре карьеры *игрока*: Matches
+  (Stop for All / только важные / пропускать), Agent Messages и Activities (Stop).
+  Состав строк карьеры *тренера* на кадрах не подтверждён: игроки на форуме EA
+  упоминают Conversations и (FC 25) «Stop at Transfer Update». У нас — пауза →
+  «Остановки»; матчи делят две кнопки: «Продолжить» встаёт на туре, «До события»
+  играет его.
 - Ниже — **список задач** строками со значком: «Select Tactical Vision»,
   «Meet Your Squad», «New Email From Assistant Manager», травма игрока с лицом;
   внизу счётчик «5 Tasks».
