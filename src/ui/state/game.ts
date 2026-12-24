@@ -16,6 +16,7 @@ import type {
   PressAnswer,
   SeasonState,
   StopReason,
+  StopRules,
   Tactics,
   TrainingFocusId,
   TransferKind,
@@ -32,6 +33,7 @@ import {
   reshapeTactics,
   clubOf,
   continueToStop,
+  DEFAULT_STOP_RULES,
   createSeason,
   finishLive,
   generateLeague,
@@ -371,7 +373,11 @@ function slotNote(action: string, id: string): string {
   return t('notes.slot', { action, slot: id });
 }
 
-export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED): GameApi {
+export function useGame(
+  tempo: TempoId = 'instant',
+  stops: StopRules = DEFAULT_STOP_RULES,
+  seed: number = DEFAULT_SEED,
+): GameApi {
   const [game, setGame] = useState<Game>(() => buildGame(seed, 'menu'));
   const paced = tempo !== 'instant';
   const [slots, setSlots] = useState<readonly SaveSlotInfo[]>([]);
@@ -508,12 +514,12 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     }
     const id = setTimeout(
       () => {
-        setGame((current) => (current.busy === undefined ? current : { ...current, ...stepBusy(current) }));
+        setGame((current) => (current.busy === undefined ? current : { ...current, ...stepBusy(current, stops) }));
       },
       busyDelay(busy, tempo),
     );
     return () => clearTimeout(id);
-  }, [game.busy, game.season, tempo]);
+  }, [game.busy, game.season, tempo, stops]);
 
   /** Запуск симуляции; новая не начинается поверх идущей. */
   const begin = useCallback((make: (current: Game) => Busy, jump = false) => {
@@ -532,10 +538,10 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     }
     autosaveArmed.current = true;
     setGame((current) => {
-      const step = continueToStop(current.season);
+      const step = continueToStop(current.season, stops);
       return { ...current, season: step.season, stop: step.stop, jumpFrom: undefined };
     });
-  }, [paced, begin]);
+  }, [paced, begin, stops]);
 
   const nextRound = useCallback(() => {
     if (paced) {
@@ -572,10 +578,10 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
     }
     autosaveArmed.current = true;
     setGame((current) => {
-      const step = simToEvent(current.season);
+      const step = simToEvent(current.season, stops);
       return { ...current, season: step.season, stop: step.stop, jumpFrom: current.season.date };
     });
-  }, [paced, begin]);
+  }, [paced, begin, stops]);
 
   const newSeason = useCallback(() => {
     if (paced) {
@@ -595,8 +601,8 @@ export function useGame(tempo: TempoId = 'instant', seed: number = DEFAULT_SEED)
   }, [paced, begin]);
 
   const skipSim = useCallback(() => {
-    setGame((current) => (current.busy === undefined ? current : { ...current, ...skipBusy(current) }));
-  }, []);
+    setGame((current) => (current.busy === undefined ? current : { ...current, ...skipBusy(current, stops) }));
+  }, [stops]);
 
   const beginLive = useCallback(() => {
     setGame((current) => {

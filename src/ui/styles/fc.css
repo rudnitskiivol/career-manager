@@ -5490,6 +5490,19 @@ b[data-tone='loss'] {
   font-size: 16px;
 }
 
+.cen__lapsed {
+  margin-top: 12px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .std__form i {
   display: inline-flex;
   align-items: center;

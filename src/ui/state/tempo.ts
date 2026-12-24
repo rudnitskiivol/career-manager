@@ -4,7 +4,7 @@
  * консольном карьерном режиме. Итог совпадает с `continueToStop`, `playRound`
  * и `simToEvent` — меняется только то, сколько ждать.
  */
-import type { ClubId, Fixture, SeasonState, StopReason } from '@core/index';
+import type { ClubId, Fixture, SeasonState, StopReason, StopRules } from '@core/index';
 import {
   advanceDay,
   continueToStop,
@@ -87,14 +87,14 @@ export function scoreAt(fixture: Fixture, minute: number): { home: number; away:
   };
 }
 
-/** Один шаг идущей симуляции. */
-export function stepBusy(paced: Paced): Paced {
+/** Один шаг идущей симуляции; `rules` — на чём она встаёт. */
+export function stepBusy(paced: Paced, rules?: StopRules): Paced {
   const { busy, season } = paced;
   switch (busy?.kind) {
     case undefined:
       return paced;
     case 'days': {
-      const step = advanceDay(season);
+      const step = advanceDay(season, rules);
       return step.stop === undefined
         ? { season: step.season, stop: undefined, busy }
         : { season: step.season, stop: step.stop, busy: undefined };
@@ -108,7 +108,7 @@ export function stepBusy(paced: Paced): Paced {
             busy: { ...busy, minute: Math.min(busy.minute + SIM_MINUTE_STEP, MINUTES_PER_MATCH) },
           };
     case 'season': {
-      const step = eventStep(season);
+      const step = eventStep(season, rules);
       return step.stop === undefined
         ? { season: step.season, stop: undefined, busy }
         : { season: step.season, stop: step.stop, busy: undefined };
@@ -122,13 +122,13 @@ export function stepBusy(paced: Paced): Paced {
  * Прервать симуляцию. Дни и матч досчитываются мгновенно — их итог уже
  * решён; сезон останавливается после сыгранного тура.
  */
-export function skipBusy(paced: Paced): Paced {
+export function skipBusy(paced: Paced, rules?: StopRules): Paced {
   const { busy, season } = paced;
   switch (busy?.kind) {
     case undefined:
       return paced;
     case 'days': {
-      const step = continueToStop(season);
+      const step = continueToStop(season, rules);
       return { season: step.season, stop: step.stop, busy: undefined };
     }
     case 'match':

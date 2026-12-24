@@ -436,6 +436,11 @@ function JumpPanel({
   readonly byId: ReadonlyMap<ClubId, Club>;
 }): React.JSX.Element {
   const { t } = useI18n();
+  // Предложения, на которых прыжок не встал и чей срок вышел; живые ждут в «Задачах».
+  const lapsed = game.season.mail.letters.filter(
+    (letter) =>
+      letter.kind === 'offer-received' && letter.resolution === 'expired' && letter.day >= (game.jumpFrom ?? letter.day),
+  ).length;
   return (
     <section className="panel cen__panel" aria-label={t('central.jump')} data-testid="jump-summary">
       <div className="cen__head">
@@ -463,6 +468,11 @@ function JumpPanel({
           );
         })}
       </ul>
+      {lapsed > 0 && (
+        <button type="button" className="cen__lapsed" onClick={() => game.openScreen('inbox')} data-testid="jump-lapsed">
+          {t('central.jumpLapsed', { count: lapsed })}
+        </button>
+      )}
     </section>
   );
 }

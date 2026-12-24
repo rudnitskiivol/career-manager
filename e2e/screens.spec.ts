@@ -613,6 +613,28 @@ test('карточки и травмы попадают в ленту матча
   await shot(page, info, 'match-discipline');
 });
 
+test('пауза: «Остановки» выбирают, на чём встаёт время, и помнят выбор', async ({ page }, info) => {
+  const pause = page.getByTestId('pause-menu');
+  const openStops = async () => {
+    await page.keyboard.press('Escape');
+    await pause.getByRole('button', { name: 'Остановки', exact: true }).click();
+  };
+  await openStops();
+  const offers = pause.getByTestId('stop-offers');
+  await expect(offers.locator('[data-value]')).toHaveAttribute('data-value', 'starters');
+  await expect(pause.getByTestId('stop-press').locator('[data-value]')).toHaveAttribute('data-value', 'continue');
+  await shot(page, info, 'pause-stops');
+  await offers.locator('.vrow__value').click();
+  await expect(offers).toContainText('Пропускать');
+  await pause.getByTestId('stop-window').locator('.vrow__value').click();
+  await page.keyboard.press('Escape');
+  await expect(pause).toBeHidden();
+
+  await openStops();
+  await expect(offers.locator('[data-value]')).toHaveAttribute('data-value', 'none');
+  await expect(pause.getByTestId('stop-window').locator('[data-value]')).toHaveAttribute('data-value', 'off');
+});
+
 test('слот сохранения возвращает сезон на прежний тур', async ({ page }, info) => {
   const pause = page.getByTestId('pause-menu');
   await page.keyboard.press('Escape');

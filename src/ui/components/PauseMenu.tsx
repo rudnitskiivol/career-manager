@@ -1,5 +1,5 @@
 /**
- * Пауза как в FC: меню слева, справа выбранный раздел — сохранения, настройки
+ * Пауза как в FC: меню слева, справа выбранный раздел — сохранения, остановки, настройки
  * или подтверждение перезапуска. В хабе остаются только кнопки, двигающие
  * время; всё остальное живёт за кнопкой Menu.
  */
@@ -13,8 +13,9 @@ import type { SettingsApi } from '../state/settings.ts';
 import { SaveSlots } from './SaveSlots.tsx';
 import { SettingsFields } from './Settings.tsx';
 import { Pill } from './Shell.tsx';
+import { StopSettings } from './StopSettings.tsx';
 
-type PausePanel = 'saves' | 'settings' | 'restart';
+type PausePanel = 'saves' | 'stops' | 'settings' | 'restart';
 
 export interface PauseMenuProps {
   readonly game: GameApi;
@@ -52,6 +53,7 @@ export function PauseMenu({ game, settings, onHelp, onClose }: PauseMenuProps): 
         <nav className="panel pause__menu" aria-label={t('menu.pause.menu')}>
           {item(t('menu.pause.resume'), onClose)}
           {item(t('menu.pause.saves'), () => setPanel('saves'), panel === 'saves')}
+          {item(t('settings.stops.title'), () => setPanel('stops'), panel === 'stops')}
           {item(t('common.settings'), () => setPanel('settings'), panel === 'settings')}
           {item(t('common.keys'), onHelp)}
           {item(t('menu.pause.restart'), () => setPanel('restart'), panel === 'restart')}
@@ -63,6 +65,18 @@ export function PauseMenu({ game, settings, onHelp, onClose }: PauseMenuProps): 
         {panel === 'saves' && (
           <div className="pause__body">
             <SaveSlots game={game} defaultNote={t('menu.pause.autosaveNote')} onLoaded={onClose} modal />
+          </div>
+        )}
+        {panel === 'stops' && (
+          <div className="pause__body pause__body--split">
+            <section aria-label={t('settings.stops.title')}>
+              <StopSettings settings={settings} />
+            </section>
+            <aside className="panel pause__help">
+              <span className="h">{t('settings.stops.title')}</span>
+              <p className="mut">{t('settings.stops.help')}</p>
+              <p className="mut">{t('settings.stops.always')}</p>
+            </aside>
           </div>
         )}
         {panel === 'settings' && (

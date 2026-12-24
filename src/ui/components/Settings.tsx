@@ -19,7 +19,7 @@ export interface SettingsProps {
 }
 
 /** Следующее значение по кругу: ◄ ► листают список, как строки настроек FC. */
-function cycle<T>(list: readonly T[], current: T, step: number): T {
+export function cycle<T>(list: readonly T[], current: T, step: number): T {
   const index = list.indexOf(current);
   return list[(index + step + list.length) % list.length] ?? current;
 }

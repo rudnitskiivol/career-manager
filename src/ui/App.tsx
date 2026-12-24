@@ -119,7 +119,7 @@ export function App(): React.JSX.Element {
   // Язык — подписка всего дерева: смена перерисовывает интерфейс без перезапуска.
   const { locale, t } = useI18n();
   const settings = useSettings();
-  const game = useGame(settings.tempo);
+  const game = useGame(settings.tempo, settings.stops);
   const leagues = useLeagues();
   const art = useLeagueArt(game.season.world.id, leagues.packs);
   const countries = game.season.world.countries;

@@ -5,6 +5,8 @@
  * ui/accent.ts и ставится переменными из App: он зависит от клуба карьеры.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { StopRules } from '@core/index';
+import { DEFAULT_STOP_RULES, OFFER_STOPS, PRESS_STOPS } from '@core/index';
 import { platform } from '@platform/index';
 import type { TempoId } from './tempo.ts';
 import { TEMPOS } from './tempo.ts';
@@ -50,6 +52,8 @@ export interface Settings {
   readonly motion: boolean;
   /** Темп симуляции: как быстро идут дни, матч и сезон. */
   readonly tempo: TempoId;
+  /** На чём встают «Продолжить» и «До события». */
+  readonly stops: StopRules;
   /** Подсказка первого запуска уже прочитана. */
   readonly onboarded: boolean;
 }
@@ -62,6 +66,7 @@ export interface SettingsApi extends Settings {
   readonly setVolume: (channel: 'ui' | 'match', volume: number) => void;
   readonly setMotion: (motion: boolean) => void;
   readonly setTempo: (tempo: TempoId) => void;
+  readonly setStops: (change: Partial<StopRules>) => void;
   readonly finishOnboarding: () => void;
 }
 
@@ -81,6 +86,25 @@ function volumeOf(value: string | null): number {
   return Number.isInteger(parsed) ? Math.min(Math.max(parsed, 0), 100) : DEFAULT_VOLUME;
 }
 const KEY_ONBOARDED = 'onboarded';
+const KEY_STOP = (rule: keyof StopRules) => `stop-${rule}`;
+
+/** Правила остановок из настроек; пустое или битое значение — правило по умолчанию. */
+function storedStops(): StopRules {
+  const prefs = platform().preferences;
+  const pick = <T extends string>(rule: keyof StopRules, list: readonly T[], fallback: T): T => {
+    const value = prefs.get(KEY_STOP(rule));
+    return list.find((one) => one === value) ?? fallback;
+  };
+  const on = (rule: 'requests' | 'injuries' | 'window') =>
+    pick(rule, ['on', 'off'], DEFAULT_STOP_RULES[rule] ? 'on' : 'off') === 'on';
+  return {
+    offers: pick('offers', OFFER_STOPS, DEFAULT_STOP_RULES.offers),
+    press: pick('press', PRESS_STOPS, DEFAULT_STOP_RULES.press),
+    requests: on('requests'),
+    injuries: on('injuries'),
+    window: on('window'),
+  };
+}
 
 function isTempo(value: string | null): value is TempoId {
   return value !== null && (TEMPOS as readonly string[]).includes(value);
@@ -118,6 +142,7 @@ function stored(): Settings {
     matchVolume: volumeOf(prefs.get(KEY_MATCH_VOLUME)),
     motion: motion === null ? prefersMotion() : motion === 'on',
     tempo: isTempo(prefs.get(KEY_TEMPO)) ? (prefs.get(KEY_TEMPO) as TempoId) : 'normal',
+    stops: storedStops(),
     onboarded: prefs.get(KEY_ONBOARDED) === 'on',
   };
 }
@@ -175,6 +200,16 @@ export function useSettings(): SettingsApi {
     setSettings((current) => ({ ...current, tempo }));
   }, []);
 
+  const setStops = useCallback((change: Partial<StopRules>) => {
+    for (const [rule, value] of Object.entries(change)) {
+      platform().preferences.set(
+        KEY_STOP(rule as keyof StopRules),
+        typeof value === 'boolean' ? (value ? 'on' : 'off') : value,
+      );
+    }
+    setSettings((current) => ({ ...current, stops: { ...current.stops, ...change } }));
+  }, []);
+
   const finishOnboarding = useCallback(() => {
     platform().preferences.set(KEY_ONBOARDED, 'on');
     setSettings((current) => ({ ...current, onboarded: true }));
@@ -190,8 +225,9 @@ export function useSettings(): SettingsApi {
       setVolume,
       setMotion,
       setTempo,
+      setStops,
       finishOnboarding,
     }),
-    [settings, setTheme, setBackground, setAccent, setSound, setVolume, setMotion, setTempo, finishOnboarding],
+    [settings, setTheme, setBackground, setAccent, setSound, setVolume, setMotion, setTempo, setStops, finishOnboarding],
   );
 }
