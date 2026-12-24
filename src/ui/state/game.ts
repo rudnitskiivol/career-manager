@@ -51,6 +51,7 @@ import {
   parseSave,
   playRound,
   rejectIncoming,
+  setOffersBlocked,
   rejectJob,
   restoreLive,
   runOffseason,
@@ -280,6 +281,8 @@ export interface GameApi extends Game {
   readonly bidFor: (playerId: string, kind: TransferKind) => void;
   readonly acceptOffer: (id: string) => void;
   readonly rejectOffer: (id: string) => void;
+  /** Закрыть игрока своего клуба для предложений или открыть снова. */
+  readonly blockOffers: (playerId: string, blocked: boolean) => void;
   /** Итог последнего трансферного действия для показа в интерфейсе. */
   readonly transferNote: string;
   /** Переговоры, открытые в панели: игрок и вид сделки. */
@@ -902,6 +905,13 @@ export function useGame(
     setTransferNote(t('notes.offerAccepted'));
   }, []);
 
+  const blockOffers = useCallback((playerId: string, blocked: boolean) => {
+    setGame((current) => ({
+      ...current,
+      season: setOffersBlocked(current.season, playerId, blocked),
+    }));
+  }, []);
+
   const rejectOffer = useCallback((id: string) => {
     setGame((current) => ({
       ...current,
@@ -985,6 +995,7 @@ export function useGame(
       bidFor,
       acceptOffer,
       rejectOffer,
+      blockOffers,
       transferNote,
       youth,
       youthNote,
@@ -1056,6 +1067,7 @@ export function useGame(
       bidFor,
       acceptOffer,
       rejectOffer,
+      blockOffers,
       transferNote,
       youth,
       youthNote,

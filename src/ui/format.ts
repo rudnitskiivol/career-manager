@@ -21,6 +21,7 @@ import type {
   MatchResult,
   OfferReason,
   OfferVerdict,
+  Player,
   PlayerId,
   StopReason,
   Trait,
@@ -396,4 +397,12 @@ export function divisionMoveLabel(kind: DivisionMoveKind): string {
 
 export function divisionMoveTone(kind: DivisionMoveKind): 'win' | 'loss' {
   return kind === 'relegated' ? 'loss' : 'win';
+}
+
+/** Принимает ли клуб предложения по своему игроку; отступные действуют и у закрытого. */
+export function offersText(player: Player, blocked: boolean): string {
+  if (!blocked) {
+    return t('player.offers.open');
+  }
+  return t(player.contract.releaseClause === undefined ? 'player.offers.blocked' : 'player.offers.clauseOnly');
 }

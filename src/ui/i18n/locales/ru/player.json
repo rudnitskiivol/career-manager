@@ -144,5 +144,9 @@
   "moraleValue": "{value} · {level}",
   "statusValue": "{status} · готовность {fitness}%",
   "history": "Оценки за сезон",
-  "noMatches": "В этом сезоне ещё не играл"
+  "noMatches": "В этом сезоне ещё не играл",
+  "offers": "Предложения",
+  "offers.open": "принимаются",
+  "offers.blocked": "закрыты",
+  "offers.clauseOnly": "только отступные"
 }

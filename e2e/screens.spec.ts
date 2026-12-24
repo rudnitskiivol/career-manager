@@ -613,6 +613,28 @@ test('карточки и травмы попадают в ленту матча
   await shot(page, info, 'match-discipline');
 });
 
+test('игрока можно закрыть для предложений и открыть снова', async ({ page }, info) => {
+  await open(page, 'Состав');
+  const row = page.locator('.hub-row').first();
+  const item = (name: string) => page.getByRole('menuitem', { name, exact: true });
+  const choose = async (name: string) => {
+    // Первый щелчок выбирает строку, следующий открывает её меню.
+    for (let click = 0; click < 2 && !(await item(name).isVisible()); click += 1) {
+      await row.locator('td').nth(1).click();
+    }
+    await shot(page, info, 'squad-menu');
+    await item(name).click();
+  };
+  await choose('Блокировать предложения');
+  await row.getByRole('button').first().click();
+  const profile = page.getByTestId('player-panel');
+  await expect(profile.locator('.prow').filter({ hasText: 'Предложения' })).toContainText('закрыты');
+  await page.keyboard.press('Escape');
+  await choose('Разрешить предложения');
+  await row.getByRole('button').first().click();
+  await expect(profile.locator('.prow').filter({ hasText: 'Предложения' })).toContainText('принимаются');
+});
+
 test('пауза: «Остановки» выбирают, на чём встаёт время, и помнят выбор', async ({ page }, info) => {
   const pause = page.getByTestId('pause-menu');
   const openStops = async () => {

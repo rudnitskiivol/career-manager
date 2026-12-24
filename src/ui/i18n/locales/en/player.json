@@ -117,5 +117,9 @@
   "percent": "{value}%",
   "adaptability": "Adaptability",
   "recent": "Recent ratings",
-  "playerOfMatch": "player of the match"
+  "playerOfMatch": "player of the match",
+  "offers": "Offers",
+  "offers.open": "allowed",
+  "offers.blocked": "blocked",
+  "offers.clauseOnly": "release clause only"
 }

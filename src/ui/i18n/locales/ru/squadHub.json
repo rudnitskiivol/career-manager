@@ -30,5 +30,8 @@
   "group.development": "Развитие",
   "group.contract": "Контракт",
   "action.profile": "Карточка игрока",
-  "action.plan": "План развития"
+  "action.plan": "План развития",
+  "group.transfer": "Трансфер",
+  "action.blockOffers": "Блокировать предложения",
+  "action.allowOffers": "Разрешить предложения"
 }

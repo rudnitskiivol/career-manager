@@ -20,7 +20,7 @@ import {
 import { Flag, Portrait, ShirtNumber, useFlag } from '../components/Identity.tsx';
 import { PlayerLink } from '../components/PlayerLink.tsx';
 import { ScreenHeader } from '../components/Shell.tsx';
-import { attributeLabel, integrationPct, money, moraleTone, positionLabel, ratingText, traitLabel } from '../format.ts';
+import { attributeLabel, integrationPct, money, moraleTone, offersText, positionLabel, ratingText, traitLabel } from '../format.ts';
 import { nameParts } from '../names.ts';
 import { matchRatingColor, panelAttributes, ratingColor } from '../rating.ts';
 import { padAction } from '../state/actions.ts';
@@ -60,7 +60,15 @@ function formTrend(form: number): 'up' | 'flat' | 'down' {
 
 const FORM_GLYPH = { up: '↗', flat: '→', down: '↘' } as const;
 
-function Side({ club, player }: { readonly club: Club; readonly player: Player }): React.JSX.Element {
+function Side({
+  club,
+  player,
+  blocked,
+}: {
+  readonly club: Club;
+  readonly player: Player;
+  readonly blocked: boolean;
+}): React.JSX.Element {
   const { t } = useI18n();
   const nation = useFlag(player.nationality);
   const { first, last } = nameParts(player.name);
@@ -135,6 +143,12 @@ function Side({ club, player }: { readonly club: Club; readonly player: Player }
           <span className="mut">{t('squadHub.chemistry')}</span>
           <b>{t('squad.percent', { value: integrationPct(integrationOf(player)) })}</b>
         </span>
+        {player.loan === undefined && (
+          <span className="prow" data-testid="player-offers">
+            <span className="mut">{t('player.offers')}</span>
+            <b>{offersText(player, blocked)}</b>
+          </span>
+        )}
       </div>
       <h3 className="hub-side__title">{t('player.attributes')}</h3>
       <div className="hub-side__grid">
@@ -300,8 +314,10 @@ export function SquadHubScreen({ game }: { readonly game: GameApi }): React.JSX.
     ];
   };
 
+  const blocked = new Set(game.season.transfer.blocked);
   const actionsFor = (player: Player) => {
     const own = player.loan === undefined;
+    const closed = blocked.has(player.id);
     return [
       {
         group: t('squadHub.group.squad'),
@@ -317,6 +333,18 @@ export function SquadHubScreen({ game }: { readonly game: GameApi }): React.JSX.
       {
         group: t('squadHub.group.contract'),
         items: own ? [{ id: 'renew', label: t('player.renew'), run: () => game.openContract(player.id, 'renew') }] : [],
+      },
+      {
+        group: t('squadHub.group.transfer'),
+        items: own
+          ? [
+              {
+                id: 'block',
+                label: t(closed ? 'squadHub.action.allowOffers' : 'squadHub.action.blockOffers'),
+                run: () => game.blockOffers(player.id, !closed),
+              },
+            ]
+          : [],
       },
     ].filter((group) => group.items.length > 0);
   };
@@ -408,7 +436,7 @@ export function SquadHubScreen({ game }: { readonly game: GameApi }): React.JSX.
             </tbody>
           </table>
         </section>
-        {current !== undefined && <Side club={club} player={current} />}
+        {current !== undefined && <Side club={club} player={current} blocked={blocked.has(current.id)} />}
       </div>
     </div>
   );
