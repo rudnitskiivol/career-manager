@@ -70,7 +70,10 @@ export function PressPanel({
       </div>
     );
   }
-  const scene: PressScene = { fixture, outcome, clubs, clubId };
+  const ordinal = season.mail.letters
+    .filter((letter) => letter.kind === 'press-conference')
+    .findIndex((letter) => letter.offerId === conference.id);
+  const scene: PressScene = { fixture, outcome, clubs, clubId, ordinal: Math.max(ordinal, 0) };
   const question = currentQuestion(conference);
   const said = conference.answers.flatMap((answer, index) => {
     const asked = conference.questions[index];

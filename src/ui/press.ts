@@ -13,6 +13,8 @@ export interface PressScene {
   readonly outcome: RoundOutcome;
   readonly clubs: ReadonlyMap<string, Club>;
   readonly clubId: string;
+  /** Какая это конференция по счёту: по ней чередуются формулировки. */
+  readonly ordinal: number;
 }
 
 function textKey(question: PressQuestion, scene: PressScene): TextKey {
@@ -36,9 +38,11 @@ function words(question: PressQuestion, scene: PressScene) {
   };
 }
 
-/** Две формулировки на повод чередуются по турам: соседние конференции звучат по-разному. */
+const VARIANTS = [1, 2, 3] as const;
+
+/** Три формулировки на повод идут по кругу: тот же повод на соседних конференциях звучит иначе. */
 export function pressQuestionText(question: PressQuestion, scene: PressScene): string {
-  const variant = scene.fixture.round % 2 === 0 ? 1 : 2;
+  const variant = VARIANTS[scene.ordinal % VARIANTS.length] ?? 1;
   return t(`press.q.${textKey(question, scene)}.${variant}`, words(question, scene));
 }
 
