@@ -38,7 +38,8 @@ const coreDeterminism = [
 ];
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'release/**', 'node_modules/**', 'artifacts/**', 'reference-local/**'] },
+  // .claude/worktrees — копии веток со своими tsconfig: у каждой свой lint.
+  { ignores: ['dist/**', 'release/**', 'node_modules/**', 'artifacts/**', 'reference-local/**', '.claude/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
