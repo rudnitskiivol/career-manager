@@ -49,6 +49,13 @@ export interface TransferOffer {
   readonly wage: number;
   /** Игровой день, в который предложение сделано. */
   readonly day: number;
+  /** Торг тренера с покупателем: первая сумма и выслушанные запросы; нет, пока не торговались. */
+  readonly haggle?: OfferHaggle;
+}
+
+export interface OfferHaggle {
+  readonly opening: number;
+  readonly rounds: number;
 }
 
 export interface OfferVerdict {

@@ -63,6 +63,7 @@ import { numbersValid } from '../model/numbers.ts';
 import type { TransferWindow } from '../transfer/window.ts';
 import { TRANSFER_WINDOWS } from '../transfer/window.ts';
 import type {
+  OfferHaggle,
   TransferDeal,
   TransferKind,
   TransferOffer,
@@ -436,7 +437,13 @@ function readOffer(value: unknown, path: string): TransferOffer {
     fee: readInt(source.fee, `${path}.fee`),
     wage: readInt(source.wage, `${path}.wage`),
     day: readInt(source.day, `${path}.day`),
+    ...(source.haggle === undefined ? {} : { haggle: readHaggle(source.haggle, `${path}.haggle`) }),
   };
+}
+
+function readHaggle(value: unknown, path: string): OfferHaggle {
+  const source = readObject(value, path);
+  return { opening: readInt(source.opening, `${path}.opening`), rounds: readInt(source.rounds, `${path}.rounds`) };
 }
 
 function readDeal(value: unknown, path: string): TransferDeal {

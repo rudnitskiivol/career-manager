@@ -167,6 +167,7 @@
   "resolution.accepted": "принято",
   "resolution.rejected": "отклонено",
   "resolution.expired": "просрочено",
+  "resolution.withdrawn": "клуб вышел из торга",
   "resolution.press.accepted": "ответ дан",
   "resolution.press.rejected": "без комментариев",
   "dueBy": "ответить до {date}",

@@ -526,7 +526,9 @@ export type { MarketEntry, MarketFilter, MarketSort, MarketView } from './transf
 export { bestTarget, MARKET_SORTS, marketEntries, searchMarket, UPGRADE_MARGIN, upgradeGain } from './transfer/market.ts';
 export { AI_BUYERS_PER_WEEK, OFFER_LIFETIME_DAYS, runMarketDay } from './transfer/ai.ts';
 export type { DealTerms } from './transfer/types.ts';
-export type { OfferOutcome, TalkOutcome } from './season/transfers.ts';
+export type { HaggleOutcome, OfferOutcome, TalkOutcome } from './season/transfers.ts';
+export type { HaggleReply, HaggleReplyKind, InterestLevel } from './transfer/haggle.ts';
+export { buyerInterest, HAGGLE_PATIENCE, HAGGLE_REPLIES, hagglePatience } from './transfer/haggle.ts';
 export {
   acceptIncoming,
   incomingOffer,
@@ -537,6 +539,7 @@ export {
   offerTerms,
   rejectIncoming,
   setOffersBlocked,
+  haggleIncoming,
   talkFor,
   toggleShortlist,
 } from './season/transfers.ts';

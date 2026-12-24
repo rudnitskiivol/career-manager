@@ -18,7 +18,9 @@ import { priceOf, wageDemand } from '../transfer/value.ts';
 import type { ContractOffer, Talk, TalkReply } from '../transfer/talks.ts';
 import { bidToClub, isBlocked, newTalk, offerContract, TALK_BLOCK_DAYS } from '../transfer/talks.ts';
 import type { SeasonState } from './season.ts';
-import { resolveOffer } from './mail.ts';
+import { repriceOffer, resolveOffer } from './mail.ts';
+import type { HaggleReply } from '../transfer/haggle.ts';
+import { askBuyer } from '../transfer/haggle.ts';
 
 export interface OfferOutcome {
   readonly season: SeasonState;
@@ -45,14 +47,17 @@ export function rejectIncoming(state: SeasonState, id: string): SeasonState {
 
 /**
  * Игрок принимает входящее предложение: сделка исполняется сразу. После
- * дедлайна окна принять уже нельзя — предложение снимается.
+ * дедлайна окна принять уже нельзя — предложение снимается. Так же, если
+ * покупатель успел потратить деньги на других: в долг клубы не покупают.
  */
 export function acceptIncoming(state: SeasonState, id: string): SeasonState {
   const offer = incomingOffer(state, id);
   if (offer === undefined) {
     return state;
   }
-  const deal = isWindowOpen(state.date) ? dealOfOffer(state.world, offer) : undefined;
+  const buyer = state.world.clubs.find((club) => club.id === offer.toClubId);
+  const payable = buyer !== undefined && offer.fee <= buyer.budget.transfer;
+  const deal = isWindowOpen(state.date) && payable ? dealOfOffer(state.world, offer) : undefined;
   if (deal === undefined) {
     return {
       ...state,
@@ -67,6 +72,45 @@ export function acceptIncoming(state: SeasonState, id: string): SeasonState {
     transfer: { ...transfer, deals: [...transfer.deals, deal] },
     mail: resolveOffer(state.mail, id, 'accepted'),
   };
+}
+
+export interface HaggleOutcome {
+  readonly season: SeasonState;
+  readonly reply: HaggleReply;
+}
+
+/**
+ * Запросить за игрока больше, чем предлагает покупатель. Согласие исполняет
+ * сделку сразу: запрос — слово клуба. Поднятая сумма ждёт ответа как прежде.
+ */
+export function haggleIncoming(state: SeasonState, id: string, ask: number): HaggleOutcome {
+  const offer = incomingOffer(state, id);
+  if (offer === undefined) {
+    return { season: state, reply: { kind: 'closed', reason: 'missing' } };
+  }
+  const step = askBuyer(state.world, offer, ask, state.date);
+  if (step.reply.kind === 'closed') {
+    return { season: state, reply: step.reply };
+  }
+  if (step.reply.kind === 'walked-away') {
+    return {
+      season: {
+        ...state,
+        transfer: withoutOffer(state.transfer, id),
+        mail: resolveOffer(state.mail, id, 'withdrawn'),
+      },
+      reply: step.reply,
+    };
+  }
+  const priced: SeasonState = {
+    ...state,
+    transfer: {
+      ...state.transfer,
+      incoming: state.transfer.incoming.map((one) => (one.id === id ? step.offer : one)),
+    },
+    mail: repriceOffer(state.mail, id, step.offer.fee),
+  };
+  return { season: step.reply.kind === 'agreed' ? acceptIncoming(priced, id) : priced, reply: step.reply };
 }
 
 /**

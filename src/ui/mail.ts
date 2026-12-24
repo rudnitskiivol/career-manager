@@ -400,7 +400,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
 export function letterStatus(letter: Letter): string | undefined {
   if (letter.resolution !== undefined) {
     // Промолчать на пресс-конференции — не «отклонить» предложение.
-    if (letter.kind === 'press-conference' && letter.resolution !== 'expired') {
+    if (letter.kind === 'press-conference' && letter.resolution !== 'expired' && letter.resolution !== 'withdrawn') {
       return t(`letters.resolution.press.${letter.resolution}`);
     }
     return t(`letters.resolution.${letter.resolution}`);

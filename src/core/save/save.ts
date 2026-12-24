@@ -23,7 +23,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 33;
+export const SAVE_VERSION = 34;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -504,6 +504,11 @@ function addBlockedOffers(data: SaveData): SaveData {
   return { ...data, season: { ...season, transfer: { ...transfer, blocked: [] } } };
 }
 
+/** Версия 33 не знала торга по входящим: поле предложения необязательно, данные не меняются. */
+function addHaggle(data: SaveData): SaveData {
+  return data;
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -537,6 +542,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addFinance,
   addBoardGoals,
   addBlockedOffers,
+  addHaggle,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */

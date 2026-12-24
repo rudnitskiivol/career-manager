@@ -129,7 +129,8 @@ export function mailCategory(kind: MailKind): MailCategory {
   return CATEGORY_OF[kind];
 }
 
-export const MAIL_RESOLUTIONS = ['accepted', 'rejected', 'expired'] as const;
+/** `withdrawn` — покупатель сам вышел из торга. */
+export const MAIL_RESOLUTIONS = ['accepted', 'rejected', 'expired', 'withdrawn'] as const;
 
 export type MailResolution = (typeof MAIL_RESOLUTIONS)[number];
 
@@ -266,6 +267,13 @@ export function resolveOffer(
     letter.offerId === offerId && isAwaitingReply(letter)
       ? { ...letter, resolution, read: true }
       : letter,
+  );
+}
+
+/** Торг сменил сумму предложения: письмо называет ту, что в силе. */
+export function repriceOffer(mail: MailState, offerId: string, fee: number): MailState {
+  return mapLetters(mail, (letter) =>
+    letter.offerId === offerId && isAwaitingReply(letter) && letter.value !== fee ? { ...letter, value: fee } : letter,
   );
 }
 
