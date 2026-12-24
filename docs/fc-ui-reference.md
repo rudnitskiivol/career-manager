@@ -21,7 +21,8 @@
   `2po72ZCGV5A`), «I asked AI for the BEST Simulation Tactics in FC 26»
   (`VkYwae2xN3Q`), настройки симуляции (`4tCB2KQoxkg`), «How to Manage
   Advancement Settings in Player Career Mode» (`nZC7vFd604M`), «How to Block
-  Offers for Players in Manager Career Mode» (`xxUSGwnzLxU`).
+  Offers for Players in Manager Career Mode» (`xxUSGwnzLxU`), «How to Manage
+  Received Offers in Manager Career Mode» (`kIMAkO9vHQI`).
 - **[EA]** — EA, «Pitch Notes: FC 26 Career Mode Deep Dive» (1 августа 2025).
 - **[память]** — по памяти о FC 24–25, на кадрах FC 26 не подтверждено.
 
@@ -159,6 +160,12 @@
 - **Transfer Hub**: Shortlist · Sent Offers · Received Offers · Transfer
   Listed; список (Status, POS, Name, Age, OVR «?», эмблема клуба) + панель
   игрока + фигура; «Report Status: Scouting in progress… 20%, ETA 7 days».
+- **Received Offers** [видео, по словам автора]: по предложению — Accept, Reject,
+  Negotiate, Delegate; «Block Offers» на Y/△; несколько клубов на одного игрока
+  листаются правым стиком. Negotiate — запрос новой суммы или обмен на игрока,
+  рядом рыночная стоимость и шкала напряжения; клуб может ответить «это последнее
+  предложение» и оставить его в силе (ролик FC 25, `By45gM8RJtQ`). У нас —
+  «Торговаться»: только сумма, без обмена и делегирования.
 - **Scouts**: карточка скаута — Judgement и Experience звёздами, флаг области,
   кольцо «Players Found» с разбивкой GK/DEF/MID/ATT.
 
