@@ -5763,3 +5763,8 @@ b[data-tone='loss'] {
 .mail__fee {
   font-variant-numeric: tabular-nums;
 }
+
+/* «Остановки»: значения разной длины, а стрелки строк стоят в одну колонку. */
+.stoprows .vrow__value {
+  min-width: 190px;
+}

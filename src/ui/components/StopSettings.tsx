@@ -18,7 +18,7 @@ export function StopSettings({ settings }: { readonly settings: SettingsApi }): 
   const offers = (step: number) => setStops({ offers: cycle(OFFER_STOPS, stops.offers, step) });
   const press = (step: number) => setStops({ press: cycle(PRESS_STOPS, stops.press, step) });
   return (
-    <div className="vrows setrows">
+    <div className="vrows setrows stoprows">
       <ValueRow
         testId="stop-offers"
         label={t('settings.stops.offers')}
