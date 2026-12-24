@@ -15,6 +15,7 @@ import { CalendarScreen } from './screens/CalendarScreen.tsx';
 import { CareerScreen, FinancesScreen, ObjectivesScreen } from './screens/OfficeScreens.tsx';
 import { YouthScoutsScreen, YouthSquadScreen } from './screens/AcademyScreens.tsx';
 import { HagglePanel } from './components/HagglePanel.tsx';
+import { PressPanel } from './components/PressPanel.tsx';
 import { NegotiationPanel } from './components/NegotiationPanel.tsx';
 import { ContractPanel } from './components/ContractPanel.tsx';
 import { CentralScreen } from './screens/CentralScreen.tsx';
@@ -155,6 +156,7 @@ export function App(): React.JSX.Element {
   const closePlayer = game.closePlayer;
   const closeTalk = game.closeTalk;
   const closeHaggle = game.closeHaggle;
+  const closePress = game.closePress;
   const closeContract = game.closeContract;
   // Esc закрывает и панели, и экран игрока: он тоже открыт поверх раздела.
   const closePanel = useCallback(() => {
@@ -162,14 +164,16 @@ export function App(): React.JSX.Element {
     closePlayer();
     closeTalk();
     closeHaggle();
+    closePress();
     closeContract();
-  }, [closePlayer, closeTalk, closeHaggle, closeContract]);
+  }, [closePlayer, closeTalk, closeHaggle, closePress, closeContract]);
   // Подсказка первого запуска тоже поверх экрана: пауза под ней не открывается.
   const panelOpen =
     panel !== 'none' ||
     game.viewedPlayer !== undefined ||
     game.negotiation !== undefined ||
     game.haggle !== undefined ||
+    game.press !== undefined ||
     game.contractTalk !== undefined ||
     (game.phase === 'play' && !settings.onboarded);
   const playing = game.phase === 'play' && game.live === undefined;
@@ -281,6 +285,7 @@ export function App(): React.JSX.Element {
       )}
       {game.negotiation !== undefined && <NegotiationPanel game={game} />}
       {game.haggle !== undefined && <HagglePanel game={game} haggle={game.haggle} />}
+      {game.press !== undefined && <PressPanel game={game} conference={game.press.conference} />}
       {game.contractTalk !== undefined && <ContractPanel game={game} />}
       {game.signing !== undefined && <SigningCard game={game} signing={game.signing} />}
       {panel === 'pause' && (

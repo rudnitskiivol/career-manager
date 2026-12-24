@@ -196,11 +196,9 @@ function LetterView({
       )}
       {canReply && letter.kind === 'press-conference' && (
         <div className="screen-header__actions">
-          <Button variant="primary" onClick={() => game.answerPress(offerId, 'praise')}>
-            {t('mail.praise')}
+          <Button variant="primary" onClick={() => game.openPress(offerId)}>
+            {t('press.open')}
           </Button>
-          <Button onClick={() => game.answerPress(offerId, 'demand')}>{t('mail.demand')}</Button>
-          <Button onClick={() => game.answerPress(offerId, 'silent')}>{t('mail.silent')}</Button>
         </div>
       )}
       {canReply && letter.kind === 'offer-received' && <OfferFacts season={game.season} offerId={offerId} />}

@@ -59,7 +59,7 @@
   "pledge-broken.subject": "{player}: promise broken",
   "pledge-broken.body": "{player} never got the place in the team he was promised. His morale has dropped sharply.",
   "press-conference.subject": "Press conference: {line}",
-  "press-conference.body": "The journalists want a comment after the match {line}. Praising the team, demanding more or saying nothing will go down differently with the dressing room and the board.{deadline}",
+  "press-conference.body": "The journalists are waiting for you after the match {line}. They will ask about the game, the players and your plans; the dressing room and the board will both hear your answers.{deadline}",
   "cup-result.subject.trophy": "Cup: we've won the trophy! — {line}",
   "cup-result.subject.through": "Cup: we go through — {line}",
   "cup-result.subject.out": "Cup: knocked out — {line}",

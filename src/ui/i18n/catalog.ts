@@ -44,6 +44,7 @@ import market from './locales/ru/market.json';
 import youth from './locales/ru/youth.json';
 import office from './locales/ru/office.json';
 import fin from './locales/ru/fin.json';
+import press from './locales/ru/press.json';
 // @imports
 
 export const RU = {
@@ -87,6 +88,7 @@ export const RU = {
   youth,
   office,
   fin,
+  press,
   // @namespaces
 } as const;
 

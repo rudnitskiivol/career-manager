@@ -15,6 +15,7 @@ import type {
   Manager,
   ManagerStyle,
   PressAnswer,
+  PressConference,
   SeasonState,
   StopReason,
   StopRules,
@@ -26,6 +27,7 @@ import {
   acceptIncoming,
   acceptJob,
   answerConference,
+  leaveConference,
   answerRequest as answerPlayerRequest,
   advanceLive,
   applyLiveRound,
@@ -337,7 +339,15 @@ export interface GameApi extends Game {
   /** Ответ игроку, просящему места в составе: обещать или отказать. */
   readonly answerRequest: (id: string, promise: boolean) => void;
   /** Ответ на пресс-конференции. */
-  readonly answerPress: (id: string, answer: PressAnswer) => void;
+  /** Открытая пресс-конференция; снимок остаётся и после последнего ответа — для итога. */
+  readonly press: PressSession | undefined;
+  readonly openPress: (id: string) => void;
+  /** Закрыть экран: вопросы без ответа ждут до срока письма. */
+  readonly closePress: () => void;
+  /** Ответ на очередной вопрос открытой конференции. */
+  readonly answerPress: (answer: PressAnswer) => void;
+  /** Уйти без комментариев: оставшиеся вопросы остаются без ответа. */
+  readonly leavePress: () => void;
   /** Итог последнего разговора с советом для показа в интерфейсе. */
   readonly careerNote: string;
   /** Занятые слоты сохранений с временем записи и размером. */
@@ -398,6 +408,7 @@ export function useGame(
   const [negotiation, setNegotiation] = useState<Negotiation | undefined>(undefined);
   const [talkNote, setTalkNote] = useState('');
   const [haggle, setHaggle] = useState<Haggling | undefined>(undefined);
+  const [press, setPress] = useState<PressSession | undefined>(undefined);
   const [contractTalk, setContractTalk] = useState<ContractTalk | undefined>(undefined);
   const [contractNote, setContractNote] = useState('');
   const [signing, setSigning] = useState<Signing | undefined>(undefined);
@@ -973,12 +984,29 @@ export function useGame(
     }));
   }, []);
 
-  const answerPress = useCallback((id: string, answer: PressAnswer) => {
-    setGame((current) => ({
-      ...current,
-      season: answerConference(current.season, id, answer),
-    }));
+  const openPress = useCallback((id: string) => {
+    const conference = latest.current.season.conferences.find((one) => one.id === id);
+    if (conference !== undefined) setPress({ conference });
   }, []);
+  const closePress = useCallback(() => setPress(undefined), []);
+  const answerPress = useCallback(
+    (answer: PressAnswer) => {
+      if (press === undefined) return;
+      const { conference } = press;
+      const season = answerConference(latest.current.season, conference.id, answer);
+      // Срок мог выйти, пока экран был открыт: тогда отвечать уже некому.
+      if (season === latest.current.season) return;
+      setGame((current) => ({ ...current, season }));
+      setPress({ conference: { ...conference, answers: [...conference.answers, answer] } });
+    },
+    [press],
+  );
+  const leavePress = useCallback(() => {
+    if (press === undefined) return;
+    const season = leaveConference(latest.current.season, press.conference.id);
+    setGame((current) => ({ ...current, season }));
+    setPress(undefined);
+  }, [press]);
 
   return useMemo(
     () => ({
@@ -1049,7 +1077,11 @@ export function useGame(
       takeJob,
       declineJob,
       answerRequest,
+      press,
+      openPress,
+      closePress,
       answerPress,
+      leavePress,
       careerNote,
       slots,
       saveNote,
@@ -1125,7 +1157,11 @@ export function useGame(
       takeJob,
       declineJob,
       answerRequest,
+      press,
+      openPress,
+      closePress,
       answerPress,
+      leavePress,
       careerNote,
       slots,
       saveNote,
@@ -1172,6 +1208,10 @@ function runYouth(season: SeasonState, dataset: LeagueDataset, action: YouthActi
     case 'promote':
       return promoteYouth(season, action.playerId);
   }
+}
+
+export interface PressSession {
+  readonly conference: PressConference;
 }
 
 export interface Haggling {

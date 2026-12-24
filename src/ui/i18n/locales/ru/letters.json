@@ -67,7 +67,7 @@
   "pledge-broken.subject": "{player}: обещание нарушено",
   "pledge-broken.body": "{player} так и не получил обещанного места в составе. Мораль резко упала.",
   "press-conference.subject": "Пресс-конференция: {line}",
-  "press-conference.body": "Журналисты ждут комментария после матча {line}. Похвала команде, требование большего или молчание по-разному отзовутся в раздевалке и у совета.{deadline}",
+  "press-conference.body": "Журналисты ждут вас после матча {line}. Вопросы — об игре, игроках и планах; ответы услышат и раздевалка, и совет.{deadline}",
   "cup-result.subject.trophy": "Кубок: трофей наш! — {line}",
   "cup-result.subject.through": "Кубок: проходим дальше — {line}",
   "cup-result.subject.out": "Кубок: вылет — {line}",

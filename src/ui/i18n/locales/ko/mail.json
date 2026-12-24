@@ -10,9 +10,6 @@
   "meta": "{date} · {category}",
   "promise": "주전 약속",
   "refuse": "거절",
-  "praise": "팀 칭찬",
-  "demand": "더 요구",
-  "silent": "답변 없음",
   "accept": "수락",
   "reject": "거절"
 }

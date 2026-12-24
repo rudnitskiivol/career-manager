@@ -1169,7 +1169,7 @@ test('сезон проходится главной кнопкой дня, ни
   await shot(page, info, 'mail-season');
 });
 
-test('на пресс-конференцию отвечают из письма', async ({ page }) => {
+test('на пресс-конференцию отвечают из письма', async ({ page }, info) => {
   // Пресса собирается не позже пятого тура: играем туры, пока письмо не придёт.
   const letters = page.getByRole('list', { name: 'Письма' });
   const press = letters.getByRole('button', { name: /^.*Пресс-конференция/ }).first();
@@ -1183,11 +1183,30 @@ test('на пресс-конференцию отвечают из письма'
   }
   await press.click();
   const letter = page.getByRole('article', { name: 'Письмо' });
-  await expect(letter.getByRole('button', { name: 'Похвалить команду' })).toBeVisible();
-  await letter.getByRole('button', { name: 'Потребовать большего' }).click();
+  await letter.getByRole('button', { name: 'Выйти к прессе' }).click();
+  const panel = page.getByTestId('press-panel');
+  const question = panel.getByTestId('press-question');
+  // Первый вопрос — о матче; дальше — об игроке и сезоне, каждый со своим откликом.
+  await expect(question).toHaveAttribute('data-topic', 'match');
+  await shot(page, info, 'press-question');
+  await panel.locator('[data-answer="praise"]').click();
+  await expect(panel.getByTestId('press-reaction')).toContainText(/Команда [+−-]\d/);
+  await expect(question).not.toHaveAttribute('data-topic', 'match');
+
+  // Закрытая на середине конференция ждёт: сказанное не повторяют.
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await letter.getByRole('button', { name: 'Выйти к прессе' }).click();
+  await expect(question).not.toHaveAttribute('data-topic', 'match');
+  for (let step = 0; step < 3 && (await question.isVisible()); step += 1) {
+    await panel.locator('[data-answer="demand"]').click();
+  }
+  await expect(panel.getByTestId('press-done')).toBeVisible();
+  await shot(page, info, 'press-done');
+  await panel.getByRole('button', { name: 'Закрыть' }).click();
   // Ответ прессе — не «принято», а «ответ дан»; молчание — «без комментариев».
   await expect(letter.getByText('ответ дан', { exact: true })).toBeVisible();
-  await expect(letter.getByRole('button', { name: 'Похвалить команду' })).toHaveCount(0);
+  await expect(letter.getByRole('button', { name: 'Выйти к прессе' })).toHaveCount(0);
 });
 
 test('почта копит письма, предложение принимается из письма', async ({ page }, info) => {

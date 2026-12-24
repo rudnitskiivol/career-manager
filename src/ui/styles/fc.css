@@ -5768,3 +5768,97 @@ b[data-tone='loss'] {
 .stoprows .vrow__value {
   min-width: 190px;
 }
+
+/* ------------------------------------------------ пресс-конференция */
+
+.press__score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  text-align: center;
+}
+
+.press__score .hx {
+  font-size: 30px;
+}
+
+.press__side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.press__question {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.press__answers {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.press__answer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 20px;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.press__answer .mut {
+  font-size: 12px;
+}
+
+.press__answer:hover,
+.press__answer:focus-visible {
+  border-color: var(--color-accent);
+  background: var(--color-surface-2);
+}
+
+.press__reaction {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+}
+
+.press__chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.press__chip {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.press__said {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.press__said li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

@@ -10,9 +10,6 @@
   "meta": "{date} · {category}",
   "promise": "Promettre une place",
   "refuse": "Refuser",
-  "praise": "Féliciter l'équipe",
-  "demand": "En exiger plus",
-  "silent": "Ne rien dire",
   "accept": "Accepter",
   "reject": "Refuser"
 }
