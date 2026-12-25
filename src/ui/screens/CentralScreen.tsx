@@ -330,7 +330,7 @@ function NextEvent({
   readonly byId: ReadonlyMap<ClubId, Club>;
   readonly formOf: (id: ClubId) => ReturnType<typeof outcomeFor>[];
 }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, ordinal } = useI18n();
   const division = managedDivision(game.season);
   if (next === undefined) {
     return <div className="cen__vs cen__vs--empty mut">{t('central.noMatches')}</div>;
@@ -353,7 +353,7 @@ function NextEvent({
         {row !== undefined && (
           <span className="mut cen__place">
             {t('central.placePoints', {
-              place: t('shell.ordinal', { value: tablePosition(table, id) }),
+              place: ordinal(tablePosition(table, id)),
               points: t('central.points', { count: row.points }),
             })}
           </span>

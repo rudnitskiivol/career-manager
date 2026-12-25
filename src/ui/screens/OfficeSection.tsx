@@ -24,7 +24,7 @@ import { Carousel } from '../components/Carousel.tsx';
 import { Crest } from '../components/Crest.tsx';
 import { clubMatches } from '../competitions.ts';
 import { clubEuroCup, euroNames } from '../europe.ts';
-import { cupRoundLabel, money, monthTitle, objectiveText, trustText, weekdayShort } from '../format.ts';
+import { cupRoundLabel, dayMonth, money, monthTitle, objectiveText, trustText, weekdayShort } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import { dataName, i18n, useI18n } from '../i18n/index.ts';
 import { capitalize } from '../i18n/translator.ts';
@@ -38,7 +38,7 @@ export function tableWindow<T extends { readonly clubId: string }>(rows: readonl
 }
 
 export function OfficeSection({ game }: { readonly game: GameApi }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, ordinal } = useI18n();
   const { season, clubId } = game;
   const clubs = season.world.clubs;
   const byId = new Map(clubs.map((club) => [club.id, club]));
@@ -91,7 +91,7 @@ export function OfficeSection({ game }: { readonly game: GameApi }): React.JSX.E
               <span className="mut">{objectiveText(season.career.objective.targetPlace, division)}</span>
             </span>
             <span className="cbar__head">
-              <span className="hx cbig">{played === 0 ? '—' : t('shell.ordinal', { value: position })}</span>
+              <span className="hx cbig">{played === 0 ? '—' : ordinal(position)}</span>
               <span className={position <= season.career.objective.targetPlace ? 'acc' : 'warn'}>
                 {played === 0
                   ? t('shell.office.notStarted')
@@ -118,7 +118,7 @@ export function OfficeSection({ game }: { readonly game: GameApi }): React.JSX.E
       title: t('nav.screen.standings'),
       status: t('shell.office.division', {
         division: dataName('division', division.id, division.name),
-        place: played === 0 ? '—' : t('shell.ordinal', { value: position }),
+        place: played === 0 ? '—' : ordinal(position),
       }),
       enter: t('shell.enter', {
         screen: t('nav.screen.standings').toLowerCase(),
@@ -146,7 +146,7 @@ export function OfficeSection({ game }: { readonly game: GameApi }): React.JSX.E
           ? monthTitle(today.year, today.month)
           : t('shell.office.nextMatch', {
               month: monthTitle(today.year, today.month),
-              day: calendarDate(next.date).day,
+              date: dayMonth(next.date),
             }),
       enter: t('shell.enter', {
         screen: t('nav.screen.calendar').toLowerCase(),

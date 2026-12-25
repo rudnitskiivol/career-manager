@@ -122,7 +122,7 @@ export function filterSummary(search: SearchState): string[] {
     ...(search.minOverall === undefined ? [] : [tr('market.overallSummary', { value: search.minOverall })]),
     ...(search.affordable ? [tr('market.withinBudget')] : []),
     ...(search.maxPrice === undefined ? [] : [tr('market.priceSummary', { amount: money(search.maxPrice) })]),
-    ...(search.name === '' ? [] : [`«${search.name}»`]),
+    ...(search.name === '' ? [] : [tr('market.nameSummary', { name: search.name })]),
   ];
 }
 

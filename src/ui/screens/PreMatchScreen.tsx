@@ -108,7 +108,7 @@ function SidePanel({
 }
 
 export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, ordinal } = useI18n();
   const { season, clubId } = game;
   const clubs = season.world.clubs;
   const byId = new Map(clubs.map((club) => [club.id, club]));
@@ -153,7 +153,7 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
           <b>{club?.name ?? id}</b>
           {/* До первого тура места в таблице нет: «9-е · 0 очков» читается как итог. */}
           {side.played > 0 && (
-            <span className="mut">{t('briefing.place', { place: t('shell.ordinal', { value: side.place }), count: side.points })}</span>
+            <span className="mut">{t('briefing.place', { place: ordinal(side.place), count: side.points })}</span>
           )}
         </span>
         {club !== undefined && <Crest club={club} size={64} />}

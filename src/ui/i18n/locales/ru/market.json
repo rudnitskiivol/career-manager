@@ -45,6 +45,7 @@
   "overallFrom": "рейтинг от {value}",
   "overallSummary": "оценка {value}+",
   "withinBudget": "В пределах бюджета",
+  "nameSummary": "«{name}»",
   "priceSummary": "до {amount}",
   "status.free": "Свободные агенты",
   "budgetLine": "Бюджет {transfer} · ведомость {wage} / нед.",

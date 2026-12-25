@@ -40,6 +40,8 @@ export interface Translator {
   /** Сообщение, разрезанное по плейсхолдерам, — для подстановки React-узлов. */
   readonly parts: <T>(key: string, values: Readonly<Record<string, T>>, count?: number) => (string | T)[];
   readonly number: (value: number) => string;
+  /** Порядковое числительное: «3-е», 3rd — формы `shell.ordinal.*` по правилам языка, где нашлось сообщение. */
+  readonly ordinal: (value: number) => string;
   /** Число с фиксированным числом знаков после запятой: оценка 8,2. */
   readonly decimal: (value: number, digits: number) => string;
   /** Проценты: значение уже в процентах (42 → «42 %»). */
@@ -95,16 +97,16 @@ export function createTranslator(locale: Locale, catalogs: Catalogs): Translator
   const millions = euro({ notation: 'compact', maximumFractionDigits: 1 });
   const thousands = euro({ notation: 'compact', maximumFractionDigits: 0 });
   const plain = euro({ maximumFractionDigits: 0 });
-  const dayMonthFormat = new Intl.DateTimeFormat(info.intl, { day: 'numeric', month: 'long', timeZone: 'UTC' });
-  const fullDateFormat = new Intl.DateTimeFormat(info.intl, {
+  const dayMonthFormat = new Intl.DateTimeFormat(info.dates, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const fullDateFormat = new Intl.DateTimeFormat(info.dates, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
   });
-  const monthFormat = new Intl.DateTimeFormat(info.intl, { month: 'long', timeZone: 'UTC' });
-  const weekdayFormat = new Intl.DateTimeFormat(info.intl, { weekday: 'short', timeZone: 'UTC' });
-  const stampFormat = new Intl.DateTimeFormat(info.intl, {
+  const monthFormat = new Intl.DateTimeFormat(info.dates, { month: 'long', timeZone: 'UTC' });
+  const weekdayFormat = new Intl.DateTimeFormat(info.dates, { weekday: 'short', timeZone: 'UTC' });
+  const stampFormat = new Intl.DateTimeFormat(info.dates, {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -123,6 +125,14 @@ export function createTranslator(locale: Locale, catalogs: Catalogs): Translator
   };
 
   const number = (value: number) => numbers.format(value);
+
+  const ordinal = (value: number): string => {
+    // Правила — языка, чьё сообщение нашлось: запасной английский и в немецком считает 1st, 2nd.
+    const { locale: code } = find('shell.ordinal.other') ?? { locale };
+    const category = new Intl.PluralRules(localeInfo(code).intl, { type: 'ordinal' }).select(value);
+    const own = catalogs[code]?.shell?.[`ordinal.${category}`];
+    return t(typeof own === 'string' ? `shell.ordinal.${category}` : 'shell.ordinal.other', { value });
+  };
 
   const text = (key: string, count: number | undefined): string | undefined => {
     const found = find(key);
@@ -158,6 +168,7 @@ export function createTranslator(locale: Locale, catalogs: Catalogs): Translator
     has: (key) => find(key) !== undefined,
     parts: (key, values, count) => splitMessage(text(key, count) ?? key, values),
     number,
+    ordinal,
     decimal: (value, digits) =>
       new Intl.NumberFormat(info.intl, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value),
     percent: (value) => percents.format(value / 100),

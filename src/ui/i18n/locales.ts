@@ -42,6 +42,8 @@ export interface LocaleInfo {
   readonly dir: 'ltr' | 'rtl';
   /** Тег для Intl: арабский — с латинскими цифрами, как счёт и рейтинги в строках. */
   readonly intl: string;
+  /** Тег для дат: у английского они британские («8 August»), а деньги — как в FC (€12.5M). */
+  readonly dates: string;
 }
 
 // Самоназвания не переводятся: это данные о языках, а не текст интерфейса.
@@ -80,6 +82,7 @@ export function localeInfo(code: Locale): LocaleInfo {
     endonym: ENDONYMS[code],
     dir: code === 'ar' ? 'rtl' : 'ltr',
     intl: INTL_TAGS[code] ?? code,
+    dates: code === 'en' ? 'en-GB' : (INTL_TAGS[code] ?? code),
   };
 }
 

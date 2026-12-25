@@ -108,6 +108,22 @@ describe('переводчик', () => {
     expect(ru.weekdayShort(0)).toBe('Пн');
     const en = createTranslator('en', {});
     expect(en.money(12_500_000)).toBe('€12.5M');
-    expect(en.dayMonth(7)).toBe('August 8');
+    expect(en.dayMonth(7)).toBe('8 August');
+  });
+
+  it('порядковые: формы своего языка, а без перевода — правила запасного', () => {
+    const ruShell = { 'ordinal.other': '{value}-е' };
+    const enShell = {
+      'ordinal.one': '{value}st',
+      'ordinal.two': '{value}nd',
+      'ordinal.few': '{value}rd',
+      'ordinal.other': '{value}th',
+    };
+    const catalogs = { ru: { shell: ruShell }, en: { shell: enShell } };
+    const places = [1, 2, 3, 4, 11, 12, 13, 21, 22];
+    const english = ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd'];
+    expect(places.map(createTranslator('en', catalogs).ordinal)).toEqual(english);
+    expect(places.map(createTranslator('de', catalogs).ordinal)).toEqual(english);
+    expect(createTranslator('ru', catalogs).ordinal(3)).toBe('3-е');
   });
 });

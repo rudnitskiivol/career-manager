@@ -77,7 +77,7 @@ function Mark({ met }: { readonly met: boolean }): React.JSX.Element {
 }
 
 export function SeasonReviewScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, ordinal } = useI18n();
   const { season, clubId } = game;
   const byId = new Map(season.world.clubs.map((club) => [club.id, club]));
   const club = byId.get(clubId);
@@ -138,7 +138,7 @@ export function SeasonReviewScreen({ game }: { readonly game: GameApi }): React.
           <span className="mut">
             {t('season.review.kicker', { season: season.seasonNo, division: dataName('division', division.id, division.name) })}
           </span>
-          <span className="hx review__big">{t('season.review.place', { place: t('shell.ordinal', { value: verdict.place }) })}</span>
+          <span className="hx review__big">{t('season.review.place', { place: ordinal(verdict.place) })}</span>
           {champion !== undefined && (
             <span className="mut">
               {t('season.review.champion', { club: byId.get(champion.clubId)?.name ?? '', count: champion.points })}
@@ -165,7 +165,7 @@ export function SeasonReviewScreen({ game }: { readonly game: GameApi }): React.
               <span className="prow">
                 <span>
                   {objectiveText(verdict.targetPlace, division)}
-                  <span className="mut"> · {t('shell.ordinal', { value: verdict.place })}</span>
+                  <span className="mut"> · {ordinal(verdict.place)}</span>
                 </span>
                 <Mark met={verdict.place <= verdict.targetPlace} />
               </span>

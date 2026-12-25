@@ -76,7 +76,7 @@ function goalShare(row: GoalProgress): number | undefined {
 }
 
 export function ObjectivesScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
-  const { t } = useI18n();
+  const { t, ordinal } = useI18n();
   const { season, clubId } = game;
   const career = season.career;
   const division = managedDivision(season);
@@ -141,7 +141,7 @@ export function ObjectivesScreen({ game }: { readonly game: GameApi }): React.JS
               <span className="mut">{t('office.mainNote')}</span>
             </span>
             <span className="office__mainState">
-              <span className="hx">{started ? t('shell.ordinal', { value: position }) : '—'}</span>
+              <span className="hx">{started ? ordinal(position) : '—'}</span>
               <span className={!started ? 'mut' : onTrack ? 'acc' : 'bad'}>
                 {!started ? t('office.notStarted') : onTrack ? t('office.onTrack') : t('office.offTrack')}
               </span>
