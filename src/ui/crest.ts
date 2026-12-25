@@ -57,6 +57,34 @@ export const MIN_PAIR_CONTRAST = 1.6;
 const INK_LIGHT = '#ffffff';
 const INK_DARK = '#111111';
 
+/** Ближе этого расстояния два цвета на поле путаются: красный с бордовым, синий с фиолетовым. */
+export const KIT_DISTANCE = 215;
+
+/** Различие цветов для глаза (redmean): дешёвая замена Lab, для палитры клубов хватает. */
+export function colorDistance(a: string, b: string): number {
+  const channel = (hex: string, offset: number) => parseInt(hex.slice(offset, offset + 2), 16);
+  const red = (channel(a, 1) + channel(b, 1)) / 2;
+  const dr = channel(a, 1) - channel(b, 1);
+  const dg = channel(a, 3) - channel(b, 3);
+  const db = channel(a, 5) - channel(b, 5);
+  return Math.sqrt((2 + red / 256) * dr * dr + 4 * dg * dg + (2 + (255 - red) / 256) * db * db);
+}
+
+/**
+ * Цвета формы на матч: хозяева в основном, гости при похожих цветах — в запасном,
+ * а если путается и он, то в белом или чёрном.
+ */
+export function matchKits(home: CrestStyle, away: CrestStyle): { readonly home: string; readonly away: string } {
+  const options = [away.primary, away.secondary, '#f4f4f4', '#111111'];
+  const kit = options.find((color) => colorDistance(color, home.primary) >= KIT_DISTANCE) ?? away.primary;
+  return { home: home.primary, away: kit };
+}
+
+/** Цвет номера на форме: тот из белого и чёрного, что контрастнее. */
+export function inkOn(color: string): string {
+  return contrast(INK_LIGHT, color) >= contrast(INK_DARK, color) ? INK_LIGHT : INK_DARK;
+}
+
 export function crestStyle(clubId: string, shortName: string): CrestStyle {
   const rng = createRng(seedFromString(`crest:${clubId}`));
   const primary = CREST_COLORS[rng.nextInt(0, CREST_COLORS.length - 1)] as string;
@@ -64,6 +92,6 @@ export function crestStyle(clubId: string, shortName: string): CrestStyle {
   const secondary = candidates[rng.nextInt(0, candidates.length - 1)] as string;
   const shape = CREST_SHAPES[rng.nextInt(0, CREST_SHAPES.length - 1)] as CrestShape;
   const pattern = CREST_PATTERNS[rng.nextInt(0, CREST_PATTERNS.length - 1)] as CrestPattern;
-  const ink = contrast(INK_LIGHT, primary) >= contrast(INK_DARK, primary) ? INK_LIGHT : INK_DARK;
+  const ink = inkOn(primary);
   return { shape, pattern, primary, secondary, ink, initials: shortName.slice(0, 3).toUpperCase() };
 }

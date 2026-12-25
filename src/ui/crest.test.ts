@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import datasetJson from '../../data/leagues/default.json';
 import { generateLeague, parseLeagueDataset } from '@core/index';
-import { contrast, CREST_COLORS, crestStyle, MIN_PAIR_CONTRAST } from './crest.ts';
+import { colorDistance, contrast, CREST_COLORS, crestStyle, inkOn, KIT_DISTANCE, matchKits, MIN_PAIR_CONTRAST } from './crest.ts';
 
 const league = generateLeague(parseLeagueDataset(datasetJson), 2026);
 const styles = league.clubs.map((club) => crestStyle(club.id, club.shortName));
@@ -37,5 +37,25 @@ describe('эмблема клуба', () => {
 
   it('инициалы — из короткого имени', () => {
     expect(crestStyle('x', 'ash').initials).toBe('ASH');
+  });
+});
+
+describe('форма на матч', () => {
+  it('команды любых двух клубов различимы, номера читаются', () => {
+    for (const home of styles) {
+      for (const away of styles) {
+        const kits = matchKits(home, away);
+        expect(colorDistance(kits.home, kits.away), `${kits.home} ${kits.away}`).toBeGreaterThanOrEqual(KIT_DISTANCE);
+        expect(contrast(inkOn(kits.away), kits.away)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('хозяева — в основном цвете, гости меняют его только при совпадении', () => {
+    const red = { ...(styles[0] as (typeof styles)[number]), primary: '#c8102e', secondary: '#f4f4f4' };
+    const blue = { ...red, primary: '#0a3d91' };
+    const maroon = { ...red, primary: '#7a1f2b', secondary: '#5bb3e6' };
+    expect(matchKits(red, blue)).toEqual({ home: '#c8102e', away: '#0a3d91' });
+    expect(matchKits(red, maroon)).toEqual({ home: '#c8102e', away: '#5bb3e6' });
   });
 });

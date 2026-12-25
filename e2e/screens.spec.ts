@@ -255,13 +255,14 @@ test('живой матч идёт по минутам и закрывается
   await playLive(page);
   // Матч занимает экран целиком: разделы сезона открывать нельзя.
   await expect(page.getByRole('navigation')).toHaveCount(0);
-  await expect(page.getByText('0 из 90 минут')).toBeVisible();
+  const clock = page.getByTestId('live-clock');
+  await expect(clock).toHaveText("0'");
   await expect(page.getByRole('button', { name: 'Закрыть матч' })).toBeDisabled();
 
   const minute = page.getByRole('button', { name: 'Минута' });
   await minute.click();
   await minute.click();
-  await expect(page.getByText('2 из 90 минут')).toBeVisible();
+  await expect(clock).toHaveText("2'");
   await shot(page, info, 'live');
 
   // Перестройка по ходу матча: слоты на поле меняются вместе с формацией.
@@ -277,7 +278,7 @@ test('живой матч идёт по минутам и закрывается
   await page.getByRole('button', { name: 'Продолжить матч' }).click();
 
   await page.getByRole('button', { name: 'Досимулировать' }).click();
-  await expect(page.getByText('матч окончен · 90 из 90 минут')).toBeVisible();
+  await expect(clock).toHaveText('Матч окончен');
   await expect(minute).toBeDisabled();
   await shot(page, info, 'live-finished');
 
@@ -287,6 +288,37 @@ test('живой матч идёт по минутам и закрывается
   await page.getByTestId('post-continue').click();
   await expect(page.getByTestId('club-name')).toHaveText('Ashford United');
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
+});
+
+test('живой матч: команды и мяч двигаются, в гостях мы справа, удары — в ленте', async ({ page }, info) => {
+  // Второй тур Ashford играет в гостях.
+  await quickSim(page);
+  await toMatchDay(page);
+  await playLive(page);
+  // Своя команда подчёркнута в табло справа — и на поле её половина правая.
+  await expect(page.locator('.live__team').nth(1)).toHaveAttribute('data-own', '');
+  const keeperX = async (side: 'live-home' | 'live-away') => {
+    const box = await page.getByTestId(side).locator('.live__dot').first().boundingBox();
+    return box?.x ?? 0;
+  };
+  expect(await keeperX('live-home')).toBeLessThan(await keeperX('live-away'));
+
+  const spots = () =>
+    page.locator('.live__dot').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('transform')).join());
+  const before = await spots();
+  await page.getByRole('button', { name: /^Скорость/ }).click();
+  await page.getByRole('button', { name: /^Скорость/ }).click();
+  await page.getByRole('button', { name: 'Играть', exact: true }).click();
+  await expect(page.getByTestId('live-clock')).toHaveText("6'", { timeout: 20_000 });
+  expect(await spots()).not.toBe(before);
+  await page.getByRole('button', { name: 'Пауза', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Досимулировать' }).click();
+  const feed = page.getByRole('list', { name: 'Лента матча' });
+  await expect(feed.locator('[data-kind=saved], [data-kind=wide], [data-kind=blocked]').first()).toBeVisible();
+  await page.getByRole('tab', { name: 'Игроки' }).click();
+  await expect(page.getByRole('table', { name: 'Ваши игроки на поле' }).getByRole('row')).toHaveCount(12);
+  await shot(page, info, 'live-players');
 });
 
 test('лента матча появляется после тура', async ({ page }, info) => {
@@ -1128,10 +1160,10 @@ test('включённый звук не мешает сыграть тур', as
   await playLive(page);
   const minute = page.getByRole('button', { name: 'Минута' });
   for (let step = 0; step < 45; step += 1) await minute.click();
-  await expect(page.getByText(/^перерыв · 45 из 90 минут/)).toBeVisible();
+  await expect(page.getByTestId('live-clock')).toHaveText('Перерыв');
   await page.getByRole('button', { name: 'Второй тайм' }).click();
   for (let step = 0; step < 5; step += 1) await minute.click();
-  await expect(page.getByText(/ · 50 из 90 минут/)).toBeVisible();
+  await expect(page.getByTestId('live-clock')).toHaveText("50'");
   await page.getByRole('button', { name: 'Досимулировать' }).click();
   await page.getByRole('button', { name: 'Закрыть матч' }).click();
   await page.getByTestId('post-continue').click();

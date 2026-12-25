@@ -3812,6 +3812,9 @@ b[data-tone='loss'] {
 /* --------------------------------------------------------------- живой матч */
 
 .live {
+  /* Цвета формы подтягиваются к цвету текста: чёрная и белая видны в обеих темах. */
+  --tone-home: color-mix(in srgb, var(--kit-home) 68%, var(--color-text));
+  --tone-away: color-mix(in srgb, var(--kit-away) 68%, var(--color-text));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -3832,6 +3835,8 @@ b[data-tone='loss'] {
 /* Табло тёмное в любой теме: свои текст и плашка счёта, а не цвета темы. */
 .live__board {
   --color-surface-3: #262d37;
+  /* Хозяева слева и в арабском: табло и поле обязаны совпадать. */
+  direction: ltr;
   display: flex;
   align-items: center;
   gap: 18px;
@@ -3849,6 +3854,10 @@ b[data-tone='loss'] {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+}
+
+.live__team[data-own] {
+  box-shadow: 0 4px 0 -1px var(--color-accent);
 }
 
 .live__score {
@@ -3874,11 +3883,26 @@ b[data-tone='loss'] {
   text-align: center;
 }
 
+.live__time {
+  margin-inline-end: 12px;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
 .live__body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
   gap: 24px;
-  align-items: start;
+}
+
+/* Поле ужимается по высоте окна: счёт, давление и кнопки видны без прокрутки. */
+@media (min-width: 1101px) {
+  .live__body {
+    width: min(100%, max(860px, (100dvh - 390px) * 5 / 3 + 364px));
+    margin: 0 auto;
+  }
 }
 
 .live__main {
@@ -3886,6 +3910,34 @@ b[data-tone='loss'] {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+.live__pitch {
+  position: relative;
+}
+
+.live__caption {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  max-width: 94%;
+  margin: 0;
+  padding: 8px 18px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(14, 17, 20, 0.92);
+  color: #e9edf1;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.live__caption[data-goal] {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  font-family: var(--font-display);
+  font-size: 26px;
 }
 
 .live__pitch svg {
@@ -3901,18 +3953,73 @@ b[data-tone='loss'] {
   height: 64px;
 }
 
+.live__flowAxis {
+  fill: var(--color-edge);
+}
+
+.live__flowBar[data-side='home'] {
+  fill: var(--tone-home);
+}
+
+.live__flowBar[data-side='away'] {
+  fill: var(--tone-away);
+}
+
+.live__flowGoal {
+  fill: var(--color-accent);
+}
+
 .live__flowScale {
   display: flex;
   justify-content: space-between;
-  color: var(--color-dim);
-  font-size: 11px;
+  gap: 12px;
+  color: var(--color-muted);
+  font-size: 12px;
+  direction: ltr;
 }
 
+/* Высоту колонки задаёт поле: длинная лента прокручивается внутри, а не тянет экран. */
 .live__side {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px 22px;
+  height: 0;
+  min-height: 100%;
+  padding: 14px 20px;
+}
+
+.live__pane {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 0 8px;
+  overflow-y: auto;
+}
+
+.live__players {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.live__players th {
+  padding: 0 4px 6px;
+  color: var(--color-muted);
+  font-weight: 400;
+  text-align: start;
+}
+
+.live__players td {
+  padding: 5px 4px;
+  border-top: 1px solid var(--color-line);
+}
+
+.live__players .bar {
+  width: 36px;
+}
+
+.live__players tr[data-out] {
+  opacity: 0.45;
 }
 
 .live__tabs {
@@ -3974,6 +4081,20 @@ b[data-tone='loss'] {
   background: #6f8fd0;
 }
 
+/* В живом матче полосы — цвета команд на поле. */
+.live .live__statHead,
+.live .live__statBar {
+  direction: ltr;
+}
+
+.live .live__statBar i:first-child {
+  background: var(--tone-home);
+}
+
+.live .live__statBar i:last-child {
+  background: var(--tone-away);
+}
+
 .live__feed {
   display: flex;
   flex-direction: column;
@@ -4008,6 +4129,39 @@ b[data-tone='loss'] {
   background: #ffffff;
 }
 
+.live__eventClub {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+/* Удары — кружком цвета команды: в створ закрашен, остальные пустые. */
+.live .live__event {
+  --tone: var(--tone-home);
+}
+
+.live .live__event[data-side='away'] {
+  --tone: var(--tone-away);
+}
+
+.live .live__event:is([data-kind='goal'], [data-kind='saved'], [data-kind='blocked'], [data-kind='wide'], [data-kind='post'])
+  .live__eventIcon {
+  border: 2px solid var(--tone);
+  border-radius: 50%;
+  background: none;
+}
+
+.live .live__event:is([data-kind='goal'], [data-kind='saved']) .live__eventIcon {
+  background: var(--tone);
+}
+
+.live .live__event[data-kind='goal'] {
+  margin: 2px -8px;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--color-surface-3);
+  font-weight: 700;
+}
+
 .live__event[data-kind='yellow-card'] .live__eventIcon {
   width: 9px;
   background: var(--color-draw);
@@ -4019,6 +4173,17 @@ b[data-tone='loss'] {
   background: var(--color-loss);
 }
 
+.live__subsCol .pill {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.live__subsNote {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
 .live__bar {
   justify-content: center;
 }
@@ -4028,7 +4193,9 @@ b[data-tone='loss'] {
   inset: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.1fr) 280px;
+  /* Панель с таблицей прокручивается вбок, и без этого строка сетки сжала бы её до заголовка. */
+  grid-auto-rows: max-content;
   gap: 20px;
   align-items: start;
   overflow: auto;
@@ -4058,7 +4225,7 @@ b[data-tone='loss'] {
 }
 
 .live__fit .bar {
-  width: 70px;
+  width: 48px;
 }
 
 .live__bench {
@@ -4092,6 +4259,21 @@ b[data-tone='loss'] {
   .live__subs {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* Кнопки — сразу под полем: до «Играть» не нужно листать всю ленту. */
+  .live__body {
+    display: contents;
+  }
+
+  .live__bar {
+    order: 1;
+  }
+
+  .live__side {
+    order: 2;
+    height: 360px;
+    min-height: 0;
+  }
 }
 
 @media (max-width: 760px) {
@@ -4112,8 +4294,33 @@ b[data-tone='loss'] {
     font-size: 14px;
   }
 
+  /* Поле на телефоне втрое уже: точки и номера крупнее в его единицах. */
+  .live__dot circle {
+    r: 27px;
+  }
+
+  .live__dot text {
+    font-size: 25px;
+  }
+
+  .live__ball {
+    r: 13px;
+  }
+
+  .live__caption {
+    font-size: 13px;
+  }
+
+  .live__caption[data-goal] {
+    font-size: 19px;
+  }
+
   .live__subs {
     padding: 16px 12px 72px;
+  }
+
+  .live__subs .live__fit .bar {
+    display: none;
   }
 }
 
