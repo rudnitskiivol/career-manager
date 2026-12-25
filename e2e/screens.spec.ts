@@ -127,7 +127,7 @@ test('«Продолжить» в меню возвращает карьеру �
   await quickSim(page);
   // Выход в меню и сохранения — в паузе: в хабе только кнопки, двигающие время.
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('save-note')).toHaveText('автосохранение: autosave');
+  await expect(page.getByTestId('save-note')).toHaveText('автосохранение');
   await page.getByTestId('pause-menu').getByRole('button', { name: 'Выйти в главное меню' }).click();
   const proceed = page.getByRole('button', { name: 'Продолжить' });
   await expect(proceed).toBeEnabled();
@@ -672,7 +672,7 @@ test('слот сохранения возвращает сезон на пре�
   await expect(autosave.getByTestId('slot-written')).toHaveText('пусто');
   await slot.click();
   await action('Сохранить сюда').click();
-  await expect(note).toHaveText('сохранено: slot1');
+  await expect(note).toHaveText('сохранено: Слот 1');
   await expect(slot.getByTestId('slot-written')).not.toHaveText('пусто');
   // Сводка читается из самого сейва: клуб и тур на карточке слота.
   await expect(slot).toContainText('Ashford United');
@@ -685,7 +685,7 @@ test('слот сохранения возвращает сезон на пре�
   // Тур страны из трёх дивизионов считается заметное время: пауза открывается после него.
   await expect(page.getByText('тур 2 из 38')).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(note).toHaveText('автосохранение: autosave');
+  await expect(note).toHaveText('автосохранение');
   await expect(autosave.getByTestId('slot-written')).not.toHaveText('пусто');
   await pause.getByRole('button', { name: 'Вернуться в игру' }).click();
 
@@ -701,10 +701,10 @@ test('слот сохранения возвращает сезон на пре�
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
 
   await page.keyboard.press('Escape');
-  await expect(note).toHaveText('загружено: slot1');
+  await expect(note).toHaveText('загружено: Слот 1');
   await slot.click();
   await action('Удалить').click();
-  await expect(note).toHaveText('удалено: slot1');
+  await expect(note).toHaveText('удалено: Слот 1');
   await expect(slot.getByTestId('slot-written')).toHaveText('пусто');
 });
 

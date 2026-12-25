@@ -401,8 +401,14 @@ function offerNote(season: SeasonState, offerId: string, note: string): string {
   return playerNote(season, season.transfer.incoming.find((one) => one.id === offerId)?.playerId, note);
 }
 
+/** Название слота в списке сохранений: «Автосейв», «Слот 1». */
+export function slotTitle(id: string): string {
+  const index = (MANUAL_SLOTS as readonly string[]).indexOf(id);
+  return index < 0 ? t('menu.slots.autosave') : t('menu.slots.manual', { number: index + 1 });
+}
+
 function slotNote(action: string, id: string): string {
-  return t('notes.slot', { action, slot: id });
+  return t('notes.slot', { action, slot: slotTitle(id) });
 }
 
 export function useGame(
@@ -455,7 +461,8 @@ export function useGame(
       platform()
         .storage.write(id, text)
         .then(() => {
-          setSaveNote(slotNote(action, id));
+          // Автосохранение называет себя само: «автосохранение: Автосейв» — масло масляное.
+          setSaveNote(id === AUTOSAVE_SLOT ? action : slotNote(action, id));
           refreshSlots();
         })
         .catch((error: unknown) => setSaveNote(errorText(error)));

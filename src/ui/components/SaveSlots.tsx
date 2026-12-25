@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { dateTime, dayMonth, sizeKb, weekdayShort } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
-import { AUTOSAVE_SLOT, MANUAL_SLOTS } from '../state/game.ts';
+import { AUTOSAVE_SLOT, MANUAL_SLOTS, slotTitle } from '../state/game.ts';
 import { padAction } from '../state/actions.ts';
 import { useScreenActions } from '../state/layers.ts';
 import type { SlotPreview } from '../state/slotPreview.ts';
@@ -27,8 +27,8 @@ interface SlotRow {
 export function slotRows(game: GameApi): readonly SlotRow[] {
   const known = new Map(game.slots.map((slot) => [slot.id, slot]));
   const rows: SlotRow[] = [
-    { id: AUTOSAVE_SLOT, title: t('menu.slots.autosave'), manual: false },
-    ...MANUAL_SLOTS.map((id, index) => ({ id, title: t('menu.slots.manual', { number: index + 1 }), manual: true })),
+    { id: AUTOSAVE_SLOT, title: slotTitle(AUTOSAVE_SLOT), manual: false },
+    ...MANUAL_SLOTS.map((id) => ({ id, title: slotTitle(id), manual: true })),
   ];
   return rows.map((row) => {
     const found = known.get(row.id);
