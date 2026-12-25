@@ -1,4 +1,5 @@
 {
+  "forPlayer": "{player}: {note}",
   "slot": "{action}: {slot}",
   "autosave": "автосохранение",
   "saved": "сохранено",

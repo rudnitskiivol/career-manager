@@ -25,7 +25,8 @@ export function MailScreen({ game }: { readonly game: GameApi }): React.JSX.Elem
   const { season } = game;
   const mail = season.mail;
   const [filter, setFilter] = useState<Filter>('all');
-  const [openId, setOpenId] = useState<string | undefined>(undefined);
+  // Задача из Центра открывает сразу своё письмо, а не список.
+  const [openId, setOpenId] = useState<string | undefined>(game.tab);
 
   // Новые письма сверху: лента читается от сегодняшнего дня назад.
   const letters = [...mail.letters]

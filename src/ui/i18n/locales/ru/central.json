@@ -26,6 +26,13 @@
     "other": "{player} дисквалифицирован на {count} матча"
   },
   "task.contract": "Продлить контракт: {player}",
+  "task.pledge": "Обещано место в основе: {player} — стартов {starts} из {needed}",
+  "task.pledgeLeft": {
+    "one": "{count} тур",
+    "few": "{count} тура",
+    "many": "{count} туров",
+    "other": "{count} тура"
+  },
   "task.unread": {
     "one": "{count} новое письмо",
     "few": "{count} новых письма",
@@ -65,6 +72,12 @@
     "few": "{count} матча",
     "many": "{count} матчей",
     "other": "{count} матча"
+  },
+  "jumpEarlier": {
+    "one": "и ещё {count} матч раньше — в календаре",
+    "few": "и ещё {count} матча раньше — в календаре",
+    "many": "и ещё {count} матчей раньше — в календаре",
+    "other": "и ещё {count} матча раньше — в календаре"
   },
   "jumpLapsed": {
     "one": "{count} предложение по игроку снято без ответа",

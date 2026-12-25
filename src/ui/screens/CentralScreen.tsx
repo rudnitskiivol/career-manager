@@ -14,6 +14,8 @@ import {
   isSeasonFinished,
   managedDivision,
   ownRoundsDone,
+  pledgesAtRisk,
+  pledgeStatuses,
   seasonRoundCount,
   seasonTable,
   tablePosition,
@@ -33,6 +35,7 @@ import {
   objectiveText,
   outcomeFor,
   outcomeLabel,
+  penaltiesText,
   playerNameMap,
   ratingText,
   score,
@@ -140,11 +143,17 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
       ? t('hub.note.waiting', noteParams)
       : t('hub.note.round', noteParams);
   const daysTo = next === undefined ? undefined : next.date - season.date;
-  // Остановка «письмо ждёт ответа» устаревает, как только на письмо ответили.
+  const atRisk = pledgesAtRisk(season).flatMap((id) => {
+    const player = byId.get(clubId)?.squad.find((one) => one.id === id);
+    return player === undefined ? [] : [shortName(player.name)];
+  });
+  // Остановка «письмо ждёт ответа» устаревает, как только на письмо ответили,
+  // «сгорит обещание» — как только игрок поставлен в основу.
   const showStop =
     game.stop !== undefined &&
     !idle &&
-    (game.stop !== 'mail' || season.mail.letters.some((letter) => isAwaitingReply(letter)));
+    (game.stop !== 'mail' || season.mail.letters.some((letter) => isAwaitingReply(letter))) &&
+    (game.stop !== 'pledge' || atRisk.length > 0);
 
   // Форма — последние матчи дивизиона, новые справа.
   const played = divisionFixtures(season.fixtures, division)
@@ -243,7 +252,7 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
           </span>
           {showStop && (
             <span className="cen__stop" role="status" data-testid="stop-note">
-              {stopText(game.stop)}
+              {stopText(game.stop, atRisk)}
             </span>
           )}
         </div>
@@ -400,6 +409,7 @@ function LastMatchPanel({
         <span className="cen__result">{score(match.result)}</span>
         {side(match.awayId, true)}
       </button>
+      {match.penalties !== undefined && <span className="mut cen__pens">{penaltiesText(match).trim()}</span>}
       <span className="cen__goals">
         {goals.slice(0, 4).map((goal, index) => (
           <span key={index} className="cen__goal">
@@ -441,6 +451,7 @@ function JumpPanel({
     (letter) =>
       letter.kind === 'offer-received' && letter.resolution === 'expired' && letter.day >= (game.jumpFrom ?? letter.day),
   ).length;
+  const earlier = Math.max(matches.length - JUMP_ROWS, 0);
   return (
     <section className="panel cen__panel" aria-label={t('central.jump')} data-testid="jump-summary">
       <div className="cen__head">
@@ -463,11 +474,19 @@ function JumpPanel({
                   {match.title} · {home ? t('central.home') : t('central.away')}
                 </span>
               </span>
-              <b className="cen__jscore">{score(match.result)}</b>
+              <b className="cen__jscore">
+                {score(match.result)}
+                {match.penalties !== undefined && <small className="mut">{penaltiesText(match)}</small>}
+              </b>
             </li>
           );
         })}
       </ul>
+      {earlier > 0 && (
+        <button type="button" className="cen__lapsed" onClick={() => game.openScreen('calendar')} data-testid="jump-earlier">
+          {t('central.jumpEarlier', { count: earlier })}
+        </button>
+      )}
       {lapsed > 0 && (
         <button type="button" className="cen__lapsed" onClick={() => game.openScreen('inbox')} data-testid="jump-lapsed">
           {t('central.jumpLapsed', { count: lapsed })}
@@ -557,7 +576,7 @@ function TablePanel({
   );
 }
 
-/** Задачи дня: письма, ждущие ответа, травмы и дисквалификации, истекающие контракты. */
+/** Задачи дня: письма, ждущие ответа, обещания места, травмы и дисквалификации, истекающие контракты. */
 function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly Task[] {
   const { season, clubId } = game;
   const europe = euroNames(game.dataset);
@@ -565,8 +584,13 @@ function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly
   const squad: readonly Player[] = club?.squad ?? [];
   const letters = season.mail.letters;
   const waiting: Letter[] = letters.filter((letter) => isAwaitingReply(letter));
-  const unread = letters.filter((letter) => !letter.read && !isAwaitingReply(letter)).length;
-  const inbox = () => game.openScreen('inbox');
+  const openLetter = (letter: Letter) => {
+    game.readLetter(letter.id);
+    game.openScreen('inbox', letter.id);
+  };
+  const fresh = letters.filter((letter) => !letter.read && !isAwaitingReply(letter));
+  const [onlyFresh] = fresh;
+  const atRisk = new Set(pledgesAtRisk(season));
   const due = (letter: Letter) =>
     letter.dueDay === undefined
       ? undefined
@@ -581,9 +605,27 @@ function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly
         tone: 'warn',
         meta: due(letter),
         urgent: letter.dueDay !== undefined && letter.dueDay <= season.date,
-        run: inbox,
+        run: () => openLetter(letter),
       }),
     ),
+    ...pledgeStatuses(season).flatMap((pledge): Task[] => {
+      const player = squad.find((one) => one.id === pledge.playerId);
+      if (player === undefined) return [];
+      return [
+        {
+          id: `pledge-${player.id}`,
+          text: t('central.task.pledge', {
+            player: shortName(player.name),
+            starts: pledge.starts,
+            needed: pledge.needed,
+          }),
+          tone: 'warn',
+          meta: t('central.task.pledgeLeft', { count: pledge.roundsLeft }),
+          urgent: atRisk.has(player.id),
+          run: () => game.openScreen('teamManagement'),
+        },
+      ];
+    }),
     ...squad
       .filter((player) => player.injuryDaysLeft > 0)
       .map(
@@ -612,8 +654,15 @@ function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly
         run: () => game.openContract(player.id, 'renew'),
       }),
     ),
-    ...(unread > 0
-      ? [{ id: 'unread', text: t('central.task.unread', { count: unread }), tone: 'info' as const, run: inbox }]
+    ...(onlyFresh !== undefined
+      ? [
+          {
+            id: 'unread',
+            text: t('central.task.unread', { count: fresh.length }),
+            tone: 'info' as const,
+            run: () => (fresh.length === 1 ? openLetter(onlyFresh) : game.openScreen('inbox')),
+          },
+        ]
       : []),
   ];
 }

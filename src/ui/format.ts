@@ -76,23 +76,36 @@ export function score(result: MatchResult | undefined): string {
   return result === undefined ? '—' : `${result.homeGoals}:${result.awayGoals}`;
 }
 
+/** Серия пенальти хвостом к счёту: « (пен. 4:3)»; не было серии — пусто. */
+export function penaltiesText(item: Pick<Fixture, 'penalties'>): string {
+  return item.penalties === undefined
+    ? ''
+    : t('table.penalties', { home: String(item.penalties.home), away: String(item.penalties.away) });
+}
+
+/** Счёт вместе с серией пенальти: ничья в кубке сама не говорит, кто прошёл. */
+export function fullScore(item: Pick<Fixture, 'result' | 'penalties'>): string {
+  return `${score(item.result)}${penaltiesText(item)}`;
+}
+
 export type Outcome = 'win' | 'draw' | 'loss' | 'none';
 
-/** Исход матча с точки зрения клуба. */
+/** Исход матча с точки зрения клуба; ничью с серией пенальти решает серия. */
 export function outcomeFor(
-  fixture: Pick<Fixture, 'homeId' | 'awayId' | 'result'>,
+  fixture: Pick<Fixture, 'homeId' | 'awayId' | 'result' | 'penalties'>,
   clubId: string,
 ): Outcome {
   const result = fixture.result;
   if (result === undefined) {
     return 'none';
   }
-  const own = fixture.homeId === clubId ? result.homeGoals : result.awayGoals;
-  const other = fixture.homeId === clubId ? result.awayGoals : result.homeGoals;
-  if (own > other) {
-    return 'win';
+  const shootout = result.homeGoals === result.awayGoals ? fixture.penalties : undefined;
+  const home = shootout?.home ?? result.homeGoals;
+  const away = shootout?.away ?? result.awayGoals;
+  if (home === away) {
+    return 'draw';
   }
-  return own === other ? 'draw' : 'loss';
+  return home > away === (fixture.homeId === clubId) ? 'win' : 'loss';
 }
 
 export function outcomeLabel(outcome: Outcome): string {
@@ -216,8 +229,11 @@ export function fullDate(day: number): string {
   return t('format.fullDate', { date: dayMonth(day), year: String(calendarDate(day).year) });
 }
 
-/** Почему «Продолжить» остановило время. */
-export function stopText(stop: StopReason): string {
+/** Почему «Продолжить» остановило время; горящее обещание называет игроков. */
+export function stopText(stop: StopReason, players: readonly string[] = []): string {
+  if (stop === 'pledge' && players.length > 0) {
+    return t('format.stop.pledgeNamed', { players: players.join(', '), count: players.length });
+  }
   return t(`format.stop.${stop}`);
 }
 

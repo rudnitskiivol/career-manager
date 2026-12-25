@@ -26,8 +26,18 @@
     "many": "{count} пасов",
     "other": "{count} паса"
   },
-  "motm.goals": "голы",
-  "motm.assists": "передачи",
+  "motm.goals": {
+    "one": "гол",
+    "few": "гола",
+    "many": "голов",
+    "other": "гола"
+  },
+  "motm.assists": {
+    "one": "передача",
+    "few": "передачи",
+    "many": "передач",
+    "other": "передачи"
+  },
   "others": "Другие матчи тура",
   "noOthers": "Других матчей в туре нет"
 }

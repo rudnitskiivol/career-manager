@@ -28,8 +28,8 @@ import { CoefficientsView, EuroCupView } from '../components/EuroCup.tsx';
 import { ScreenHeader } from '../components/Shell.tsx';
 import { playedRounds, playoffStage, tableZone, zoneLabel } from '../competitions.ts';
 import { euroNames } from '../europe.ts';
-import { cupRoundLabel, dayMonth, outcomeFor, outcomeLabel, playerNameMap, score, signed } from '../format.ts';
-import { dataName, t, useI18n } from '../i18n/index.ts';
+import { cupRoundLabel, dayMonth, fullScore, outcomeFor, outcomeLabel, playerNameMap, signed } from '../format.ts';
+import { dataName, useI18n } from '../i18n/index.ts';
 import type { GameApi } from '../state/game.ts';
 
 const SCORERS_LIMIT = 10;
@@ -38,12 +38,6 @@ const FORM_LENGTH = 5;
 const ROUNDS_SHOWN = 3;
 
 type StandingsTab = 'table' | 'scorers';
-
-function penaltiesText(item: Pick<Fixture, 'penalties'>): string {
-  return item.penalties === undefined
-    ? ''
-    : t('table.penalties', { home: String(item.penalties.home), away: String(item.penalties.away) });
-}
 
 export function StandingsScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
   const { t } = useI18n();
@@ -84,7 +78,7 @@ export function StandingsScreen({ game }: { readonly game: GameApi }): React.JSX
   const playoffColumns: readonly Column<Fixture>[] = [
     { key: 'stage', title: t('table.stage'), text: true, render: (item) => playoffStage(item.round) },
     { key: 'home', title: t('table.col.home'), text: true, render: (item) => <ClubName club={clubs.get(item.homeId)} short /> },
-    { key: 'score', title: t('table.col.score'), render: (item) => `${score(item.result)}${penaltiesText(item)}` },
+    { key: 'score', title: t('table.col.score'), render: fullScore },
     { key: 'away', title: t('table.col.away'), text: true, render: (item) => <ClubName club={clubs.get(item.awayId)} short /> },
     {
       key: 'winner',
@@ -277,7 +271,7 @@ export function TournamentsScreen({ game }: { readonly game: GameApi }): React.J
     { key: 'round', title: t('season.round'), text: true, render: (tie) => cupRoundLabel(tie.round, cupRounds(one.entrants)) },
     { key: 'date', title: t('season.date'), text: true, render: (tie) => dayMonth(tie.date) },
     { key: 'home', title: t('table.col.home'), text: true, render: (tie) => <ClubName club={clubs.get(tie.homeId)} short /> },
-    { key: 'score', title: t('table.col.score'), render: (tie) => `${score(tie.result)}${penaltiesText(tie)}` },
+    { key: 'score', title: t('table.col.score'), render: fullScore },
     { key: 'away', title: t('table.col.away'), text: true, render: (tie) => <ClubName club={clubs.get(tie.awayId)} short /> },
   ];
 

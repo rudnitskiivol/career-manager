@@ -7,13 +7,13 @@ import {
   calendarDate,
   clubCup,
   cupRounds,
+  cupStanding,
   dayOf,
   daysInMonth,
   financeSummary,
   goalsProgress,
   isSeasonFinished,
   managedDivision,
-  nextCupTie,
   seasonRoundCount,
   seasonTable,
   tablePosition,
@@ -26,7 +26,8 @@ import { clubMatches } from '../competitions.ts';
 import { clubEuroCup, euroNames } from '../europe.ts';
 import { cupRoundLabel, money, monthTitle, objectiveText, trustText, weekdayShort } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
-import { dataName, useI18n } from '../i18n/index.ts';
+import { dataName, i18n, useI18n } from '../i18n/index.ts';
+import { capitalize } from '../i18n/translator.ts';
 import { Donut } from '../components/Donut.tsx';
 
 /** Строки таблицы вокруг своего клуба: шесть, как в карточке FC. */
@@ -65,19 +66,19 @@ export function OfficeSection({ game }: { readonly game: GameApi }): React.JSX.E
   const played = own?.played ?? 0;
   const cupStage = (state: typeof cup) => {
     if (state === undefined) {
-      return t('shell.office.noCup');
+      return t('shell.office.cup.absent');
     }
-    const tie = nextCupTie(state, clubId);
-    return tie === undefined ? t('shell.office.cupDone') : cupRoundLabel(tie.round, cupRounds(state.entrants));
+    const standing = cupStanding(state, clubId);
+    return standing.state === 'playing'
+      ? cupRoundLabel(standing.round, cupRounds(state.entrants))
+      : t(`shell.office.cup.${standing.state}`);
   };
 
   const cards: CarouselCard[] = [
     {
       id: 'objectives',
       title: t('nav.screen.objectives'),
-      status: t('shell.office.trust', {
-        state: trustText(season.career.trust),
-      }),
+      status: capitalize(trustText(season.career.trust), i18n().intl),
       enter: t('shell.enter', {
         screen: t('nav.screen.objectives').toLowerCase(),
       }),

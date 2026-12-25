@@ -35,7 +35,12 @@
     "many": "от {count} лет",
     "other": "от {count} года"
   },
-  "age.between": "от {from} до {to} лет",
+  "age.between": {
+    "one": "от {from} до {count} года",
+    "few": "от {from} до {count} лет",
+    "many": "от {from} до {count} лет",
+    "other": "от {from} до {count} года"
+  },
   "overallShort": "{value}+",
   "overallFrom": "рейтинг от {value}",
   "overallSummary": "оценка {value}+",

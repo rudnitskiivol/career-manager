@@ -8,6 +8,7 @@ import {
   matchDayButton,
   openReview,
   open,
+  openSection,
   pickFilter,
   playLive,
   quickSim,
@@ -746,7 +747,7 @@ test('покупка идёт через торг с клубом и контр�
   await signing.getByTestId('signing-continue').click();
   await expect(signing).toBeHidden();
 
-  await expect(page.getByTestId('transfer-note')).toHaveText('контракт подписан, игрок в команде');
+  await expect(page.getByTestId('transfer-note')).toHaveText(/^\S.*: контракт подписан, игрок в команде$/);
   await open(page, 'История сделок');
   await expect(squad).toHaveText('26 из 30');
   const deals = page.getByRole('table', { name: 'Состоявшиеся переходы' });
@@ -1256,6 +1257,30 @@ test('на пресс-конференцию отвечают из письма'
   await expect(letter.getByRole('button', { name: 'Выйти к прессе' })).toHaveCount(0);
 });
 
+test('в первый день кубки ещё не проиграны, а на скамейке есть вратарь', async ({ page }) => {
+  await openSection(page, 'Офис');
+  const cups = page.getByTestId('card-tournaments');
+  await expect(cups).toContainText('Кубок страны');
+  await expect(cups).not.toContainText('Выбыли');
+
+  await open(page, 'Управление командой');
+  await expect(page.getByRole('region', { name: 'Запасные' }).locator('.team__grid').first()).toContainText('ВРТ');
+});
+
+test('табло живого матча читается в светлой теме', async ({ page }) => {
+  await toMatchDay(page);
+  await playLive(page);
+  const board = page.locator('.live__board');
+  await expect(board).toBeVisible();
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+  // Текст светлый: фон табло тёмный в любой теме.
+  const lightness = await board.locator('.live__team').first().evaluate((node) => {
+    const [r = 0, g = 0, b = 0] = (getComputedStyle(node).color.match(/\d+/g) ?? []).map(Number);
+    return (r + g + b) / 3;
+  });
+  expect(lightness).toBeGreaterThan(200);
+});
+
 test('почта копит письма, предложение принимается из письма', async ({ page }, info) => {
   // Назначение и задача совета приходят письмами с первого дня.
   // Счётчик есть и в шапке, и в нижней полосе узкой раскладки: виден один.
@@ -1294,6 +1319,19 @@ test('почта копит письма, предложение принима�
   await shot(page, info, 'mail');
   // Письмо говорит, много это или мало, и пускает в торг.
   await expect(letter.getByTestId('offer-facts')).toContainText('Стоимость игрока');
+  await expect(letter.getByTestId('offer-facts')).toContainText(/Возраст\s*\d+ (год|года|лет)/);
+  await expect(letter.getByTestId('offer-facts')).toContainText(/Контракт\s*до сезона \d+/);
+
+  // Задача в Центре открывает само письмо, а не список писем.
+  await open(page, 'Хаб');
+  const task = page.getByRole('list', { name: 'Задачи' }).getByRole('button', { name: /хочет (купить|взять в аренду) игрока/ });
+  const subject = (await task.first().locator('.ctask__text').textContent()) ?? '';
+  await task.first().click();
+  await expect(letter.getByRole('heading')).toHaveText(subject);
+  await open(page, 'Хаб');
+  await open(page, 'Почта');
+  await expect(letter).toHaveCount(0);
+  await offer.click();
   await letter.getByRole('button', { name: 'Торговаться' }).click();
   const haggle = page.getByTestId('haggle-panel');
   await expect(haggle.getByTestId('haggle-patience')).toHaveText('Клуб выслушает ещё 3 запроса');

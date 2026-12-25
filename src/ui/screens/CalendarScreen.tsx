@@ -24,7 +24,7 @@ import { Badge, DataTable } from '../components/index.tsx';
 import { Pill, ScreenHeader as FcHeader } from '../components/Shell.tsx';
 import { padAction } from '../state/actions.ts';
 import { useScreenActions } from '../state/layers.ts';
-import { dayMonth, monthTitle, outcomeLabel, outcomeFor, score, weekdayShort } from '../format.ts';
+import { dayMonth, monthTitle, outcomeLabel, outcomeFor, fullScore, score, weekdayShort } from '../format.ts';
 import type { GameApi } from '../state/game.ts';
 import type { ClubLike } from '../components/Crest.tsx';
 import { ClubName, Crest } from '../components/Crest.tsx';
@@ -219,7 +219,7 @@ export function CalendarScreen({ game }: { readonly game: GameApi }): React.JSX.
               <span className="mut">{selected.title}</span>
               <span className="cal__teams">
                 <Crest club={names.get(selected.homeId) ?? selectedRival} size={44} />
-                <b className="hx">{selected.result === undefined ? t('calendar.vs') : score(selected.result)}</b>
+                <b className="hx">{selected.result === undefined ? t('calendar.vs') : fullScore(selected)}</b>
                 <Crest club={names.get(selected.awayId) ?? selectedRival} size={44} />
               </span>
               <span>

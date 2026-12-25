@@ -3829,10 +3829,13 @@ b[data-tone='loss'] {
   font-size: 13px;
 }
 
+/* Табло тёмное в любой теме: свои текст и плашка счёта, а не цвета темы. */
 .live__board {
+  --color-surface-3: #262d37;
   display: flex;
   align-items: center;
   gap: 18px;
+  color: #e9edf1;
   margin: 0;
   padding: 10px 22px;
   border-radius: 4px;
@@ -5490,6 +5493,11 @@ b[data-tone='loss'] {
   font-size: 16px;
 }
 
+.cen__pens {
+  font-size: 13px;
+  text-align: center;
+}
+
 .cen__lapsed {
   margin-top: 12px;
   padding: 6px 0;
@@ -5501,6 +5509,10 @@ b[data-tone='loss'] {
   text-align: start;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.cen__lapsed + .cen__lapsed {
+  margin-top: -8px;
 }
 
 .std__form i {

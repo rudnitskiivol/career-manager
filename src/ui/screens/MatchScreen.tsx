@@ -10,7 +10,7 @@ import { Crest } from '../components/Crest.tsx';
 import { Portrait, ShirtNumber } from '../components/Identity.tsx';
 import { PlayerLink } from '../components/PlayerLink.tsx';
 import { Pill, ScreenHeader } from '../components/Shell.tsx';
-import { dayMonth, matchEventLabel, playerNameMap, positionLabel, ratingText, score } from '../format.ts';
+import { dayMonth, fullScore, matchEventLabel, playerNameMap, positionLabel, ratingText, score } from '../format.ts';
 import { useI18n } from '../i18n/index.ts';
 import { nameParts, shortName } from '../names.ts';
 import { matchRatingColor } from '../rating.ts';
@@ -150,7 +150,7 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
           {home !== undefined && <Crest club={home} size={44} />}
           <b>{home?.name}</b>
         </span>
-        <span className="live__score">{score(fixture.result)}</span>
+        <span className="live__score">{fullScore(fixture)}</span>
         <span className="live__team">
           <b>{away?.name}</b>
           {away !== undefined && <Crest club={away} size={44} />}
@@ -293,11 +293,11 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
                 </span>
                 <span>
                   <b>{best.goals}</b>
-                  <span className="mut">{t('match.motm.goals')}</span>
+                  <span className="mut">{t('match.motm.goals', { count: best.goals })}</span>
                 </span>
                 <span>
                   <b>{best.assists}</b>
-                  <span className="mut">{t('match.motm.assists')}</span>
+                  <span className="mut">{t('match.motm.assists', { count: best.assists })}</span>
                 </span>
               </span>
             </section>

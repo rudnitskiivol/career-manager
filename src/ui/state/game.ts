@@ -96,6 +96,7 @@ import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
 import { renewalReplyText, talkReplyText, verdictText } from '../format.ts';
 import { errorText } from '../i18n/errors.ts';
+import { shortName } from '../names.ts';
 import { t } from '../i18n/index.ts';
 import type { Busy, TempoId } from './tempo.ts';
 import { busyDelay, simulatedFixture, skipBusy, stepBusy } from './tempo.ts';
@@ -388,6 +389,16 @@ function buildGame(
     stop: undefined,
     busy: undefined,
   };
+}
+
+/** Подпись сделки с именем: иначе она висит под любым выбранным игроком. */
+function playerNote(season: SeasonState, playerId: string | undefined, note: string): string {
+  const player = season.world.clubs.flatMap((club) => club.squad).find((one) => one.id === playerId);
+  return player === undefined ? note : t('notes.forPlayer', { player: shortName(player.name), note });
+}
+
+function offerNote(season: SeasonState, offerId: string, note: string): string {
+  return playerNote(season, season.transfer.incoming.find((one) => one.id === offerId)?.playerId, note);
 }
 
 function slotNote(action: string, id: string): string {
@@ -775,7 +786,7 @@ export function useGame(
   const bidFor = useCallback((playerId: string, kind: TransferKind) => {
     const outcome = makeOffer(latest.current.season, playerId, kind);
     setGame((current) => ({ ...current, season: outcome.season }));
-    setTransferNote(verdictText(outcome.verdict));
+    setTransferNote(playerNote(latest.current.season, playerId, verdictText(outcome.verdict)));
   }, []);
 
   const openTalk = useCallback((playerId: string, kind: TransferKind) => {
@@ -789,10 +800,11 @@ export function useGame(
   const askBuyer = useCallback(
     (ask: number) => {
       if (haggle === undefined) return;
-      const outcome = haggleIncoming(latest.current.season, haggle.offerId, ask);
+      const before = latest.current.season;
+      const outcome = haggleIncoming(before, haggle.offerId, ask);
       setGame((current) => ({ ...current, season: outcome.season }));
       setHaggle({ offerId: haggle.offerId, reply: outcome.reply });
-      if (outcome.reply.kind === 'agreed') setTransferNote(t('notes.offerAccepted'));
+      if (outcome.reply.kind === 'agreed') setTransferNote(offerNote(before, haggle.offerId, t('notes.offerAccepted')));
     },
     [haggle],
   );
@@ -846,7 +858,7 @@ export function useGame(
       setGame((current) => ({ ...current, season: outcome.season }));
       setTalkNote(talkReplyText(outcome.reply));
       if (outcome.reply.kind === 'signed') {
-        setTransferNote(talkReplyText(outcome.reply));
+        setTransferNote(playerNote(outcome.season, negotiation.playerId, talkReplyText(outcome.reply)));
         const deal = [...outcome.season.transfer.deals].reverse().find((one) => one.playerId === negotiation.playerId);
         setSigning({
           playerId: negotiation.playerId,
@@ -935,7 +947,8 @@ export function useGame(
     const before = latest.current.season;
     const season = acceptIncoming(before, id);
     setGame((current) => ({ ...current, season }));
-    setTransferNote(t(season.transfer.deals.length > before.transfer.deals.length ? 'notes.offerAccepted' : 'notes.offerGone'));
+    const sold = season.transfer.deals.length > before.transfer.deals.length;
+    setTransferNote(offerNote(before, id, t(sold ? 'notes.offerAccepted' : 'notes.offerGone')));
   }, []);
 
   const blockOffers = useCallback((playerId: string, blocked: boolean) => {
@@ -950,7 +963,7 @@ export function useGame(
       ...current,
       season: rejectIncoming(current.season, id),
     }));
-    setTransferNote(t('notes.offerRejected'));
+    setTransferNote(offerNote(latest.current.season, id, t('notes.offerRejected')));
   }, []);
 
   // Клуб предложения нужен и в state, и в подписи, поэтому берётся до setGame.

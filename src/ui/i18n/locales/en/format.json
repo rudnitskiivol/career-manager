@@ -21,6 +21,10 @@
   "stop.window": "The transfer window is open",
   "stop.key-injury": "A first-team player is out long-term — see your inbox",
   "stop.pledge": "A promised starting place runs out this round — the player is not in the lineup",
+  "stop.pledgeNamed": {
+    "one": "{players} was promised a starting place but is not in the lineup: the promise runs out this round",
+    "other": "{players} were promised starting places but are not in the lineup: the promises run out this round"
+  },
   "window.summer": "summer window open",
   "window.winter": "winter window open",
   "window.closed": "window closed",

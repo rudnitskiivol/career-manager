@@ -109,7 +109,7 @@ function ageLong(search: SearchState): string {
       ? tr('market.age.upTo', { count: maxAge ?? 0 })
       : maxAge === undefined
         ? tr('market.age.from', { count: minAge })
-        : tr('market.age.between', { from: minAge, to: maxAge });
+        : tr('market.age.between', { from: minAge, count: maxAge });
 }
 
 /** Сводка активных фильтров для шапки результатов: «ЦЗ · 18–26 · 75+ · до 40 млн €». */

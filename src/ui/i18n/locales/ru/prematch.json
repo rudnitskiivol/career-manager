@@ -21,8 +21,5 @@
   "line.attack": "Атака",
   "line.midfield": "Полузащита",
   "line.defence": "Оборона",
-  "play": "Играть матч",
-  "form.win": "В",
-  "form.draw": "Н",
-  "form.loss": "П"
+  "play": "Играть матч"
 }

@@ -203,7 +203,7 @@ export function SeasonReviewScreen({ game }: { readonly game: GameApi }): React.
               name={leagueScorer.playerName}
               club={byId.get(leagueScorer.clubId)}
               value={String(leagueScorer.value)}
-              label={t('match.motm.goals')}
+              label={t('match.motm.goals', { count: leagueScorer.value })}
             />
           )}
           {ownScorer !== undefined && ownScorer.goals > 0 && (
@@ -213,7 +213,7 @@ export function SeasonReviewScreen({ game }: { readonly game: GameApi }): React.
               name={names.get(ownScorer.playerId) ?? ownScorer.playerId}
               club={club}
               value={String(ownScorer.goals)}
-              label={t('match.motm.goals')}
+              label={t('match.motm.goals', { count: ownScorer.goals })}
             />
           )}
           {ownBest !== undefined && (

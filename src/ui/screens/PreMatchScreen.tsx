@@ -65,7 +65,7 @@ function SidePanel({
             ? '—'
             : side.recent.map((outcome, index) => (
                 <span key={index} className="form__chip" data-tone={outcome} title={outcomeLabel(outcome)}>
-                  {t(`prematch.form.${outcome}`)}
+                  {outcomeLabel(outcome)}
                 </span>
               ))}
         </span>
@@ -221,7 +221,9 @@ export function PreMatchScreen({ game }: { readonly game: GameApi }): React.JSX.
           >
             {burning
               ? t('briefing.pledgeBurning', { player: nameOf(pledge.playerId) })
-              : t('briefing.pledge', {
+              : pledge.sidelined
+                ? t('briefing.pledgeWaits', { player: nameOf(pledge.playerId) })
+                : t('briefing.pledge', {
                   player: nameOf(pledge.playerId),
                   starts: pledge.starts,
                   needed: pledge.needed,

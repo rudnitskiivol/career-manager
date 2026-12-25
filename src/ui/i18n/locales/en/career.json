@@ -2,7 +2,7 @@
   "importance.high": "high",
   "importance.medium": "medium",
   "goal.cup": "Domestic cup: reach the {stage}",
-  "goal.youth": "Youth: {target} matches by players under {age}",
+  "goal.youth": "Youth: {target} matches by players aged {age} or under",
   "goal.sales": "Finance: sell players for {amount}",
   "goal.wages": "Finance: keep the wage bill under {amount} a week",
   "goal.brand": "Brand: a player from {nation} in the squad",

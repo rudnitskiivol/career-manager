@@ -24,6 +24,7 @@
     "other": "Starting place promised: {player} — {starts} of {needed} starts, {count} rounds left."
   },
   "pledgeBurning": "{player} was promised a starting place but is not in the lineup: without a start this round the promise is broken.",
+  "pledgeWaits": "{player} can't play right now: the deadline for the promised place moves back a round.",
   "autopick": "Autopick",
   "own": "Your club",
   "opponent": "Opponent",

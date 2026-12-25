@@ -2,7 +2,7 @@
   "importance.high": "высокая",
   "importance.medium": "средняя",
   "goal.cup": "Кубок страны: дойти до стадии «{stage}»",
-  "goal.youth": "Молодёжь: {target} матчей игроков до {age} лет",
+  "goal.youth": "Молодёжь: {target} матчей игроков не старше {age} года",
   "goal.sales": "Финансы: продать игроков на {amount}",
   "goal.wages": "Финансы: фонд зарплат не выше {amount} в неделю",
   "goal.brand": "Бренд: игрок нации {nation} в составе",

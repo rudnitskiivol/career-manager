@@ -55,6 +55,8 @@ export function OfferFacts({ season, offerId }: { readonly season: SeasonState; 
     <div className="hub-side__rows offer-facts" data-testid="offer-facts">
       {row(t('transfers.kind'), transferKindLabel(offer.kind))}
       {row(t('contract.haggle.offer'), moneyExact(offer.fee))}
+      {row(t('player.ageLabel'), t('player.age', { count: player.age }))}
+      {row(t('player.contract'), t('player.untilValue', { season: player.contract.untilSeason }))}
       {row(t('contract.value'), money(player.value))}
       {offer.kind === 'buy' && row(t('contract.haggle.compare'), offerVsValueText(offer.fee, player.value))}
       {row(t('contract.haggle.role'), roleLabel(roleOf(player, seller)))}
