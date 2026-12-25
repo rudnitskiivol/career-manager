@@ -7,7 +7,7 @@
  * после нарушенного обещания — до конца сезона; дальше недовольство ведёт к
  * просьбе о трансфере. Всё детерминировано: случайности здесь нет.
  */
-import type { PlayerId } from '../model/types.ts';
+import type { Club, PlayerId } from '../model/types.ts';
 import { clampInt } from '../model/rating.ts';
 import { resolveLineup } from '../tactics/lineup.ts';
 import { seasonStartDay } from '../time/date.ts';
@@ -176,12 +176,31 @@ export function ignoredRequests(before: SeasonState, after: SeasonState): Season
   return state;
 }
 
+function managedClub(state: SeasonState): Club | undefined {
+  return state.world.clubs.find((one) => one.id === state.managedClubId);
+}
+
+/** Кто не может играть: травма или дисквалификация. */
+export function sidelinedPlayers(state: SeasonState): Set<PlayerId> {
+  return new Set(
+    (managedClub(state)?.squad ?? [])
+      .filter((player) => player.injuryDaysLeft > 0 || player.suspendedMatches > 0)
+      .map((player) => player.id),
+  );
+}
+
 /**
  * Обещания после тура: игрок в старте засчитывается, выполненное обещание
  * поднимает мораль, просроченное — роняет её сильнее отказа. Письма о
- * выполненном и нарушенном обещании идут в день тура.
+ * выполненном и нарушенном обещании идут в день тура. `sidelined` — кто не мог
+ * играть в этом туре: тренер тут ни при чём, срок обещания сдвигается на тур.
+ * Обещание ушедшему из клуба игроку снимается без последствий.
  */
-export function settlePledges(state: SeasonState, playedRound: number): SeasonState {
+export function settlePledges(
+  state: SeasonState,
+  playedRound: number,
+  sidelined: ReadonlySet<PlayerId> = new Set(),
+): SeasonState {
   if (state.pledges.length === 0) {
     return state;
   }
@@ -193,19 +212,25 @@ export function settlePledges(state: SeasonState, playedRound: number): SeasonSt
   const started = new Set(
     (own?.ratings ?? []).filter((one) => one.minutes >= START_MINUTES).map((one) => one.playerId),
   );
-  const names = new Map(
-    state.world.clubs.flatMap((club) => club.squad.map((player) => [player.id, player.name] as const)),
-  );
+  const names = new Map((managedClub(state)?.squad ?? []).map((player) => [player.id, player.name] as const));
   let next: SeasonState = state;
   const pledges: Pledge[] = [];
   const drafts: LetterDraft[] = [];
   for (const pledge of state.pledges) {
+    const playerName = names.get(pledge.playerId);
+    if (playerName === undefined) {
+      continue;
+    }
+    if (sidelined.has(pledge.playerId)) {
+      pledges.push({ ...pledge, deadlineRound: pledge.deadlineRound + 1 });
+      continue;
+    }
     const starts = pledge.starts + (started.has(pledge.playerId) ? 1 : 0);
     const letter = {
       day: state.date,
       clubId: state.managedClubId,
       playerId: pledge.playerId,
-      playerName: names.get(pledge.playerId) ?? pledge.playerId,
+      playerName,
     };
     if (starts >= PLEDGE_STARTS) {
       next = withMorale(next, pledge.playerId, KEPT_MORALE);
@@ -230,10 +255,14 @@ export interface PledgeStatus {
   readonly roundsLeft: number;
   /** Без старта в ближайшем туре обещание уже не выполнить. */
   readonly urgent: boolean;
+  /** Игрок травмирован или дисквалифицирован: тур в срок не идёт. */
+  readonly sidelined: boolean;
 }
 
 export function pledgeStatuses(state: SeasonState): PledgeStatus[] {
+  const out = sidelinedPlayers(state);
   return state.pledges.map((pledge) => {
+    const sidelined = out.has(pledge.playerId);
     const roundsLeft = Math.max(pledge.deadlineRound - state.nextRound + 1, 0);
     return {
       playerId: pledge.playerId,
@@ -241,7 +270,8 @@ export function pledgeStatuses(state: SeasonState): PledgeStatus[] {
       needed: PLEDGE_STARTS,
       deadlineRound: pledge.deadlineRound,
       roundsLeft,
-      urgent: PLEDGE_STARTS - pledge.starts >= roundsLeft,
+      urgent: !sidelined && PLEDGE_STARTS - pledge.starts >= roundsLeft,
+      sidelined,
     };
   });
 }
@@ -251,17 +281,13 @@ export function pledgeStatuses(state: SeasonState): PledgeStatus[] {
  * составе, а туров на нужные старты больше нет. На них «До события» встаёт.
  */
 export function pledgesAtRisk(state: SeasonState): PlayerId[] {
-  const club = state.world.clubs.find((one) => one.id === state.managedClubId);
-  if (club === undefined) {
+  const club = managedClub(state);
+  if (club === undefined || state.pledges.length === 0) {
     return [];
   }
   const starters = new Set(resolveLineup(club).map((player) => player.id));
-  const fit = new Set(
-    club.squad
-      .filter((player) => player.injuryDaysLeft === 0 && player.suspendedMatches === 0)
-      .map((player) => player.id),
-  );
+  const squad = new Set(club.squad.map((player) => player.id));
   return pledgeStatuses(state)
-    .filter((one) => one.urgent && fit.has(one.playerId) && !starters.has(one.playerId))
+    .filter((one) => one.urgent && squad.has(one.playerId) && !starters.has(one.playerId))
     .map((one) => one.playerId);
 }

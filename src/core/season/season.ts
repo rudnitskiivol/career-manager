@@ -68,7 +68,7 @@ import type { CountryCoefficient } from '../europe/places.ts';
 import { payEarnings, withEuropeGoal } from '../europe/rewards.ts';
 import { keeperOf, shootout } from './cup.ts';
 import { isPlayoffFixture, newPlayoffFixtures, playoffCompetitionId, playoffLetters } from './playoffs.ts';
-import { settlePledges } from './pledges.ts';
+import { settlePledges, sidelinedPlayers } from './pledges.ts';
 import { careerLetters, EMPTY_MAIL, matchDayLetters, objectiveLetter, sendMail } from './mail.ts';
 
 export interface SeasonState {
@@ -465,7 +465,8 @@ export function playMatchDay(state: SeasonState, live?: PlayedLive): SeasonState
       ...playoffLetters(state.fixtures, after.fixtures, state.managedClubId, state.date),
     ]),
   };
-  return settlePledges(lettered, state.nextRound);
+  // Кто не мог играть, решает состояние до матча: после него карточка уже отбыта.
+  return settlePledges(lettered, state.nextRound, sidelinedPlayers(state));
 }
 
 /** Сезон с новой тактикой клуба: состояние PRNG и календарь не затрагиваются. */

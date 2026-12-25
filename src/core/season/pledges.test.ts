@@ -3,7 +3,7 @@ import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import type { Club, Player } from '../model/types.ts';
-import { advanceDay, eventStep, playRound, playSeason } from './day.ts';
+import { advanceDay, eventStep, playRound, playSeason, toMatchDay } from './day.ts';
 import { corePlayers } from './morale.ts';
 import {
   answerRequest,
@@ -23,7 +23,7 @@ import {
   settlePledges,
 } from './pledges.ts';
 import type { SeasonState } from './season.ts';
-import { createSeason, isMatchDay } from './season.ts';
+import { createSeason, isMatchDay, playMatchDay } from './season.ts';
 import { resolveLineup } from '../tactics/lineup.ts';
 import { seasonStartDay } from '../time/date.ts';
 
@@ -160,6 +160,56 @@ describe('обещание', () => {
     expect(BROKEN_MORALE).toBeLessThan(REFUSE_MORALE);
   });
 
+  it('травма или дисквалификация в туре сдвигает срок, а не срывает обещание', () => {
+    const { pledged, playerId } = afterRound([], 1, 1);
+    const waited = settlePledges(pledged, 1, new Set([playerId]));
+    expect(waited.pledges).toEqual([{ playerId, deadlineRound: 2, starts: 1 }]);
+    expect(playerOf(waited, playerId).morale).toBe(playerOf(pledged, playerId).morale);
+    expect(waited.mail).toEqual(pledged.mail);
+  });
+
+  it('тур, пропущенный из-за карточки, в срок не идёт и в полном шаге тура', () => {
+    const start = toMatchDay(playRound(fresh));
+    const playerId = resolveLineup(own(start))[5]?.id as string;
+    const banned: SeasonState = {
+      ...start,
+      pledges: [{ playerId, deadlineRound: start.nextRound, starts: PLEDGE_STARTS - 1 }],
+      world: {
+        ...start.world,
+        clubs: start.world.clubs.map((club) => ({
+          ...club,
+          squad: club.squad.map((player) => (player.id === playerId ? { ...player, suspendedMatches: 1 } : player)),
+        })),
+      },
+    };
+    expect(pledgeStatuses(banned)).toEqual([expect.objectContaining({ urgent: false, sidelined: true })]);
+    expect(pledgesAtRisk(banned)).toEqual([]);
+    const after = playMatchDay(banned);
+    // Карточка отбыта, обещание живо и снова горит: следующий тур — последний.
+    expect(playerOf(after, playerId).suspendedMatches).toBe(0);
+    expect(after.pledges).toEqual([
+      { playerId, deadlineRound: start.nextRound + 1, starts: PLEDGE_STARTS - 1 },
+    ]);
+    expect(after.mail.letters.some((letter) => letter.kind === 'pledge-broken')).toBe(false);
+  });
+
+  it('проданному игроку обещание снимается без письма', () => {
+    const { pledged, playerId } = afterRound([], 0, 1);
+    const sold: SeasonState = {
+      ...pledged,
+      world: {
+        ...pledged.world,
+        clubs: pledged.world.clubs.map((club) => ({
+          ...club,
+          squad: club.squad.filter((player) => player.id !== playerId),
+        })),
+      },
+    };
+    const after = settlePledges(sold, 1);
+    expect(after.pledges).toEqual([]);
+    expect(after.mail).toEqual(sold.mail);
+  });
+
   it('до срока без стартов обещание остаётся в силе', () => {
     const { pledged } = afterRound([], 0, 5);
     expect(settlePledges(pledged, 1).pledges).toHaveLength(1);
@@ -251,7 +301,7 @@ describe('обещание в «До события»', () => {
   it('ход обещания: старты, туры до срока, последний шанс', () => {
     const { state, playerId } = burning();
     expect(pledgeStatuses(state)).toEqual([
-      { playerId, starts: 0, needed: PLEDGE_STARTS, deadlineRound: state.nextRound, roundsLeft: 1, urgent: true },
+      { playerId, starts: 0, needed: PLEDGE_STARTS, deadlineRound: state.nextRound, roundsLeft: 1, urgent: true, sidelined: false },
     ]);
     const roomy = { ...state, pledges: [{ playerId, deadlineRound: state.nextRound + 4, starts: 0 }] };
     expect(pledgeStatuses(roomy)[0]).toMatchObject({ roundsLeft: 5, urgent: false });
