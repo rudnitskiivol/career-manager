@@ -13,8 +13,8 @@ import { DEFAULT_STOP_RULES, letterStops } from './stops.ts';
 const dataset = parseLeagueDataset(datasetJson);
 
 /** Прежнее поведение: встаёт на любом письме с ответом. */
-const EVERY: StopRules = { ...DEFAULT_STOP_RULES, offers: 'all', press: 'all' };
-const NOTHING: StopRules = { offers: 'none', press: 'none', requests: false, injuries: false, window: false };
+const EVERY: StopRules = { ...DEFAULT_STOP_RULES, matches: 'all', offers: 'all', press: 'all' };
+const NOTHING: StopRules = { matches: 'none', offers: 'none', press: 'none', requests: false, injuries: false, window: false };
 
 interface Stop {
   readonly stop: StopReason;
@@ -66,11 +66,17 @@ describe('правила остановок', () => {
     expect(letterStops({ kind: 'match-result' }, EVERY, new Set())).toBe(false);
   });
 
-  it('пресса по умолчанию останавливает «Продолжить», но не «До события»', () => {
+  it('пресса: «Продолжить» — всегда, «До события» — после громких матчей, «только «Продолжить»» — никогда', () => {
     const press = (stops: readonly Stop[]) =>
       stops.some((one) => one.stop === 'mail' && one.fresh.at(-1)?.kind === 'press-conference');
     expect(press(run(2026, DEFAULT_STOP_RULES, 'continue').stops)).toBe(true);
-    expect(press(run(2026, { ...DEFAULT_STOP_RULES, offers: 'none', requests: false }, 'event').stops)).toBe(false);
+    const calm = { ...DEFAULT_STOP_RULES, offers: 'none', requests: false } as const;
+    expect(press(run(2026, { ...calm, press: 'continue' }, 'event').stops)).toBe(false);
+    const conferences = (stops: readonly Stop[]) => stops.filter((one) => one.fresh.at(-1)?.kind === 'press-conference').length;
+    const all = conferences(run(2026, { ...calm, press: 'all' }, 'event').stops);
+    const loud = [1, 2, 3, 4].map((seed) => conferences(run(seed, calm, 'event').stops));
+    expect(loud.some((count) => count > 0)).toBe(true);
+    for (const count of loud) expect(count).toBeLessThan(all);
     expect(press(run(2026, EVERY, 'event').stops)).toBe(true);
   });
 
@@ -81,13 +87,14 @@ describe('правила остановок', () => {
   });
 
   it('«До события» по умолчанию встаёт реже, чем на каждом предложении', () => {
-    // Калибровка — сумма остановок за сезон по seed 1–4: 39 против 63 с любым предложением.
+    // Калибровка — сумма остановок за сезон по seed 1–4: 74 (без важных матчей и
+    // прессы после громких — 42) против 98 с любым предложением.
     const count = (rules: StopRules) =>
       [1, 2, 3, 4].reduce((sum, seed) => sum + run(seed, rules, 'event').stops.length, 0);
     const calm = count(DEFAULT_STOP_RULES);
     const old = count({ ...DEFAULT_STOP_RULES, offers: 'all' });
     expect(calm).toBeLessThan(old);
-    expect(calm).toBeGreaterThanOrEqual(24);
-    expect(calm).toBeLessThanOrEqual(52);
+    expect(calm).toBeGreaterThanOrEqual(56);
+    expect(calm).toBeLessThanOrEqual(92);
   });
 });

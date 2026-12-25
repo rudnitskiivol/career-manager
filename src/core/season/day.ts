@@ -32,7 +32,8 @@ import { newConference } from './press.ts';
 import { revealReports } from '../academy/academy.ts';
 import { scoutDay } from '../scouting/scouting.ts';
 import type { StopRules } from './stops.ts';
-import { DEFAULT_STOP_RULES, eventRules, letterStops } from './stops.ts';
+import { DEFAULT_STOP_RULES, eventRules, letterStops, matchStops } from './stops.ts';
+import { loudMatchToday, matchAhead, returnedPlayers, slumpToday } from './keyMatches.ts';
 import type { PlayedLive, SeasonState } from './season.ts';
 import { controlledClubId, isMatchDay, isSeasonFinished, lastRoundDay, playDay, playMatchDay } from './season.ts';
 
@@ -40,9 +41,11 @@ import { controlledClubId, isMatchDay, isSeasonFinished, lastRoundDay, playDay, 
  * Почему время остановилось. `match-day` — сегодня тур; `mail` — пришло то,
  * на что нужно ответить; `deadline` — последний день трансферного окна;
  * `season-end` — сезон сыгран и дошёл до 31 мая; `fired` — тренер уволен;
- * `window` — открылось трансферное окно. Только у «До события»: `key-injury` —
- * надолго травмирован игрок стартового состава; `pledge` — в ближайшем туре
- * сгорит обещание, а игрока нет в составе. Что из этого останавливает, решают
+ * `window` — открылось трансферное окно; `big-match` — впереди важный матч: у
+ * кубка и плей-офф накануне. Только у «До события»: `key-injury` — надолго
+ * травмирован игрок стартового состава; `returned` — вылечился игрок сильнее
+ * основы, а в составе его нет; `slump` — серия поражений; `pledge` — в ближайшем
+ * туре сгорит обещание, а игрока нет в составе. Что из этого останавливает, решают
  * правила тренера (`stops.ts`).
  */
 export const STOP_REASONS = [
@@ -52,7 +55,10 @@ export const STOP_REASONS = [
   'season-end',
   'fired',
   'window',
+  'big-match',
   'key-injury',
+  'returned',
+  'slump',
   'pledge',
 ] as const;
 
@@ -283,7 +289,9 @@ export function advanceDay(state: SeasonState, rules: StopRules = DEFAULT_STOP_R
           ? 'season-end'
           : rules.window && drafts.some((draft) => draft.kind === 'window-opened')
             ? 'window'
-            : undefined;
+            : matchStops(matchAhead(season), rules)
+              ? 'big-match'
+              : undefined;
   return stop === undefined ? { season } : { season, stop };
 }
 
@@ -333,6 +341,12 @@ function eventStop(before: SeasonState, after: SeasonState, rules: StopRules): S
   ) {
     return 'key-injury';
   }
+  if (rules.injuries && fresh.some((letter) => letter.kind === 'player-recovered')) {
+    const healed = new Set(fresh.filter((letter) => letter.kind === 'player-recovered').map((letter) => letter.playerId));
+    if (returnedPlayers(after).some((id) => healed.has(id))) {
+      return 'returned';
+    }
+  }
   return rules.window && fresh.some((letter) => letter.kind === 'window-opened') ? 'window' : undefined;
 }
 
@@ -342,22 +356,30 @@ function eventStop(before: SeasonState, after: SeasonState, rules: StopRules): S
  * выходит тем же при любом способе прохождения.
  */
 export function eventStep(state: SeasonState, coachRules: StopRules = DEFAULT_STOP_RULES): DayStep {
-  const rules = eventRules(coachRules);
   let current = state;
   for (let day = 0; day <= MAX_DAYS_PER_CONTINUE; day += 1) {
+    const rules = eventRules(coachRules, loudMatchToday(current));
     if (isMatchDay(current)) {
-      // Обещание горит, а игрока нет в составе: решать тренеру, тур подождёт.
-      // В день тура кнопку нажали уже после предматча — тогда играем.
+      // Обещание горит, а игрока нет в составе, или матч важный: решать тренеру,
+      // тур подождёт. В день тура кнопку нажали уже после предматча — тогда играем.
       if (day > 0 && pledgesAtRisk(current).length > 0) {
         return { season: current, stop: 'pledge' };
       }
+      if (day > 0 && matchStops(matchAhead(current), rules)) {
+        return { season: current, stop: 'big-match' };
+      }
       const played = playMatchDay(current);
-      const stop = eventStop(current, played, rules);
+      // Кубок сразу наутро после тура: накануне — это сейчас.
+      const stop = eventStop(current, played, rules) ?? (matchStops(matchAhead(played), rules) ? 'big-match' : undefined);
       return stop === undefined ? { season: played } : { season: played, stop };
     }
     const step = advanceDay(current, rules);
     if (step.stop === 'season-end') {
       return step;
+    }
+    // О серии говорим наутро после матча: пресса уже пришла с вопросом о ней же.
+    if (rules.matches !== 'none' && slumpToday(current)) {
+      return { season: step.season, stop: 'slump' };
     }
     // День тура не повод вставать: его матчи сыграет следующий виток.
     const dayStop = step.stop === 'match-day' ? undefined : step.stop;
