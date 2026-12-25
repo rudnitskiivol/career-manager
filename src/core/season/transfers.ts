@@ -256,6 +256,10 @@ export function bidToOwner(
     current = { ...state, transfer: { ...state.transfer, talks, nextOfferNo: state.transfer.nextOfferNo + 1 } };
   }
   const step = bidToClub(current.world, talk, current.managedClubId, fee, sellOnPct, current.date);
+  // Формальный отказ на первой же ставке — переговоры не начались и в центре не висят.
+  if (!reuse && step.reply.kind === 'rejected' && step.reply.reason !== 'price') {
+    return { season: state, reply: step.reply };
+  }
   return { season: withTalk(current, step.talk), reply: step.reply, talk: step.talk };
 }
 

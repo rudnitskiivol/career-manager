@@ -295,7 +295,8 @@ export function offerContract(
     return patience(talk, day, { kind: 'rejected', reason: 'salary', amount: demand }, { demand });
   }
   const dealTerms: DealTerms = {
-    untilSeason: seasonNo + years - 1,
+    // Срок — сезоны после текущего, как у продления и свободных агентов; аренда — до лета.
+    untilSeason: loan ? seasonNo : seasonNo + years,
     role: terms.role,
     ...(clause === undefined ? {} : { releaseClause: clause }),
     sellOnPct: talk.sellOnPct,

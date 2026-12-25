@@ -171,7 +171,7 @@ describe('переговоры с игроком', () => {
     const signed = clubOf(done.season.world, buyerId).squad.find((one) => one.id === player.id) as Player;
     expect(signed.contract).toEqual({
       wage: playerDemand(player, 'important', true),
-      untilSeason: fresh.seasonNo + 3,
+      untilSeason: fresh.seasonNo + 4,
       role: 'important',
       releaseClause: clause,
     });
