@@ -34,7 +34,13 @@ describe('исход матча', () => {
 
 describe('остановка на обещании', () => {
   it('называет игрока; без имён — общий текст', () => {
-    expect(stopText('pledge', ['K. Seidel'])).toContain('K. Seidel');
+    expect(stopText('pledge', { players: ['K. Seidel'] })).toContain('K. Seidel');
     expect(stopText('pledge')).toContain('обещание');
+  });
+
+  it('важный матч, серия и возвращение говорят, что случилось', () => {
+    expect(stopText('big-match', { match: 'cup' })).toContain('кубка');
+    expect(stopText('slump', { losses: 3 })).toMatch(/^3 поражения подряд/);
+    expect(stopText('returned', { players: ['K. Seidel'] })).toMatch(/^K\. Seidel снова здоров /);
   });
 });

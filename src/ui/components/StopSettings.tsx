@@ -4,7 +4,7 @@
  * исполняет ядро (`StopRules`).
  */
 import type { StopRules } from '@core/index';
-import { OFFER_STOPS, PRESS_STOPS } from '@core/index';
+import { MATCH_STOPS, OFFER_STOPS, PRESS_STOPS } from '@core/index';
 import { useI18n } from '../i18n/index.ts';
 import type { SettingsApi } from '../state/settings.ts';
 import { cycle } from './Settings.tsx';
@@ -15,10 +15,19 @@ const TOGGLES = ['requests', 'injuries', 'window'] as const satisfies readonly (
 export function StopSettings({ settings }: { readonly settings: SettingsApi }): React.JSX.Element {
   const { t } = useI18n();
   const { stops, setStops } = settings;
+  const matches = (step: number) => setStops({ matches: cycle(MATCH_STOPS, stops.matches, step) });
   const offers = (step: number) => setStops({ offers: cycle(OFFER_STOPS, stops.offers, step) });
   const press = (step: number) => setStops({ press: cycle(PRESS_STOPS, stops.press, step) });
   return (
     <div className="vrows setrows stoprows">
+      <ValueRow
+        testId="stop-matches"
+        label={t('settings.stops.matches')}
+        note={t('settings.stops.matchesNote')}
+        value={<span data-value={stops.matches}>{t(`settings.stops.matches.${stops.matches}`)}</span>}
+        onPrev={() => matches(-1)}
+        onNext={() => matches(1)}
+      />
       <ValueRow
         testId="stop-offers"
         label={t('settings.stops.offers')}

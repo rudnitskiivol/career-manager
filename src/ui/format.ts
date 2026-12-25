@@ -18,6 +18,7 @@ import type {
   ManagerAvatar,
   ManagerNationality,
   ManagerStyle,
+  MatchAhead,
   MatchEventKind,
   MatchResult,
   OfferReason,
@@ -229,10 +230,27 @@ export function fullDate(day: number): string {
   return t('format.fullDate', { date: dayMonth(day), year: String(calendarDate(day).year) });
 }
 
-/** Почему «Продолжить» остановило время; горящее обещание называет игроков. */
-export function stopText(stop: StopReason, players: readonly string[] = []): string {
+/** Подробности остановки: игроки, важность матча, длина серии поражений. */
+export interface StopDetails {
+  readonly players?: readonly string[];
+  readonly match?: MatchAhead | undefined;
+  readonly losses?: number;
+}
+
+/** Почему время остановилось; с подробностями — что именно случилось. */
+export function stopText(stop: StopReason, { players = [], match, losses = 0 }: StopDetails = {}): string {
+  const named = { players: players.join(', '), count: players.length };
   if (stop === 'pledge' && players.length > 0) {
-    return t('format.stop.pledgeNamed', { players: players.join(', '), count: players.length });
+    return t('format.stop.pledgeNamed', named);
+  }
+  if (stop === 'returned' && players.length > 0) {
+    return t('format.stop.returnedNamed', named);
+  }
+  if (stop === 'big-match' && match !== undefined) {
+    return t(`format.stop.bigMatch.${match}`);
+  }
+  if (stop === 'slump' && losses > 0) {
+    return t('format.stop.slumpCount', { count: losses });
   }
   return t(`format.stop.${stop}`);
 }

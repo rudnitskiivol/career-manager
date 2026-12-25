@@ -27,6 +27,7 @@
   },
   "task.contract": "Продлить контракт: {player}",
   "task.pledge": "Обещано место в основе: {player} — стартов {starts} из {needed}",
+  "task.returned": "Снова здоров и сильнее игрока основы: {player}",
   "task.pledgeLeft": {
     "one": "{count} тур",
     "few": "{count} тура",

@@ -20,6 +20,22 @@
   "stop.fired": "The board has sacked you",
   "stop.window": "The transfer window is open",
   "stop.key-injury": "A first-team player is out long-term — see your inbox",
+  "stop.big-match": "An important match is coming up — check your lineup",
+  "stop.bigMatch.objective": "Decisive match: the board's objective is on the line",
+  "stop.bigMatch.rival": "A direct rival for the board's objective: both of you need the points",
+  "stop.bigMatch.playoff": "Promotion play-off tomorrow — check your lineup",
+  "stop.bigMatch.cup": "A late cup round tomorrow — check your lineup",
+  "stop.bigMatch.next": "A match is coming up — check your lineup",
+  "stop.returned": "A player stronger than a starter is back from injury but not in the lineup",
+  "stop.returnedNamed": {
+    "one": "{players} is fit again and stronger than a starter, but not in the lineup",
+    "other": "{players} are fit again and stronger than the starters, but not in the lineup"
+  },
+  "stop.slump": "A losing run in the league: time to change something",
+  "stop.slumpCount": {
+    "one": "{count} league defeat in a row: time to change something",
+    "other": "{count} league defeats in a row: time to change something"
+  },
   "stop.pledge": "A promised starting place runs out this round — the player is not in the lineup",
   "stop.pledgeNamed": {
     "one": "{players} was promised a starting place but is not in the lineup: the promise runs out this round",

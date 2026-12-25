@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { StopRules } from '@core/index';
-import { DEFAULT_STOP_RULES, OFFER_STOPS, PRESS_STOPS } from '@core/index';
+import { DEFAULT_STOP_RULES, MATCH_STOPS, OFFER_STOPS, PRESS_STOPS } from '@core/index';
 import { platform } from '@platform/index';
 import type { TempoId } from './tempo.ts';
 import { TEMPOS } from './tempo.ts';
@@ -98,6 +98,7 @@ function storedStops(): StopRules {
   const on = (rule: 'requests' | 'injuries' | 'window') =>
     pick(rule, ['on', 'off'], DEFAULT_STOP_RULES[rule] ? 'on' : 'off') === 'on';
   return {
+    matches: pick('matches', MATCH_STOPS, DEFAULT_STOP_RULES.matches),
     offers: pick('offers', OFFER_STOPS, DEFAULT_STOP_RULES.offers),
     press: pick('press', PRESS_STOPS, DEFAULT_STOP_RULES.press),
     requests: on('requests'),

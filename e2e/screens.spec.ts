@@ -645,7 +645,8 @@ test('пауза: «Остановки» выбирают, на чём вста�
   await openStops();
   const offers = pause.getByTestId('stop-offers');
   await expect(offers.locator('[data-value]')).toHaveAttribute('data-value', 'starters');
-  await expect(pause.getByTestId('stop-press').locator('[data-value]')).toHaveAttribute('data-value', 'continue');
+  await expect(pause.getByTestId('stop-press').locator('[data-value]')).toHaveAttribute('data-value', 'key');
+  await expect(pause.getByTestId('stop-matches')).toContainText('Только важные');
   await shot(page, info, 'pause-stops');
   await offers.locator('.vrow__value').click();
   await expect(offers).toContainText('Пропускать');

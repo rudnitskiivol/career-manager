@@ -12,10 +12,13 @@ import {
   isAwaitingReply,
   isMatchDay,
   isSeasonFinished,
+  losingStreak,
   managedDivision,
+  matchAhead,
   ownRoundsDone,
   pledgesAtRisk,
   pledgeStatuses,
+  returnedPlayers,
   seasonRoundCount,
   seasonTable,
   tablePosition,
@@ -29,6 +32,7 @@ import { Crest } from '../components/Crest.tsx';
 import { Pill } from '../components/Shell.tsx';
 import { crestStyle } from '../crest.ts';
 import { euroNames } from '../europe.ts';
+import type { StopDetails } from '../format.ts';
 import {
   dayMonth,
   fullDate,
@@ -143,17 +147,25 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
       ? t('hub.note.waiting', noteParams)
       : t('hub.note.round', noteParams);
   const daysTo = next === undefined ? undefined : next.date - season.date;
-  const atRisk = pledgesAtRisk(season).flatMap((id) => {
-    const player = byId.get(clubId)?.squad.find((one) => one.id === id);
-    return player === undefined ? [] : [shortName(player.name)];
-  });
+  const namesOf = (ids: readonly string[]) =>
+    ids.flatMap((id) => {
+      const player = byId.get(clubId)?.squad.find((one) => one.id === id);
+      return player === undefined ? [] : [shortName(player.name)];
+    });
+  const details: StopDetails =
+    game.stop === 'pledge'
+      ? { players: namesOf(pledgesAtRisk(season)) }
+      : game.stop === 'returned'
+        ? { players: namesOf(returnedPlayers(season)) }
+        : { match: matchAhead(season), losses: losingStreak(season) };
   // Остановка «письмо ждёт ответа» устаревает, как только на письмо ответили,
-  // «сгорит обещание» — как только игрок поставлен в основу.
+  // «сгорит обещание» и «вернулся» — как только игрок поставлен в основу.
   const showStop =
     game.stop !== undefined &&
     !idle &&
     (game.stop !== 'mail' || season.mail.letters.some((letter) => isAwaitingReply(letter))) &&
-    (game.stop !== 'pledge' || atRisk.length > 0);
+    ((game.stop !== 'pledge' && game.stop !== 'returned') || (details.players ?? []).length > 0) &&
+    (game.stop !== 'big-match' || details.match !== undefined);
 
   // Форма — последние матчи дивизиона, новые справа.
   const played = divisionFixtures(season.fixtures, division)
@@ -252,7 +264,7 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
           </span>
           {showStop && (
             <span className="cen__stop" role="status" data-testid="stop-note">
-              {stopText(game.stop, atRisk)}
+              {stopText(game.stop, details)}
             </span>
           )}
         </div>
@@ -576,7 +588,7 @@ function TablePanel({
   );
 }
 
-/** Задачи дня: письма, ждущие ответа, обещания места, травмы и дисквалификации, истекающие контракты. */
+/** Задачи дня: письма, ждущие ответа, обещания места, вернувшиеся, травмы и дисквалификации, истекающие контракты. */
 function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly Task[] {
   const { season, clubId } = game;
   const europe = euroNames(game.dataset);
@@ -625,6 +637,19 @@ function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly
           run: () => game.openScreen('teamManagement'),
         },
       ];
+    }),
+    ...returnedPlayers(season).flatMap((id): Task[] => {
+      const player = squad.find((one) => one.id === id);
+      return player === undefined
+        ? []
+        : [
+            {
+              id: `returned-${id}`,
+              text: t('central.task.returned', { player: shortName(player.name) }),
+              tone: 'acc',
+              run: () => game.openScreen('teamManagement'),
+            },
+          ];
     }),
     ...squad
       .filter((player) => player.injuryDaysLeft > 0)
