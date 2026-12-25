@@ -329,6 +329,9 @@ test('лента матча появляется после тура', async ({ 
   await open(page, 'Матч');
 
   await expect(page.getByText(/^Тур 1 · /)).toBeVisible();
+  const facts = page.getByRole('region', { name: 'Факты матча' });
+  await expect(facts).toContainText(/\d+%Владение\d+%/);
+  await expect(facts).toContainText(/\d+Удары\d+/);
   await expect(page.getByText(/^\d+:\d+$/).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Предыдущий' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Следующий' })).toBeDisabled();
@@ -1370,16 +1373,13 @@ test('почта копит письма, предложение принима�
   const haggle = page.getByTestId('haggle-panel');
   await expect(haggle.getByTestId('haggle-patience')).toHaveText('Клуб выслушает ещё 3 запроса');
   await shot(page, info, 'haggle');
-  // Завышенный запрос тратит терпение, но предложение остаётся в силе.
+  // Несусветный запрос — клуб уходит сразу и снимает предложение.
   await haggle.getByTestId('haggle-ask').getByRole('spinbutton').fill('900000000');
   await haggle.getByRole('button', { name: 'Запросить' }).click();
-  await expect(haggle.getByTestId('haggle-note')).toContainText('запрос завышенным');
-  await expect(haggle.getByTestId('haggle-patience')).toHaveText('Клуб выслушает ещё 2 запроса');
+  await expect(haggle.getByTestId('haggle-note')).toContainText('снял предложение');
   await haggle.getByRole('button', { name: 'Закрыть' }).click();
   await expect(haggle).toBeHidden();
-
-  await letter.getByRole('button', { name: 'Принять' }).click();
-  await expect(letter.getByText('принято', { exact: true })).toBeVisible();
+  await expect(letter.getByRole('button', { name: 'Принять' })).toHaveCount(0);
   await expect(page.getByText(new RegExp(`ждут ответа: ${before - 1}$`))).toBeVisible();
 
   // Фильтр по категории оставляет только письма лиги — по матчам клуба.

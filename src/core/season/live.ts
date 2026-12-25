@@ -5,13 +5,13 @@
  * он не тратит поток сезона — остальные матчи тура считаются так же, как при
  * быстрой симуляции.
  */
-import type { Club, ClubId, Fixture, FixtureId, FormationId, Player, PlayerId } from '../model/types.ts';
+import type { Club, ClubId, Fixture, FixtureId, FormationId, MatchStats, Player, PlayerId } from '../model/types.ts';
 import { createRng, seedFromString } from '../random/rng.ts';
 import { formationById } from '../tactics/formations.ts';
 import type { PitchSlot, RunningMatch } from '../match/minutes.ts';
 import { matchRatings } from '../match/ratings.ts';
 import type { StoryShot } from '../match/story.ts';
-import { matchPossession, matchPressure, matchStory } from '../match/story.ts';
+import { matchPressure, matchStats, matchStory, minuteAttack, runningStory } from '../match/story.ts';
 import {
   beginMatch,
   benchOf,
@@ -177,12 +177,12 @@ export function liveOpponentSlots(live: LiveRound): PitchSlot[] {
 
 /** Удары матча с исходами: для ленты, статистики и показа на поле. */
 export function liveShots(live: LiveRound): StoryShot[] {
-  return matchStory(live.fixtureId, live.match);
+  return matchStory(live.fixtureId, runningStory(live.match));
 }
 
 /** Давление по сыгранным минутам: плюс — хозяева, минус — гости. */
 export function livePressure(live: LiveRound): number[] {
-  return matchPressure(live.fixtureId, live.match);
+  return matchPressure(live.fixtureId, runningStory(live.match));
 }
 
 /** Оценки игроков на поле на текущую минуту — по той же формуле, что и после матча. */
@@ -195,26 +195,13 @@ export function liveRatings(live: LiveRound): ReadonlyMap<PlayerId, number> {
 }
 
 /** Статистика по ходу матча для табло: удары, удары в створ и владение хозяев. */
-export interface LiveStats {
-  readonly homeShots: number;
-  readonly awayShots: number;
-  readonly homeOnTarget: number;
-  readonly awayOnTarget: number;
-  readonly homePossession: number;
+export function liveStats(live: LiveRound): MatchStats {
+  return matchStats(live.fixtureId, runningStory(live.match));
 }
 
-export function liveStats(live: LiveRound): LiveStats {
-  const shots = liveShots(live);
-  const count = (clubId: ClubId, onTarget: boolean) =>
-    shots.filter((shot) => shot.clubId === clubId && (!onTarget || shot.outcome === 'goal' || shot.outcome === 'saved'))
-      .length;
-  return {
-    homeShots: count(live.homeId, false),
-    awayShots: count(live.awayId, false),
-    homeOnTarget: count(live.homeId, true),
-    awayOnTarget: count(live.awayId, true),
-    homePossession: matchPossession(live.fixtureId, live.match),
-  };
+/** Чья атака на сыгранной минуте: сторона, чьё действие показывает поле. */
+export function liveAttack(live: LiveRound, minute: number): 'home' | 'away' {
+  return minuteAttack(live.fixtureId, runningStory(live.match), minute);
 }
 
 export function liveSubsLeft(live: LiveRound): number {

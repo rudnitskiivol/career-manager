@@ -12,6 +12,7 @@ import { autoTactics, resolveLineup } from '../tactics/lineup.ts';
 import { SLOTS_PER_LINEUP } from '../tactics/formations.ts';
 import { cupRounds, nextCupTie } from './cup.ts';
 import { isPlayoffFixture } from './playoffs.ts';
+import { matchdaySquad } from './readiness.ts';
 import type { SeasonState } from './season.ts';
 import { divisionTable, isMatchDay, lastRoundDay, managedDivision, seasonRoundCount } from './season.ts';
 
@@ -138,19 +139,19 @@ export function loudMatchToday(state: SeasonState): boolean {
 
 /**
  * Здоровые игроки, которых автосостав выпустил бы, а тренер — нет. Выпустил бы и
- * сегодня, и с отдохнувшими: наутро после матча запасной сильнее лишь потому,
- * что основа устала, а после «Автосостава» напоминать уже не о чем.
+ * к ближайшему матчу, и с отдохнувшими: наутро после матча запасной сильнее лишь
+ * потому, что основа устала, а после «Автосостава» напоминать уже не о чем.
  */
-function overlooked(club: Club): Set<PlayerId> {
-  const fit = club.squad.filter((player) => player.injuryDaysLeft === 0 && player.suspendedMatches === 0);
+function overlooked(state: SeasonState, club: Club): Set<PlayerId> {
+  const fit = matchdaySquad(state, club).filter((player) => player.injuryDaysLeft === 0 && player.suspendedMatches === 0);
   if (fit.length < SLOTS_PER_LINEUP) {
     return new Set();
   }
   const fielded = new Set(resolveLineup(club).map((player) => player.id));
   const best = (squad: readonly Player[]) => new Set(autoTactics(squad, club.tactics.formation).lineup);
-  const today = best(fit);
+  const ready = best(fit);
   const rested = best(fit.map((player) => ({ ...player, fitness: 100 })));
-  return new Set([...today].filter((id) => rested.has(id) && !fielded.has(id)));
+  return new Set([...ready].filter((id) => rested.has(id) && !fielded.has(id)));
 }
 
 /**
@@ -174,6 +175,6 @@ export function returnedPlayers(state: SeasonState): PlayerId[] {
   if (back.size === 0) {
     return [];
   }
-  const missed = overlooked(club);
+  const missed = overlooked(state, club);
   return [...back].filter((id) => missed.has(id));
 }

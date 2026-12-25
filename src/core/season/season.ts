@@ -34,6 +34,7 @@ import type { MatchReport } from '../match/minutes.ts';
 import { simulateFixtureReports } from '../match/minutes.ts';
 import { simulateQuickFixtures } from '../match/quick.ts';
 import { matchRatings, playerOfMatch, positionsOf } from '../match/ratings.ts';
+import { matchStats, reportStory } from '../match/story.ts';
 import type { PlayerSeasonStats } from './stats.ts';
 import { mergePlayerStats } from './stats.ts';
 import { applyMatchFitness } from './fitness.ts';
@@ -387,13 +388,15 @@ export function playDay(state: SeasonState, rng: Rng, live?: PlayedLive): Played
     matchRatings(report, fixture.homeId, (id) => positions.get(id)),
   );
   const played = new Map(
-    rated.map(({ fixture, ratings }) => {
+    rated.map(({ fixture, report, ratings }) => {
+      const story = reportStory(fixture.homeId, report);
       const best = playerOfMatch(ratings);
       const own = fixture.homeId === state.managedClubId || fixture.awayId === state.managedClubId;
       const next: Fixture = {
         ...fixture,
         ...(best === undefined ? {} : { playerOfMatch: best.playerId }),
         ...(own ? { ratings } : {}),
+        ...(own && story !== undefined ? { stats: matchStats(fixture.id, story) } : {}),
       };
       return [fixture.id, next] as const;
     }),

@@ -6,7 +6,7 @@
  * Координаты: 1000×600, хозяева слева и атакуют вправо весь матч, как в табло.
  */
 import type { LiveRound, PitchSlot, Position, ShotOutcome } from '@core/index';
-import { createRng, liveOpponentSlots, liveShots, liveSlots, minuteAttack, seedFromString } from '@core/index';
+import { createRng, liveOpponentSlots, liveAttack, liveShots, liveSlots, seedFromString } from '@core/index';
 import { slotPoints } from './pitch.ts';
 
 export const PITCH_W = 1000;
@@ -72,7 +72,7 @@ export function sideSlots(live: LiveRound, home: boolean): PitchSlot[] {
  */
 export function sceneOf(before: LiveRound, played: LiveRound): Scene {
   const minute = played.match.minute;
-  const home = minuteAttack(played.fixtureId, played.match, minute) === 'home';
+  const home = liveAttack(played, minute) === 'home';
   const clubId = home ? played.homeId : played.awayId;
   const slots = sideSlots(before, home);
   const rng = createRng(seedFromString(`${played.fixtureId}:scene:${minute}`));

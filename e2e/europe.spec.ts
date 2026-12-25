@@ -27,7 +27,14 @@ test('клуб проходит этап лиги еврокубка', async ({ 
   await countries.getByRole('button', { name: 'Испания' }).click();
   await expect(page.getByRole('group', { name: 'Дивизионы' }).getByRole('button')).toHaveCount(2);
   await expect(page.getByRole('group', { name: 'Клубы лиги' }).getByRole('button')).toHaveCount(18);
-  await expect(page.getByTestId('club-note')).toHaveText('Ваш клуб: Ashford United · Высший дивизион · Англия');
+  // Справа — клуб выбранной страны, а не прежний; второй дивизион берёт своего.
+  const note = page.getByTestId('club-note');
+  await expect(note).toHaveText(/^Ваш клуб: .+ · Испания$/);
+  const top = await note.textContent();
+  await page.getByRole('group', { name: 'Дивизионы' }).getByRole('button').nth(1).click();
+  await expect(note).not.toHaveText(top ?? '');
+  await countries.getByRole('button', { name: 'Англия' }).click();
+  await expect(note).toHaveText('Ваш клуб: Ashford United · Высший дивизион · Англия');
   await page.getByRole('button', { name: 'Выбрать клуб' }).click();
   await page.getByRole('button', { name: 'Начать карьеру' }).click();
   const onboarding = page.getByTestId('onboarding');

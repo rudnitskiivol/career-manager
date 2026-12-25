@@ -26,11 +26,14 @@ function Fact({
   home,
   away,
   lowerBetter = false,
+  unit = '',
 }: {
   readonly label: string;
   readonly home: number;
   readonly away: number;
   readonly lowerBetter?: boolean;
+  /** Знак после числа: «%» у владения. */
+  readonly unit?: string;
 }): React.JSX.Element {
   const total = Math.max(home + away, 1);
   const homeBetter = lowerBetter ? home < away : home > away;
@@ -38,9 +41,9 @@ function Fact({
   return (
     <div className="live__stat post__fact">
       <span className="live__statHead">
-        <b data-better={homeBetter ? '' : undefined}>{home}</b>
+        <b data-better={homeBetter ? '' : undefined}>{`${home}${unit}`}</b>
         <span className="mut">{label}</span>
-        <b data-better={awayBetter ? '' : undefined}>{away}</b>
+        <b data-better={awayBetter ? '' : undefined}>{`${away}${unit}`}</b>
       </span>
       <span className="live__statBar" aria-hidden="true">
         <i style={{ width: `${Math.trunc((home * 100) / total)}%` }} />
@@ -164,6 +167,13 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
         <section className="panel post__col" aria-label={t('match.facts')}>
           <h2 className="hub-side__title">{t('match.facts')}</h2>
           <Fact label={t('match.fact.goals')} home={fixture.result?.homeGoals ?? 0} away={fixture.result?.awayGoals ?? 0} />
+          {fixture.stats !== undefined && (
+            <>
+              <Fact label={t('live.stat.possession')} home={fixture.stats.homePossession} away={100 - fixture.stats.homePossession} unit="%" />
+              <Fact label={t('live.stat.shots')} home={fixture.stats.homeShots} away={fixture.stats.awayShots} />
+              <Fact label={t('live.stat.onTarget')} home={fixture.stats.homeOnTarget} away={fixture.stats.awayOnTarget} />
+            </>
+          )}
           <Fact label={t('match.fact.cards')} home={count(['yellow-card', 'red-card'], fixture.homeId)} away={count(['yellow-card', 'red-card'], fixture.awayId)} lowerBetter />
           <Fact label={t('match.fact.subs')} home={count(['substitution'], fixture.homeId)} away={count(['substitution'], fixture.awayId)} />
           <Fact label={t('match.fact.injuries')} home={count(['injury'], fixture.homeId)} away={count(['injury'], fixture.awayId)} lowerBetter />

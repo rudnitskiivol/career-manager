@@ -18,7 +18,7 @@ import { createRng } from '../random/rng.ts';
 import { runMarketDay } from '../transfer/ai.ts';
 import { daysLeftInWindow } from '../transfer/window.ts';
 import { seasonEndDay } from '../time/date.ts';
-import { applyMatchFitness, recoveredFitness } from './fitness.ts';
+import { applyMatchFitness, restedFitness } from './fitness.ts';
 import type { CupDay, CupKind } from './cup.ts';
 import { cupLetters, playCupDay } from './cup.ts';
 import { domesticAvoid } from '../europe/calendar.ts';
@@ -76,10 +76,7 @@ export const MAX_DAYS_PER_CONTINUE = 400;
 function restedClub(club: Club, shares: ReadonlyMap<PlayerId, number>): Club {
   let changed = false;
   const squad = club.squad.map((player) => {
-    const full = recoveredFitness(player.fitness);
-    // Нагрузка плана развития съедает часть дневного отдыха.
-    const share = shares.get(player.id);
-    const fitness = share === undefined ? full : player.fitness + Math.trunc(((full - player.fitness) * share) / 100);
+    const fitness = restedFitness(player.fitness, shares.get(player.id));
     const injuryDaysLeft = Math.max(player.injuryDaysLeft - 1, 0);
     if (fitness === player.fitness && injuryDaysLeft === player.injuryDaysLeft) {
       return player;

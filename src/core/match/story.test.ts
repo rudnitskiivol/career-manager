@@ -5,12 +5,23 @@ import { generateLeague } from '../model/generate.ts';
 import type { Club } from '../model/types.ts';
 import { createRng } from '../random/rng.ts';
 import type { RunningMatch } from './minutes.ts';
+import { simulateQuickMatch } from './quick.ts';
 import { beginMatch, endMatch, matchSideOf, MINUTES_PER_MATCH, playMinute } from './minutes.ts';
-import { matchPossession, matchPressure, matchStory, MAX_PRESSURE, minuteAttack } from './story.ts';
+import type { StoryMatch } from './story.ts';
+import {
+  matchPossession,
+  matchPressure,
+  matchStats,
+  matchStory,
+  MAX_PRESSURE,
+  minuteAttack,
+  reportStory,
+  runningStory,
+} from './story.ts';
 
 const { clubs } = generateLeague(parseLeagueDataset(datasetJson), 2026);
 
-function play(seed: number, minutes = MINUTES_PER_MATCH): RunningMatch {
+function playRaw(seed: number, minutes = MINUTES_PER_MATCH): RunningMatch {
   const home = clubs[seed % clubs.length] as Club;
   const away = clubs[(seed * 7 + 3) % clubs.length] as Club;
   const match = beginMatch(matchSideOf(home), matchSideOf(away));
@@ -19,6 +30,8 @@ function play(seed: number, minutes = MINUTES_PER_MATCH): RunningMatch {
   return match;
 }
 
+const play = (seed: number, minutes?: number): StoryMatch => runningStory(playRaw(seed, minutes));
+
 const seeds = Array.from({ length: 200 }, (_, index) => index + 1).filter(
   (seed) => seed % clubs.length !== (seed * 7 + 3) % clubs.length,
 );
@@ -26,14 +39,28 @@ const seeds = Array.from({ length: 200 }, (_, index) => index + 1).filter(
 describe('рассказ о матче', () => {
   it('удары сходятся с отчётом, голы — с лентой', () => {
     for (const seed of seeds.slice(0, 40)) {
-      const match = play(seed);
+      const match = playRaw(seed);
       const report = endMatch(match);
-      const story = matchStory(`m${seed}`, match);
+      const story = matchStory(`m${seed}`, runningStory(match));
       expect(story).toHaveLength(report.homeShots + report.awayShots);
       expect(story.filter((shot) => shot.outcome === 'goal').map((shot) => [shot.minute, shot.playerId])).toEqual(
         report.events.filter((event) => event.kind === 'goal').map((event) => [event.minute, event.playerId]),
       );
     }
+  });
+
+  it('итоги матча называют те же цифры, что табло живого матча', () => {
+    for (const seed of seeds.slice(0, 20)) {
+      const match = playRaw(seed);
+      const story = reportStory(match.home.clubId, endMatch(match));
+      expect(matchStats('m', story as StoryMatch)).toEqual(matchStats('m', runningStory(match)));
+    }
+  });
+
+  it('у быстрой симуляции ударов по минутам нет — нет и статистики', () => {
+    const [home, away] = clubs as [Club, Club];
+    const report = simulateQuickMatch(matchSideOf(home), matchSideOf(away), createRng(1));
+    expect(reportStory(home.id, report)).toBeUndefined();
   });
 
   it('детерминирован, а сыгранное не переписывается следующими минутами', () => {
@@ -72,7 +99,7 @@ describe('рассказ о матче', () => {
       expect(pressure.every((value) => Number.isInteger(value) && Math.abs(value) <= MAX_PRESSURE)).toBe(true);
       for (const shot of match.shots) {
         if (match.shots.filter((one) => one.minute === shot.minute).length === 1) {
-          expect(minuteAttack(`m${seed}`, match, shot.minute)).toBe(shot.clubId === match.home.clubId ? 'home' : 'away');
+          expect(minuteAttack(`m${seed}`, match, shot.minute)).toBe(shot.clubId === match.homeId ? 'home' : 'away');
         }
       }
     }

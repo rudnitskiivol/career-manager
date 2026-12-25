@@ -17,6 +17,7 @@ import {
   buyerLimit,
   HAGGLE_PATIENCE,
   hagglePatience,
+  walkAwayPct,
 } from './haggle.ts';
 import type { TransferOffer } from './types.ts';
 
@@ -95,15 +96,42 @@ describe('торг за своего игрока', () => {
     expect(step.offer.fee).toBe(limit);
   });
 
-  it('жадность тратит терпение, на третьем отказе клуб уходит', () => {
+  it('риск ухода растёт с жадностью и с каждым отказом, последний отказ — всегда уход', () => {
+    expect(walkAwayPct(offer, limit, limit + 25_000)).toBeLessThan(10);
+    const again = { ...offer, haggle: { opening: offer.fee, rounds: 1 } };
+    const asks = [1, 5, 10, 20, 40, 60, 100].map((pct) => Math.trunc((limit * (100 + pct)) / 100));
+    const first = asks.map((ask) => walkAwayPct(offer, limit, ask));
+    expect([...first].sort((a, b) => a - b)).toEqual(first);
+    expect(first.at(-1)).toBe(100);
+    expect(asks.every((ask, index) => walkAwayPct(again, limit, ask) >= (first[index] ?? 0))).toBe(true);
+    expect(walkAwayPct({ ...offer, haggle: { opening: offer.fee, rounds: HAGGLE_PATIENCE - 1 } }, limit, limit + 25_000)).toBe(100);
+  });
+
+  it('просить много дважды, а потом согласиться — хуже, чем просить в меру (Г18)', () => {
+    // Доход от стратегии по одному предложению, но с разными жребиями: их задаёт id.
+    const income = (pct: number, times: number) => {
+      let sum = 0;
+      for (let id = 1; id <= 300; id += 1) {
+        let current: TransferOffer = { ...offer, id: `торг-${id}` };
+        let got: number | undefined;
+        for (let round = 0; round < times && got === undefined; round += 1) {
+          const step = askBuyer(state.world, current, Math.trunc((offer.fee * (100 + pct)) / 100), state.date);
+          current = step.offer;
+          got = step.reply.kind === 'agreed' ? step.offer.fee : step.reply.kind === 'walked-away' ? 0 : undefined;
+        }
+        sum += got ?? current.fee;
+      }
+      return Math.trunc(sum / 300);
+    };
+    expect(income(50, 2)).toBeLessThan(offer.fee);
+    expect(income(5, 1)).toBeGreaterThan(offer.fee);
+    expect(income(5, 1)).toBeGreaterThan(income(50, 2));
+  });
+
+  it('втрое больше — клуб уходит сразу, предложение снято', () => {
     const greedy = offer.fee * 3;
-    let current = state;
-    for (let round = 1; round < HAGGLE_PATIENCE; round += 1) {
-      const outcome = haggleIncoming(current, offer.id, greedy);
-      expect(outcome.reply).toEqual({ kind: 'greedy', amount: offer.fee });
-      current = outcome.season;
-    }
-    const last = haggleIncoming(current, offer.id, greedy);
+    const last = haggleIncoming(state, offer.id, greedy);
+    expect(haggleIncoming(state, offer.id, greedy)).toEqual(last);
     expect(last.reply.kind).toBe('walked-away');
     expect(liveOffer(last.season)).toBeUndefined();
     expect(letterOf(last.season)?.resolution).toBe('withdrawn');

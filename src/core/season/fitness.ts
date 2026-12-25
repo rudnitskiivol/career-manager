@@ -33,6 +33,12 @@ export function recoveredFitness(fitness: number): number {
   return clampInt(fitness + recovery, 0, 100);
 }
 
+/** Фитнес после дня отдыха при нагрузке плана развития: она съедает часть отдыха, `share` — остаток в процентах. */
+export function restedFitness(fitness: number, share: number | undefined): number {
+  const full = recoveredFitness(fitness);
+  return share === undefined ? full : fitness + Math.trunc(((full - fitness) * share) / 100);
+}
+
 /** Минуты каждого игрока по отчётам тура. */
 export function minutesByPlayer(reports: readonly MatchReport[]): Map<PlayerId, number> {
   const minutes = new Map<PlayerId, number>();

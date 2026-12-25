@@ -32,7 +32,6 @@ import {
   advanceLive,
   applyLiveRound,
   assignToSlot,
-  autoTactics,
   reshapeTactics,
   clubOf,
   continueToStop,
@@ -46,6 +45,7 @@ import {
   liveSnapshot,
   liveSubstitute,
   makeOffer,
+  matchdayTactics,
   markAllRead,
   markRead,
   parseLeagueDataset,
@@ -778,8 +778,16 @@ export function useGame(
   );
 
   const autoLineup = useCallback(() => {
-    changeTactics((tactics, squad) => autoTactics(squad, tactics.formation));
-  }, [changeTactics]);
+    setGame((current) => {
+      const club = clubOf(current.season, current.clubId);
+      return club === undefined
+        ? current
+        : {
+            ...current,
+            season: setClubTactics(current.season, club.id, matchdayTactics(current.season, club, club.tactics.formation)),
+          };
+    });
+  }, []);
 
   const setTrainingFocus = useCallback((focus: TrainingFocusId) => {
     setGame((current) => ({

@@ -7,6 +7,7 @@
 import type { Club, ClubId, Letter, Player } from '@core/index';
 import {
   atSeasonEnd,
+  daysLeftInWindow,
   divisionFixtures,
   expiringPlayers,
   isAwaitingReply,
@@ -265,6 +266,8 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
           {showStop && (
             <span className="cen__stop" role="status" data-testid="stop-note">
               {stopText(game.stop, details)}
+              {/* Письмо в тот же день не должно прятать дедлайн: завтра покупать будет поздно. */}
+              {game.stop !== 'deadline' && daysLeftInWindow(season.date) === 1 && ` · ${t('format.stop.deadline')}`}
             </span>
           )}
         </div>
@@ -610,6 +613,18 @@ function buildTasks(game: GameApi, t: ReturnType<typeof useI18n>['t']): readonly
         ? t('central.today')
         : dayMonth(letter.dueDay);
   return [
+    ...(daysLeftInWindow(season.date) === 1
+      ? [
+          {
+            id: 'deadline',
+            text: t('format.stop.deadline'),
+            tone: 'warn' as const,
+            meta: t('central.today'),
+            urgent: true,
+            run: () => game.openScreen('transferHub'),
+          },
+        ]
+      : []),
     ...[...waiting].reverse().map(
       (letter): Task => ({
         id: letter.id,

@@ -5,7 +5,7 @@
  * Клубы дивизиона идут по убыванию репутации: выбор клуба и есть выбор сложности.
  */
 import { useMemo, useRef, useState } from 'react';
-import type { Club, ManagerAvatar, ManagerNationality, ManagerStyle } from '@core/index';
+import type { Club, Division, ManagerAvatar, ManagerNationality, ManagerStyle } from '@core/index';
 import {
   allDivisions,
   clubsByReputation,
@@ -97,9 +97,21 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
   const shownDivision =
     countryDivisions.find((division) => division.id === chosenDivision) ??
     (clubId !== '' && shownCountry === clubCountry ? divisionOf(world, clubId) : countryDivisions[0]);
+  // Справа всегда клуб из показанного списка: выбор страны или дивизиона берёт его сильнейший клуб.
+  const chooseDivision = (division: Division | undefined) => {
+    setDivisionId(division?.id);
+    if (division !== undefined && !division.clubIds.includes(clubId)) {
+      setClubId(clubsByReputation(divisionClubs(world, division))[0]?.id ?? clubId);
+    }
+  };
   const chooseCountry = (id: string) => {
     setCountryId(id);
-    setDivisionId(undefined);
+    const country = world.countries.find((one) => one.id === id);
+    if (country !== undefined && country !== clubCountry) {
+      chooseDivision(country.divisions[0]);
+    } else {
+      setDivisionId(undefined);
+    }
   };
   const shownClubs = shownDivision === undefined ? [] : clubsByReputation(divisionClubs(world, shownDivision));
 
@@ -266,7 +278,7 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
                 type="button"
                 className="newc__division"
                 aria-pressed={division.id === shownDivision?.id}
-                onClick={() => setDivisionId(division.id)}
+                onClick={() => chooseDivision(division)}
               >
                 <span>{divisionNameOf(division)}</span>
                 <span className="dim">

@@ -292,6 +292,7 @@ export {
   RECOVERY_DAILY_DEFICIT_SHARE,
   recoveredFitness,
 } from './season/fitness.ts';
+export { matchdaySquad, matchdayTactics, nextOwnMatchDay } from './season/readiness.ts';
 export {
   applyMatchHealth,
   RED_CARD_SUSPENSION,
@@ -405,8 +406,8 @@ export {
   toMatchDay,
 } from './season/day.ts';
 export type { ShotOutcome, StoryShot } from './match/story.ts';
-export { MAX_PRESSURE, minuteAttack } from './match/story.ts';
-export type { LiveMove, LiveMoveKind, LiveRound, LiveSnapshot, LiveStats } from './season/live.ts';
+export { MAX_PRESSURE } from './match/story.ts';
+export type { LiveMove, LiveMoveKind, LiveRound, LiveSnapshot } from './season/live.ts';
 export {
   advanceLive,
   applyLiveRound,
@@ -414,6 +415,7 @@ export {
   isLiveFinished,
   LIVE_MOVE_KINDS,
   liveAssistant,
+  liveAttack,
   liveBench,
   liveFixtureOf,
   liveFormation,

@@ -331,6 +331,7 @@ describe('живой матч тура', () => {
         expect(fixture.result?.homeGoals).toBe(live.match.homeGoals);
         expect(fixture.result?.awayGoals).toBe(live.match.awayGoals);
         expect(fixture.events).toEqual(live.match.events);
+        expect(fixture.stats).toEqual(liveStats(live));
       } else {
         expect(fixture).toEqual(
           fixturesOfRound(quick.fixtures, 1).find((one) => one.id === fixture.id),

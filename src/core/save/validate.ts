@@ -29,6 +29,7 @@ import type {
   Fixture,
   MatchEvent,
   MatchResult,
+  MatchStats,
   Player,
   PenaltyScore,
   PlayerRating,
@@ -409,6 +410,18 @@ function readFixture(value: unknown, path: string): Fixture {
             readRating(item, `${path}.ratings[${index}]`),
           ),
         }),
+    ...(source.stats === undefined ? {} : { stats: readMatchStats(source.stats, `${path}.stats`) }),
+  };
+}
+
+function readMatchStats(value: unknown, path: string): MatchStats {
+  const source = readObject(value, path);
+  return {
+    homeShots: readInt(source.homeShots, `${path}.homeShots`),
+    awayShots: readInt(source.awayShots, `${path}.awayShots`),
+    homeOnTarget: readInt(source.homeOnTarget, `${path}.homeOnTarget`),
+    awayOnTarget: readInt(source.awayOnTarget, `${path}.awayOnTarget`),
+    homePossession: readInt(source.homePossession, `${path}.homePossession`),
   };
 }
 

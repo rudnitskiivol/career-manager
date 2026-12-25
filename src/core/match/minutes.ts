@@ -137,8 +137,10 @@ export interface MatchReport {
   readonly players: readonly PlayerMatchStats[];
   readonly homeShots: number;
   readonly awayShots: number;
-  /** Владение хозяев в процентах; у гостей — остаток до 100. */
+  /** Владение хозяев в процентах по силе полузащит; у гостей — остаток до 100. */
   readonly homePossession: number;
+  /** Удары по минутам: есть только у поминутного движка. */
+  readonly shots?: readonly MatchShot[];
 }
 
 /** Команда на матч: формация, стартовые одиннадцать и скамейка. */
@@ -686,6 +688,7 @@ export function endMatch(match: RunningMatch): MatchReport {
     homeShots: homeStats.reduce((sum, row) => sum + row.shots, 0),
     awayShots: awayStats.reduce((sum, row) => sum + row.shots, 0),
     homePossession: Math.trunc((match.kickoffHome.midfield * 100) / midfieldTotal),
+    shots: match.shots,
   };
 }
 

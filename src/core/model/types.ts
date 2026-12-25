@@ -237,6 +237,15 @@ export interface PlayerRating {
   readonly rating: number;
 }
 
+/** Факты матча для табло и итогов; владение гостей — остаток до 100. */
+export interface MatchStats {
+  readonly homeShots: number;
+  readonly awayShots: number;
+  readonly homeOnTarget: number;
+  readonly awayOnTarget: number;
+  readonly homePossession: number;
+}
+
 export interface Fixture {
   readonly id: FixtureId;
   /** Турнир матча: дивизион, его плей-офф или стадия еврокубка. */
@@ -262,4 +271,6 @@ export interface Fixture {
    * никто не открывает, а сейв вырос бы на сотни килобайт.
    */
   readonly ratings?: readonly PlayerRating[];
+  /** Удары и владение: тоже только у матчей клуба игрока; в сейвах до их появления поля нет. */
+  readonly stats?: MatchStats;
 }
