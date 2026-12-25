@@ -162,6 +162,8 @@
   рейтинге, Potential словом («Peak»), Age, рост, нога; Summary — **атрибуты
   диапазонами цветом** («73 - 83»), справа статус скаутинга с полосой
   «Report Completion 30%»; Release Clause.
+- У нас поиск по умолчанию скрывает тех, кто к нам не пойдёт (статус «Готовы
+  перейти»): в переговорах отказ пришёл бы только после ставки.
 - **Transfer Hub**: Shortlist · Sent Offers · Received Offers · Transfer
   Listed; список (Status, POS, Name, Age, OVR «?», эмблема клуба) + панель
   игрока + фигура; «Report Status: Scouting in progress… 20%, ETA 7 days».
