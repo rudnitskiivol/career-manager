@@ -132,10 +132,10 @@ export function knowledgeOf(
   return Math.max(baseKnowledge(world, managedClubId, clubId), scoutedKnowledge(scouting, playerId));
 }
 
-/** Обычный рейтинг мира: выше него игроки встречаются всё реже. */
-export const COMMON_RATING = 66;
+/** С этого рейтинга игроки встречаются всё реже: вверх от него диапазон тянется вниз. */
+export const COMMON_RATING = 58;
 /** Чем меньше, тем сильнее диапазон редкого игрока вытянут вниз; подобрано тестом выдачи. */
-export const RARITY_SCALE = 80;
+export const RARITY_SCALE = 120;
 
 /**
  * Доля 0..999 от id игрока: где внутри диапазона лежит истина. Для обычного

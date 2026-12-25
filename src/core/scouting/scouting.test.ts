@@ -236,14 +236,14 @@ describe('поиск по оценке', () => {
   };
 
   it('верх выдачи не состоит из переоценённых: истина около середины диапазона', () => {
-    // Калибровка: seed 2026, 1, 2 — 38–62; при равном размещении у первых ста было 11–15.
+    // Калибровка: seed 2026 и 1, сильный и слабый клуб — 46–61; при равном размещении у первых ста было 11–19.
     for (const sort of ['overall', 'potential'] as const) {
       const top = scoutedSearch(fresh, { sort }).slice(0, 100);
       expect(honesty(top, sort), sort).toBeGreaterThanOrEqual(33);
       expect(honesty(top, sort), sort).toBeLessThanOrEqual(67);
     }
     expect(honesty(scoutedSearch(fresh, {}), 'overall')).toBeGreaterThanOrEqual(45);
-    expect(honesty(scoutedSearch(fresh, {}), 'overall')).toBeLessThanOrEqual(58);
+    expect(honesty(scoutedSearch(fresh, {}), 'overall')).toBeLessThanOrEqual(63);
   });
 
   it('«в пределах бюджета» — и по настоящей цене, и по видимой, поэтому цена не выдаёт истину', () => {
@@ -251,7 +251,7 @@ describe('поиск по оценке', () => {
     const found = scoutedSearch(fresh, { maxPrice: limit, sort: 'overall' });
     expect(found.length).toBeGreaterThan(100);
     expect(found.every((entry) => entry.price <= limit)).toBe(true);
-    expect(honesty(found.slice(0, 100), 'overall')).toBeGreaterThanOrEqual(28);
+    expect(honesty(found.slice(0, 100), 'overall')).toBeGreaterThanOrEqual(35);
   });
 
   it('после отчёта скаута игрок ищется по точной силе', () => {
