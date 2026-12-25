@@ -42,7 +42,7 @@
   "nameSummary": "“{name}”",
   "priceSummary": "up to {amount}",
   "status.free": "Free agents",
-  "budgetLine": "Budget {transfer} · wages {wage} / wk",
+  "budgetLine": "Budget {transfer} · free wages {wage} / wk",
   "found": "Matching players:",
   "find": "Search",
   "reset": "Reset",

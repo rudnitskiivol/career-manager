@@ -37,6 +37,7 @@ import {
   objectiveText,
 } from '../format.ts';
 import { dataName, t, useI18n } from '../i18n/index.ts';
+import type { Locale } from '../i18n/locales.ts';
 import { padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
 import { BUILTIN_DATASET } from '../state/game.ts';
@@ -44,6 +45,18 @@ import { useScreenActions } from '../state/layers.ts';
 import type { LeaguesApi } from '../state/leagues.ts';
 
 type Step = 'club' | 'manager';
+
+/** Гражданство тренера по умолчанию — страна языка игры. Коды языка и страны разные: `ar` — арабский, но Аргентина. */
+const HOME_NATIONALITY: Partial<Record<Locale, ManagerNationality>> = {
+  ru: 'ru',
+  de: 'de',
+  es: 'es',
+  it: 'it',
+  fr: 'fr',
+  nl: 'nl',
+  'pt-PT': 'pt',
+  'pt-BR': 'br',
+};
 
 function divisionNameOf(division: { readonly id: string; readonly name: string }): string {
   return dataName('division', division.id, division.name);
@@ -68,7 +81,7 @@ export interface NewCareerScreenProps {
 }
 
 export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.JSX.Element {
-  useI18n();
+  const { locale } = useI18n();
   const world = game.season.world;
   const clubs = world.clubs;
   const divisions = allDivisions(world);
@@ -79,7 +92,7 @@ export function NewCareerScreen({ game, leagues }: NewCareerScreenProps): React.
   const [step, setStep] = useState<Step>('club');
   const [confirmRemove, setConfirmRemove] = useState<string | undefined>(undefined);
   const [name, setName] = useState('');
-  const [nationality, setNationality] = useState<ManagerNationality>(DEFAULT_MANAGER.nationality);
+  const [nationality, setNationality] = useState<ManagerNationality>(HOME_NATIONALITY[locale] ?? 'en');
   const [avatar, setAvatar] = useState<ManagerAvatar>(DEFAULT_MANAGER.avatar);
   const [age, setAge] = useState(DEFAULT_MANAGER.age);
   const [style, setStyle] = useState<ManagerStyle>(DEFAULT_MANAGER.style);

@@ -222,7 +222,7 @@ export function OfficeSection({ game }: { readonly game: GameApi }): React.JSX.E
           </span>
           <span className="cline">
             <span className="mut">{t('shell.office.payroll')}</span>
-            <b>{money(summary.payroll)}</b>
+            <b>{t('finance.perWeek', { amount: money(summary.payroll) })}</b>
           </span>
         </>
       ),

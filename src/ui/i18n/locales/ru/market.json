@@ -48,7 +48,7 @@
   "nameSummary": "«{name}»",
   "priceSummary": "до {amount}",
   "status.free": "Свободные агенты",
-  "budgetLine": "Бюджет {transfer} · ведомость {wage} / нед.",
+  "budgetLine": "Бюджет {transfer} · свободно на зарплаты {wage} / нед.",
   "found": "Подходит игроков:",
   "find": "Найти",
   "reset": "Сбросить",

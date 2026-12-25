@@ -2852,9 +2852,16 @@ b[data-tone='loss'] {
   box-shadow: 0 0 0 2px var(--color-draw);
 }
 
-.plate[data-off],
+/* Выбранная карточка остаётся выбранной и не на своей позиции. */
+.plate[data-off]:not([data-state='sel'], [data-state='from']),
 .tplate[data-off] {
   box-shadow: 0 0 0 1px var(--rating-poor);
+}
+
+/* В контрастной теме жёлтый выбор и оранжевая рамка сливаются: «не на позиции» — пунктир. */
+:root[data-theme='contrast'] :is(.plate, .tplate)[data-off] {
+  outline: 2px dashed var(--rating-poor);
+  outline-offset: 3px;
 }
 
 .plate .shirt-number {
@@ -4705,6 +4712,14 @@ b[data-tone='loss'] {
   flex-direction: column;
   gap: 14px;
   padding: 16px;
+}
+
+/* Список клубов длиннее экрана: карточка выбранного с кнопкой остаётся на виду. */
+@media (min-width: 1101px) {
+  .newc__club > aside:last-child {
+    position: sticky;
+    top: 16px;
+  }
 }
 
 .newc__leagues .filters {

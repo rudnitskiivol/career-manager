@@ -441,10 +441,10 @@ export function FinancesScreen({ game }: { readonly game: GameApi }): React.JSX.
                 { key: 'income', value: income },
                 { key: 'expenses', value: -expenses },
               ] as const).map((tile) => (
-                <span key={tile.key} className="panel fin__tile" data-tone={tile.value >= 0 ? 'win' : 'loss'}>
+                <span key={tile.key} className="panel fin__tile" data-tone={tile.value > 0 ? 'win' : tile.value < 0 ? 'loss' : undefined}>
                   <span className="fin__tileHead">
                     <span>{t(`fin.tile.${tile.key}`)}</span>
-                    <span aria-hidden="true">{tile.value >= 0 ? '▲' : '▼'}</span>
+                    <span aria-hidden="true">{tile.value > 0 ? '▲' : tile.value < 0 ? '▼' : ''}</span>
                   </span>
                   <Signed amount={tile.value} />
                   <span className="mut">{t('fin.thisSeason')}</span>
