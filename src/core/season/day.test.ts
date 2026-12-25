@@ -20,6 +20,7 @@ import {
   toMatchDay,
 } from './day.ts';
 import { recoveredFitness } from './fitness.ts';
+import { losingStreak, LOUD_MARGIN, SLUMP_LOSSES } from './keyMatches.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
 const league = generateLeague(dataset, 2026);
@@ -207,7 +208,14 @@ describe('«До события»', () => {
         ).toBe(true);
       }
       if (stop === 'mail') {
-        expect(arrived.some((letter) => letter.dueDay !== undefined && letter.kind !== 'press-conference')).toBe(true);
+        // Пресса — повод встать, только если матч был громким: разгром или серия поражений.
+        const press = arrived.filter((letter) => letter.kind === 'press-conference').at(-1);
+        const match = after.fixtures.find((one) => one.id === press?.fixtureId)?.result;
+        const loud =
+          press?.day === after.date &&
+          match !== undefined &&
+          (Math.abs(match.homeGoals - match.awayGoals) >= LOUD_MARGIN || (losingStreak(after) > 0 && losingStreak(after) % SLUMP_LOSSES === 0));
+        expect(loud || arrived.some((letter) => letter.dueDay !== undefined && letter.kind !== 'press-conference')).toBe(true);
       }
     }
   });
