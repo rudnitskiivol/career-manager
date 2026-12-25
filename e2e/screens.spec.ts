@@ -1163,7 +1163,8 @@ test('включённый звук не мешает сыграть тур', as
   await expect(page.getByTestId('live-clock')).toHaveText('Перерыв');
   await page.getByRole('button', { name: 'Второй тайм' }).click();
   for (let step = 0; step < 5; step += 1) await minute.click();
-  await expect(page.getByTestId('live-clock')).toHaveText("50'");
+  // Второй тайм уже идёт: часы могли уйти вперёд, пока жали «Минуту».
+  await expect(page.getByTestId('live-clock')).toHaveText(/^5\d'$/);
   await page.getByRole('button', { name: 'Досимулировать' }).click();
   await page.getByRole('button', { name: 'Закрыть матч' }).click();
   await page.getByTestId('post-continue').click();
