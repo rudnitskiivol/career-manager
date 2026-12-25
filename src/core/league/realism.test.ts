@@ -54,18 +54,20 @@ describe('статистика результатов', () => {
   });
 });
 
-describe('три сезона мира', () => {
+describe('три сезона двух миров', () => {
   it('калибровка: дом, ничьи, сила решает, сенсации редки', () => {
     const dataset = parseLeagueDataset(datasetJson);
-    let state = createSeason(worldOfDataset(dataset, generateLeague(dataset, 2026)), 2026);
     const all: ResultsStats[] = [];
-    for (let year = 0; year < 3; year += 1) {
-      const strength = new Map(state.world.clubs.map((club) => [club.id, squadStrength(club)]));
-      const played = playSeason(state);
-      for (const division of allDivisions(played.world)) {
-        all.push(resultsStats(divisionFixtures(played.fixtures, division), strength));
+    for (const seed of [2026, 2027]) {
+      let state = createSeason(worldOfDataset(dataset, generateLeague(dataset, seed)), seed);
+      for (let year = 0; year < 3; year += 1) {
+        const strength = new Map(state.world.clubs.map((club) => [club.id, squadStrength(club)]));
+        const played = playSeason(state);
+        for (const division of allDivisions(played.world)) {
+          all.push(resultsStats(divisionFixtures(played.fixtures, division), strength));
+        }
+        state = runOffseason(played, dataset);
       }
-      state = runOffseason(played, dataset);
     }
     const mean = (key: keyof ResultsStats) => all.reduce((sum, one) => sum + one[key], 0) / all.length;
     // Ориентиры — топ-лиги Европы: дома ~45%, ничьих ~25%, чемпион ~2,2–2,4 очка за матч.
@@ -79,7 +81,9 @@ describe('три сезона мира', () => {
     expect(mean('lastPpg100')).toBeLessThanOrEqual(80);
     expect(mean('favouriteWin100')).toBeGreaterThanOrEqual(5000);
     // До итерации 38 слабый при разрыве силы от 5 выигрывал каждый пятый матч.
-    expect(mean('upset100')).toBeLessThanOrEqual(1800);
+    // Среднее по 12 мирам — 1710–1750, один мир гуляет на ±90 (1590–1890), среднее
+    // двух — на ±65: граница стоит за разбросом, а не посреди него.
+    expect(mean('upset100')).toBeLessThanOrEqual(1900);
     expect(mean('upset100')).toBeGreaterThanOrEqual(800);
-  }, 120_000);
+  }, 240_000);
 });
