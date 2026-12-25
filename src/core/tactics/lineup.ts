@@ -118,11 +118,30 @@ function benchValue(player: Player, formation: Formation): number {
 }
 
 function sortedBench(pool: readonly Player[], formation: Formation): Player[] {
-  return [...pool]
+  const best = [...pool]
     .map((player, index) => ({ player, index, value: benchValue(player, formation) }))
     .sort((a, b) => (b.value === a.value ? a.index - b.index : b.value - a.value))
     .slice(0, BENCH_SIZE)
     .map((entry) => entry.player);
+  return withKeeper(best, pool);
+}
+
+/**
+ * Запасной вратарь на скамейке всегда: по одному рейтингу его вытесняли
+ * полевые, и травму вратаря закрывал защитник. Лучший свободный вратарь занимает
+ * последнее место — порядок остальных не меняется.
+ */
+function withKeeper(bench: readonly Player[], pool: readonly Player[]): Player[] {
+  if (bench.some((player) => player.position === 'GK')) {
+    return [...bench];
+  }
+  let keeper: Player | undefined;
+  for (const player of pool) {
+    if (player.position === 'GK' && (keeper === undefined || player.overall > keeper.overall)) {
+      keeper = player;
+    }
+  }
+  return keeper === undefined ? [...bench] : [...bench.slice(0, BENCH_SIZE - 1), keeper];
 }
 
 /** Автосостав по формации: сильнейшие на каждый слот и скамейка. */
@@ -203,7 +222,7 @@ export function resolveLineup(club: Club): Player[] {
   return slots as Player[];
 }
 
-/** Запасные по тактике клуба: сначала заданный порядок, затем лучшие из оставшихся. */
+/** Запасные по тактике клуба: сначала заданный порядок, затем лучшие из оставшихся; вратарь — всегда. */
 export function resolveBench(club: Club, lineup: readonly Player[]): Player[] {
   const formation = formationById(club.tactics.formation);
   const byId = new Map(club.squad.map((player) => [player.id, player]));
@@ -222,17 +241,20 @@ export function resolveBench(club: Club, lineup: readonly Player[]): Player[] {
     used.add(id);
     bench.push(player);
     if (bench.length === BENCH_SIZE) {
-      return bench;
+      break;
     }
   }
   const rest = available(club.squad).filter((player) => !used.has(player.id));
+  if (bench.length === BENCH_SIZE) {
+    return withKeeper(bench, rest);
+  }
   for (const player of sortedBench(rest, formation)) {
     bench.push(player);
     if (bench.length === BENCH_SIZE) {
       break;
     }
   }
-  return bench;
+  return withKeeper(bench, rest);
 }
 
 /** Клуб с новой тактикой. */

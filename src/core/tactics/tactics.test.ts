@@ -216,6 +216,32 @@ function greedyLineup(squad: readonly Player[], formationId: FormationId): strin
   });
 }
 
+describe('запасной вратарь', () => {
+  it('в каждом клубе на скамейке есть вратарь, пока он есть в клубе', () => {
+    for (const one of league.clubs) {
+      const auto = withTactics(one, autoTactics(one.squad, one.tactics.formation));
+      for (const candidate of [one, auto]) {
+        const lineup = resolveLineup(candidate);
+        const bench = resolveBench(candidate, lineup);
+        expect(bench).toHaveLength(BENCH_SIZE);
+        expect(new Set([...lineup, ...bench].map((player) => player.id)).size).toBe(SLOTS_PER_LINEUP + BENCH_SIZE);
+        const keepers = one.squad.filter((player) => player.position === 'GK').length;
+        if (keepers >= 2) expect(bench.some((player) => player.position === 'GK')).toBe(true);
+      }
+    }
+  });
+
+  it('скамейка из семи полевых уступает вратарю последнее место, порядок остальных прежний', () => {
+    const lineup = resolveLineup(club);
+    const started = new Set(lineup.map((player) => player.id));
+    const field = club.squad.filter((player) => player.position !== 'GK' && !started.has(player.id));
+    const ids = field.slice(0, BENCH_SIZE).map((player) => player.id);
+    const bench = resolveBench(withTactics(club, { ...club.tactics, bench: ids }), lineup);
+    expect(bench.slice(0, -1).map((player) => player.id)).toEqual(ids.slice(0, BENCH_SIZE - 1));
+    expect(bench.at(-1)?.position).toBe('GK');
+  });
+});
+
 describe('автосостав без жадности по слотам', () => {
   const clubs = generateLeague(parseLeagueDataset(datasetJson), 2027).clubs;
 
