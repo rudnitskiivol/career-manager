@@ -47,6 +47,7 @@ import {
   makeOffer,
   matchdayTactics,
   markAllRead,
+  markMatchesRead,
   markRead,
   parseLeagueDataset,
   datasetCoefficients,
@@ -254,6 +255,8 @@ export interface GameApi extends Game {
   /** Отметить письмо прочитанным. */
   readonly readLetter: (id: string) => void;
   readonly readAllMail: () => void;
+  /** Итоги этих матчей игрок увидел на экране: письма о них прочитаны. */
+  readonly seeMatches: (matchIds: readonly string[]) => void;
   /** «Продолжить»: дни идут до ближайшего события, которое требует решения. */
   readonly continueDay: () => void;
   readonly nextRound: () => void;
@@ -537,6 +540,13 @@ export function useGame(
       ...current,
       season: { ...current.season, mail: markRead(current.season.mail, id) },
     }));
+  }, []);
+
+  const seeMatches = useCallback((matchIds: readonly string[]) => {
+    setGame((current) => {
+      const mail = markMatchesRead(current.season.mail, matchIds);
+      return mail === current.season.mail ? current : { ...current, season: { ...current.season, mail } };
+    });
   }, []);
 
   const readAllMail = useCallback(() => {
@@ -1054,6 +1064,7 @@ export function useGame(
       changeNumber,
       readLetter,
       readAllMail,
+      seeMatches,
       continueDay,
       nextRound,
       toEvent,
@@ -1134,6 +1145,7 @@ export function useGame(
       changeNumber,
       readLetter,
       readAllMail,
+      seeMatches,
       continueDay,
       nextRound,
       toEvent,

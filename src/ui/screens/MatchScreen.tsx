@@ -71,6 +71,11 @@ export function MatchScreen({ game }: { readonly game: GameApi }): React.JSX.Ele
     setMiddle(managedSide);
   }, [fixture?.id, managedSide]);
 
+  const seen = fixture?.id;
+  useEffect(() => {
+    if (seen !== undefined) game.seeMatches([seen]);
+  }, [seen]);
+
   // Фокус на «Продолжить» с открытия: A геймпада и Enter сразу ведут дальше, как в FC.
   useEffect(() => {
     document.querySelector<HTMLElement>('main [data-primary]')?.focus({ preventScroll: true });

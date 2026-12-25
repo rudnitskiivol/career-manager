@@ -125,6 +125,9 @@ const CATEGORY_OF: Record<MailKind, MailCategory> = {
   'transfer-news': 'transfers',
 };
 
+/** Письма, в которых нет ничего, кроме счёта сыгранного матча. */
+const RESULT_KINDS: ReadonlySet<MailKind> = new Set(['match-result', 'cup-result', 'euro-result', 'playoff-result']);
+
 export function mailCategory(kind: MailKind): MailCategory {
   return CATEGORY_OF[kind];
 }
@@ -252,6 +255,16 @@ function mapLetters(mail: MailState, update: (letter: Letter) => Letter): MailSt
 export function markRead(mail: MailState, id: string): MailState {
   return mapLetters(mail, (letter) =>
     letter.id === id && !letter.read ? { ...letter, read: true } : letter,
+  );
+}
+
+/** Итог матча показан на экране — письмо о нём уже не новость. */
+export function markMatchesRead(mail: MailState, matchIds: readonly string[]): MailState {
+  const shown = new Set(matchIds);
+  return mapLetters(mail, (letter) =>
+    !letter.read && RESULT_KINDS.has(letter.kind) && letter.fixtureId !== undefined && shown.has(letter.fixtureId)
+      ? { ...letter, read: true }
+      : letter,
   );
 }
 

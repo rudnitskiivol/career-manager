@@ -343,6 +343,7 @@ export {
   MAIL_RESOLUTIONS,
   mailCategory,
   markAllRead,
+  markMatchesRead,
   markRead,
   NEWS_DAYS,
   newsDeals,

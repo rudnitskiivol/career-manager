@@ -15,9 +15,11 @@ import {
   isAwaitingReply,
   mailCategory,
   markAllRead,
+  markMatchesRead,
   markRead,
   MAIL_KINDS,
   newsDeals,
+  sendMail,
   unreadCount,
 } from './mail.ts';
 import type { SeasonState } from './season.ts';
@@ -192,6 +194,18 @@ describe('прочитанное', () => {
     expect(markRead(one, first.id)).toBe(one);
     expect(unreadCount(markAllRead(fresh.mail))).toBe(0);
     expect(markAllRead(EMPTY_MAIL)).toBe(EMPTY_MAIL);
+  });
+
+  it('показанный матч гасит только письмо о своём счёте', () => {
+    const letters = sendMail(EMPTY_MAIL, [
+      { day: 1, kind: 'match-result', fixtureId: 'a' },
+      { day: 1, kind: 'cup-result', fixtureId: 'b' },
+      { day: 1, kind: 'cup-draw', fixtureId: 'a' },
+      { day: 1, kind: 'press-conference', fixtureId: 'a', dueDay: 3 },
+    ]);
+    const seen = markMatchesRead(letters, ['a']);
+    expect(seen.letters.map((letter) => letter.read)).toEqual([true, false, false, false]);
+    expect(markMatchesRead(seen, ['a'])).toBe(seen);
   });
 });
 

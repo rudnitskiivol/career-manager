@@ -26,7 +26,7 @@ import {
   weekday,
 } from '@core/index';
 import type { CSSProperties } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ClubMatch } from '../competitions.ts';
 import { clubMatches } from '../competitions.ts';
 import { Crest } from '../components/Crest.tsx';
@@ -94,6 +94,11 @@ export function CentralScreen({ game }: { readonly game: GameApi }): React.JSX.E
     game.jumpFrom === undefined
       ? []
       : matches.filter((match) => match.result !== undefined && match.date >= (game.jumpFrom as number));
+  // Счёт прыжка и последнего матча уже на экране: письма о них не копятся непрочитанными.
+  const shown = game.busy === undefined ? [...jumped, ...(last === undefined ? [] : [last])].map((match) => match.id).join() : '';
+  useEffect(() => {
+    if (shown !== '') game.seeMatches(shown.split(','));
+  }, [shown]);
   const idle = !season.career.employed;
   const locked = idle || game.busy !== undefined;
   const matchDay = isMatchDay(season);
