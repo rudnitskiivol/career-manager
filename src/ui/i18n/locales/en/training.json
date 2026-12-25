@@ -9,5 +9,13 @@
   "plans": "Development plans",
   "plansCaption": "{club} development plans",
   "condition": "Squad condition",
-  "conditionCaption": "{club} injuries and discipline"
+  "conditionCaption": "{club} injuries and discipline",
+  "clubFocusShort": "Club focus:",
+  "noPlan": "no plan",
+  "retrainShort": " · → {position}",
+  "selected": "Selected player",
+  "unavailable": {
+    "one": "{count} player unavailable",
+    "other": "{count} players unavailable"
+  }
 }

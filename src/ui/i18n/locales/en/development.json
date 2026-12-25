@@ -2,7 +2,7 @@
   "title": "Development plan",
   "focus": "Focus",
   "intensity": "Workload",
-  "retrainTo": "Retrain to position",
+  "retrainTo": "Retrain to",
   "noRetrain": "no retraining",
   "option.near": "{position} · OVR {overall} · adjacent",
   "option.far": "{position} · OVR {overall} · distant",

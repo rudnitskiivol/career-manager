@@ -23,5 +23,24 @@
   "club": "Club",
   "yourClub": "Your club: {club} · {division}",
   "yourClubCountry": "Your club: {club} · {division} · {country}",
-  "clubsCaption": "League clubs"
+  "clubsCaption": "League clubs",
+  "step": "Step {step} of 2",
+  "preview": "Manager card",
+  "years": {
+    "one": "{count} year",
+    "other": "{count} years"
+  },
+  "avatarRow": "Avatar",
+  "world": "Countries and divisions",
+  "clubCount": {
+    "one": "{count} club",
+    "other": "{count} clubs"
+  },
+  "chosen": "Selected club",
+  "budget": "Transfer budget",
+  "line.att": "Attack",
+  "line.mid": "Midfield",
+  "line.def": "Defence",
+  "pickClub": "Choose club",
+  "stars": "Stars: {value}"
 }

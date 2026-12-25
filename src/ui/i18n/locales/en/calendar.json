@@ -18,5 +18,16 @@
   "round": "{division} · matchday {round} of {rounds} · {date}",
   "roundMatches": "Matchday {round} fixtures",
   "home": "(H)",
-  "away": "(A)"
+  "away": "(A)",
+  "months": "Month",
+  "selected": "Selected matchday",
+  "selectedRound": "Matchday {round}",
+  "vs": "VS",
+  "quiet": "No match on this day",
+  "windowClosed": "Transfer window closed",
+  "windowOpenTitle": "Transfer window open",
+  "windowLeft": {
+    "one": "closes in {count} day",
+    "other": "closes in {count} days"
+  }
 }

@@ -37,7 +37,7 @@
   "hireTitle": "Hire a global scout",
   "levelLabel": "Level — scouting speed",
   "scoutFee": "Fee",
-  "networkHint": "Other clubs' players are shown as an estimate: more accurate for your own division, a blind guess abroad. A scout refines it before the report",
+  "networkHint": "Other clubs’ players are shown as an estimate: more accurate for your own division, a blind guess abroad. A scout refines it before the report",
   "transferHint": "A deal takes two steps: the fee with the club, then the contract with the player",
   "resultsEmpty": "Nobody matching these criteria is for sale",
   "more": "Show more ({count})",

@@ -2,7 +2,7 @@
   "importance.high": "high",
   "importance.medium": "medium",
   "goal.cup": "Domestic cup: reach the {stage}",
-  "goal.youth": "Youth: {target} matches by players aged {age} or under",
+  "goal.youth": "Youth: {target} appearances by players aged {age} or under",
   "goal.sales": "Finance: sell players for {amount}",
   "goal.wages": "Finance: keep the wage bill under {amount} a week",
   "goal.brand": "Brand: a player from {nation} in the squad",
@@ -16,7 +16,7 @@
   "goals.notYet": "not yet",
   "goals.title": "Board objectives",
   "goals.note": "Besides your league position, the board will judge these objectives at the end of the season: meeting one adds confidence, failing one costs it.",
-  "goals.empty": "The board hasn't set any extra objectives yet",
+  "goals.empty": "The board hasn’t set any extra objectives yet",
   "col.season": "Season",
   "col.decision": "Decision",
   "col.trust": "Confidence",
@@ -38,5 +38,5 @@
   "offers": "Job offers",
   "offersEmpty": "No other clubs are interested in you yet",
   "decisions": "Board decisions",
-  "decisionsEmpty": "The board hasn't made any decisions yet"
+  "decisionsEmpty": "The board hasn’t made any decisions yet"
 }

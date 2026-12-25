@@ -36,5 +36,7 @@
   "playoffCaption": "Play-off matches",
   "scorers": "Top scorers",
   "scorersCaption": "League top scorers",
-  "noGoals": "No goals yet"
+  "noGoals": "No goals yet",
+  "tab.table": "Table",
+  "col.form": "Form"
 }

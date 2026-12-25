@@ -12,5 +12,26 @@
   "playerOfMatch": "Player of the match",
   "ratingsCaption": "{club} player ratings",
   "feed": "Match feed, matchday {round}",
-  "noEvents": "The match passed without incident"
+  "noEvents": "The match passed without incident",
+  "feedButton": "Event feed",
+  "facts": "Match facts",
+  "fact.goals": "Goals",
+  "fact.cards": "Cards",
+  "fact.subs": "Substitutions",
+  "fact.injuries": "Injuries",
+  "col.marks": "In the match",
+  "assistsMark": {
+    "one": "{count} assist",
+    "other": "{count} assists"
+  },
+  "motm.goals": {
+    "one": "goal",
+    "other": "goals"
+  },
+  "motm.assists": {
+    "one": "assist",
+    "other": "assists"
+  },
+  "others": "Other matches",
+  "noOthers": "No other matches this matchday"
 }

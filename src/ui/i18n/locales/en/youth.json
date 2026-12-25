@@ -1,0 +1,14 @@
+{
+  "count": "{count} of {capacity} in the academy",
+  "nation": "Nation",
+  "canPromote": "Ready for promotion to the first team: his squad place and contract are arranged at once.",
+  "promoteAt": "Players can be promoted from age {age}; those not promoted leave the academy at 19.",
+  "emptySlot": "Empty slot",
+  "emptyNote": "Hire a scout to look for players aged 14–16 in the country you choose.",
+  "experienceNote": "potential of finds",
+  "judgementNote": "accuracy of ratings",
+  "missionOf": "Mission: {name}",
+  "missionNote": "Experience is the chance of finding a strong player; judgement is how accurate the potential is. Finds arrive in a report.",
+  "places": "academy places: {count} of {capacity}",
+  "findFacts": "{position} · {age} · OVR {ovr} · {scout} · decide by {date}"
+}

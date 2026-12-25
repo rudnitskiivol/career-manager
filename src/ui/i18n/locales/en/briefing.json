@@ -18,14 +18,14 @@
     "one": "{players} will drop out of the announced lineup and will be replaced automatically.",
     "other": "These players will drop out of the announced lineup: {players}. They will be replaced automatically."
   },
-  "notOptimal": "Your lineup is not optimal: Autopick is {gain} stronger. Ready to start: {players}.",
+  "notOptimal": "Your lineup is not optimal: Auto-pick is {gain} stronger. Ready to start: {players}.",
   "pledge": {
     "one": "Starting place promised: {player} — {starts} of {needed} starts, {count} round left.",
     "other": "Starting place promised: {player} — {starts} of {needed} starts, {count} rounds left."
   },
   "pledgeBurning": "{player} was promised a starting place but is not in the lineup: without a start this round the promise is broken.",
-  "pledgeWaits": "{player} can't play right now: the deadline for the promised place moves back a round.",
-  "autopick": "Autopick",
+  "pledgeWaits": "{player} can’t play right now: the deadline for the promised place moves back a round.",
+  "autopick": "Auto-pick",
   "own": "Your club",
   "opponent": "Opponent",
   "percent": "{value}%"

@@ -1,0 +1,21 @@
+{
+  "kicker": "{competition} · matchday {round} · {weekday}, {date}",
+  "vs": "VS",
+  "none": "No match today.",
+  "morale": "Team morale",
+  "moraleLevel.win": "high",
+  "moraleLevel.neutral": "steady",
+  "moraleLevel.loss": "low",
+  "absentInjury": {
+    "one": "{player} — injured, {count} day",
+    "other": "{player} — injured, {count} days"
+  },
+  "absentBan": {
+    "one": "{player} — suspended, {count} match",
+    "other": "{player} — suspended, {count} matches"
+  },
+  "line.attack": "Attack",
+  "line.midfield": "Midfield",
+  "line.defence": "Defence",
+  "play": "Play match"
+}

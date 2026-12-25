@@ -1,0 +1,50 @@
+{
+  "tab.squad": "Squad",
+  "tab.tactics": "Tactics",
+  "plate": "{name} · {position} · {rating}",
+  "injury": {
+    "one": "injured · {count} day",
+    "other": "injured · {count} days"
+  },
+  "ban": {
+    "one": "suspended · {count} match",
+    "other": "suspended · {count} matches"
+  },
+  "info.title": "Info",
+  "info.traits": "Traits",
+  "info.today": "Today",
+  "info.todayDiff": "{rating} ({diff} to OVR)",
+  "info.energy": "Energy",
+  "info.inSquad": "In the squad",
+  "info.starter": "starter",
+  "info.sub": "substitute",
+  "info.pledge": "Promise",
+  "info.pledgeValue": "{starts} of {needed} starts · rounds: {rounds}",
+  "info.positions": "Positions",
+  "pick": "Select / swap",
+  "editTactics": "Edit tactics",
+  "formation": "Formation",
+  "strength": "Strength",
+  "chemistry": "Chemistry",
+  "bench": "Substitutes",
+  "reserves": "Reserves",
+  "hint": "select two players to swap them",
+  "hintFrom": "choose who to swap with {name}",
+  "readiness": "Fitness {fitness}% · chemistry {chemistry}%",
+  "prevFormation": "Previous formation",
+  "nextFormation": "Next formation",
+  "counter": "{index} of {count}",
+  "placement": "{formation} lineup",
+  "fromPosition": "natural {position}",
+  "schemes": "Formations",
+  "schemesNote": "Team strength in each formation with the same eleven. Auto-pick will find the best players for a formation.",
+  "inScheme": "Squad in this formation",
+  "offPosition": "Out of position",
+  "offCount": {
+    "one": "{count} player",
+    "other": "{count} players"
+  },
+  "none": "none",
+  "unavailable": "Unavailable",
+  "offNote": "A player out of position loses rating: a little in an adjacent position, more in a distant one."
+}

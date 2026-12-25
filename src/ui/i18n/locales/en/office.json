@@ -1,0 +1,21 @@
+{
+  "security": "Job security",
+  "securityLevel.win": "Secure",
+  "securityLevel.draw": "In question",
+  "securityLevel.loss": "At risk",
+  "trustOf": "{trust} of {max}",
+  "seasonShort": "season {season}",
+  "fireNote": "If confidence drops below {trust}, the board will warn you first and then sack you.",
+  "mainGoal": "Main objective",
+  "mainNote": "Judged at the end of the season · high importance",
+  "notStarted": "season not started",
+  "onTrack": "on track",
+  "offTrack": "off track",
+  "euroGoal": "Continental cup objective",
+  "extraGoals": "Additional objectives",
+  "importance": "Importance: {importance} · ±{trust} confidence",
+  "goalMet": "met",
+  "record": "Played · W-D-L",
+  "recordValue": "{played} · {won}-{drawn}-{lost}",
+  "history": "Career history"
+}

@@ -1,0 +1,15 @@
+{
+  "tab.overview": "Overview",
+  "tab.log": "Transactions",
+  "tab.budget": "Budget",
+  "tile.profit": "Profit",
+  "tile.income": "Income",
+  "tile.expenses": "Expenses",
+  "thisSeason": "this season",
+  "byItem": "Income by source",
+  "share": "Share",
+  "perHomeGame": "Added to the budget per home match: {amount}",
+  "rate": "{wage} of weekly wages = {transfer} of transfer budget",
+  "amount": "Amount to move",
+  "amountNote": "= {transfer} of transfer budget"
+}

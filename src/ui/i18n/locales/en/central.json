@@ -1,0 +1,69 @@
+{
+  "when": "{weekday}, {date}",
+  "seasonOver": "All matchdays played",
+  "next": "Next match",
+  "noMatches": "No more matches this season",
+  "toMatch": "Go to match",
+  "simMenu": "Simulate",
+  "tasks": "Tasks",
+  "noTasks": "No tasks",
+  "taskCount": {
+    "one": "{count} task",
+    "other": "{count} tasks"
+  },
+  "task.injury": {
+    "one": "{player} is injured — back in {count} day",
+    "other": "{player} is injured — back in {count} days"
+  },
+  "task.ban": {
+    "one": "{player} is suspended for {count} match",
+    "other": "{player} is suspended for {count} matches"
+  },
+  "task.contract": "Renew contract: {player}",
+  "task.pledge": "Starting place promised: {player} — {starts} of {needed} starts",
+  "task.returned": "Fit again and stronger than a starter: {player}",
+  "task.pledgeLeft": {
+    "one": "{count} round",
+    "other": "{count} rounds"
+  },
+  "task.unread": {
+    "one": "{count} new letter",
+    "other": "{count} new letters"
+  },
+  "fullTable": "Full table",
+  "seasonCard": "Season",
+  "objective": "Board objective",
+  "clubs": "Clubs in the league",
+  "firstMatch": "First match",
+  "minute": "{minute}'",
+  "today": "Today",
+  "daysUnit": {
+    "one": "day",
+    "other": "days"
+  },
+  "matchWhen": "{date} · {venue}",
+  "home": "home",
+  "away": "away",
+  "placePoints": "{place} · {points}",
+  "points": {
+    "one": "{count} point",
+    "other": "{count} points"
+  },
+  "form": "Form: {form}",
+  "rounds": "{played} of {total}",
+  "notStarted": "before the first matchday",
+  "vs": "VS",
+  "jump": "Since you last stopped",
+  "jumpCount": {
+    "one": "{count} match",
+    "other": "{count} matches"
+  },
+  "jumpEarlier": {
+    "one": "and {count} earlier match — see the calendar",
+    "other": "and {count} earlier matches — see the calendar"
+  },
+  "jumpLapsed": {
+    "one": "{count} offer for a player lapsed without a reply",
+    "other": "{count} offers for players lapsed without a reply"
+  }
+}

@@ -19,5 +19,32 @@
   "formation": "Formation",
   "onPitch": "Lineup on pitch",
   "feed": "Match feed",
-  "noEvents": "No events yet"
+  "noEvents": "No events yet",
+  "pitch": "Pitch",
+  "info": "{competition} · matchday {round}",
+  "state.running": "Simulating",
+  "state.paused": "Paused",
+  "sideTitle": "Stats and feed",
+  "tab.stats": "Stats",
+  "tab.feed": "Events",
+  "stat.possession": "Possession",
+  "stat.shots": "Shots",
+  "stat.yellow-card": "Yellow cards",
+  "stat.red-card": "Red cards",
+  "stat.substitution": "Substitutions",
+  "last": "Latest",
+  "eventText": "{event} — {player} ({club})",
+  "speedButton": "Speed ×{value}",
+  "subsTitle": "Subs and tactics",
+  "onPitchTitle": "On the pitch",
+  "benchTitle": "Bench",
+  "benchEmpty": "The bench is empty",
+  "subDo": "Substitute",
+  "subPair": "Substitute: {out} → {in}",
+  "subsLeftValue": {
+    "one": "{count} sub left",
+    "other": "{count} subs left"
+  },
+  "resume": "Resume match",
+  "subText": "substitution ({club}): {out} → {in}"
 }
