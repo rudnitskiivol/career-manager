@@ -23,7 +23,7 @@ import { canonicalJson, parseJson } from './json.ts';
 import { readInt, readLiveSnapshot, readObject, readSeasonState, readString } from './validate.ts';
 
 /** Версия схемы сейва. Растёт на единицу вместе с новой миграцией. */
-export const SAVE_VERSION = 35;
+export const SAVE_VERSION = 36;
 
 /** Всё, что нужно, чтобы продолжить карьеру: seed, клуб игрока и сезон. */
 export interface SaveGame {
@@ -520,6 +520,19 @@ function addPressQuestions(data: SaveData): SaveData {
   return { ...data, season: { ...season, conferences } };
 }
 
+/**
+ * v36: в живом матче плановые замены делает тренер. Начатый раньше матч шёл с
+ * помощником — он доигрывается с ним же, иначе повтор разошёлся бы с сыгранным.
+ */
+function addLiveAssistant(data: SaveData): SaveData {
+  if (data.live === undefined) {
+    return data;
+  }
+  const live = data.live as SaveData;
+  const moves = Array.isArray(live.moves) ? (live.moves as readonly unknown[]) : [];
+  return { ...data, live: { ...live, moves: [{ kind: 'assistant', minute: 0 }, ...moves] } };
+}
+
 export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addTransfers,
   addSeasonHistory,
@@ -555,6 +568,7 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
   addBlockedOffers,
   addHaggle,
   addPressQuestions,
+  addLiveAssistant,
 ];
 
 /** Текст сейва: ключи по алфавиту, поэтому файл побайтово одинаков на всех платформах. */

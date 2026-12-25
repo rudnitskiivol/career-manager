@@ -3,7 +3,8 @@ import datasetJson from '../../../data/leagues/default.json';
 import { parseLeagueDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
 import { fixturesOfRound, generateSchedule } from '../league/schedule.ts';
-import { simulateFixtureReports } from '../match/minutes.ts';
+import { cloneMatch, playMinute, simulateFixtureReports } from '../match/minutes.ts';
+import { RATING_BASE } from '../match/ratings.ts';
 import { createRng } from '../random/rng.ts';
 import type { Club } from '../model/types.ts';
 import {
@@ -24,8 +25,11 @@ import {
   applyLiveRound,
   finishLive,
   isLiveFinished,
+  liveAssistant,
   liveBench,
   liveOpponentSlots,
+  liveRatings,
+  liveShots,
   liveSlots,
   liveSnapshot,
   liveStats,
@@ -221,7 +225,7 @@ describe('живой матч тура', () => {
       expect(live.match.minute).toBe(minute);
     }
     expect(isLiveFinished(live)).toBe(true);
-    expect(live).toEqual(finishLive(started));
+    expect(live).toEqual(advanceLive(started, 90));
   });
 
   it('замена выводит выбранного запасного и расходует лимит', () => {
@@ -232,6 +236,60 @@ describe('живой матч тура', () => {
     expect(liveSlots(after)[10]?.player.id).toBe(incoming?.id);
     expect(liveBench(after)).toHaveLength(liveBench(live).length - 1);
     expect(liveSlots(live)[10]?.player.id).not.toBe(incoming?.id);
+  });
+
+  it('плановые замены своей команды делает только тренер, досимуляция отдаёт их помощнику', () => {
+    // Туры подряд: в каком-то из них помощник непременно нашёл бы кого сменить.
+    let season = fresh;
+    let assisted = 0;
+    let rivals = 0;
+    for (let round = 0; round < 6; round += 1) {
+      const start = startLiveRound(season) as LiveRound;
+      const own = (live: LiveRound) =>
+        live.match.events.filter((event) => event.kind === 'substitution' && event.clubId === season.managedClubId);
+      const manual = advanceLive(start, 90);
+      const injured = manual.match.events.filter((event) => event.kind === 'injury').map((event) => event.playerId);
+      expect(own(manual).every((event) => injured.includes(event.replacedId ?? ''))).toBe(true);
+      assisted += own(finishLive(start)).length;
+      rivals += manual.match.events.filter((event) => event.kind === 'substitution').length - own(manual).length;
+      season = playRound(season);
+    }
+    expect(assisted).toBeGreaterThan(0);
+    expect(rivals).toBeGreaterThan(0);
+  });
+
+  it('помощник с первой минуты — тот же матч, что без вмешательства тренера', () => {
+    const live = restoreLive(fresh, { ...liveSnapshot(started), minute: 90, moves: [{ kind: 'assistant', minute: 0 }] });
+    const plain = cloneMatch({ ...started.match, manualSubs: undefined });
+    const rng = createRng(started.rngState);
+    while (plain.minute < 90) playMinute(plain, rng);
+    expect(live?.match).toEqual(plain);
+  });
+
+  it('снимок помнит, с какой минуты заменами занялся помощник', () => {
+    const live = advanceLive(liveAssistant(advanceLive(started, 65)), 10);
+    expect(restoreLive(fresh, liveSnapshot(live))).toEqual(live);
+  });
+
+  it('оценки по ходу матча к свистку совпадают с итоговыми', () => {
+    const live = finishLive(started);
+    const now = liveRatings(live);
+    const played = applyLiveRound(fresh, live).fixtures.find((fixture) => fixture.id === live.fixtureId);
+    for (const slot of [...liveSlots(live), ...liveOpponentSlots(live)]) {
+      expect(now.get(slot.player.id)).toBe(
+        played?.ratings?.find((one) => one.playerId === slot.player.id)?.rating,
+      );
+    }
+    expect(liveRatings(started).get(liveSlots(started)[0]?.player.id ?? '')).toBe(RATING_BASE);
+  });
+
+  it('удары ленты сходятся со статистикой и голами', () => {
+    const live = finishLive(started);
+    const shots = liveShots(live);
+    const stats = liveStats(live);
+    expect(shots).toHaveLength(stats.homeShots + stats.awayShots);
+    expect(shots.filter((shot) => shot.outcome === 'goal')).toHaveLength(live.match.homeGoals + live.match.awayGoals);
+    expect(stats.homeOnTarget).toBeLessThanOrEqual(stats.homeShots);
   });
 
   it('статистика по ходу матча растёт к финалу и совпадает с итогом тура', () => {

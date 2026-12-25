@@ -855,6 +855,9 @@ function readLiveMove(value: unknown, path: string): LiveMove {
       formationId: readEnum(source.formationId, FORMATION_IDS, `${path}.formationId`),
     };
   }
+  if (kind === 'assistant') {
+    return { kind, minute };
+  }
   return {
     kind,
     minute,

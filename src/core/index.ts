@@ -404,6 +404,8 @@ export {
   STOP_REASONS,
   toMatchDay,
 } from './season/day.ts';
+export type { ShotOutcome, StoryShot } from './match/story.ts';
+export { MAX_PRESSURE, minuteAttack } from './match/story.ts';
 export type { LiveMove, LiveMoveKind, LiveRound, LiveSnapshot, LiveStats } from './season/live.ts';
 export {
   advanceLive,
@@ -411,11 +413,15 @@ export {
   finishLive,
   isLiveFinished,
   LIVE_MOVE_KINDS,
+  liveAssistant,
   liveBench,
   liveFixtureOf,
   liveFormation,
   liveFormationId,
   liveOpponentSlots,
+  livePressure,
+  liveRatings,
+  liveShots,
   liveSlots,
   liveSnapshot,
   liveStats,

@@ -7,6 +7,7 @@ import { playRound, playSeason } from '../season/day.ts';
 import type { LiveRound } from '../season/live.ts';
 import {
   advanceLive,
+  liveAssistant,
   liveSnapshot,
   liveSubstitute,
   restoreLive,
@@ -82,6 +83,16 @@ describe('serializeSave и parseSave', () => {
     const loaded = parseSave(serializeSave(saved));
     expect(loaded.live).toEqual(liveSnapshot(live));
     expect(restoreLive(loaded.season, loaded.live as NonNullable<SaveGame['live']>)).toEqual(live);
+  });
+
+  it('матч, начатый до версии 36, доигрывается с помощником', () => {
+    const start = startLiveRound(midSeason.season) as LiveRound;
+    const old = JSON.parse(serializeSave({ ...midSeason, live: { ...liveSnapshot(start), minute: 75 } })) as SaveData;
+    const loaded = parseSave(canonicalJson({ ...old, version: 35 }));
+    expect(loaded.live?.moves).toEqual([{ kind: 'assistant', minute: 0 }]);
+    expect(restoreLive(loaded.season, loaded.live as NonNullable<SaveGame['live']>)).toEqual(
+      advanceLive(liveAssistant(start), 75),
+    );
   });
 
   it('сейв без живого матча остаётся без поля live', () => {

@@ -5,10 +5,13 @@
  * он не тратит поток сезона — остальные матчи тура считаются так же, как при
  * быстрой симуляции.
  */
-import type { Club, ClubId, Fixture, FixtureId, FormationId, Player } from '../model/types.ts';
+import type { Club, ClubId, Fixture, FixtureId, FormationId, Player, PlayerId } from '../model/types.ts';
 import { createRng, seedFromString } from '../random/rng.ts';
 import { formationById } from '../tactics/formations.ts';
 import type { PitchSlot, RunningMatch } from '../match/minutes.ts';
+import { matchRatings } from '../match/ratings.ts';
+import type { StoryShot } from '../match/story.ts';
+import { matchPossession, matchPressure, matchStory } from '../match/story.ts';
 import {
   beginMatch,
   benchOf,
@@ -39,14 +42,18 @@ export interface LiveRound {
   readonly moves: readonly LiveMove[];
 }
 
-export const LIVE_MOVE_KINDS = ['sub', 'formation'] as const;
+export const LIVE_MOVE_KINDS = ['sub', 'formation', 'assistant'] as const;
 
 export type LiveMoveKind = (typeof LIVE_MOVE_KINDS)[number];
 
-/** Замена или перестройка в управляемой команде на указанной минуте. */
+/**
+ * Замена, перестройка или передача замен помощнику на указанной минуте. Живой
+ * матч начинается без помощника: плановые замены делает только тренер.
+ */
 export type LiveMove =
   | { readonly kind: 'sub'; readonly minute: number; readonly slot: number; readonly benchIndex: number }
-  | { readonly kind: 'formation'; readonly minute: number; readonly formationId: FormationId };
+  | { readonly kind: 'formation'; readonly minute: number; readonly formationId: FormationId }
+  | { readonly kind: 'assistant'; readonly minute: number };
 
 /**
  * Живой матч в сейве: сам матч не сериализуется. Состояние выводится из сезона,
@@ -84,13 +91,14 @@ export function startLiveRound(state: SeasonState): LiveRound | undefined {
   if (home === undefined || away === undefined) {
     return undefined;
   }
+  const managedHome = fixture.homeId === state.managedClubId;
   return {
     fixtureId: fixture.id,
     homeId: fixture.homeId,
     awayId: fixture.awayId,
-    managedHome: fixture.homeId === state.managedClubId,
+    managedHome,
     rngState: seedFromString(`${matchDay.rngState}:${fixture.id}`),
-    match: beginMatch(matchSideOf(home), matchSideOf(away)),
+    match: { ...beginMatch(matchSideOf(home), matchSideOf(away)), manualSubs: managedHome ? 'home' : 'away' },
     moves: [],
   };
 }
@@ -112,9 +120,21 @@ export function advanceLive(live: LiveRound, minutes = 1): LiveRound {
   return { ...live, rngState: rng.getState(), match };
 }
 
-/** Доигрывает матч до финального свистка. */
+/** Плановые замены передаются помощнику до конца матча. */
+export function liveAssistant(live: LiveRound): LiveRound {
+  if (live.match.manualSubs === undefined) {
+    return live;
+  }
+  const move: LiveMove = { kind: 'assistant', minute: live.match.minute };
+  return { ...live, match: { ...cloneMatch(live.match), manualSubs: undefined }, moves: [...live.moves, move] };
+}
+
+/** Доигрывает матч до финального свистка; без тренера у поля замены делает помощник. */
 export function finishLive(live: LiveRound): LiveRound {
-  return advanceLive(live, MINUTES_PER_MATCH - live.match.minute);
+  if (isLiveFinished(live)) {
+    return live;
+  }
+  return advanceLive(liveAssistant(live), MINUTES_PER_MATCH - live.match.minute);
 }
 
 /** Замена в управляемой команде; невозможная замена возвращает матч как был. */
@@ -155,17 +175,46 @@ export function liveOpponentSlots(live: LiveRound): PitchSlot[] {
   return pitchSlots(live.match, !live.managedHome);
 }
 
-/** Статистика по ходу матча для табло: удары и владение хозяев. */
+/** Удары матча с исходами: для ленты, статистики и показа на поле. */
+export function liveShots(live: LiveRound): StoryShot[] {
+  return matchStory(live.fixtureId, live.match);
+}
+
+/** Давление по сыгранным минутам: плюс — хозяева, минус — гости. */
+export function livePressure(live: LiveRound): number[] {
+  return matchPressure(live.fixtureId, live.match);
+}
+
+/** Оценки игроков на поле на текущую минуту — по той же формуле, что и после матча. */
+export function liveRatings(live: LiveRound): ReadonlyMap<PlayerId, number> {
+  const players = [...pitchSlots(live.match, true), ...pitchSlots(live.match, false)].map((slot) => slot.player);
+  const positions = new Map(players.map((player) => [player.id, player.position]));
+  return new Map(
+    matchRatings(endMatch(live.match), live.homeId, (id) => positions.get(id)).map((one) => [one.playerId, one.rating]),
+  );
+}
+
+/** Статистика по ходу матча для табло: удары, удары в створ и владение хозяев. */
 export interface LiveStats {
   readonly homeShots: number;
   readonly awayShots: number;
+  readonly homeOnTarget: number;
+  readonly awayOnTarget: number;
   readonly homePossession: number;
 }
 
 export function liveStats(live: LiveRound): LiveStats {
-  // Итог матча считается без мутации состояния: его же формулы — и на середине.
-  const report = endMatch(live.match);
-  return { homeShots: report.homeShots, awayShots: report.awayShots, homePossession: report.homePossession };
+  const shots = liveShots(live);
+  const count = (clubId: ClubId, onTarget: boolean) =>
+    shots.filter((shot) => shot.clubId === clubId && (!onTarget || shot.outcome === 'goal' || shot.outcome === 'saved'))
+      .length;
+  return {
+    homeShots: count(live.homeId, false),
+    awayShots: count(live.awayId, false),
+    homeOnTarget: count(live.homeId, true),
+    awayOnTarget: count(live.awayId, true),
+    homePossession: matchPossession(live.fixtureId, live.match),
+  };
 }
 
 export function liveSubsLeft(live: LiveRound): number {
@@ -206,10 +255,17 @@ export function restoreLive(state: SeasonState, snapshot: LiveSnapshot): LiveRou
       if (move.minute !== minute) {
         continue;
       }
-      live =
-        move.kind === 'sub'
-          ? liveSubstitute(live, move.slot, move.benchIndex)
-          : liveFormation(live, move.formationId);
+      switch (move.kind) {
+        case 'sub':
+          live = liveSubstitute(live, move.slot, move.benchIndex);
+          break;
+        case 'formation':
+          live = liveFormation(live, move.formationId);
+          break;
+        case 'assistant':
+          live = liveAssistant(live);
+          break;
+      }
     }
     if (minute < snapshot.minute) {
       live = advanceLive(live);

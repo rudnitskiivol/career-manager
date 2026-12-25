@@ -482,20 +482,28 @@ function rollInjury(side: SideState, minute: number, rng: Rng): MatchEvent[] {
   return [injuryEvent];
 }
 
-function statsOf(side: SideState): PlayerMatchStats[] {
+function statsOf(side: SideState, minute: number): PlayerMatchStats[] {
   const rows = [...side.finished];
   for (let i = 0; i < side.slots.length; i += 1) {
     const player = side.slots[i] as Player;
     rows.push({
       playerId: player.id,
       clubId: side.clubId,
-      minutes: MINUTES_PER_MATCH - (side.enteredAt[i] as number),
+      minutes: minute - (side.enteredAt[i] as number),
       shots: side.shots[i] as number,
       goals: side.goals[i] as number,
       assists: side.assists[i] as number,
     });
   }
   return rows;
+}
+
+/** Удар по воротам: чем он кончился, кроме гола, движку не важно (`match/story.ts`). */
+export interface MatchShot {
+  readonly minute: number;
+  readonly clubId: ClubId;
+  readonly playerId: PlayerId;
+  readonly goal: boolean;
 }
 
 /**
@@ -508,6 +516,10 @@ export interface RunningMatch {
   readonly kickoffHome: TeamStrength;
   readonly kickoffAway: TeamStrength;
   readonly events: MatchEvent[];
+  /** Все удары матча, включая голы: в сейв не попадают, лента живого матча их показывает. */
+  readonly shots: MatchShot[];
+  /** Сторона, чей тренер меняет сам: плановых замен помощника у неё нет. */
+  readonly manualSubs: 'home' | 'away' | undefined;
   /** Сыгранных минут: 0 до начального свистка, MINUTES_PER_MATCH после финального. */
   minute: number;
   homeGoals: number;
@@ -525,6 +537,8 @@ export function beginMatch(home0: MatchSide, away0: MatchSide, neutral = false):
     kickoffHome: ratingsStrength(home.ratings, home.formation),
     kickoffAway: ratingsStrength(away.ratings, away.formation),
     events: [],
+    shots: [],
+    manualSubs: undefined,
     minute: 0,
     homeGoals: 0,
     awayGoals: 0,
@@ -561,7 +575,9 @@ function attack(match: RunningMatch, home: boolean, rng: Rng): void {
     MIN_CONVERSION,
     MAX_CONVERSION,
   );
-  if (rng.nextInt(1, 10_000) > conversion) {
+  const goal = rng.nextInt(1, 10_000) <= conversion;
+  match.shots.push({ minute: match.minute, clubId: side.clubId, playerId: shooter.id, goal });
+  if (!goal) {
     return;
   }
 
@@ -599,6 +615,9 @@ function attack(match: RunningMatch, home: boolean, rng: Rng): void {
 }
 
 function trySub(match: RunningMatch, home: boolean): void {
+  if (match.manualSubs === (home ? 'home' : 'away')) {
+    return;
+  }
   const event = substitute(sideOf(match, home), match.minute);
   if (event !== undefined) {
     record(match, event);
@@ -655,10 +674,10 @@ export function playMinute(match: RunningMatch, rng: Rng): void {
   }
 }
 
-/** Итог матча после финального свистка: счёт, лента, статистика игроков. */
+/** Итог матча на текущую минуту — после финального свистка окончательный: счёт, лента, статистика игроков. */
 export function endMatch(match: RunningMatch): MatchReport {
-  const homeStats = statsOf(match.home);
-  const awayStats = statsOf(match.away);
+  const homeStats = statsOf(match.home, match.minute);
+  const awayStats = statsOf(match.away, match.minute);
   const midfieldTotal = match.kickoffHome.midfield + match.kickoffAway.midfield;
   return {
     result: { homeGoals: match.homeGoals, awayGoals: match.awayGoals },
@@ -696,6 +715,7 @@ export function cloneMatch(match: RunningMatch): RunningMatch {
     home: cloneSide(match.home),
     away: cloneSide(match.away),
     events: [...match.events],
+    shots: [...match.shots],
   };
 }
 
