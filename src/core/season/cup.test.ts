@@ -5,7 +5,7 @@ import { generateLeague } from '../model/generate.ts';
 import { runOffseason } from '../offseason/offseason.ts';
 import { createRng } from '../random/rng.ts';
 import { calendarDate, seasonEndDay, seasonStartDay, WEDNESDAY, weekday } from '../time/date.ts';
-import { cupRoundDates, cupRounds, drawCup, nextCupTie } from './cup.ts';
+import { cupRoundDates, cupRounds, cupStanding, drawCup, nextCupTie } from './cup.ts';
 import { advanceDay, continueToStop, playSeason } from './day.ts';
 import type { CupState } from './cup.ts';
 import type { SeasonState } from './season.ts';
@@ -32,6 +32,27 @@ function wholeSeason(state: SeasonState): SeasonState {
 }
 
 const finished = wholeSeason(createSeason(league, 2026));
+
+describe('положение клуба в кубке', () => {
+  it('до первого раунда никто не выбыл: пара назначена или клуб ждёт жребия', () => {
+    const cup = cupOf(createSeason(league, 2026));
+    const entrants = [...cup.byes, ...cup.ties.flatMap((tie) => [tie.homeId, tie.awayId])];
+    expect(cup.byes.length).toBeGreaterThan(0);
+    for (const id of cup.byes) expect(cupStanding(cup, id)).toEqual({ state: 'waiting' });
+    for (const id of entrants.filter((one) => !cup.byes.includes(one))) {
+      expect(cupStanding(cup, id)).toEqual({ state: 'playing', round: 1 });
+    }
+    expect(cupStanding(cup, 'нет такого клуба')).toEqual({ state: 'absent' });
+  });
+
+  it('после финала один победитель, остальные участники выбыли', () => {
+    const cup = cupOf(finished);
+    const entrants = new Set(cup.ties.flatMap((tie) => [tie.homeId, tie.awayId]));
+    const states = [...entrants].map((id) => cupStanding(cup, id).state);
+    expect(states.filter((state) => state === 'winner')).toHaveLength(1);
+    expect(states.filter((state) => state === 'out')).toHaveLength(entrants.size - 1);
+  });
+});
 
 describe('сетка кубка', () => {
   it('20 клубов — пять раундов: предварительный, 1/8, 1/4, 1/2, финал', () => {

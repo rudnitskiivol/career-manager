@@ -291,6 +291,30 @@ export function nextCupTie(cup: CupState, clubId: ClubId): CupTie | undefined {
   );
 }
 
+export type CupStanding =
+  | { readonly state: 'absent' | 'waiting' | 'out' | 'winner' }
+  | { readonly state: 'playing'; readonly round: number };
+
+/**
+ * Где клуб в кубке: ждёт назначенной пары, свободен от раунда и ждёт жребия,
+ * выбыл, взял трофей или не участвует. Нет пары — ещё не вылет: первый раунд
+ * многие пропускают.
+ */
+export function cupStanding(cup: CupState, clubId: ClubId): CupStanding {
+  if (cup.winnerId === clubId) {
+    return { state: 'winner' };
+  }
+  const tie = nextCupTie(cup, clubId);
+  if (tie !== undefined) {
+    return { state: 'playing', round: tie.round };
+  }
+  const own = cup.ties.filter((one) => one.homeId === clubId || one.awayId === clubId);
+  if (own.some((one) => one.winnerId !== clubId)) {
+    return { state: 'out' };
+  }
+  return { state: own.length > 0 || cup.byes.includes(clubId) ? 'waiting' : 'absent' };
+}
+
 /**
  * Письма о кубке клубу тренера: итог его пары сегодня и соперник следующего
  * раунда, если жребий уже брошен.

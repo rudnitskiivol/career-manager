@@ -348,11 +348,12 @@ export {
   unreadCount,
 } from './season/mail.ts';
 export { applyMatchMorale, CORE_PLAYERS, corePlayers, MORALE_CALM } from './season/morale.ts';
-export type { CupDay, CupKind, CupState, CupTie, PenaltyScore } from './season/cup.ts';
+export type { CupDay, CupKind, CupStanding, CupState, CupTie, PenaltyScore } from './season/cup.ts';
 export {
   CUP_KINDS,
   cupRoundDates,
   cupRounds,
+  cupStanding,
   drawCup,
   EMPTY_CUP,
   nextCupTie,
