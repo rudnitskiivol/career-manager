@@ -24,7 +24,7 @@ import { padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
 import { useScreenActions } from '../state/layers.ts';
 import type { Target } from './TransferResultsScreen.tsx';
-import { MarketNotes, TargetSide } from './TransferResultsScreen.tsx';
+import { joinOf, MarketNotes, TargetSide } from './TransferResultsScreen.tsx';
 
 type HubTab = 'shortlist' | 'talks' | 'incoming' | 'history';
 const TABS: readonly HubTab[] = ['shortlist', 'talks', 'incoming', 'history'];
@@ -125,7 +125,8 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
   const talk = season.transfer.talks.find((one) => one.playerId === playerId);
   const offer = season.transfer.incoming.find((one) => one.id === current?.id);
   const own = current?.target.club?.id === clubId;
-  const available = current !== undefined && !own && onMarket.has(current.target.player.id);
+  const available =
+    current !== undefined && !own && onMarket.has(current.target.player.id) && joinOf(season, current.target) === 'any';
   const scouted = scouts.some((scout) => scout.playerId === playerId);
   const canScout =
     current !== undefined && !own && freeScout !== undefined && !scouted && current.target.estimate.pct < FULL_KNOWLEDGE;

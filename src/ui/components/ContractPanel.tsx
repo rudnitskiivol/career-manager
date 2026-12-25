@@ -171,6 +171,8 @@ function Terms({
   const blocked = isRenewalBlocked(talk, game.season.date);
   const left = TALK_PATIENCE - (talk?.rounds ?? 0);
   const submitLabel = t(`contract.submit.${kind}`);
+  // При продлении нынешняя зарплата уже в ведомости: свободно место вместе с ней.
+  const room = buyer.budget.wage + (kind === 'renew' ? player.contract.wage : 0);
   const submit = () => game.submitContract({ wage, years, role, bonus, ...(withClause ? { releaseClause: clause } : {}) });
   const pickRole = (step: number) => {
     const next = roles[(roles.indexOf(role) + step + roles.length) % roles.length] ?? role;
@@ -252,7 +254,7 @@ function Terms({
                   onNext={() => pickRole(1)}
                   disabled={roles.length <= 1}
                 />
-                <MoneyRow label={t('contract.wage')} value={wage} step={500} onChange={setWage} />
+                <MoneyRow label={t('contract.wage')} note={t('contract.wageRoom', { amount: money(room) })} value={wage} step={500} onChange={setWage} />
                 <ValueRow
                   label={t('contract.years')}
                   note={t('contract.yearsNote')}

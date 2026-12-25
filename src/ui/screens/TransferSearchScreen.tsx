@@ -15,7 +15,7 @@ import { padAction } from '../state/actions.ts';
 import type { GameApi } from '../state/game.ts';
 import { useScreenActions } from '../state/layers.ts';
 import type { SearchState } from '../state/search.ts';
-import { freeAgentsFor, marketFilter, resetSearch, setSearch, useSearch } from '../state/search.ts';
+import { freeAgentsFor, marketFilter, resetSearch, SEARCH_STATUSES, setSearch, useSearch } from '../state/search.ts';
 
 /** Возраст парами «от–до»: как готовые диапазоны фильтра FC. */
 const AGES: readonly (readonly [number | undefined, number | undefined])[] = [
@@ -116,7 +116,7 @@ function ageLong(search: SearchState): string {
 export function filterSummary(search: SearchState): string[] {
   const age = ageShort(search);
   return [
-    ...(search.status === 'free' ? [tr('market.status.free')] : []),
+    ...(search.status === 'willing' ? [] : [tr(`market.status.${search.status}`)]),
     ...(search.position === undefined ? [] : [positionLabel(search.position)]),
     ...(age === undefined ? [] : [age]),
     ...(search.minOverall === undefined ? [] : [tr('market.overallSummary', { value: search.minOverall })]),
@@ -244,8 +244,8 @@ export function TransferSearchScreen({ game }: { readonly game: GameApi }): Reac
           label={t('market.filter.status')}
           glyph="⇄"
           value={t(`market.status.${search.status}`)}
-          active={search.status !== 'market'}
-          onStep={() => setSearch({ status: search.status === 'market' ? 'free' : 'market' })}
+          active={search.status !== 'willing'}
+          onStep={(step) => setSearch({ status: cycle(SEARCH_STATUSES, SEARCH_STATUSES.indexOf(search.status), step) })}
         />
       </section>
       <div className="market__bar">

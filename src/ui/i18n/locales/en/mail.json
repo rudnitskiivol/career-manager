@@ -25,5 +25,6 @@
   "sender.player": "Player",
   "sender.otherClub": "{club} Board",
   "sender.news": "Transfer News",
-  "goTo": "Go to: {screen}"
+  "goTo": "Go to: {screen}",
+  "goToPlayer": "Open player"
 }

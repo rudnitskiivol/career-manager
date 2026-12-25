@@ -154,6 +154,7 @@ function Steps({
     setSellOn(options[(index + step + options.length) % options.length] ?? 0);
   };
 
+  const room = t('contract.wageRoom', { amount: money(buyer.budget.wage) });
   const note = game.talkNote;
   const tone = blocked ? 'loss' : note === '' ? undefined : stage === 'player' ? 'win' : 'draw';
 
@@ -261,7 +262,7 @@ function Steps({
                 onNext={() => pickRole(1)}
                 disabled={roles.length <= 1}
               />
-              <MoneyRow label={t('contract.wage')} value={wage} step={500} onChange={setWage} />
+              <MoneyRow label={t('contract.wage')} note={room} value={wage} step={500} onChange={setWage} />
               {kind === 'buy' && (
                 <ValueRow
                   label={t('contract.years')}
@@ -333,6 +334,16 @@ function Steps({
               </b>
             </span>
           )}
+          {/* Запрос по зарплате известен заранее: незачем торговаться за того, кого не потянет ведомость. */}
+          {stage === 'club' && !blocked && (
+            <span className="prow" data-testid="talk-wage-demand">
+              <span className="mut">{t('contract.wageAhead')}</span>
+              <b className={demand > buyer.budget.wage ? 'bad' : undefined}>
+                {t('contract.perWeek', { amount: money(demand) })}
+              </b>
+            </span>
+          )}
+          {stage === 'club' && !blocked && <span className="mut">{room}</span>}
           {stage === 'player' && (
             <>
               <span className="prow">

@@ -187,5 +187,6 @@
   },
   "transfer-news.top": "Главная — {player}: из {from} в {to} за {fee}.",
   "transfer-news.topLoan": "Главная — {player}: из {from} в {to} в аренду.",
-  "transfer-news.loan": "аренда"
+  "transfer-news.loan": "аренда",
+  "scout-player.bodyRated": "Скаут закончил отчёт: {player} — сила {overall}. Потенциал, атрибуты и готовность перейти — в карточке игрока."
 }

@@ -7,7 +7,7 @@
  * Быстрая симуляция `playRound` — это те же шаги дня до дня тура и его матчи,
  * поэтому один и тот же сезон получается при любом способе прохождения.
  */
-import type { Club, League, PlayerId } from '../model/types.ts';
+import type { Club, League, Player, PlayerId } from '../model/types.ts';
 import { developmentDay, recoveryShares } from '../development/development.ts';
 import { applyMatchIntegration, integrationDay } from '../chemistry/chemistry.ts';
 import { announceRetirements, retirementDay } from '../offseason/retirement.ts';
@@ -193,10 +193,13 @@ export function advanceDay(state: SeasonState, rules: StopRules = DEFAULT_STOP_R
   );
   const managed = pressed.season.world.clubs.find((club) => club.id === state.managedClubId);
   const trained = managed === undefined ? undefined : developmentDay(managed.squad, pressed.season.development);
-  const owners = new Map(
+  const owners = new Map<PlayerId, { readonly club?: Club; readonly player: Player }>(
     network.reports.length === 0
       ? []
-      : pressed.season.world.clubs.flatMap((club) => club.squad.map((one) => [one.id, { club, player: one }] as const)),
+      : [
+          ...pressed.season.world.clubs.flatMap((club) => club.squad.map((one) => [one.id, { club, player: one }] as const)),
+          ...pressed.season.freeAgents.map(({ player }) => [player.id, { player }] as const),
+        ],
   );
   const drafts = [
     ...dayLetters(state, pressed.season),
@@ -212,7 +215,9 @@ export function advanceDay(state: SeasonState, rules: StopRules = DEFAULT_STOP_R
       kind: 'scout-player' as const,
       playerId,
       playerName: owners.get(playerId)?.player.name ?? playerId,
-      clubId: owners.get(playerId)?.club.id ?? '',
+      clubId: owners.get(playerId)?.club?.id ?? '',
+      // Рейтинг — главное в отчёте: письмо называет его сразу.
+      value: owners.get(playerId)?.player.overall ?? 0,
     })),
     ...(expiringCount > 0
       ? [{ day: date, kind: 'contracts-expiring' as const, clubId: state.managedClubId, value: expiringCount }]

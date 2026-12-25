@@ -754,6 +754,53 @@ test('покупка идёт через торг с клубом и контр�
   await shot(page, info, 'transfers');
 });
 
+test('поиск скрывает тех, кто не пойдёт, а отчёт скаута ведёт к игроку', async ({ page }, info) => {
+  // Ashford — сильнейший клуб мира: отказники видны слабому, поэтому клуб — последний во втором дивизионе.
+  await page.keyboard.press('Escape');
+  await page.getByTestId('pause-menu').getByRole('button', { name: 'Выйти в главное меню' }).click();
+  await page.getByRole('button', { name: /Новая карьера/ }).click();
+  await page.getByRole('button', { name: /^Второй дивизион/ }).click();
+  await page.getByRole('group', { name: 'Клубы лиги' }).getByRole('button').last().click();
+  await page.getByRole('button', { name: 'Выбрать клуб' }).click();
+  await page.getByRole('button', { name: 'Начать карьеру' }).click();
+
+  await open(page, 'Трансферы');
+  const count = async () => Number(await page.getByTestId('search-count').textContent());
+  const willing = await count();
+  await pickFilter(page, 'Статус', 'Все игроки');
+  expect(await count()).toBeGreaterThan(willing);
+  await page.getByRole('button', { name: 'Найти', exact: true }).click();
+  const refused = page.locator('.pc[data-refuses]').first();
+  await refused.click();
+  const side = page.getByRole('complementary', { name: 'Выбранный игрок' });
+  await expect(side.getByTestId('target-join')).toContainText('нет, клуб слабее');
+  await expect(side.getByRole('button', { name: 'Переговоры', exact: true })).toBeDisabled();
+  await shot(page, info, 'transfer-refuses');
+
+  // Готовый перейти: скаут, письмо с рейтингом и сразу к игроку.
+  await open(page, 'Скауты рынка');
+  await page.getByRole('button', { name: /^Нанять скаута рынка уровня 1/ }).click();
+  await open(page, 'Трансферы');
+  await page.getByRole('button', { name: 'Сбросить' }).click();
+  await page.getByRole('button', { name: 'Найти', exact: true }).click();
+  await expect(side.getByTestId('target-join')).toHaveAttribute('data-join', /any|loan/);
+  await side.getByRole('button', { name: 'Скаут' }).click();
+  const letters = page.getByRole('list', { name: 'Письма' });
+  const report = letters.getByRole('button', { name: /Отчёт скаута:/ });
+  for (let step = 0; step < 12; step += 1) {
+    await open(page, 'Почта');
+    if (await report.isVisible()) break;
+    await open(page, 'Хаб');
+    if (await matchDayButton(page).isVisible()) await quickSim(page);
+    else await page.getByRole('button', { name: 'Продолжить' }).click();
+  }
+  await report.click();
+  await expect(page.getByRole('article', { name: 'Письмо' })).toContainText(/сила \d+/);
+  await page.getByTestId('letter-link').click();
+  await expect(side.getByTestId('target-knowledge')).toContainText('100');
+  await shot(page, info, 'scout-report-player');
+});
+
 test('новичок из-за границы приходит несыгранным и вживается по ходу туров', async ({ page }, info) => {
   await open(page, 'Трансферы');
   await pickFilter(page, 'Цена до', 'В пределах бюджета');

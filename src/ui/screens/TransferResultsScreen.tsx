@@ -4,7 +4,7 @@
  * Свободные агенты — тот же экран со статусом «свободные агенты».
  */
 import { useState } from 'react';
-import type { Club, Estimate, FreeAgent, MarketEntry, MarketSort, Player } from '@core/index';
+import type { Club, Estimate, FreeAgent, JoinLevel, MarketEntry, MarketSort, Player, SeasonState } from '@core/index';
 import {
   divisionOf,
   entryEstimate,
@@ -13,6 +13,7 @@ import {
   freeAgentEstimate,
   FULL_KNOWLEDGE,
   isExpiring,
+  joinLevel,
   preContractDay,
   preContractOf,
   reportDaysLeft,
@@ -45,14 +46,25 @@ export interface Target {
   readonly agent?: FreeAgent;
 }
 
+/** Пойдёт ли игрок к нам; undefined — вопрос не стоит: свободный агент или свой. */
+export function joinOf(season: SeasonState, target: Target): JoinLevel | undefined {
+  const buyer = season.world.clubs.find((one) => one.id === season.managedClubId);
+  return buyer === undefined || target.club === undefined || target.club.id === buyer.id
+    ? undefined
+    : joinLevel(season.world, target.club, buyer, target.player);
+}
+
 /** Карточка игрока в выдаче, как в FC: портрет, имя в две строки, рейтинг. */
 export function TargetCard({
   target,
   selected,
+  refuses = false,
   onPick,
 }: {
   readonly target: Target;
   readonly selected: boolean;
+  /** К нам не пойдёт: карточка приглушена, чтобы не тратить на него скаута. */
+  readonly refuses?: boolean;
   readonly onPick: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
@@ -63,6 +75,7 @@ export function TargetCard({
     <button
       type="button"
       className="pc"
+      data-refuses={refuses ? '' : undefined}
       aria-pressed={selected}
       aria-label={`${player.name} · ${positionLabel(player.position)} · ${overall}`}
       onClick={onPick}
@@ -101,6 +114,7 @@ export function TargetSide({
   const scout = season.scouting.scouts.find((one) => one.playerId === player.id);
   const keys = panelAttributes(player.position);
   const buyer = season.world.clubs.find((one) => one.id === game.clubId);
+  const join = joinOf(season, target);
   const where =
     club === undefined
       ? t('market.withoutClub', { count: agent === undefined ? 0 : season.date - agent.since })
@@ -148,6 +162,12 @@ export function TargetSide({
           <span className="mut">{t('player.value')}</span>
           <b>{moneyRange(estimate.value)}</b>
         </span>
+        {join !== undefined && (
+          <span className="prow" data-testid="target-join" data-join={join}>
+            <span className="mut">{t('market.join')}</span>
+            <b className={join === 'any' ? 'acc' : join === 'loan' ? 'warn' : 'bad'}>{t(`market.join.${join}`)}</b>
+          </span>
+        )}
         {agent === undefined ? (
           <span className="prow">
             <span className="mut">{t('player.contract')}</span>
@@ -236,6 +256,7 @@ export function TransferResultsScreen({ game }: { readonly game: GameApi }): Rea
   const preOpen = season.date >= preContractDay(season.seasonNo);
   const freeScout = season.scouting.scouts.find((scout) => scout.playerId === undefined);
   const id = current?.player.id;
+  const join = current === undefined ? undefined : joinOf(season, current);
   const listed = id !== undefined && season.shortlist.includes(id);
   const scouted =
     id !== undefined && season.scouting.scouts.some((scout) => scout.playerId === id);
@@ -257,7 +278,7 @@ export function TransferResultsScreen({ game }: { readonly game: GameApi }): Rea
       : free
         ? []
         : [
-            padAction('X', 'results:loan', t('transfers.loan'), () => talk('loan'), open),
+            padAction('X', 'results:loan', t('transfers.loan'), () => talk('loan'), open && join !== 'none'),
             padAction('Y', 'results:list', listed ? t('transfers.unlist') : t('transfers.list'), toggle),
           ],
   );
@@ -298,6 +319,7 @@ export function TransferResultsScreen({ game }: { readonly game: GameApi }): Rea
                   key={target.player.id}
                   target={target}
                   selected={target.player.id === current?.player.id}
+                  refuses={search.status === 'all' && joinOf(season, target) === 'none'}
                   onPick={() => setSelected(target.player.id)}
                 />
               ))}
@@ -320,10 +342,10 @@ export function TransferResultsScreen({ game }: { readonly game: GameApi }): Rea
                 </Pill>
               ) : (
                 <>
-                  <Pill pad="A" primary onClick={() => talk('buy')} disabled={!open}>
+                  <Pill pad="A" primary onClick={() => talk('buy')} disabled={!open || join !== 'any'}>
                     {t('transfers.talks')}
                   </Pill>
-                  <Pill pad="X" alt onClick={() => talk('loan')} disabled={!open}>
+                  <Pill pad="X" alt onClick={() => talk('loan')} disabled={!open || join === 'none'}>
                     {t('transfers.loan')}
                   </Pill>
                   <Pill pad="Y" alt onClick={toggle}>

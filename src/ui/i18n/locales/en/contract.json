@@ -75,5 +75,7 @@
   "haggle.reply.walked-away": "Out of patience: the club walked away and withdrew its offer",
   "haggle.closed.money": "The club can’t afford it right now",
   "haggle.closed.small": "The player can’t leave: our squad is already too small",
-  "haggle.closed.full": "The buyer has no room in its squad"
+  "haggle.closed.full": "The buyer has no room in its squad",
+  "wageRoom": "{amount} / wk available",
+  "wageAhead": "Will ask for"
 }

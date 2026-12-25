@@ -25,5 +25,6 @@
   "sender.player": "Игрок",
   "sender.otherClub": "Совет директоров {club}",
   "sender.news": "Трансферные новости",
-  "goTo": "Перейти: {screen}"
+  "goTo": "Перейти: {screen}",
+  "goToPlayer": "Открыть игрока"
 }

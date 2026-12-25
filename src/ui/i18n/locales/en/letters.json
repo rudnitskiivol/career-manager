@@ -169,5 +169,6 @@
   },
   "transfer-news.top": "The headline: {player} from {from} to {to} for {fee}.",
   "transfer-news.topLoan": "The headline: {player} from {from} to {to} on loan.",
-  "transfer-news.loan": "loan"
+  "transfer-news.loan": "loan",
+  "scout-player.bodyRated": "The scout’s report is ready: {player} is rated {overall}. Potential, attributes and willingness to join are on the player’s card."
 }

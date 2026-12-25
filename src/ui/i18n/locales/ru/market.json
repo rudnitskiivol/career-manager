@@ -41,7 +41,6 @@
   "overallSummary": "оценка {value}+",
   "withinBudget": "В пределах бюджета",
   "priceSummary": "до {amount}",
-  "status.market": "Трансфер и аренда",
   "status.free": "Свободные агенты",
   "budgetLine": "Бюджет {transfer} · ведомость {wage} / нед.",
   "found": "Подходит игроков:",
@@ -102,5 +101,11 @@
     "other": "отчёт за {count} дня"
   },
   "scouts.hire": "Нанять скаута рынка уровня {level}",
-  "scouts.hireShort": "Нанять"
+  "scouts.hireShort": "Нанять",
+  "status.willing": "Готовы перейти",
+  "status.all": "Все игроки",
+  "join": "Перейдёт к нам",
+  "join.any": "да",
+  "join.loan": "только в аренду",
+  "join.none": "нет, клуб слабее"
 }

@@ -11,6 +11,7 @@ import { Pill, ScreenHeader as FcHeader } from '../components/Shell.tsx';
 import { padAction } from '../state/actions.ts';
 import { senderName } from '../senders.ts';
 import { useScreenActions } from '../state/layers.ts';
+import { EMPTY_SEARCH, setSearch } from '../state/search.ts';
 import { Crest } from '../components/Crest.tsx';
 import { dayMonth, money } from '../format.ts';
 import { categoryLabel, letterLink, letterStatus, letterText, newsHeadlines } from '../mail.ts';
@@ -162,10 +163,20 @@ function LetterView({
   const link = letterLink(letter);
   const go = () => {
     if (link !== undefined) {
+      if (link.player !== undefined) {
+        // Без прежних фильтров: игрок обязан найтись, даже если к нам не пойдёт.
+        const free = game.season.freeAgents.some((agent) => agent.player.id === letter.playerId);
+        setSearch({ ...EMPTY_SEARCH, name: link.player, status: free ? 'free' : 'all' });
+      }
       game.openScreen(link.screen, link.tab);
     }
   };
-  const goLabel = link === undefined ? '' : t('mail.goTo', { screen: t(`nav.screen.${link.screen}`) });
+  const goLabel =
+    link === undefined
+      ? ''
+      : link.player !== undefined
+        ? t('mail.goToPlayer')
+        : t('mail.goTo', { screen: t(`nav.screen.${link.screen}`) });
   useScreenActions(link === undefined ? [] : [padAction('X', 'mail:goTo', goLabel, go)]);
   return (
     <article className="tile mail__letter" aria-label={t('mail.letter')}>

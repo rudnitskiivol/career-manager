@@ -387,7 +387,10 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
     case 'scout-player':
       return {
         subject: t('letters.scout-player.subject', { player }),
-        body: t('letters.scout-player.body', { player, club: club(letter.clubId) }),
+        body:
+          letter.value === undefined
+            ? t('letters.scout-player.body', { player, club: club(letter.clubId) })
+            : t('letters.scout-player.bodyRated', { player, overall: value }),
       };
     case 'dev-position':
       return {
@@ -454,6 +457,8 @@ function goalsNote(season: SeasonState): string {
 export interface LetterLink {
   readonly screen: ScreenId;
   readonly tab?: string;
+  /** Искать этого игрока: экран результатов откроется на нём одном. */
+  readonly player?: string;
 }
 
 const LETTER_LINKS: Partial<Record<Letter['kind'], LetterLink>> = {
@@ -461,10 +466,9 @@ const LETTER_LINKS: Partial<Record<Letter['kind'], LetterLink>> = {
   'career-event': { screen: 'objectives' },
   'season-summary': { screen: 'summary' },
   'scout-report': { screen: 'youthScouts' },
-  'scout-player': { screen: 'scouts' },
   'contracts-expiring': { screen: 'squadHub', tab: 'contracts' },
   'pre-contract': { screen: 'squadHub', tab: 'contracts' },
-  'development-summary': { screen: 'development' },
+  'development-summary': { screen: 'summary' },
   'dev-position': { screen: 'development' },
   'player-injured': { screen: 'teamManagement' },
   'player-suspended': { screen: 'teamManagement' },
@@ -487,6 +491,9 @@ const LETTER_LINKS: Partial<Record<Letter['kind'], LetterLink>> = {
 export function letterLink(letter: Letter): LetterLink | undefined {
   if (letter.kind === 'career-event' && letter.careerEvent === 'fired') {
     return { screen: 'career' };
+  }
+  if (letter.kind === 'scout-player') {
+    return { screen: 'results', ...(letter.playerName === undefined ? {} : { player: letter.playerName }) };
   }
   return LETTER_LINKS[letter.kind];
 }

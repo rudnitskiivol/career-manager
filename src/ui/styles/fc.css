@@ -5862,3 +5862,8 @@ b[data-tone='loss'] {
   flex-direction: column;
   gap: 4px;
 }
+
+/* Не пойдёт к нам: карточка видна, но не зовёт. */
+.pc[data-refuses] > * {
+  opacity: 0.5;
+}

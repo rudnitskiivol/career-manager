@@ -54,7 +54,7 @@ export function TransfersSection({ game }: { readonly game: GameApi }): React.JS
       tone: window === 'closed' ? 'warn' : 'acc',
       enter: t('shell.enter', { screen: t('nav.screen.search').toLowerCase() }),
       onEnter: () => {
-        setSearch({ status: 'market' });
+        setSearch({ status: 'willing' });
         game.openScreen('search');
       },
       body: (
