@@ -4,7 +4,7 @@
  */
 import type { LeagueDataset, PlayerSeed } from '../data/dataset.ts';
 import type { Rng } from '../random/rng.ts';
-import { createRng, pick } from '../random/rng.ts';
+import { createRng, pick, seedFromString } from '../random/rng.ts';
 import { DEFAULT_FORMATION, formationById } from '../tactics/formations.ts';
 import { autoTactics } from '../tactics/lineup.ts';
 import { bestPositions, clampInt, computeOverall, POSITION_WEIGHTS } from './rating.ts';
@@ -138,6 +138,46 @@ export function generateName(rng: Rng, dataset: LeagueDataset, nationality: stri
     }
   }
   throw new Error('Пулы имён слишком малы для генерации уникальных игроков');
+}
+
+/** Фамилия — всё после имени: пулы имён состоят из одиночных слов. */
+function surname(name: string): string {
+  return name.slice(name.indexOf(' ') + 1);
+}
+
+/**
+ * Разводит однофамильцев одного состава: в ленте матча и списках фамилия — почти
+ * всё имя. Первый носитель остаётся, остальным фамилия выбирается заново из пула
+ * их нации. Поток свой, а проход — после генерации всех клубов: занятое раньше
+ * времени имя сдвинуло бы броски следующих. Имена из пакета (`fixed` первых
+ * игроков) не трогаются.
+ */
+function withDistinctSurnames(squad: readonly Player[], fixed: number, dataset: LeagueDataset, used: Set<string>, key: string): Player[] {
+  const rng = createRng(seedFromString(`surnames:${key}`));
+  const taken = new Set(squad.slice(0, fixed).map((player) => surname(player.name)));
+  return squad.map((player, index) => {
+    if (index < fixed) {
+      return player;
+    }
+    if (!taken.has(surname(player.name))) {
+      taken.add(surname(player.name));
+      return player;
+    }
+    const first = player.name.slice(0, player.name.indexOf(' '));
+    const { firstNames, lastNames } = namePools(dataset, player.nationality);
+    const spare = lastNames.filter((last) => !taken.has(last) && !squad.some((one) => surname(one.name) === last));
+    // Сперва новая фамилия к своему имени; все такие пары заняты — меняется и имя.
+    const own = spare.map((last) => `${first} ${last}`).filter((name) => !used.has(name));
+    const free = own.length > 0 ? own : firstNames.flatMap((one) => spare.map((last) => `${one} ${last}`)).filter((name) => !used.has(name));
+    // Пул нации исчерпан: однофамилец остаётся.
+    if (free.length === 0) {
+      return player;
+    }
+    const name = pick(rng, free);
+    taken.add(surname(name));
+    used.add(name);
+    return { ...player, name };
+  });
 }
 
 /** Трансферный бюджет клуба по репутации, округлён до 100 тысяч. */
@@ -461,7 +501,14 @@ export function generateLeague(dataset: LeagueDataset, seed: number, currentSeas
   for (let index = 0; index < dataset.clubs.length; index += 1) {
     clubs.push(generateClub(rng, dataset, used, index, currentSeason, nations));
   }
-  return { id: dataset.id, name: dataset.name, clubs };
+  return {
+    id: dataset.id,
+    name: dataset.name,
+    clubs: clubs.map((club, index) => ({
+      ...club,
+      squad: withDistinctSurnames(club.squad, dataset.clubs[index]?.players?.length ?? 0, dataset, used, `${seed}:${club.id}`),
+    })),
+  };
 }
 
 /** Средняя сила состава, округлённая до целого. */

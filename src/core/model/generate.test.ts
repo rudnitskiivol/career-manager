@@ -158,7 +158,8 @@ describe('generateLeague: игроки пакета', () => {
     // не входит: автосостав проверяется своими тестами и менялся отдельно.
     // Отпечатки обновлены, когда вратари перестали получать вторые позиции —
     // остальные поля игроков совпали побайтово; и когда пулы фамилий потеряли
-    // громкие реальные «Maldini» и «van Dijk» (замена на месте, размер пула тот же).
+    // громкие реальные «Maldini» и «van Dijk» (замена на месте, размер пула тот же);
+    // и когда однофамильцев стали разводить: имена в отпечаток больше не входят.
     const withoutNations = (league: League) => ({
       ...league,
       clubs: league.clubs.map((club) => {
@@ -171,13 +172,14 @@ describe('generateLeague: игроки пакета', () => {
             delete one.nationality;
             delete one.traits;
             delete one.number;
+            delete one.name;
             return one;
           }),
         };
       }),
     });
-    expect(fingerprint(withoutNations(generateLeague(dataset, 1)))).toBe('337081dc');
-    expect(fingerprint(withoutNations(generateLeague(dataset, 12345)))).toBe('bc79b2f1');
+    expect(fingerprint(withoutNations(generateLeague(dataset, 1)))).toBe('df64e668');
+    expect(fingerprint(withoutNations(generateLeague(dataset, 12345)))).toBe('36a4557d');
   });
 
   it('берёт заданные поля как есть и достраивает квоты', () => {
@@ -265,7 +267,10 @@ describe('generateLeague: игроки пакета', () => {
     const plain = generateLeague(dataset, 9);
     const seeded = generateLeague(custom, 9);
     // RNG общий на лигу: клубы до клуба с пакетом совпадают, у него — свой состав.
-    expect(seeded.clubs.slice(0, 19)).toEqual(plain.clubs.slice(0, 19));
+    // Имена сверять нельзя: однофамильцев разводят последними, среди имён всей лиги.
+    const nameless = (source: League) =>
+      source.clubs.slice(0, 19).map((club) => ({ ...club, squad: club.squad.map((player) => ({ ...player, name: '' })) }));
+    expect(nameless(seeded)).toEqual(nameless(plain));
     expect(seeded.clubs[19]!.squad[0]!.name).toBe('Ivan Petrov');
   });
 
@@ -277,5 +282,35 @@ describe('generateLeague: игроки пакета', () => {
       );
       expect(Math.abs(custom - plain), `seed ${seed}`).toBeLessThanOrEqual(3);
     }
+  });
+});
+
+describe('однофамильцы', () => {
+  const surnames = (source: League) =>
+    source.clubs.map((club) => club.squad.map((player) => player.name.slice(player.name.indexOf(' ') + 1)));
+
+  it('в одном составе фамилии не повторяются, полные имена уникальны в лиге', () => {
+    for (const seed of [1, 2, 3, 12345]) {
+      const made = generateLeague(dataset, seed);
+      for (const names of surnames(made)) {
+        expect(new Set(names).size).toBe(names.length);
+      }
+      const full = allPlayers(made).map((player) => player.name);
+      expect(new Set(full).size).toBe(full.length);
+    }
+  });
+
+  it('игроки пакета сохраняют имена, даже однофамильцы', () => {
+    const custom: LeagueDataset = {
+      ...dataset,
+      clubs: dataset.clubs.map((club, index) =>
+        index === 3
+          ? { ...club, players: [{ name: 'Ivan Petrov', position: 'ST' }, { name: 'Oleg Petrov', position: 'CB' }] }
+          : club,
+      ),
+    };
+    const names = generateLeague(custom, 5).clubs[3]!.squad.map((player) => player.name);
+    expect(names).toContain('Ivan Petrov');
+    expect(names).toContain('Oleg Petrov');
   });
 });

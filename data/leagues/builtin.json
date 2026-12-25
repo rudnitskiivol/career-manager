@@ -770,19 +770,19 @@
               "stadiumCapacity": 62000
             },
             {
-              "name": "Nordvik FK",
+              "name": "Norhaven Town",
               "shortName": "NOR",
               "reputation": 86,
               "stadiumCapacity": 58000
             },
             {
-              "name": "Real Valmera",
+              "name": "Valemoor City",
               "shortName": "VAL",
               "reputation": 85,
               "stadiumCapacity": 55000
             },
             {
-              "name": "Olimpia Kastel",
+              "name": "Kaston Rovers",
               "shortName": "KAS",
               "reputation": 83,
               "stadiumCapacity": 51000
@@ -794,13 +794,13 @@
               "stadiumCapacity": 48000
             },
             {
-              "name": "Sporting Talavena",
+              "name": "Talbrook Athletic",
               "shortName": "TAL",
               "reputation": 79,
               "stadiumCapacity": 45000
             },
             {
-              "name": "Eisenberg SV",
+              "name": "Eisley Town",
               "shortName": "EIS",
               "reputation": 78,
               "stadiumCapacity": 42000
@@ -818,7 +818,7 @@
               "stadiumCapacity": 35000
             },
             {
-              "name": "Deportivo Sarena",
+              "name": "Sarnford City",
               "shortName": "SAR",
               "reputation": 72,
               "stadiumCapacity": 33000
@@ -830,13 +830,13 @@
               "stadiumCapacity": 31000
             },
             {
-              "name": "Vallenstad IF",
+              "name": "Vasborough Park",
               "shortName": "VAS",
               "reputation": 69,
               "stadiumCapacity": 29000
             },
             {
-              "name": "Ardenne Metz",
+              "name": "Ardenbury FC",
               "shortName": "ARD",
               "reputation": 67,
               "stadiumCapacity": 27000
@@ -848,13 +848,13 @@
               "stadiumCapacity": 25000
             },
             {
-              "name": "Porto Alvena",
+              "name": "Alverton Wanderers",
               "shortName": "ALV",
               "reputation": 64,
               "stadiumCapacity": 23000
             },
             {
-              "name": "Drachen Werder",
+              "name": "Drayfield City",
               "shortName": "DRA",
               "reputation": 62,
               "stadiumCapacity": 21000
@@ -866,13 +866,13 @@
               "stadiumCapacity": 19000
             },
             {
-              "name": "Fjordheim BK",
+              "name": "Fjordham Rovers",
               "shortName": "FJO",
               "reputation": 58,
               "stadiumCapacity": 17000
             },
             {
-              "name": "Castellan Nova",
+              "name": "Casterley Town",
               "shortName": "CAS",
               "reputation": 57,
               "stadiumCapacity": 15000
@@ -905,13 +905,13 @@
               "stadiumCapacity": 23000
             },
             {
-              "name": "FC Lindhaven",
+              "name": "Lindhurst FC",
               "shortName": "LIN",
               "reputation": 66,
               "stadiumCapacity": 22500
             },
             {
-              "name": "Sporting Varona",
+              "name": "Varley Athletic",
               "shortName": "VAR",
               "reputation": 64,
               "stadiumCapacity": 21500
@@ -929,7 +929,7 @@
               "stadiumCapacity": 20000
             },
             {
-              "name": "Real Ostiga",
+              "name": "Ostley Rangers",
               "shortName": "OST",
               "reputation": 61,
               "stadiumCapacity": 19500
@@ -941,13 +941,13 @@
               "stadiumCapacity": 18500
             },
             {
-              "name": "Westerholm IF",
+              "name": "Westerby Town",
               "shortName": "WES",
               "reputation": 58,
               "stadiumCapacity": 17500
             },
             {
-              "name": "Union Sarrac",
+              "name": "Sarncote United",
               "shortName": "SRC",
               "reputation": 57,
               "stadiumCapacity": 17000
@@ -959,7 +959,7 @@
               "stadiumCapacity": 16000
             },
             {
-              "name": "Atletico Belmar",
+              "name": "Bellmoor Athletic",
               "shortName": "BEL",
               "reputation": 55,
               "stadiumCapacity": 15500
@@ -971,7 +971,7 @@
               "stadiumCapacity": 14500
             },
             {
-              "name": "Kaltenau SV",
+              "name": "Kalworth Town",
               "shortName": "KAL",
               "reputation": 52,
               "stadiumCapacity": 13500
@@ -983,13 +983,13 @@
               "stadiumCapacity": 13000
             },
             {
-              "name": "Olimpia Vastra",
+              "name": "Olverton City",
               "shortName": "OLV",
               "reputation": 50,
               "stadiumCapacity": 12000
             },
             {
-              "name": "Ravensby BK",
+              "name": "Ravensby County",
               "shortName": "RAV",
               "reputation": 49,
               "stadiumCapacity": 11500
@@ -1001,7 +1001,7 @@
               "stadiumCapacity": 10500
             },
             {
-              "name": "Deportivo Lusena",
+              "name": "Luscombe Rovers",
               "shortName": "LUS",
               "reputation": 46,
               "stadiumCapacity": 10000
@@ -1034,13 +1034,13 @@
               "stadiumCapacity": 10500
             },
             {
-              "name": "Corvo Athletic",
+              "name": "Corvedale Athletic",
               "shortName": "COR",
               "reputation": 50,
               "stadiumCapacity": 10500
             },
             {
-              "name": "FC Tarvik",
+              "name": "Tarnwick FC",
               "shortName": "TAR",
               "reputation": 49,
               "stadiumCapacity": 10000
@@ -1064,7 +1064,7 @@
               "stadiumCapacity": 9000
             },
             {
-              "name": "Sporting Almera",
+              "name": "Almsworth Rangers",
               "shortName": "ALM",
               "reputation": 45,
               "stadiumCapacity": 8500
@@ -1118,7 +1118,7 @@
               "stadiumCapacity": 6000
             },
             {
-              "name": "Vintra BK",
+              "name": "Vinehall Town",
               "shortName": "VIN",
               "reputation": 35,
               "stadiumCapacity": 5500
@@ -1136,7 +1136,7 @@
               "stadiumCapacity": 4500
             },
             {
-              "name": "Zelvia SC",
+              "name": "Zelmouth Town",
               "shortName": "ZEL",
               "reputation": 32,
               "stadiumCapacity": 4500
@@ -1971,7 +1971,7 @@
               "stadiumCapacity": 44500
             },
             {
-              "name": "Kamraterna Vestheim",
+              "name": "Kameratene Vestheim",
               "shortName": "VET",
               "reputation": 72,
               "stadiumCapacity": 43000
@@ -2019,7 +2019,7 @@
               "stadiumCapacity": 34500
             },
             {
-              "name": "Kamraterna Ostnes",
+              "name": "Kameratene Ostnes",
               "shortName": "OSN",
               "reputation": 63,
               "stadiumCapacity": 33500
@@ -2076,7 +2076,7 @@
               "stadiumCapacity": 33500
             },
             {
-              "name": "Kamraterna Vestvik",
+              "name": "Kameratene Vestvik",
               "shortName": "VEV",
               "reputation": 62,
               "stadiumCapacity": 32500
@@ -2124,7 +2124,7 @@
               "stadiumCapacity": 24000
             },
             {
-              "name": "Kamraterna Solsund",
+              "name": "Kameratene Solsund",
               "shortName": "SOU",
               "reputation": 52,
               "stadiumCapacity": 23500

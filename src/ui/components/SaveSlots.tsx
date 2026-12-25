@@ -48,7 +48,7 @@ export function previewLine(preview: SlotPreview): string {
     .join(' · ');
 }
 
-/** «след.: Nordvik FK (д)» — ближайший матч на плитке слота. */
+/** «след.: Norhaven Town (д)» — ближайший матч на плитке слота. */
 export function previewNext(preview: SlotPreview): string | undefined {
   return preview.next === undefined
     ? undefined
