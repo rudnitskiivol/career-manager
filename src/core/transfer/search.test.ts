@@ -8,8 +8,10 @@ import { parseSave, serializeSave } from '../save/save.ts';
 import { toV22 } from '../save/testing.ts';
 import { playSeason } from '../season/day.ts';
 import { createSeason } from '../season/season.ts';
-import { toggleShortlist } from '../season/transfers.ts';
+import { bidToOwner, toggleShortlist } from '../season/transfers.ts';
 import { marketEntries, searchMarket } from './market.ts';
+import { expectedRole, playerDemand } from './talks.ts';
+import { joinLevel, willJoin } from './value.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
 const world = worldOfDataset(dataset, generateLeague(dataset, 2026));
@@ -49,7 +51,33 @@ describe('поиск по рынку', () => {
     expect(searchMarket(fresh.world, buyerId, { nationality: nation }).every((entry) => entry.player.nationality === nation)).toBe(true);
     const affordable = searchMarket(fresh.world, buyerId, { affordable: true });
     expect(affordable.length).toBeGreaterThan(0);
-    expect(affordable.every((entry) => entry.price <= buyer.budget.transfer && entry.wage <= buyer.budget.wage)).toBe(true);
+    expect(affordable.every((entry) => entry.price <= buyer.budget.transfer)).toBe(true);
+    // Зарплата — запрос по роли, который назовут переговоры.
+    expect(
+      affordable.every((entry) => playerDemand(entry.player, expectedRole(entry.player, buyer), false) <= buyer.budget.wage),
+    ).toBe(true);
+  });
+
+  it('готовые перейти: выдача совпадает с тем, что скажут переговоры', () => {
+    // Клуб второго дивизиона: игроки сильных клубов выше к нему не идут.
+    const small = fresh.world.countries[0]?.divisions[1]?.clubIds.at(-1) as string;
+    const club = fresh.world.clubs.find((one) => one.id === small) as Club;
+    const all = searchMarket(fresh.world, small);
+    const willing = new Set(searchMarket(fresh.world, small, { willing: true }).map((entry) => entry.player.id));
+    expect(willing.size).toBeGreaterThan(0);
+    expect(willing.size).toBeLessThan(all.length);
+    for (const entry of all) {
+      const seller = fresh.world.clubs.find((one) => one.id === entry.clubId) as Club;
+      const level = joinLevel(fresh.world, seller, club, entry.player);
+      expect(willing.has(entry.player.id)).toBe(level !== 'none');
+      expect(level === 'any').toBe(willJoin(fresh.world, seller, club, entry.player, 'buy'));
+    }
+    const managed = createSeason(world, 2026, small);
+    const refused = all.find((entry) => !willing.has(entry.player.id))?.player.id as string;
+    const outcome = bidToOwner(managed, refused, 'buy', 1_000_000, 0);
+    expect(outcome.reply.reason).toBe('step-down');
+    // Отказ из принципа не оставляет пустых переговоров.
+    expect(outcome.season).toBe(managed);
   });
 
   it('сортировка устойчива и идёт по ключу', () => {

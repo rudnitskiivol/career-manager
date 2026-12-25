@@ -15,7 +15,8 @@ import {
   midpoint,
   scoutedKnowledge,
 } from '../scouting/scouting.ts';
-import type { MarketEntry, MarketFilter } from '../transfer/market.ts';
+import { marketValue } from '../model/generate.ts';
+import type { MarketEntry, MarketFilter, SeenEntry } from '../transfer/market.ts';
 import { searchMarket } from '../transfer/market.ts';
 import type { SeasonState } from './season.ts';
 
@@ -100,15 +101,20 @@ export function entryEstimate(state: SeasonState, entry: MarketEntry): Estimate 
   return estimateOf(entry.player, pct);
 }
 
-/** Поиск тренера: фильтры силы и потенциала и сортировка — по середине оценки. */
+/** Поиск тренера: фильтры силы, потенциала и цены и сортировка — по середине оценки. */
 export function scoutedSearch(state: SeasonState, filter: MarketFilter = {}): MarketEntry[] {
   // Сортировка спрашивает оценку на каждом сравнении: считается она один раз.
-  const seen = new Map<string, { overall: number; potential: number }>();
+  const seen = new Map<string, SeenEntry>();
   return searchMarket(state.world, state.managedClubId, filter, (entry) => {
     let view = seen.get(entry.player.id);
     if (view === undefined) {
       const estimate = entryEstimate(state, entry);
-      view = { overall: midpoint(estimate.overall), potential: midpoint(estimate.potential) };
+      const overall = midpoint(estimate.overall);
+      const potential = midpoint(estimate.potential);
+      // Запрос владельца растёт со стоимостью: видимая цена — та же наценка к видимой стоимости.
+      const { player, price } = entry;
+      const value = marketValue(overall, potential, player.age);
+      view = { overall, potential, price: player.value === 0 ? price : Math.trunc((price * value) / player.value) };
       seen.set(entry.player.id, view);
     }
     return view;

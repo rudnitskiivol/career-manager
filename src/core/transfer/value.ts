@@ -132,6 +132,19 @@ export function willJoin(
   return buyer.reputation + STEP_DOWN_GAP >= seller.reputation;
 }
 
+/** `any` — пойдёт и на покупку, и в аренду; `loan` — только в аренду; `none` — никак. */
+export const JOIN_LEVELS = ['any', 'loan', 'none'] as const;
+
+export type JoinLevel = (typeof JOIN_LEVELS)[number];
+
+/** Готов ли игрок перейти к покупателю — то, что переговоры сказали бы после ставки. */
+export function joinLevel(league: League, seller: Club, buyer: Club, player: Player): JoinLevel {
+  if (willJoin(league, seller, buyer, player, 'buy')) {
+    return 'any';
+  }
+  return willJoin(league, seller, buyer, player, 'loan') ? 'loan' : 'none';
+}
+
 export function canAccept(club: Club): boolean {
   return club.squad.length < MAX_SQUAD_SIZE;
 }

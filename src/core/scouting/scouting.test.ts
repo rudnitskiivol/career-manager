@@ -9,6 +9,7 @@ import { toV24 } from '../save/testing.ts';
 import { setManagedClub } from '../season/board.ts';
 import { advanceDay, playRound, playSeason } from '../season/day.ts';
 import { entryEstimate, fireNetworkScout, hireNetworkScout, playerEstimate, scoutedSearch, scoutPlayer } from '../season/network.ts';
+import type { MarketEntry } from '../transfer/market.ts';
 import { searchMarket } from '../transfer/market.ts';
 import type { SeasonState } from '../season/season.ts';
 import { createSeason } from '../season/season.ts';
@@ -102,10 +103,24 @@ describe('знание и диапазоны', () => {
     }
     // При нулевом знании диапазон в среднем широкий: истина не угадывается.
     const widths = players.map((player) => estimateOf(player, 0).potential.high - estimateOf(player, 0).potential.low);
-    expect(Math.trunc(widths.reduce((sum, one) => sum + one, 0) / widths.length)).toBeGreaterThanOrEqual(POTENTIAL_RANGE - 4);
+    expect(Math.trunc(widths.reduce((sum, one) => sum + one, 0) / widths.length)).toBeGreaterThanOrEqual(POTENTIAL_RANGE - 5);
     // Истина не всегда посередине: положение зависит от игрока.
     const offsets = new Set(players.map((player) => player.overall - estimateOf(player, 0).overall.low));
     expect(offsets.size).toBeGreaterThan(8);
+  });
+
+  it('с отчётом диапазон сужается внутрь прежнего: верх не растёт, низ не падает', () => {
+    for (const club of fresh.world.clubs.slice(0, 60)) {
+      for (const player of club.squad) {
+        let before = estimateOf(player, 0);
+        for (const pct of [30, 50, 70, 100]) {
+          const now = estimateOf(player, pct);
+          expect(now.overall.low, `${player.id} ${pct}`).toBeGreaterThanOrEqual(before.overall.low);
+          expect(now.overall.high, `${player.id} ${pct}`).toBeLessThanOrEqual(before.overall.high);
+          before = now;
+        }
+      }
+    }
   });
 
   it('оценка игрока своего клуба — точная', () => {
@@ -209,6 +224,34 @@ describe('поиск по оценке', () => {
     const truth = new Set(searchMarket(fresh.world, own, { minOverall: floor }).map((entry) => entry.player.id));
     const seen = new Set(found.map((entry) => entry.player.id));
     expect([...truth].some((id) => !seen.has(id)) || [...seen].some((id) => !truth.has(id))).toBe(true);
+  });
+
+  /** Где в среднем лежит истина внутри показанного диапазона: 0 — у дна, 1 — у верха. */
+  const honesty = (entries: readonly MarketEntry[], key: 'overall' | 'potential'): number => {
+    const parts = entries.flatMap((entry) => {
+      const range = entryEstimate(fresh, entry)[key];
+      return range.high === range.low ? [] : [((entry.player[key] - range.low) * 100) / (range.high - range.low)];
+    });
+    return parts.reduce((sum, one) => sum + one, 0) / parts.length;
+  };
+
+  it('верх выдачи не состоит из переоценённых: истина около середины диапазона', () => {
+    // Калибровка: seed 2026, 1, 2 — 38–62; при равном размещении у первых ста было 11–15.
+    for (const sort of ['overall', 'potential'] as const) {
+      const top = scoutedSearch(fresh, { sort }).slice(0, 100);
+      expect(honesty(top, sort), sort).toBeGreaterThanOrEqual(33);
+      expect(honesty(top, sort), sort).toBeLessThanOrEqual(67);
+    }
+    expect(honesty(scoutedSearch(fresh, {}), 'overall')).toBeGreaterThanOrEqual(45);
+    expect(honesty(scoutedSearch(fresh, {}), 'overall')).toBeLessThanOrEqual(58);
+  });
+
+  it('«в пределах бюджета» — и по настоящей цене, и по видимой, поэтому цена не выдаёт истину', () => {
+    const limit = 8_000_000;
+    const found = scoutedSearch(fresh, { maxPrice: limit, sort: 'overall' });
+    expect(found.length).toBeGreaterThan(100);
+    expect(found.every((entry) => entry.price <= limit)).toBe(true);
+    expect(honesty(found.slice(0, 100), 'overall')).toBeGreaterThanOrEqual(28);
   });
 
   it('после отчёта скаута игрок ищется по точной силе', () => {

@@ -4,7 +4,8 @@
  * при одинаковом состоянии лиги.
  */
 import type { Club, ClubId, League, Player, Position, World } from '../model/types.ts';
-import { askingPrice, canRelease, loanFee, positionBest, wageDemand, willJoin } from './value.ts';
+import { askingPrice, canRelease, joinLevel, loanFee, positionBest, wageDemand, willJoin } from './value.ts';
+import { expectedRole, playerDemand } from './talks.ts';
 
 /** Игрок на рынке вместе с ценой его владельца. */
 export interface MarketEntry {
@@ -130,8 +131,10 @@ export interface MarketFilter {
   readonly nationality?: string;
   /** Страна клуба-владельца; в лиге без стран не ограничивает. */
   readonly countryId?: string;
-  /** Только те, чья цена и зарплата помещаются в бюджеты покупателя. */
+  /** Только те, чья цена и запрос по зарплате помещаются в бюджеты покупателя. */
   readonly affordable?: boolean;
+  /** Только готовые перейти к покупателю хотя бы в аренду. */
+  readonly willing?: boolean;
   readonly sort?: MarketSort;
 }
 
@@ -145,10 +148,17 @@ function countryOfClub(league: League, clubId: ClubId): string | undefined {
   )?.id;
 }
 
-/** Что покупатель видит о силе и потенциале игрока; по умолчанию — истина. */
-export type MarketView = (entry: MarketEntry) => { readonly overall: number; readonly potential: number };
+/** Что покупатель видит об игроке рынка: сила, потенциал и цена, которую они обещают. */
+export interface SeenEntry {
+  readonly overall: number;
+  readonly potential: number;
+  readonly price: number;
+}
 
-const TRUE_VIEW: MarketView = (entry) => entry.player;
+/** По умолчанию — истина. */
+export type MarketView = (entry: MarketEntry) => SeenEntry;
+
+const TRUE_VIEW: MarketView = ({ player, price }) => ({ overall: player.overall, potential: player.potential, price });
 
 /** Сортировка поиска; при равенстве — общий порядок рынка, поэтому выдача устойчива. */
 function compareBy(sort: MarketSort, view: MarketView): (a: MarketEntry, b: MarketEntry) => number {
@@ -159,7 +169,7 @@ function compareBy(sort: MarketSort, view: MarketView): (a: MarketEntry, b: Mark
       case 'potential':
         return -view(entry).potential;
       case 'price':
-        return entry.price;
+        return view(entry).price;
       case 'age':
         return entry.player.age;
     }
@@ -169,7 +179,9 @@ function compareBy(sort: MarketSort, view: MarketView): (a: MarketEntry, b: Mark
 
 /**
  * Поиск по рынку для покупателя `buyerId`. Сила и потенциал в фильтрах и
- * сортировке берутся из `view` — тренер ищет по тому, что знает.
+ * сортировке берутся из `view` — тренер ищет по тому, что знает. Цена обязана
+ * пройти и настоящая, и видимая: одна настоящая выдавала бы истину — дешёвый
+ * «почти 80» в бюджете слабого клуба оказывался переоценённым середняком.
  */
 export function searchMarket(
   league: League,
@@ -178,20 +190,30 @@ export function searchMarket(
   view: MarketView = TRUE_VIEW,
 ): MarketEntry[] {
   const buyer = league.clubs.find((club) => club.id === buyerId);
+  const within = (entry: MarketEntry, limit: number): boolean =>
+    entry.price <= limit && view(entry).price <= limit;
+  const clubs = new Map(league.clubs.map((club) => [club.id, club]));
+  const willing = (entry: MarketEntry): boolean => {
+    const seller = clubs.get(entry.clubId);
+    return buyer !== undefined && seller !== undefined && joinLevel(league, seller, buyer, entry.player) !== 'none';
+  };
   const result = marketEntries(league, buyerId).filter((entry) => {
     const { player } = entry;
-    const seen = filter.minOverall === undefined && filter.minPotential === undefined ? player : view(entry);
     return (
       (filter.position === undefined || player.position === filter.position) &&
       (filter.minAge === undefined || player.age >= filter.minAge) &&
       (filter.maxAge === undefined || player.age <= filter.maxAge) &&
-      (filter.minOverall === undefined || seen.overall >= filter.minOverall) &&
-      (filter.minPotential === undefined || seen.potential >= filter.minPotential) &&
-      (filter.maxPrice === undefined || entry.price <= filter.maxPrice) &&
+      (filter.minOverall === undefined || view(entry).overall >= filter.minOverall) &&
+      (filter.minPotential === undefined || view(entry).potential >= filter.minPotential) &&
+      (filter.maxPrice === undefined || within(entry, filter.maxPrice)) &&
       (filter.nationality === undefined || player.nationality === filter.nationality) &&
       (filter.countryId === undefined || countryOfClub(league, entry.clubId) === filter.countryId) &&
       (filter.affordable !== true ||
-        (buyer !== undefined && entry.price <= buyer.budget.transfer && entry.wage <= buyer.budget.wage))
+        (buyer !== undefined &&
+          within(entry, buyer.budget.transfer) &&
+          // Запрос по роли, как в переговорах: ключевой игрок просит заметно больше нынешней зарплаты.
+          playerDemand(player, expectedRole(player, buyer), false) <= buyer.budget.wage)) &&
+      (filter.willing !== true || willing(entry))
     );
   });
   return filter.sort === undefined ? result : result.sort(compareBy(filter.sort, view));

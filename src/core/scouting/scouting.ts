@@ -132,15 +132,33 @@ export function knowledgeOf(
   return Math.max(baseKnowledge(world, managedClubId, clubId), scoutedKnowledge(scouting, playerId));
 }
 
-/** Доля 0..999 от id игрока: где внутри диапазона лежит истина. */
-function placement(playerId: PlayerId, salt: string): number {
-  return seedFromString(`${salt}:${playerId}`) % 1000;
+/** Обычный рейтинг мира: выше него игроки встречаются всё реже. */
+export const COMMON_RATING = 66;
+/** Чем меньше, тем сильнее диапазон редкого игрока вытянут вниз; подобрано тестом выдачи. */
+export const RARITY_SCALE = 80;
+
+/**
+ * Доля 0..999 от id игрока: где внутри диапазона лежит истина. Для обычного
+ * игрока — где угодно поровну. Сильных мало, и при равном размещении верх любой
+ * выдачи занимали бы середняки, которым повезло с диапазоном: из первых трёхсот
+ * истина лежала у самого дна. Поэтому у редкого игрока истина чаще ближе к
+ * верху: берётся наибольшая из нескольких долей, тем больше, чем он сильнее и
+ * чем шире полный диапазон. Тогда «72–88» — в среднем и правда 80. Доля не
+ * зависит от знания: с отчётом диапазон только сужается внутрь прежнего.
+ */
+function placement(truth: number, fullWidth: number, playerId: PlayerId, salt: string): number {
+  const draws = 1 + Math.trunc((Math.max(truth - COMMON_RATING, 0) * fullWidth) / RARITY_SCALE);
+  let best = 0;
+  for (let draw = 0; draw < draws; draw += 1) {
+    best = Math.max(best, seedFromString(`${salt}${draw === 0 ? '' : draw}:${playerId}`) % 1000);
+  }
+  return best;
 }
 
 /** Диапазон вокруг истины: ширина сужается со знанием, при 100% — точное значение. */
 export function ratingRange(truth: number, fullWidth: number, pct: number, playerId: PlayerId, salt: string): Range {
   const width = Math.trunc((fullWidth * (FULL_KNOWLEDGE - clampInt(pct, 0, FULL_KNOWLEDGE))) / FULL_KNOWLEDGE);
-  const below = Math.trunc((width * placement(playerId, salt)) / 1000);
+  const below = Math.trunc((width * placement(truth, fullWidth, playerId, salt)) / 1000);
   const low = clampInt(truth - below, 1, truth);
   return { low, high: clampInt(low + width, truth, 99) };
 }
