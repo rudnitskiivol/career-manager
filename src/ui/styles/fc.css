@@ -1150,6 +1150,45 @@ h3 {
   }
 }
 
+/* Планшет стоймя: дата и окно не должны уходить за край ни на одном языке. */
+@media (min-width: 721px) and (max-width: 960px) {
+  .top--bar {
+    gap: 12px;
+  }
+
+  .top--bar .top__rule {
+    display: none;
+  }
+
+  .top--bar .sections,
+  .top--bar .sections__list {
+    gap: 9px;
+  }
+
+  .top--bar .sections__tab {
+    font-size: 13px;
+  }
+
+  .top--bar .top__club-text {
+    max-width: 104px;
+  }
+
+  .top--bar .top__club-name {
+    font-size: 13px;
+  }
+
+  .top--bar .top__day {
+    font-size: 15px;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 800px) {
+  .top--bar .top__club-text {
+    display: none;
+  }
+}
+
 /* Разделы внизу экрана — только в узкой раскладке. */
 .dock {
   display: none;
@@ -2609,6 +2648,10 @@ b[data-tone='loss'] {
 }
 
 /* Меню действий под строкой, тремя группами, как в FC. */
+.rowmenu {
+  scroll-margin-block-end: 60px;
+}
+
 .rowmenu td {
   height: auto;
   padding: 10px 8px 14px;

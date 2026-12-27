@@ -4,7 +4,7 @@
  * раскрывает под собой меню действий тремя группами, справа — карточка
  * выбранного игрока. Кнопок в строках нет, как в FC.
  */
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import type { AttributeKey, Club, Player, Position, SquadRole } from '@core/index';
 import {
   ATTRIBUTE_KEYS,
@@ -204,6 +204,10 @@ export function SquadHubScreen({ game }: { readonly game: GameApi }): React.JSX.
     setSelected(player.id);
     setMenu((open) => (open === player.id ? undefined : player.id));
   };
+  // Меню раскрывается под строкой: у нижних строк оно уходило под полосу подсказок.
+  useEffect(() => {
+    if (menu !== undefined) document.querySelector('.rowmenu')?.scrollIntoView({ block: 'nearest' });
+  }, [menu]);
   const columns: Record<View, readonly string[]> = {
     overview: [t('squad.number'), t('table.col.position'), t('table.col.player'), t('table.col.ovr'), t('squad.role'), t('squad.form'), t('squad.morale')],
     attributes: [
