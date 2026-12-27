@@ -14,6 +14,7 @@ import {
   FULL_KNOWLEDGE,
   isExpiring,
   joinLevel,
+  loanRefusal,
   preContractDay,
   preContractOf,
   reportDaysLeft,
@@ -115,6 +116,8 @@ export function TargetSide({
   const keys = panelAttributes(player.position);
   const buyer = season.world.clubs.find((one) => one.id === game.clubId);
   const join = joinOf(season, target);
+  const noLoan =
+    join === 'buy' && club !== undefined && buyer !== undefined ? loanRefusal(season.world, club, buyer, player) : undefined;
   const where =
     club === undefined
       ? t('market.withoutClub', { count: agent === undefined ? 0 : season.date - agent.since })
@@ -165,7 +168,12 @@ export function TargetSide({
         {join !== undefined && (
           <span className="prow" data-testid="target-join" data-join={join}>
             <span className="mut">{t('market.join')}</span>
-            <b className={join === 'any' ? 'acc' : join === 'loan' ? 'warn' : 'bad'}>{t(`market.join.${join}`)}</b>
+            <b className={join === 'any' ? 'acc' : join === 'none' ? 'bad' : 'warn'}>{t(`market.join.${join}`)}</b>
+          </span>
+        )}
+        {noLoan !== undefined && (
+          <span className="dim" data-testid="target-no-loan">
+            {t('market.loanWhy', { reason: t(`format.offerReason.${noLoan}`) })}
           </span>
         )}
         {agent === undefined ? (
@@ -262,6 +270,8 @@ export function TransferResultsScreen({ game }: { readonly game: GameApi }): Rea
     id !== undefined && season.scouting.scouts.some((scout) => scout.playerId === id);
   const canScout =
     current !== undefined && current.agent === undefined && freeScout !== undefined && !scouted && current.estimate.pct < FULL_KNOWLEDGE;
+  const canBuy = open && (join === 'any' || join === 'buy');
+  const canLoan = open && (join === 'any' || join === 'loan');
   const talk = (kind: 'buy' | 'loan') => id !== undefined && game.openTalk(id, kind);
   const toggle = () => id !== undefined && game.toggleShortlist(id);
   const scout = () =>
@@ -278,7 +288,7 @@ export function TransferResultsScreen({ game }: { readonly game: GameApi }): Rea
       : free
         ? []
         : [
-            padAction('X', 'results:loan', t('transfers.loan'), () => talk('loan'), open && join !== 'none'),
+            padAction('X', 'results:loan', t('transfers.loan'), () => talk('loan'), canLoan),
             padAction('Y', 'results:list', listed ? t('transfers.unlist') : t('transfers.list'), toggle),
           ],
   );
@@ -342,10 +352,10 @@ export function TransferResultsScreen({ game }: { readonly game: GameApi }): Rea
                 </Pill>
               ) : (
                 <>
-                  <Pill pad="A" primary onClick={() => talk('buy')} disabled={!open || join !== 'any'}>
+                  <Pill pad="A" primary onClick={() => talk('buy')} disabled={!canBuy}>
                     {t('transfers.talks')}
                   </Pill>
-                  <Pill pad="X" alt onClick={() => talk('loan')} disabled={!open || join === 'none'}>
+                  <Pill pad="X" alt onClick={() => talk('loan')} disabled={!canLoan}>
                     {t('transfers.loan')}
                   </Pill>
                   <Pill pad="Y" alt onClick={toggle}>

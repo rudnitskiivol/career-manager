@@ -104,6 +104,11 @@ function tierOf(league: League, clubId: ClubId): number {
   return 'countries' in league ? divisionOf(league as World, clubId).tier : 1;
 }
 
+/** Соперники по дивизиону; лига без дивизионов — один дивизион. */
+function sameDivision(league: League, a: ClubId, b: ClubId): boolean {
+  return !('countries' in league) || divisionOf(league as World, a).id === divisionOf(league as World, b).id;
+}
+
 /**
  * Согласен ли игрок перейти: вниз по пирамиде он идёт только в клуб, репутация
  * которого не сильно ниже нынешнего. Молодые соглашаются на аренду вниз ради
@@ -132,17 +137,45 @@ export function willJoin(
   return buyer.reputation + STEP_DOWN_GAP >= seller.reputation;
 }
 
-/** `any` — пойдёт и на покупку, и в аренду; `loan` — только в аренду; `none` — никак. */
-export const JOIN_LEVELS = ['any', 'loan', 'none'] as const;
+/** Клубу из своего дивизиона отдают в аренду только резерв: слабее состава хотя бы на столько. */
+export const LOAN_RIVAL_GAP = 7;
+
+/** На сколько игрок может быть сильнее состава арендатора: выше клуб ищет ему уровень получше. */
+export const LOAN_LEVEL_GAP = 8;
+
+export const LOAN_REFUSALS = ['loan-key', 'loan-rival', 'loan-level'] as const;
+
+export type LoanRefusal = (typeof LOAN_REFUSALS)[number];
+
+/**
+ * Почему владелец не отдаст игрока в аренду; undefined — отдаст. Основу и тех,
+ * кто не слабее состава, не отдают никому. Плата за аренду мала, поэтому
+ * держит именно это правило, а не цена. Тренера оно не касается: своих
+ * игроков он отдаёт сам.
+ */
+export function loanRefusal(league: League, seller: Club, buyer: Club, player: Player): LoanRefusal | undefined {
+  const below = squadStrength(seller) - player.overall;
+  const role = player.contract.role;
+  if (below <= 0 || role === 'crucial' || role === 'important' || seller.tactics.lineup.includes(player.id)) {
+    return 'loan-key';
+  }
+  if (below < LOAN_RIVAL_GAP && sameDivision(league, seller.id, buyer.id)) {
+    return 'loan-rival';
+  }
+  return player.overall - squadStrength(buyer) > LOAN_LEVEL_GAP ? 'loan-level' : undefined;
+}
+
+/** `any` — можно и купить, и арендовать; `buy` и `loan` — только одно из двух; `none` — никак. */
+export const JOIN_LEVELS = ['any', 'buy', 'loan', 'none'] as const;
 
 export type JoinLevel = (typeof JOIN_LEVELS)[number];
 
-/** Готов ли игрок перейти к покупателю — то, что переговоры сказали бы после ставки. */
+/** Как игрока можно получить: согласие игрока и, для аренды, владельца — то, что сказали бы переговоры. */
 export function joinLevel(league: League, seller: Club, buyer: Club, player: Player): JoinLevel {
-  if (willJoin(league, seller, buyer, player, 'buy')) {
-    return 'any';
-  }
-  return willJoin(league, seller, buyer, player, 'loan') ? 'loan' : 'none';
+  const buy = willJoin(league, seller, buyer, player, 'buy');
+  const loan =
+    willJoin(league, seller, buyer, player, 'loan') && loanRefusal(league, seller, buyer, player) === undefined;
+  return buy ? (loan ? 'any' : 'buy') : loan ? 'loan' : 'none';
 }
 
 export function canAccept(club: Club): boolean {

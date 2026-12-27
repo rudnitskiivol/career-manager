@@ -538,7 +538,9 @@ export {
   canRelease,
   JOIN_LEVELS,
   joinLevel,
+  LOAN_REFUSALS,
   loanFee,
+  loanRefusal,
   MAX_SQUAD_SIZE,
   MIN_SQUAD_SIZE,
   positionBest,
@@ -546,7 +548,7 @@ export {
   priceOf,
   wageDemand,
 } from './transfer/value.ts';
-export type { JoinLevel } from './transfer/value.ts';
+export type { JoinLevel, LoanRefusal } from './transfer/value.ts';
 export { checkOffer, dealOfOffer, HAGGLE_FLOOR_PCT, respondToOffer } from './transfer/offer.ts';
 export { applyDeal } from './transfer/apply.ts';
 export type { MarketEntry, MarketFilter, MarketSort, MarketView } from './transfer/market.ts';

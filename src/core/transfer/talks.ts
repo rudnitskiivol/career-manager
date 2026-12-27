@@ -5,7 +5,7 @@
  */
 import { squadStrength } from '../model/generate.ts';
 import type { Club, ClubId, League, Player, PlayerId, SquadRole } from '../model/types.ts';
-import { checkOffer, HAGGLE_FLOOR_PCT, partiesOf } from './offer.ts';
+import { checkOwner, HAGGLE_FLOOR_PCT, partiesOf } from './offer.ts';
 import type { DealTerms, OfferReason, TransferDeal, TransferKind, TransferOffer } from './types.ts';
 import { askingPrice, loanFee, wageDemand } from './value.ts';
 
@@ -206,7 +206,7 @@ export function bidToClub(
     return { talk: fresh, reply: { kind: 'rejected', reason: 'missing' } };
   }
   // Зарплату на этом шаге не обсуждают.
-  const reason = checkOffer(league, probe, false);
+  const reason = checkOwner(league, probe, false);
   if (reason !== 'ok') {
     return { talk: fresh, reply: { kind: 'rejected', reason } };
   }
@@ -277,7 +277,7 @@ export function offerContract(
     return { talk, reply: { kind: 'rejected', reason: 'budget' } };
   }
   // Формальная проверка без запроса по зарплате: его здесь решает роль.
-  const formal = checkOffer(league, probe, false);
+  const formal = checkOwner(league, probe, false);
   if (formal !== 'ok') {
     return { talk, reply: { kind: 'rejected', reason: formal } };
   }

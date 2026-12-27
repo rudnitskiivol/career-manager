@@ -16,7 +16,7 @@ import type { MarketEntry } from './market.ts';
 import { searchMarket } from './market.ts';
 import type { ContractOffer } from './talks.ts';
 import { bonusNeeded, clubAsk, expectedRole, playerDemand, TALK_BLOCK_DAYS, TALK_PATIENCE } from './talks.ts';
-import { askingPrice } from './value.ts';
+import { askingPrice, joinLevel } from './value.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
 const world = worldOfDataset(dataset, generateLeague(dataset, 2026));
@@ -110,12 +110,15 @@ describe('переговоры с клубом', () => {
   });
 
   it('смена покупки на аренду не возвращает клубу терпение', () => {
-    const insult = Math.trunc(ask / 2);
+    // Игрок, которого и продадут, и отдадут в аренду.
+    const both = searchMarket(fresh.world, buyerId, { loan: true, sort: 'overall' }).find(
+      (entry) => joinLevel(fresh.world, clubOf(fresh.world, entry.clubId), buyer, entry.player) === 'any',
+    ) as MarketEntry;
     let state = fresh;
     for (let round = 0; round < TALK_PATIENCE - 1; round += 1) {
-      state = bidToOwner(state, player.id, 'buy', insult, 0).season;
+      state = bidToOwner(state, both.player.id, 'buy', Math.trunc(both.price / 2), 0).season;
     }
-    expect(bidToOwner(state, player.id, 'loan', 0, 0).reply.kind).toBe('walked-away');
+    expect(bidToOwner(state, both.player.id, 'loan', 0, 0).reply.kind).toBe('walked-away');
   });
 
   it('процент от перепродажи снижает запрос: 20% — на 10%', () => {

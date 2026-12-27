@@ -96,8 +96,11 @@
   "scouts.hireShort": "Hire",
   "status.willing": "Willing to join",
   "status.all": "All players",
+  "status.loan": "Available on loan",
   "join": "Would join us",
   "join.any": "yes",
+  "join.buy": "to buy only",
   "join.loan": "on loan only",
-  "join.none": "no, we are too weak"
+  "join.none": "no, we are too weak",
+  "loanWhy": "Loan: {reason}"
 }

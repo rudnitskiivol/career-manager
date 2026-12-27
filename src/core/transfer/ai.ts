@@ -18,7 +18,7 @@ import { checkOffer, dealOfOffer, respondToOffer } from './offer.ts';
 import type { TransferDeal, TransferKind, TransferOffer, TransferState } from './types.ts';
 import { offerId } from './types.ts';
 import { isWindowOpen } from './window.ts';
-import { willJoin } from './value.ts';
+import { loanRefusal, willJoin } from './value.ts';
 
 /** Сколько клубов в среднем выходит на рынок за неделю открытого окна — на CLUBS_PER_BUYER_DRAW клубов. */
 export const AI_BUYERS_PER_WEEK = 3;
@@ -139,7 +139,12 @@ export function runMarketDay<T extends League>(
     const seller = current.clubs.find((club) => club.id === target.clubId);
     // На покупку вниз по пирамиде игрок может не согласиться, на аренду — согласиться.
     const buyRefused = seller !== undefined && !willJoin(current, seller, buyer, target.player, 'buy');
-    const kind = buyRefused ? 'loan' : kindFor(target.price, buyer.budget.transfer);
+    // Не отдают в аренду — покупают: цена в бюджет помещается. Тренер о своих решает сам.
+    const loanRefused =
+      seller !== undefined &&
+      seller.id !== managedClubId &&
+      loanRefusal(current, seller, buyer, target.player) !== undefined;
+    const kind = buyRefused ? 'loan' : loanRefused ? 'buy' : kindFor(target.price, buyer.budget.transfer);
     const offer: TransferOffer = {
       id: offerId(no),
       kind,
@@ -189,6 +194,7 @@ export function runMarketDay<T extends League>(
         .filter((club) => club.id !== buyer.id)
         .flatMap(entriesOf)
         .filter((entry) => !moved.has(entry.player.id)),
+      managedClubId,
     );
     if (target === undefined || incoming.some((one) => one.playerId === target.player.id)) {
       continue;

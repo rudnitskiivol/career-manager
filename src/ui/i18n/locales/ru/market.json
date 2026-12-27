@@ -110,8 +110,11 @@
   "scouts.hireShort": "Нанять",
   "status.willing": "Готовы перейти",
   "status.all": "Все игроки",
+  "status.loan": "Отдадут в аренду",
   "join": "Перейдёт к нам",
   "join.any": "да",
+  "join.buy": "только покупка",
   "join.loan": "только в аренду",
-  "join.none": "нет, клуб слабее"
+  "join.none": "нет, клуб слабее",
+  "loanWhy": "Аренда: {reason}"
 }

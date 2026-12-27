@@ -227,7 +227,7 @@ function Steps({
             </span>
           </div>
           <p className="talks__reply" data-tone={tone} data-testid="talk-note" role="status">
-            {note === '' ? t('contract.talkHint') : note}
+            {note === '' ? t(kind === 'loan' ? 'contract.talkHintLoan' : 'contract.talkHint') : note}
           </p>
           {blocked && live?.blockedUntil !== undefined ? (
             <p className="talks__reply" data-tone="loss">
@@ -236,7 +236,7 @@ function Steps({
           ) : stage === 'club' ? (
             <div className="talks__rows">
               <MoneyRow
-                label={t('contract.fee')}
+                label={t(kind === 'loan' ? 'contract.feeLoan' : 'contract.fee')}
                 note={t('contract.budgetNote', { amount: money(buyer.budget.transfer) })}
                 value={fee}
                 step={25_000}

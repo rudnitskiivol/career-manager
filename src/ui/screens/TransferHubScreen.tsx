@@ -125,14 +125,17 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
   const talk = season.transfer.talks.find((one) => one.playerId === playerId);
   const offer = season.transfer.incoming.find((one) => one.id === current?.id);
   const own = current?.target.club?.id === clubId;
-  const available =
-    current !== undefined && !own && onMarket.has(current.target.player.id) && joinOf(season, current.target) === 'any';
+  const join =
+    current !== undefined && !own && onMarket.has(current.target.player.id) ? joinOf(season, current.target) : undefined;
+  const canBuy = open && (join === 'any' || join === 'buy');
+  const canLoan = open && (join === 'any' || join === 'loan');
   const scouted = scouts.some((scout) => scout.playerId === playerId);
   const canScout =
     current !== undefined && !own && freeScout !== undefined && !scouted && current.target.estimate.pct < FULL_KNOWLEDGE;
   const deals = [...season.transfer.deals].reverse();
 
   const buy = () => playerId !== undefined && game.openTalk(playerId, 'buy');
+  const loan = () => playerId !== undefined && game.openTalk(playerId, 'loan');
   const resume = () => talk !== undefined && game.openTalk(talk.playerId, talk.kind);
   const unlist = () => playerId !== undefined && game.toggleShortlist(playerId);
   const scout = () =>
@@ -146,7 +149,7 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
       ? []
       : tab === 'shortlist'
         ? [
-            padAction('X', 'hub:talk', t('transfers.talks'), buy, open && available),
+            padAction('X', 'hub:talk', t('transfers.talks'), buy, canBuy),
             padAction('Y', 'hub:unlist', t('transfers.unlist'), unlist),
           ]
         : tab === 'talks'
@@ -316,8 +319,11 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
             <div className="pills market__pills">
               {tab === 'shortlist' && (
                 <>
-                  <Pill pad="X" primary onClick={buy} disabled={!open || !available}>
+                  <Pill pad="X" primary onClick={buy} disabled={!canBuy}>
                     {t('transfers.talks')}
+                  </Pill>
+                  <Pill alt onClick={loan} disabled={!canLoan}>
+                    {t('transfers.loan')}
                   </Pill>
                   <Pill pad="Y" alt onClick={unlist}>
                     {t('transfers.unlist')}

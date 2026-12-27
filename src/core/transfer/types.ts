@@ -17,7 +17,8 @@ export type OfferStatus = (typeof OFFER_STATUSES)[number];
  * Код ответа клуба-владельца. `ok` — препятствий нет;
  * `price` — мало денег, `salary` — мало игроку, `budget` и `wage` — у покупателя,
  * `squad-small` и `squad-full` — лимиты состава, `window` — окно закрыто,
- * `missing` — игрока или клуба нет в лиге.
+ * `missing` — игрока или клуба нет в лиге, `loan-*` — владелец не отдаёт в
+ * аренду: нужен самому, соперник по дивизиону, у арендатора не тот уровень.
  */
 export const OFFER_REASONS = [
   'ok',
@@ -31,6 +32,9 @@ export const OFFER_REASONS = [
   'window',
   'missing',
   'retiring',
+  'loan-key',
+  'loan-rival',
+  'loan-level',
 ] as const;
 
 export type OfferReason = (typeof OFFER_REASONS)[number];

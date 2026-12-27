@@ -4,7 +4,7 @@
  * при одинаковом состоянии лиги.
  */
 import type { Club, ClubId, League, Player, Position, World } from '../model/types.ts';
-import { askingPrice, canRelease, joinLevel, loanFee, positionBest, wageDemand, willJoin } from './value.ts';
+import { askingPrice, canRelease, joinLevel, loanFee, loanRefusal, positionBest, wageDemand, willJoin } from './value.ts';
 import { expectedRole, playerDemand } from './talks.ts';
 
 /** Игрок на рынке вместе с ценой его владельца. */
@@ -71,9 +71,17 @@ export function bestTarget(league: League, buyer: Club): MarketEntry | undefined
   return pickTarget(league, buyer, marketEntries(league, buyer.id));
 }
 
-/** Лучшая цель среди готовых кандидатов в любом порядке: выбор от порядка не зависит. */
-export function bestTargetFrom(league: League, buyer: Club, entries: readonly MarketEntry[]): MarketEntry | undefined {
-  return pickTarget(league, buyer, entries);
+/**
+ * Лучшая цель среди готовых кандидатов в любом порядке: выбор от порядка не
+ * зависит. Игроки клуба `managedClubId` правилами аренды ИИ не связаны.
+ */
+export function bestTargetFrom(
+  league: League,
+  buyer: Club,
+  entries: readonly MarketEntry[],
+  managedClubId?: ClubId,
+): MarketEntry | undefined {
+  return pickTarget(league, buyer, entries, managedClubId);
 }
 
 /** Лучшая цель покупателя среди `open` игроков одного клуба: так ИИ присматривается к игрокам тренера. */
@@ -87,10 +95,16 @@ export function bestTargetIn(
   if (seller === undefined || seller.id === buyer.id) {
     return undefined;
   }
-  return pickTarget(league, buyer, clubEntries(seller).filter(open));
+  // Зовут только за игроками тренера: отдавать ли их в аренду, решает он.
+  return pickTarget(league, buyer, clubEntries(seller).filter(open), sellerId);
 }
 
-function pickTarget(league: League, buyer: Club, entries: readonly MarketEntry[]): MarketEntry | undefined {
+function pickTarget(
+  league: League,
+  buyer: Club,
+  entries: readonly MarketEntry[],
+  managedClubId?: ClubId,
+): MarketEntry | undefined {
   let best: MarketEntry | undefined;
   let bestGain = UPGRADE_MARGIN - 1;
   for (const entry of entries) {
@@ -104,10 +118,15 @@ function pickTarget(league: League, buyer: Club, entries: readonly MarketEntry[]
     ) {
       continue;
     }
-    // Игрок, который не пойдёт вниз по пирамиде, ИИ не интересен ни на покупку, ни на аренду.
+    // Игрок, которого не купить и не арендовать, ИИ не интересен.
     const seller = league.clubs.find((club) => club.id === entry.clubId) as Club;
-    if (!willJoin(league, seller, buyer, entry.player, 'buy') && !willJoin(league, seller, buyer, entry.player, 'loan')) {
-      continue;
+    if (!willJoin(league, seller, buyer, entry.player, 'buy')) {
+      const lent =
+        willJoin(league, seller, buyer, entry.player, 'loan') &&
+        (seller.id === managedClubId || loanRefusal(league, seller, buyer, entry.player) === undefined);
+      if (!lent) {
+        continue;
+      }
     }
     bestGain = gain;
     best = entry;
@@ -133,8 +152,10 @@ export interface MarketFilter {
   readonly countryId?: string;
   /** Только те, чья цена и запрос по зарплате помещаются в бюджеты покупателя. */
   readonly affordable?: boolean;
-  /** Только готовые перейти к покупателю хотя бы в аренду. */
+  /** Только те, кого можно хотя бы купить или арендовать. */
   readonly willing?: boolean;
+  /** Только те, кого отдадут в аренду; цена и бюджет тогда — плата за аренду. */
+  readonly loan?: boolean;
   readonly sort?: MarketSort;
 }
 
@@ -190,12 +211,21 @@ export function searchMarket(
   view: MarketView = TRUE_VIEW,
 ): MarketEntry[] {
   const buyer = league.clubs.find((club) => club.id === buyerId);
-  const within = (entry: MarketEntry, limit: number): boolean =>
-    entry.price <= limit && view(entry).price <= limit;
+  const within = (entry: MarketEntry, limit: number): boolean => {
+    const seen = view(entry).price;
+    // Плата за аренду — доля стоимости: видимая отличается от настоящей во столько же раз, что и цена.
+    return filter.loan === true
+      ? entry.loanPrice <= limit && Math.trunc((entry.loanPrice * seen) / Math.max(entry.price, 1)) <= limit
+      : entry.price <= limit && seen <= limit;
+  };
   const clubs = new Map(league.clubs.map((club) => [club.id, club]));
-  const willing = (entry: MarketEntry): boolean => {
+  const reachable = (entry: MarketEntry): boolean => {
     const seller = clubs.get(entry.clubId);
-    return buyer !== undefined && seller !== undefined && joinLevel(league, seller, buyer, entry.player) !== 'none';
+    if (buyer === undefined || seller === undefined) {
+      return false;
+    }
+    const level = joinLevel(league, seller, buyer, entry.player);
+    return filter.loan === true ? level === 'any' || level === 'loan' : level !== 'none';
   };
   const result = marketEntries(league, buyerId).filter((entry) => {
     const { player } = entry;
@@ -213,7 +243,7 @@ export function searchMarket(
           within(entry, buyer.budget.transfer) &&
           // Запрос по роли, как в переговорах: ключевой игрок просит заметно больше нынешней зарплаты.
           playerDemand(player, expectedRole(player, buyer), false) <= buyer.budget.wage)) &&
-      (filter.willing !== true || willing(entry))
+      ((filter.willing !== true && filter.loan !== true) || reachable(entry))
     );
   });
   return filter.sort === undefined ? result : result.sort(compareBy(filter.sort, view));

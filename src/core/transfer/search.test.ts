@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import datasetJson from '../../../data/leagues/builtin.json';
 import { parseLeagueDataset, worldOfDataset } from '../data/dataset.ts';
-import { generateLeague } from '../model/generate.ts';
+import { generateLeague, squadStrength } from '../model/generate.ts';
 import type { Club } from '../model/types.ts';
 import { runOffseason } from '../offseason/offseason.ts';
 import { parseSave, serializeSave } from '../save/save.ts';
@@ -11,7 +11,7 @@ import { createSeason } from '../season/season.ts';
 import { bidToOwner, toggleShortlist } from '../season/transfers.ts';
 import { marketEntries, searchMarket } from './market.ts';
 import { expectedRole, playerDemand } from './talks.ts';
-import { joinLevel, willJoin } from './value.ts';
+import { joinLevel, LOAN_LEVEL_GAP, LOAN_RIVAL_GAP, loanRefusal, willJoin } from './value.ts';
 
 const dataset = parseLeagueDataset(datasetJson);
 const world = worldOfDataset(dataset, generateLeague(dataset, 2026));
@@ -70,7 +70,7 @@ describe('поиск по рынку', () => {
       const seller = fresh.world.clubs.find((one) => one.id === entry.clubId) as Club;
       const level = joinLevel(fresh.world, seller, club, entry.player);
       expect(willing.has(entry.player.id)).toBe(level !== 'none');
-      expect(level === 'any').toBe(willJoin(fresh.world, seller, club, entry.player, 'buy'));
+      expect(level === 'any' || level === 'buy').toBe(willJoin(fresh.world, seller, club, entry.player, 'buy'));
     }
     const managed = createSeason(world, 2026, small);
     const refused = all.find((entry) => !willing.has(entry.player.id))?.player.id as string;
@@ -78,6 +78,40 @@ describe('поиск по рынку', () => {
     expect(outcome.reply.reason).toBe('step-down');
     // Отказ из принципа не оставляет пустых переговоров.
     expect(outcome.season).toBe(managed);
+  });
+
+  it('аренда: основу не отдают никому, сопернику — только резерв, вниз — игроков его уровня', () => {
+    const division = fresh.world.countries[0]?.divisions[1];
+    const small = division?.clubIds.at(-1) as string;
+    const club = fresh.world.clubs.find((one) => one.id === small) as Club;
+    const lent = searchMarket(fresh.world, small, { loan: true });
+    expect(lent.length).toBeGreaterThan(50);
+    for (const { player, clubId } of lent) {
+      const seller = fresh.world.clubs.find((one) => one.id === clubId) as Club;
+      expect(seller.tactics.lineup).not.toContain(player.id);
+      expect(player.overall).toBeLessThan(squadStrength(seller));
+      expect(player.overall - squadStrength(club)).toBeLessThanOrEqual(LOAN_LEVEL_GAP);
+      if (division?.clubIds.includes(clubId)) {
+        expect(squadStrength(seller) - player.overall).toBeGreaterThanOrEqual(LOAN_RIVAL_GAP);
+      }
+    }
+    // Бюджет в поиске аренды — плата за аренду, а не цена покупки.
+    const paid = searchMarket(fresh.world, small, { loan: true, affordable: true });
+    expect(paid.some((entry) => entry.price > club.budget.transfer)).toBe(true);
+    expect(paid.every((entry) => entry.loanPrice <= club.budget.transfer)).toBe(true);
+  });
+
+  it('переговоры об аренде отвечают той же причиной, что и правило', () => {
+    const rivals = fresh.world.countries[0]?.divisions[0]?.clubIds ?? [];
+    const own = fresh.world.clubs.find((one) => one.id === buyerId) as Club;
+    const rival = fresh.world.clubs.find((one) => one.id !== buyerId && rivals.includes(one.id)) as Club;
+    expect(rivals).toContain(buyerId);
+    const star = searchMarket(fresh.world, buyerId, { sort: 'overall' }).find((entry) => entry.clubId === rival.id);
+    const key = star?.player as Club['squad'][number];
+    expect(loanRefusal(fresh.world, rival, own, key)).toBe('loan-key');
+    const outcome = bidToOwner(fresh, key.id, 'loan', star?.loanPrice ?? 0, 0);
+    expect(outcome.reply).toEqual({ kind: 'rejected', reason: 'loan-key' });
+    expect(outcome.season).toBe(fresh);
   });
 
   it('сортировка устойчива и идёт по ключу', () => {

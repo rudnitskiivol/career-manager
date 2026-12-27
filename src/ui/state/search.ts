@@ -9,7 +9,7 @@ import { freeAgentEstimate, midpoint } from '@core/index';
 
 export type SearchGroup = 'all' | 'att' | 'mid' | 'def' | 'gk';
 
-export const SEARCH_STATUSES = ['willing', 'all', 'free'] as const;
+export const SEARCH_STATUSES = ['willing', 'loan', 'all', 'free'] as const;
 
 export type SearchStatus = (typeof SEARCH_STATUSES)[number];
 
@@ -22,7 +22,7 @@ export interface SearchState {
   readonly maxPrice: number | undefined;
   readonly nationality: string | undefined;
   readonly countryId: string | undefined;
-  /** Статус: рынок без тех, кто к нам не пойдёт, весь рынок, свободные агенты. */
+  /** Статус: рынок без тех, кто к нам не пойдёт, кого отдадут в аренду, весь рынок, свободные агенты. */
   readonly status: SearchStatus;
   readonly affordable: boolean;
   readonly sort: MarketSort;
@@ -80,6 +80,7 @@ export function marketFilter(search: SearchState): MarketFilter {
     ...(search.nationality === undefined ? {} : { nationality: search.nationality }),
     affordable: search.affordable,
     willing: search.status === 'willing',
+    loan: search.status === 'loan',
     sort: search.sort,
   };
 }

@@ -5,7 +5,7 @@
  */
 import type { Club, League, Player } from '../model/types.ts';
 import type { OfferReason, OfferVerdict, TransferDeal, TransferOffer } from './types.ts';
-import { canAccept, canRelease, priceOf, wageDemand, willJoin } from './value.ts';
+import { canAccept, canRelease, loanRefusal, priceOf, wageDemand, willJoin } from './value.ts';
 import { isWindowOpen } from './window.ts';
 
 /** Доля запрашиваемой суммы, с которой владелец начинает торговаться, в процентах. */
@@ -65,9 +65,22 @@ export function checkOffer(league: League, offer: TransferOffer, wages = true): 
   return canRelease(parties.seller, parties.player) ? 'ok' : 'squad-small';
 }
 
-/** Ответ владельца: согласие, встречная цена или отказ. */
+/**
+ * Проверка вместе со словом ИИ-владельца: аренду он даёт не всякому. Отдельно
+ * от checkOffer, потому что своих игроков тренер отдаёт по собственному решению.
+ */
+export function checkOwner(league: League, offer: TransferOffer, wages = true): OfferReason {
+  const reason = checkOffer(league, offer, wages);
+  if (reason !== 'ok' || offer.kind !== 'loan') {
+    return reason;
+  }
+  const { seller, buyer, player } = partiesOf(league, offer) as OfferParties;
+  return loanRefusal(league, seller, buyer, player) ?? 'ok';
+}
+
+/** Ответ ИИ-владельца: согласие, встречная цена или отказ. */
 export function respondToOffer(league: League, offer: TransferOffer): OfferVerdict {
-  const reason = checkOffer(league, offer);
+  const reason = checkOwner(league, offer);
   if (reason !== 'ok') {
     return { status: 'rejected', reason };
   }
