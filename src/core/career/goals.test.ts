@@ -9,7 +9,7 @@ import { parseSave, serializeSave } from '../save/save.ts';
 import { playSeason } from '../season/day.ts';
 import { goalsProgress } from '../season/goals.ts';
 import type { SeasonState } from '../season/season.ts';
-import { createSeason } from '../season/season.ts';
+import { clubCup, createSeason } from '../season/season.ts';
 import { divisionOf } from '../world/world.ts';
 import type { BoardGoal } from './goals.ts';
 import { boardGoals, cupTarget, GOAL_TRUST, goalsTrust } from './goals.ts';
@@ -84,6 +84,25 @@ describe('прогресс', () => {
     expect(goalsProgress(state)[0]?.met).toBe(false);
     const signed = withSquad(state, (squad) => squad.map((player, index) => (index === 0 ? { ...player, nationality: 'zz-test' } : player)));
     expect(goalsProgress(signed)[0]).toMatchObject({ current: 1, met: true });
+  });
+
+  it('кубок: вылет раньше нужного раунда проваливает задачу сразу, проход — нет', () => {
+    const state = withGoals(fresh, [{ kind: 'cup', importance: 'high', target: 0 }]);
+    const cup = clubCup(state, 'cup');
+    const played = (winner: 'own' | 'rival') => ({
+      ...state,
+      cups: state.cups.map((one) =>
+        one !== cup
+          ? one
+          : {
+              ...one,
+              ties: [{ id: 't', round: 2, date: 30, homeId: own, awayId: 'x', winnerId: winner === 'own' ? own : 'x' }],
+            },
+      ),
+    });
+    expect(goalsProgress(state)[0]?.failed).toBeUndefined();
+    expect(goalsProgress(played('own'))[0]?.failed).toBeUndefined();
+    expect(goalsProgress(played('rival'))[0]).toMatchObject({ current: 2, met: false, failed: true });
   });
 
   it('зарплаты: фонд выше цели проваливает задачу', () => {

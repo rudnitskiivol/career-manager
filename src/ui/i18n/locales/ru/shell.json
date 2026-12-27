@@ -125,6 +125,7 @@
   "office.behind": "Ниже цели",
   "office.met": "выполнено",
   "office.notMet": "в работе",
+  "office.failed": "провалено",
   "office.division": "{division} · {place}",
   "office.nextMatch": "{month} · матч {date}",
   "office.league": "Лига",

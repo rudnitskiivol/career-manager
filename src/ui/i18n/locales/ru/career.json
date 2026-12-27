@@ -8,6 +8,7 @@
   "goal.brand": "Бренд: игрок нации {nation} в составе",
   "progress.notPlayed": "ещё не играл",
   "progress.cup": "сейчас: {stage}",
+  "progress.cupOut": "вылет: {stage}",
   "progress.of": "{current} из {required}",
   "progress.weekly": "{amount} в неделю",
   "progress.noneInSquad": "нет в составе",

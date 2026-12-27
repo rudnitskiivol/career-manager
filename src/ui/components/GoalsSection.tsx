@@ -44,7 +44,7 @@ export function progressText(season: SeasonState, row: GoalProgress): string {
       const rounds = cup === undefined ? 0 : cupRounds(cup.entrants);
       return row.current === 0
         ? t('career.progress.notPlayed')
-        : t('career.progress.cup', { stage: cupRoundLabel(row.current, rounds) });
+        : t(row.failed === true ? 'career.progress.cupOut' : 'career.progress.cup', { stage: cupRoundLabel(row.current, rounds) });
     }
     case 'youth':
       return t('career.progress.of', { current: row.current, required: row.required });

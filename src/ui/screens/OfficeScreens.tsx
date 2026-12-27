@@ -194,8 +194,8 @@ export function ObjectivesScreen({ game }: { readonly game: GameApi }): React.JS
                         </span>
                       )}
                     </span>
-                    <span className="chip" data-tone={row.met ? undefined : 'mut'}>
-                      {row.met ? t('office.goalMet') : t('career.goals.notYet')}
+                    <span className="chip" data-tone={row.met ? undefined : row.failed === true ? 'loss' : 'mut'}>
+                      {row.met ? t('office.goalMet') : t(row.failed === true ? 'office.goalFailed' : 'career.goals.notYet')}
                     </span>
                   </li>
                 );

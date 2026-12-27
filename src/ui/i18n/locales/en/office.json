@@ -15,6 +15,7 @@
   "extraGoals": "Additional objectives",
   "importance": "Importance: {importance} · ±{trust} confidence",
   "goalMet": "met",
+  "goalFailed": "failed",
   "record": "Played · W-D-L",
   "recordValue": "{played} · {won}-{drawn}-{lost}",
   "history": "Career history"

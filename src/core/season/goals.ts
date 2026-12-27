@@ -20,6 +20,8 @@ export interface GoalProgress {
   /** Требуемое значение в тех же единицах. */
   readonly required: number;
   readonly met: boolean;
+  /** Выполнить уже нельзя: клуб вылетел из кубка раньше нужного раунда. */
+  readonly failed?: true;
 }
 
 function progressOf(state: SeasonState, goal: BoardGoal): GoalProgress {
@@ -30,11 +32,11 @@ function progressOf(state: SeasonState, goal: BoardGoal): GoalProgress {
       const cup = clubCup(state, 'cup');
       const rounds = cup === undefined ? 0 : cupRounds(cup.entrants);
       const required = Math.max(rounds - goal.target, 1);
-      const reached = Math.max(
-        0,
-        ...(cup?.ties ?? []).filter((tie) => tie.homeId === clubId || tie.awayId === clubId).map((tie) => tie.round),
-      );
-      return { goal, current: reached, required, met: reached >= required };
+      const own = (cup?.ties ?? []).filter((tie) => tie.homeId === clubId || tie.awayId === clubId);
+      const reached = Math.max(0, ...own.map((tie) => tie.round));
+      const met = reached >= required;
+      const out = own.some((tie) => tie.winnerId !== undefined && tie.winnerId !== clubId);
+      return { goal, current: reached, required, met, ...(out && !met ? { failed: true as const } : {}) };
     }
     case 'youth': {
       const young = new Set((club?.squad ?? []).filter((player) => player.age <= GOAL_YOUTH_AGE).map((player) => player.id));

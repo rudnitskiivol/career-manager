@@ -103,6 +103,7 @@
   "office.behind": "Below target",
   "office.met": "met",
   "office.notMet": "in progress",
+  "office.failed": "failed",
   "office.division": "{division} · {place}",
   "office.nextMatch": "{month} · next: {date}",
   "office.league": "League",

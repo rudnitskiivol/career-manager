@@ -8,6 +8,7 @@
   "goal.brand": "Brand: a player from {nation} in the squad",
   "progress.notPlayed": "yet to play",
   "progress.cup": "now: {stage}",
+  "progress.cupOut": "knocked out: {stage}",
   "progress.of": "{current} of {required}",
   "progress.weekly": "{amount} a week",
   "progress.noneInSquad": "not in the squad",

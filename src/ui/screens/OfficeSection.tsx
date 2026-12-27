@@ -103,11 +103,13 @@ export function OfficeSection({ game }: { readonly game: GameApi }): React.JSX.E
           </span>
           {goals.slice(0, 3).map((row, index) => (
             <span key={index} className="cline">
-              <span className="dot" data-tone={row.met ? 'win' : 'draw'} aria-hidden="true" />
+              <span className="dot" data-tone={row.met ? 'win' : row.failed === true ? 'loss' : 'draw'} aria-hidden="true" />
               <span className="cline__main">
                 <span>{t(`shell.goal.${row.goal.kind}`)}</span>
               </span>
-              <span className="mut">{row.met ? t('shell.office.met') : t('shell.office.notMet')}</span>
+              <span className={row.failed === true ? 'bad' : 'mut'}>
+                {t(row.met ? 'shell.office.met' : row.failed === true ? 'shell.office.failed' : 'shell.office.notMet')}
+              </span>
             </span>
           ))}
         </>

@@ -15,6 +15,7 @@
   "extraGoals": "Дополнительные задачи",
   "importance": "Важность {importance} · ±{trust} доверия",
   "goalMet": "выполнена",
+  "goalFailed": "провалена",
   "record": "Матчи · В-Н-П",
   "recordValue": "{played} · {won}-{drawn}-{lost}",
   "history": "История карьеры"
