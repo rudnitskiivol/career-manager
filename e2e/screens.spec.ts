@@ -197,7 +197,7 @@ test('сезон симулируется кнопкой «До события»
   const stop = page.getByTestId('stop-note');
   await expect(stop).toBeVisible();
   await expect(stop).not.toHaveText('Сезон завершён: впереди межсезонье');
-  await expect(page.getByText(/^1 августа 2026 · /)).toHaveCount(0);
+  await expect(page.getByText(/^Сегодня 1 августа 2026 · /)).toHaveCount(0);
 
   // Прыжок через несколько матчей показывает их все: исход, соперник, турнир, счёт.
   // В трансферное окно прыжки короткие (предложения по игрокам), после него — длиннее.
@@ -221,7 +221,7 @@ test('сезон симулируется кнопкой «До события»
   await wholeSeason(page);
   await expect(page.getByTestId('season-note').filter({ hasText: 'сезон завершён' })).toBeVisible();
   await expect(stop).toHaveText('Сезон завершён: впереди межсезонье');
-  await expect(page.getByText(/^31 мая 2027 · /)).toBeVisible();
+  await expect(page.getByText(/^Сегодня 31 мая 2027 · /)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Продолжить' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Новый сезон' })).toBeEnabled();
   await expect(await simMenu(page, 'До события')).toBeDisabled();
@@ -436,7 +436,7 @@ test('контракт своего игрока продлевается пер
   // Скупое предложение — отказ с запросом, затем условия по запросу подписываются.
   await contract.getByRole('spinbutton', { name: /Зарплата в неделю/ }).fill('1000');
   await contract.getByRole('button', { name: 'Продлить контракт' }).click();
-  await expect(contract.getByTestId('contract-note')).toContainText('игрок просит');
+  await expect(contract.getByTestId('contract-note')).toContainText('Игрок просит');
   const demand = await contract.getByTestId('contract-demand').getAttribute('data-amount');
   await contract.getByRole('spinbutton', { name: /Зарплата в неделю/ }).fill(demand ?? '0');
   await contract.getByRole('button', { name: 'Срок: следующее значение' }).click();
@@ -1045,7 +1045,7 @@ test('межсезонье открывает новый сезон и пише�
   await open(page, 'Хаб');
   await expect(page.getByText('тур 1 из 38')).toBeVisible();
   // 1 августа 2027 — воскресенье: первый тур нового сезона через день.
-  await expect(page.getByText(/^1 августа 2027 · /)).toBeVisible();
+  await expect(page.getByText(/^Сегодня 1 августа 2027 · /)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Продолжить' })).toBeEnabled();
 });
 
@@ -1196,7 +1196,7 @@ test('сезон проходится с клавиатуры', async ({ page })
   // Пробел вне дня тура — «Продолжить»: время идёт до ближайшей остановки.
   await page.keyboard.press('Space');
   await expect(page.getByTestId('stop-note')).toBeVisible();
-  await expect(page.getByText(/^1 августа 2026 · /)).toHaveCount(0);
+  await expect(page.getByText(/^Сегодня 1 августа 2026 · /)).toHaveCount(0);
 
   // Shift+Пробел — «До события»: туры до ближайшей остановки, и так до конца сезона.
   const finished = page.getByTestId('season-note').filter({ hasText: 'сезон завершён' });
@@ -1235,7 +1235,7 @@ test('сезон проходится главной кнопкой дня, ни
       break;
     }
   }
-  await expect(page.getByText(/^31 мая 2027 · .* · сезон завершён$/)).toBeVisible();
+  await expect(page.getByText(/^Сегодня 31 мая 2027 · .* · сезон завершён$/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Новый сезон' })).toBeEnabled();
   expect(rounds).toBe(38);
   expect([...stops]).toEqual(

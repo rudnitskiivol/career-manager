@@ -1,7 +1,7 @@
 {
-  "note.finished": "{date} · {division} · season finished",
-  "note.waiting": "{date} · {division} · your matchdays are played, other divisions are finishing",
-  "note.round": "{date} · {division} · matchday {round} of {rounds}",
+  "note.finished": "Today is {date} · {division} · season finished",
+  "note.waiting": "Today is {date} · {division} · your matchdays are played, other divisions are finishing",
+  "note.round": "Today is {date} · {division} · matchday {round} of {rounds}",
   "last": "Last match",
   "playerOfMatch": "Player of the match"
 }

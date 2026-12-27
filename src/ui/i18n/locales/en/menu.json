@@ -8,7 +8,7 @@
   "pause.restartConfirm": "Yes, restart",
   "pause.restart": "Restart season",
   "onboarding.title": "Getting started",
-  "onboarding.intro": "You are the manager of {club}. Matches are simulated: follow the event feed instead of watching the pitch.",
+  "onboarding.intro": "You are the manager of {club}. Matches are simulated: the teams play by themselves, and you steer the game with substitutions and tactics.",
   "onboarding.time": "“Continue” moves time forward day by day until the next event: a letter, the transfer deadline or a matchday. Space on the keyboard, X on a controller. “Simulate” → “Sim to next event” plays matchdays in a row until something needs you.",
   "onboarding.matchDay": "On matchday the “Go to match” button opens the match preview: play the match and follow it minute by minute, or choose quick sim.",
   "onboarding.mail": "Mail collects the events of the season. Club offers, player requests and press questions wait for your reply. You decide what stops time: Pause → “Interruptions”.",

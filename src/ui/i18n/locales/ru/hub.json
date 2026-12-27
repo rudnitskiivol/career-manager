@@ -1,7 +1,7 @@
 {
-  "note.finished": "{date} · {division} · сезон завершён",
-  "note.waiting": "{date} · {division} · свои туры сыграны, другие дивизионы доигрывают",
-  "note.round": "{date} · {division} · тур {round} из {rounds}",
+  "note.finished": "Сегодня {date} · {division} · сезон завершён",
+  "note.waiting": "Сегодня {date} · {division} · свои туры сыграны, другие дивизионы доигрывают",
+  "note.round": "Сегодня {date} · {division} · тур {round} из {rounds}",
   "last": "Последний матч",
   "playerOfMatch": "Игрок матча"
 }

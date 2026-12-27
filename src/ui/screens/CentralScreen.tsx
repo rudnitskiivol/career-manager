@@ -491,7 +491,7 @@ function JumpPanel({
               <span className="cen__jname">
                 <b>{byId.get(rival)?.name ?? rival}</b>
                 <span className="dim">
-                  {match.title} · {home ? t('central.home') : t('central.away')}
+                  {home ? t('central.home') : t('central.away')} · {match.title}
                 </span>
               </span>
               <b className="cen__jscore">
