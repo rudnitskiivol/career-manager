@@ -8,6 +8,7 @@
 import type { LeagueDataset } from '../data/dataset.ts';
 import { generateName, marketValue } from '../model/generate.ts';
 import { clampInt } from '../model/rating.ts';
+import { LATE_PEAK_AGE } from '../model/traits.ts';
 import type { Club, ClubId, Player, PlayerId, World } from '../model/types.ts';
 import { createRng, seedFromString } from '../random/rng.ts';
 
@@ -171,7 +172,9 @@ export function midpoint(range: Range): number {
 /** Оценка игрока при данном знании. */
 export function estimateOf(player: Player, pct: number): Estimate {
   const overall = ratingRange(player.overall, OVERALL_RANGE, pct, player.id, 'ovr');
-  const potentialRaw = ratingRange(player.potential, POTENTIAL_RANGE, pct, player.id, 'pot');
+  // После самого позднего пика расти некуда, и это знает любой: потенциал — та же сила.
+  const grown = player.age > LATE_PEAK_AGE;
+  const potentialRaw = grown ? overall : ratingRange(player.potential, POTENTIAL_RANGE, pct, player.id, 'pot');
   // Потенциал не может казаться ниже силы: нижний край подтягивается.
   const potential = {
     low: Math.min(Math.max(potentialRaw.low, overall.low), player.potential),

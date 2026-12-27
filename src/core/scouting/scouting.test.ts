@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import datasetJson from '../../../data/leagues/builtin.json';
 import { parseLeagueDataset, worldOfDataset } from '../data/dataset.ts';
 import { generateLeague } from '../model/generate.ts';
+import { LATE_PEAK_AGE } from '../model/traits.ts';
 import type { Club, Player } from '../model/types.ts';
 import { runOffseason } from '../offseason/offseason.ts';
 import { parseSave, serializeSave } from '../save/save.ts';
@@ -101,8 +102,12 @@ describe('знание и диапазоны', () => {
         value: { low: player.value, high: player.value },
       });
     }
-    // При нулевом знании диапазон в среднем широкий: истина не угадывается.
-    const widths = players.map((player) => estimateOf(player, 0).potential.high - estimateOf(player, 0).potential.low);
+    // При нулевом знании диапазон в среднем широкий: истина не угадывается. Ветерану расти некуда.
+    const potentialWidth = (player: Player) => estimateOf(player, 0).potential.high - estimateOf(player, 0).potential.low;
+    const widths = players.filter((player) => player.age <= LATE_PEAK_AGE).map(potentialWidth);
+    for (const player of players.filter((one) => one.age > LATE_PEAK_AGE && one.potential === one.overall)) {
+      expect(potentialWidth(player)).toBeLessThanOrEqual(OVERALL_RANGE);
+    }
     expect(Math.trunc(widths.reduce((sum, one) => sum + one, 0) / widths.length)).toBeGreaterThanOrEqual(POTENTIAL_RANGE - 5);
     // Истина не всегда посередине: положение зависит от игрока.
     const offsets = new Set(players.map((player) => player.overall - estimateOf(player, 0).overall.low));
