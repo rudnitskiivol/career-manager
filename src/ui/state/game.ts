@@ -99,7 +99,8 @@ import { renewalReplyText, talkReplyText, verdictText } from '../format.ts';
 import { errorText } from '../i18n/errors.ts';
 import { clubMatches } from '../competitions.ts';
 import { shortName } from '../names.ts';
-import { t } from '../i18n/index.ts';
+import { i18n, t } from '../i18n/index.ts';
+import { capitalize } from '../i18n/translator.ts';
 import type { Busy, TempoId } from './tempo.ts';
 import { busyDelay, simulatedFixture, skipBusy, stepBusy } from './tempo.ts';
 
@@ -300,6 +301,8 @@ export interface GameApi extends Game {
   readonly blockOffers: (playerId: string, blocked: boolean) => void;
   /** Итог последнего трансферного действия для показа в интерфейсе. */
   readonly transferNote: string;
+  /** Убрать подписи последних действий: выбран другой игрок. */
+  readonly clearNotes: () => void;
   /** Переговоры, открытые в панели: игрок и вид сделки. */
   readonly negotiation: Negotiation | undefined;
   readonly openTalk: (playerId: string, kind: TransferKind) => void;
@@ -401,6 +404,11 @@ function buildGame(
   };
 }
 
+/** Ответ клуба или агента стоит сам по себе — начинается с заглавной. */
+function sentence(text: string): string {
+  return capitalize(text, i18n().intl);
+}
+
 /** Подпись сделки с именем: иначе она висит под любым выбранным игроком. */
 function playerNote(season: SeasonState, playerId: string | undefined, note: string): string {
   const player = season.world.clubs.flatMap((club) => club.squad).find((one) => one.id === playerId);
@@ -497,9 +505,20 @@ export function useGame(
   }, []);
   const closePlayer = useCallback(() => setViewedPlayer(undefined), []);
 
+  // Подписи последнего действия живут до следующего шага: новый экран, другой игрок или новый день.
+  const clearNotes = useCallback(() => {
+    setTransferNote('');
+    setYouthNote('');
+    setNetworkNote('');
+    setDevNote('');
+    setFinanceNote('');
+  }, []);
+  useEffect(clearNotes, [game.season.date, clearNotes]);
+
   // Переход в другой раздел закрывает экран игрока: он открыт поверх прежнего.
   const openScreen = useCallback((screen: ScreenId, tab?: string) => {
     setViewedPlayer(undefined);
+    clearNotes();
     setGame((current) => ({ ...current, screen, tab }));
   }, []);
 
@@ -854,7 +873,7 @@ export function useGame(
       const before = latest.current.season;
       const step = run(before, contractTalk.playerId, terms);
       setGame((current) => ({ ...current, season: step.season }));
-      setContractNote(renewalReplyText(step.reply));
+      setContractNote(sentence(renewalReplyText(step.reply)));
       // Новый игрок — момент, как в FC: панель уступает место объявлению. Продление — нет.
       if (step.reply.kind === 'signed' && contractTalk.kind !== 'renew') {
         const from = before.world.clubs.find((club) => club.squad.some((one) => one.id === contractTalk.playerId));
@@ -876,7 +895,7 @@ export function useGame(
       if (negotiation === undefined) return;
       const outcome = bidToOwner(latest.current.season, negotiation.playerId, negotiation.kind, fee, sellOnPct);
       setGame((current) => ({ ...current, season: outcome.season }));
-      setTalkNote(talkReplyText(outcome.reply));
+      setTalkNote(sentence(talkReplyText(outcome.reply)));
     },
     [negotiation],
   );
@@ -888,7 +907,7 @@ export function useGame(
       if (talk === undefined) return;
       const outcome = offerTerms(latest.current.season, talk.id, terms);
       setGame((current) => ({ ...current, season: outcome.season }));
-      setTalkNote(talkReplyText(outcome.reply));
+      setTalkNote(sentence(talkReplyText(outcome.reply)));
       if (outcome.reply.kind === 'signed') {
         setTransferNote(playerNote(outcome.season, negotiation.playerId, talkReplyText(outcome.reply)));
         const deal = [...outcome.season.transfer.deals].reverse().find((one) => one.playerId === negotiation.playerId);
@@ -1093,6 +1112,7 @@ export function useGame(
       rejectOffer,
       blockOffers,
       transferNote,
+      clearNotes,
       youth,
       youthNote,
       negotiation,
@@ -1174,6 +1194,7 @@ export function useGame(
       rejectOffer,
       blockOffers,
       transferNote,
+      clearNotes,
       youth,
       youthNote,
       negotiation,

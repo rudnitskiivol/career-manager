@@ -441,7 +441,7 @@ test('контракт своего игрока продлевается пер
   await contract.getByRole('spinbutton', { name: /Зарплата в неделю/ }).fill(demand ?? '0');
   await contract.getByRole('button', { name: 'Срок: следующее значение' }).click();
   await contract.getByRole('button', { name: 'Продлить контракт' }).click();
-  await expect(contract.getByTestId('contract-note')).toHaveText('контракт подписан');
+  await expect(contract.getByTestId('contract-note')).toHaveText('Контракт подписан');
   await shot(page, info, 'contract');
   await contract.getByRole('button', { name: 'Закрыть' }).click();
   await page.keyboard.press('Escape');
@@ -776,9 +776,9 @@ test('покупка идёт через торг с клубом и контр�
   // Ставка по умолчанию ниже запроса: клуб отвечает встречным, на него соглашаемся.
   const panel = page.getByTestId('negotiation-panel');
   await panel.getByRole('button', { name: 'Сделать предложение' }).click();
-  await expect(panel.getByTestId('talk-note')).toContainText('клуб просит');
+  await expect(panel.getByTestId('talk-note')).toContainText('Клуб просит');
   await panel.getByRole('button', { name: /^Согласиться на/ }).click();
-  await expect(panel.getByTestId('talk-note')).toContainText('клуб согласен');
+  await expect(panel.getByTestId('talk-note')).toContainText('Клуб согласен');
   await shot(page, info, 'negotiation');
   await panel.getByRole('button', { name: 'Предложить контракт' }).click();
   // Подписание — момент: панель переговоров уступает место объявлению.
@@ -861,7 +861,7 @@ test('новичок из-за границы приходит несыгран�
   await expect(panel.getByTestId('talk-integration')).toContainText('старт сыгранности');
   await panel.getByRole('button', { name: 'Сделать предложение' }).click();
   await panel.getByRole('button', { name: /^Согласиться на/ }).click();
-  await expect(panel.getByTestId('talk-note')).toContainText('клуб согласен');
+  await expect(panel.getByTestId('talk-note')).toContainText('Клуб согласен');
   await panel.getByRole('button', { name: 'Предложить контракт' }).click();
   await page.getByTestId('signing-continue').click();
 

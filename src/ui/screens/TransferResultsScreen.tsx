@@ -336,7 +336,10 @@ export function TransferResultsScreen({ game }: { readonly game: GameApi }): Rea
                   target={target}
                   selected={target.player.id === current?.player.id}
                   refuses={search.status === 'all' && joinOf(season, target) === 'none'}
-                  onPick={() => setSelected(target.player.id)}
+                  onPick={() => {
+                    setSelected(target.player.id);
+                    game.clearNotes();
+                  }}
                 />
               ))}
             </div>

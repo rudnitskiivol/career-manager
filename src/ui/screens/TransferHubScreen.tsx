@@ -166,6 +166,7 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
   const pickTab = (next: string) => {
     setTab(next as HubTab);
     setSelected(undefined);
+    game.clearNotes();
   };
   const captions: Record<HubTab, string> = {
     shortlist: t('transfers.shortlist'),
@@ -262,7 +263,10 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
                     <tr
                       key={row.id}
                       className={row.id === current?.id ? 'hub-row is-sel' : 'hub-row'}
-                      onClick={() => setSelected(row.id)}
+                      onClick={() => {
+                        setSelected(row.id);
+                        game.clearNotes();
+                      }}
                     >
                       <td>
                         <span className="chip" data-tone={row.tone}>
