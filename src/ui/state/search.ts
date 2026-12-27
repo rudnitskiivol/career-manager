@@ -53,6 +53,11 @@ export function setSearch(patch: Partial<SearchState>): void {
   listeners.forEach((listener) => listener());
 }
 
+/** Статус поиска вне компонентов: по нему «Назад» решает, куда вести. */
+export function searchStatus(): SearchStatus {
+  return state.status;
+}
+
 export function resetSearch(): void {
   setSearch(EMPTY_SEARCH);
 }

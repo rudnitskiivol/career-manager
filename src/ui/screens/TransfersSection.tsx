@@ -8,7 +8,7 @@ import { money, positionLabel, rangeText } from '../format.ts';
 import { shortName } from '../names.ts';
 import { ratingColor } from '../rating.ts';
 import type { GameApi } from '../state/game.ts';
-import { lineOf, marketFilter, setSearch, useSearch } from '../state/search.ts';
+import { EMPTY_SEARCH, lineOf, marketFilter, setSearch, useSearch } from '../state/search.ts';
 import { useI18n } from '../i18n/index.ts';
 
 export function TransfersSection({ game }: { readonly game: GameApi }): React.JSX.Element {
@@ -54,7 +54,7 @@ export function TransfersSection({ game }: { readonly game: GameApi }): React.JS
       tone: window === 'closed' ? 'warn' : 'acc',
       enter: t('shell.enter', { screen: t('nav.screen.search').toLowerCase() }),
       onEnter: () => {
-        setSearch({ status: 'willing' });
+        if (search.status === 'free') setSearch({ status: 'willing' });
         game.openScreen('search');
       },
       body: (
@@ -182,7 +182,8 @@ export function TransfersSection({ game }: { readonly game: GameApi }): React.JS
         screen: t('shell.transfers.agents').toLowerCase(),
       }),
       onEnter: () => {
-        setSearch({ status: 'free' });
+        // Свободных агентов немного: фильтры прошлого поиска спрятали бы их.
+        setSearch({ ...EMPTY_SEARCH, status: 'free' });
         game.openScreen('results');
       },
       body: (['gk', 'def', 'mid', 'att'] as const).map((line) => (

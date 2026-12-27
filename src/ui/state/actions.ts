@@ -7,6 +7,7 @@
  */
 import type { GameApi, ScreenId, SectionId } from './game.ts';
 import { isSection, SECTION_OF, SECTIONS } from './game.ts';
+import { searchStatus } from './search.ts';
 import { t } from '../i18n/index.ts';
 
 /**
@@ -144,7 +145,9 @@ function back(game: GameApi, options: UiActionsOptions): void {
     return;
   }
   if (!isSection(game.screen)) {
-    game.openScreen(SECTION_OF[game.screen]);
+    // Из результатов поиска — к его фильтрам: обычно их и хотят поправить.
+    const filters = game.screen === 'results' && searchStatus() !== 'free';
+    game.openScreen(filters ? 'search' : SECTION_OF[game.screen]);
     return;
   }
   if (game.screen !== 'hub') {
