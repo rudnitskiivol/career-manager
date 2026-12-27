@@ -283,7 +283,9 @@ test('живой матч идёт по минутам и закрывается
   await page.getByRole('button', { name: /^Заменить: / }).click();
   await expect(page.getByText('Осталось 2 замены')).toBeVisible();
   await shot(page, info, 'live-subs');
+  // «Продолжить матч» возвращает ход, а не паузу.
   await page.getByRole('button', { name: 'Продолжить матч' }).click();
+  await expect(page.getByRole('button', { name: 'Пауза', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Досимулировать' }).click();
   await expect(clock).toHaveText('Матч окончен');

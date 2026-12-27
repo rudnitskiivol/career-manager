@@ -102,6 +102,8 @@ export async function playLive(page: Page): Promise<void> {
     await matchDay.click();
   }
   await page.getByRole('button', { name: 'Играть матч', exact: true }).click();
+  // Матч начинается сам; тестам удобнее вести минуты вручную.
+  await page.getByRole('button', { name: 'Пауза', exact: true }).click();
 }
 
 /** Вторичные действия симуляции — в меню рядом с «Продолжить». */

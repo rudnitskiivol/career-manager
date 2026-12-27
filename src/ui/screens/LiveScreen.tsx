@@ -188,7 +188,8 @@ function Fitness({ value }: { readonly value: number }): React.JSX.Element {
 
 export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
   const { t } = useI18n();
-  const [running, setRunning] = useState(false);
+  // «Играть матч» уже нажато на предматче: свисток сразу, а загруженный посреди игры матч ждёт на паузе.
+  const [running, setRunning] = useState(live.match.minute === 0);
   const [speed, setSpeed] = useState(1);
   const [tab, setTab] = useState<Tab>('feed');
   const [subs, setSubs] = useState(false);
@@ -255,9 +256,11 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
     setRunning((current) => !current);
   };
   const playLabel = halftime && !holding ? t('live.secondHalf') : running ? t('live.pause') : t('live.play');
-  const openSubs = () => {
-    setRunning(false);
-    setSubs(true);
+  // Ход держит сама открытая панель, а «Продолжить матч» его и продолжает.
+  const openSubs = () => setSubs(true);
+  const closeSubs = () => {
+    setSubs(false);
+    setRunning(true);
   };
 
   useScreenActions(
@@ -429,7 +432,7 @@ export function LiveScreen({ game, live }: LiveScreenProps): React.JSX.Element {
         </Pill>
       </div>
       {subs && (
-        <SubsPanel game={game} live={live} feed={feed} names={names} clubs={clubs} ratings={ratings} onClose={() => setSubs(false)} />
+        <SubsPanel game={game} live={live} feed={feed} names={names} clubs={clubs} ratings={ratings} onClose={closeSubs} />
       )}
     </div>
   );
