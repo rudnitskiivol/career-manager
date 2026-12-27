@@ -66,6 +66,23 @@ describe('выбор задач', () => {
     expect([cupTarget(1, 20), cupTarget(3, 20), cupTarget(8, 20), cupTarget(15, 20)]).toEqual([0, 1, 2, 3]);
   });
 
+  it('кубок: клубам нижних дивизионов цель ближе', () => {
+    expect([cupTarget(1, 20, 2, 2), cupTarget(8, 20, 2, 2), cupTarget(15, 20, 2, 2)]).toEqual([2, 3, 3]);
+    expect([cupTarget(1, 24, 2, 3), cupTarget(8, 24, 2, 3), cupTarget(20, 24, 2, 3)]).toEqual([2, 3, 4]);
+    expect([cupTarget(1, 24, 3), cupTarget(24, 24, 3)]).toEqual([4, 4]);
+    const third = world.countries.flatMap((country) => country.divisions).find((division) => division.tier === 3);
+    const targets = (third?.clubIds ?? []).flatMap((id) => [1, 2, 3, 4].flatMap((no) => boardGoals(world, id, no)));
+    expect(targets.some((goal) => goal.kind === 'cup')).toBe(true);
+    expect(targets.every((goal) => goal.kind !== 'cup' || goal.target === 4)).toBe(true);
+  });
+
+  it('бренд: игрока этой нации в составе ещё нет', () => {
+    for (const club of world.clubs) {
+      const goal = [1, 2, 3].flatMap((no) => boardGoals(world, club.id, no)).find((one) => one.kind === 'brand');
+      expect(club.squad.some((player) => player.nationality === goal?.nation)).toBe(false);
+    }
+  });
+
   it('доверие: выполненная задача прибавляет по важности, проваленная — отнимает', () => {
     const goals: BoardGoal[] = [
       { kind: 'youth', importance: 'high', target: 10 },

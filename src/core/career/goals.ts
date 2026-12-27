@@ -53,19 +53,29 @@ function rankInDivision(world: World, clubId: ClubId): { rank: number; size: num
   return { rank, size: peers.length };
 }
 
-/** Раунд кубка, до которого нужно дойти, в раундах от финала. */
-export function cupTarget(rank: number, size: number): number {
+/**
+ * Раунд кубка, до которого нужно дойти, в раундах от финала. Место внутри
+ * дивизиона кубку страны ни о чём: за 6 сезонов ни один клуб третьего уровня не
+ * дошёл до полуфинала, а во втором середняк доходит до 1/8 раз в три сезона.
+ */
+export function cupTarget(rank: number, size: number, tier = 1, tiers = tier): number {
+  if (tier >= 3) return 4;
+  if (tier === 2) {
+    if (rank <= 2) return 2;
+    return rank <= Math.ceil(size / 2) || tiers === 2 ? 3 : 4;
+  }
   if (rank <= 2) return 0;
   if (rank <= 5) return 1;
   return rank <= Math.ceil(size / 2) ? 2 : 3;
 }
 
-/** Иностранная нация задачи бренда: из наций игроков мира, кроме нации клуба. */
+/** Иностранная нация задачи бренда: из наций игроков мира, кроме нации клуба и тех, кто уже в составе. */
 function brandNation(world: World, clubId: ClubId, seasonNo: number): string | undefined {
   const country = world.countries.find((one) => one.divisions.some((division) => division.clubIds.includes(clubId)));
   const home = country?.nation ?? country?.id;
+  const squad = new Set(world.clubs.find((club) => club.id === clubId)?.squad.map((player) => player.nationality));
   const nations = [...new Set(world.clubs.flatMap((club) => club.squad.map((player) => player.nationality)))]
-    .filter((nation) => nation !== home)
+    .filter((nation) => nation !== home && !squad.has(nation))
     .sort();
   return nations.length === 0 ? undefined : nations[seedFromString(`brand:${clubId}:${seasonNo}`) % nations.length];
 }
@@ -75,8 +85,11 @@ function goalOf(world: World, clubId: ClubId, seasonNo: number, category: Catego
   const top = rank <= Math.ceil(size / 2);
   const club = world.clubs.find((one) => one.id === clubId);
   switch (category) {
-    case 'cup':
-      return { kind: 'cup', importance, target: cupTarget(rank, size) };
+    case 'cup': {
+      const country = world.countries.find((one) => one.divisions.some((division) => division.clubIds.includes(clubId)));
+      const target = cupTarget(rank, size, divisionOf(world, clubId).tier, country?.divisions.length);
+      return { kind: 'cup', importance, target };
+    }
     case 'youth':
       return { kind: 'youth', importance, target: top ? YOUTH_MATCHES_TOP : YOUTH_MATCHES_REST };
     case 'finance': {
