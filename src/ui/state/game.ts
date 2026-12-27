@@ -97,6 +97,7 @@ import type { SaveSlotInfo } from '@platform/index';
 import { platform } from '@platform/index';
 import { renewalReplyText, talkReplyText, verdictText } from '../format.ts';
 import { errorText } from '../i18n/errors.ts';
+import { clubMatches } from '../competitions.ts';
 import { shortName } from '../names.ts';
 import { t } from '../i18n/index.ts';
 import type { Busy, TempoId } from './tempo.ts';
@@ -179,6 +180,12 @@ export function isSection(screen: ScreenId): screen is SectionId {
 export type PhaseId = 'menu' | 'create' | 'play';
 
 export const DEFAULT_SEED = seedFromString('career-2026');
+
+/** Откуда считать матчи прыжка: сегодняшний, если он уже сыгран и показан, в них не входит. */
+function jumpStart(season: SeasonState, clubId: ClubId): number {
+  const shown = clubMatches(season, clubId).some((match) => match.date === season.date && match.result !== undefined);
+  return shown ? season.date + 1 : season.date;
+}
 
 /** Слот автосейва: перезаписывается после каждого сыгранного тура. */
 export const AUTOSAVE_SLOT = 'autosave';
@@ -577,7 +584,7 @@ export function useGame(
     autosaveArmed.current = true;
     setGame((current) =>
       current.busy === undefined
-        ? { ...current, stop: undefined, busy: make(current), jumpFrom: jump ? current.season.date : undefined }
+        ? { ...current, stop: undefined, busy: make(current), jumpFrom: jump ? jumpStart(current.season, current.clubId) : undefined }
         : current,
     );
   }, []);
@@ -630,7 +637,7 @@ export function useGame(
     autosaveArmed.current = true;
     setGame((current) => {
       const step = simToEvent(current.season, stops);
-      return { ...current, season: step.season, stop: step.stop, jumpFrom: current.season.date };
+      return { ...current, season: step.season, stop: step.stop, jumpFrom: jumpStart(current.season, current.clubId) };
     });
   }, [paced, begin, stops]);
 

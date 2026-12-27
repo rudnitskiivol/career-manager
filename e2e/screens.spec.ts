@@ -210,6 +210,14 @@ test('сезон симулируется кнопкой «До события»
   await expect(jump.getByRole('listitem').first()).toContainText(/\d+:\d+/);
   await shot(page, info, 'hub-jump');
 
+  // Следующий прыжок не повторяет матчи, которые этот уже показал.
+  const seen = await jump.getByRole('listitem').allTextContents();
+  await toEvent(page);
+  for (let press = 0; press < 20 && !(await jump.isVisible()); press += 1) {
+    await toEvent(page);
+  }
+  for (const row of await jump.getByRole('listitem').allTextContents()) expect(seen).not.toContain(row);
+
   await wholeSeason(page);
   await expect(page.getByTestId('season-note').filter({ hasText: 'сезон завершён' })).toBeVisible();
   await expect(stop).toHaveText('Сезон завершён: впереди межсезонье');
