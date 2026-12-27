@@ -180,6 +180,12 @@ function Steps({
         <section className="panel talks__player" aria-label={t('player.card')}>
           <PlayerCard player={player} club={seller} estimate={estimate} />
           <div className="profile__rows">
+            {player.injuryDaysLeft > 0 && (
+              <span className="prow" data-testid="talk-injury">
+                <span className="mut">{t('player.status')}</span>
+                <b className="bad">{t('player.status.injury', { count: player.injuryDaysLeft })}</b>
+              </span>
+            )}
             <span className="prow">
               <span className="mut">{t('contract.value')}</span>
               <b>{estimate === undefined ? money(player.value) : moneyRange(estimate.value)}</b>

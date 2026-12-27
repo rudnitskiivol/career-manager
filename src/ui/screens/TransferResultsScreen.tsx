@@ -165,6 +165,12 @@ export function TargetSide({
           <span className="mut">{t('player.value')}</span>
           <b>{moneyRange(estimate.value)}</b>
         </span>
+        {player.injuryDaysLeft > 0 && (
+          <span className="prow" data-testid="target-injury">
+            <span className="mut">{t('player.status')}</span>
+            <b className="bad">{t('player.status.injury', { count: player.injuryDaysLeft })}</b>
+          </span>
+        )}
         {join !== undefined && (
           <span className="prow" data-testid="target-join" data-join={join}>
             <span className="mut">{t('market.join')}</span>
