@@ -78,6 +78,8 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
   const player = letter.playerName ?? letter.playerId ?? '';
   const value = letter.value ?? 0;
   const window = letter.window ?? 'closed';
+  // Матч прошлого сезона письмо хранит само: в новом календаре тот же id у другого матча.
+  const archived = letter.match !== undefined;
   // Срок упоминается, только пока на письмо ещё можно ответить.
   const deadline = (offer = false) =>
     isAwaitingReply(letter)
@@ -172,7 +174,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
         body: t(`letters.${letter.kind}.body`, { player }),
       };
     case 'press-conference': {
-      const fixture = season.fixtures.find((one) => one.id === letter.fixtureId) ?? letter.match;
+      const fixture = letter.match ?? season.fixtures.find((one) => one.id === letter.fixtureId);
       const line = fixture === undefined ? club(letter.clubId) : matchLine(club, fixture, false);
       return {
         subject: t('letters.press-conference.subject', { line }),
@@ -181,8 +183,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
     }
     case 'cup-result': {
       const cup = cupOfTie(season, letter.fixtureId);
-      const tie = cup?.ties.find((one) => one.id === letter.fixtureId);
-      // Кубок прошлого сезона уже разыгран заново — пара берётся из самого письма.
+      const tie = archived ? undefined : cup?.ties.find((one) => one.id === letter.fixtureId);
       const played = tie ?? letter.match;
       const line = played === undefined ? club(letter.clubId) : matchLine(club, played);
       const won = value === 1;
@@ -202,7 +203,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
     }
     case 'cup-draw': {
       const drawn = cupOfTie(season, letter.fixtureId);
-      const tie = drawn?.ties.find((one) => one.id === letter.fixtureId);
+      const tie = archived ? undefined : drawn?.ties.find((one) => one.id === letter.fixtureId);
       return {
         subject:
           drawn === undefined
@@ -215,7 +216,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
       };
     }
     case 'euro-result': {
-      const match = euroMatchOf(season, letter.fixtureId);
+      const match = archived ? undefined : euroMatchOf(season, letter.fixtureId);
       if (match === undefined) {
         return {
           subject:
@@ -237,7 +238,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
       };
     }
     case 'euro-draw': {
-      const match = euroMatchOf(season, letter.fixtureId);
+      const match = archived ? undefined : euroMatchOf(season, letter.fixtureId);
       const competition = match === undefined ? t('letters.euro-draw.unknownCompetition') : europe[match.kind];
       const stage = upperFirst(
         match === undefined ? t('letters.euro-draw.unknownStage') : euroStageLabel(match.cup, match.fixture, false),
@@ -251,7 +252,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
       };
     }
     case 'match-result': {
-      const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
+      const fixture = archived ? undefined : season.fixtures.find((one) => one.id === letter.fixtureId);
       const played = fixture ?? letter.match;
       const line = played === undefined ? club(letter.clubId) : matchLine(club, played, false);
       const bestId = fixture?.playerOfMatch;
@@ -312,7 +313,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
           };
     }
     case 'playoff-draw': {
-      const fixture = season.fixtures.find((one) => one.id === letter.fixtureId);
+      const fixture = archived ? undefined : season.fixtures.find((one) => one.id === letter.fixtureId);
       const stage = value === 2 ? 'final' : 'semi';
       const when =
         fixture === undefined
@@ -326,7 +327,7 @@ export function letterText(letter: Letter, season: SeasonState, europe: EuropeNa
       };
     }
     case 'playoff-result': {
-      const fixture = season.fixtures.find((one) => one.id === letter.fixtureId) ?? letter.match;
+      const fixture = letter.match ?? season.fixtures.find((one) => one.id === letter.fixtureId);
       const line = fixture === undefined ? club(letter.clubId) : matchLine(club, fixture);
       const final = fixture?.round === 2;
       const outcome = value === 1 ? (final ? 'promoted' : 'final') : 'out';
