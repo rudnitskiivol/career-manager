@@ -203,13 +203,15 @@ export function runMarketDay<T extends League>(
   }
 
   // Интерес к составу тренера: первый по жребию клуб, которому есть кого у него взять.
+  // За новичком этого сезона не приходят: его только что выбрали сами.
+  const settled = (entry: MarketEntry): boolean => isOpen(entry) && !moved.has(entry.player.id);
   if (managedClubId !== '' && rng.nextInt(1, INTEREST_DAYS) === 1) {
     for (const suitorId of shuffle(
       rng,
       current.clubs.map((club) => club.id),
     )) {
       const suitor = current.clubs.find((club) => club.id === suitorId);
-      const target = suitor === undefined ? undefined : bestTargetIn(current, suitor, managedClubId, isOpen);
+      const target = suitor === undefined ? undefined : bestTargetIn(current, suitor, managedClubId, settled);
       if (suitor === undefined || target === undefined) {
         continue;
       }

@@ -53,6 +53,30 @@ describe('закрытые для предложений игроки', () => {
     expect(offers(season).every((letter) => letter.playerId === target)).toBe(true);
   });
 
+  it('за купленным в этом сезоне не приходят', () => {
+    const bought = squadOf(fresh).map((player) => ({
+      day: 0,
+      kind: 'buy' as const,
+      playerId: player.id,
+      playerName: player.name,
+      fromClubId: 'x',
+      toClubId: fresh.managedClubId,
+      fee: 0,
+      wage: 0,
+    }));
+    const visits = (deals: SeasonState['transfer']['deals']) => {
+      const rng = createRng(1);
+      let count = 0;
+      for (let day = 1; day <= 300; day += 1) {
+        // Один и тот же день окна: важен только жребий интереса.
+        count += runMarketDay(fresh.world, { ...fresh.transfer, deals }, 1, rng, fresh.managedClubId).transfer.incoming.length;
+      }
+      return count;
+    };
+    expect(visits([])).toBeGreaterThan(5);
+    expect(visits(bought)).toBe(0);
+  });
+
   it('отступные сильнее запрета: заплативший полную сумму забирает игрока', () => {
     const cheap: SeasonState = {
       ...fresh,
