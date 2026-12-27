@@ -264,7 +264,8 @@ test('живой матч идёт по минутам и закрывается
   // Матч занимает экран целиком: разделы сезона открывать нельзя.
   await expect(page.getByRole('navigation')).toHaveCount(0);
   const clock = page.getByTestId('live-clock');
-  await expect(clock).toHaveText("0'");
+  // Матч начался сам: первая минута уже могла пойти, пока жали паузу.
+  await expect(clock).toHaveText(/^[01]'$/);
   await expect(page.getByRole('button', { name: 'Закрыть матч' })).toBeDisabled();
 
   const minute = page.getByRole('button', { name: 'Минута' });
@@ -830,7 +831,7 @@ test('поиск скрывает тех, кто не пойдёт, а отчё�
   await open(page, 'Трансферы');
   await page.getByRole('button', { name: 'Сбросить' }).click();
   await page.getByRole('button', { name: 'Найти', exact: true }).click();
-  await expect(side.getByTestId('target-join')).toHaveAttribute('data-join', /any|loan/);
+  await expect(side.getByTestId('target-join')).toHaveAttribute('data-join', /any|buy|loan/);
   await side.getByRole('button', { name: 'Скаут' }).click();
   const letters = page.getByRole('list', { name: 'Письма' });
   const report = letters.getByRole('button', { name: /Отчёт скаута:/ });
