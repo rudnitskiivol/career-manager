@@ -455,6 +455,7 @@ export function useGame(
   // Автосейв делается не в обработчике, а в эффекте: обработчик обязан быть
   // чистой заменой состояния, иначе повторный вызов в StrictMode пишет файл дважды.
   const autosaveArmed = useRef(false);
+  const seenPending = useRef(false);
   const latest = useRef(game);
   latest.current = game;
 
@@ -490,7 +491,11 @@ export function useGame(
 
   useEffect(() => {
     // Посреди симуляции сезон ещё не дошёл до итога: пишется только конечный.
-    if (!autosaveArmed.current || game.busy !== undefined) {
+    // Экран только что отметил показанные счета прочитанными: пишется следующее
+    // состояние, иначе после загрузки те же письма снова были бы непрочитанными.
+    const settling = seenPending.current;
+    seenPending.current = false;
+    if (!autosaveArmed.current || game.busy !== undefined || settling) {
       return;
     }
     autosaveArmed.current = false;
@@ -569,6 +574,9 @@ export function useGame(
   }, []);
 
   const seeMatches = useCallback((matchIds: readonly string[]) => {
+    const before = latest.current.season.mail;
+    if (markMatchesRead(before, matchIds) === before) return;
+    seenPending.current = true;
     setGame((current) => {
       const mail = markMatchesRead(current.season.mail, matchIds);
       return mail === current.season.mail ? current : { ...current, season: { ...current.season, mail } };

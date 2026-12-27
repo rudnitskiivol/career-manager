@@ -8,10 +8,11 @@ import { runOffseason } from '../offseason/offseason.ts';
 import type { TransferOffer } from '../transfer/types.ts';
 import { setManagedClub } from './board.ts';
 import { advanceDay, continueToStop, playSeason } from './day.ts';
-import type { Letter, MailKind } from './mail.ts';
+import type { Letter, LetterDraft, MailKind } from './mail.ts';
 import {
   careerLetters,
   EMPTY_MAIL,
+  expireMail,
   isAwaitingReply,
   mailCategory,
   markAllRead,
@@ -187,6 +188,16 @@ describe('ответ на письмо', () => {
 });
 
 describe('прочитанное', () => {
+  it('просроченное предложение снова непрочитано, пропущенная пресса — нет', () => {
+    const late = (['offer-received', 'press-conference'] as const).map((kind) => ({ kind, day: 1, dueDay: 2, offerId: kind }));
+    const mail = sendMail(EMPTY_MAIL, late as unknown as LetterDraft[]);
+    const expired = expireMail(mail, 3, new Set(['offer-received', 'press-conference']));
+    expect(expired.letters.map((one) => [one.resolution, one.read])).toEqual([
+      ['expired', false],
+      ['expired', true],
+    ]);
+  });
+
   it('отметка одного и всех писем', () => {
     const first = fresh.mail.letters[0] as Letter;
     const one = markRead(fresh.mail, first.id);

@@ -294,7 +294,8 @@ export function repriceOffer(mail: MailState, offerId: string, fee: number): Mai
 
 /**
  * Письма, чьё предложение исчезло без ответа, или со сроком раньше `day`,
- * помечаются просроченными; просрочка снова делает письмо непрочитанным.
+ * помечаются просроченными. Просрочка снова делает письмо непрочитанным, кроме
+ * прессы: ответить уже нельзя, и пропущенная конференция — не новость.
  */
 export function expireMail(
   mail: MailState,
@@ -307,7 +308,7 @@ export function expireMail(
     }
     const gone = letter.offerId !== undefined && !liveOfferIds.has(letter.offerId);
     const late = (letter.dueDay as number) < day;
-    return gone || late ? { ...letter, resolution: 'expired', read: false } : letter;
+    return gone || late ? { ...letter, resolution: 'expired', read: letter.kind === 'press-conference' } : letter;
   });
 }
 
