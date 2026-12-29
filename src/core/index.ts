@@ -556,6 +556,8 @@ export { bestTarget, MARKET_SORTS, marketEntries, searchMarket, UPGRADE_MARGIN, 
 export { AI_BUYERS_PER_WEEK, LISTED_DAYS, LISTED_OFFERS_MAX, OFFER_LIFETIME_DAYS, runMarketDay } from './transfer/ai.ts';
 export type { PlayerList } from './transfer/types.ts';
 export { PLAYER_LISTS } from './transfer/types.ts';
+export type { ReleaseError } from './season/release.ts';
+export { contractWeeksLeft, RELEASE_ERRORS, releaseCost, releaseError, releasePlayer } from './season/release.ts';
 export type { DealTerms } from './transfer/types.ts';
 export type { HaggleOutcome, OfferOutcome, TalkOutcome } from './season/transfers.ts';
 export type { HaggleReply, HaggleReplyKind, InterestLevel } from './transfer/haggle.ts';

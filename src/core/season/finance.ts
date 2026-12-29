@@ -22,7 +22,8 @@ export const PRIZE_POOL: readonly number[] = [10_000_000, 4_000_000, 1_500_000, 
 /** Сколько € трансферного бюджета стоит 1 € недельной ведомости. */
 export const WAGE_TO_TRANSFER = 50;
 
-export const FINANCE_KINDS = ['gate', 'europe', 'prize', 'rebalance'] as const;
+/** `release` — компенсация игроку, с которым расторгли контракт. */
+export const FINANCE_KINDS = ['gate', 'europe', 'prize', 'rebalance', 'release'] as const;
 export type FinanceKind = (typeof FINANCE_KINDS)[number];
 
 export interface FinanceEntry {
@@ -150,6 +151,8 @@ export interface FinanceSummary {
   readonly europe: number;
   readonly prize: number;
   readonly rebalance: number;
+  /** Компенсации отпущенным игрокам, € (со знаком минус). */
+  readonly release: number;
   /** Продажи и процент от перепродажи прежних игроков, €. */
   readonly sales: number;
   /** Покупки, аренды и подъёмные новичкам, € (со знаком минус). */
@@ -170,6 +173,7 @@ export function financeSummary(state: SeasonState): FinanceSummary {
     europe: sum('europe'),
     prize: sum('prize'),
     rebalance: sum('rebalance'),
+    release: sum('release'),
     sales: deals.filter((deal) => deal.fromClubId === id).reduce((total, deal) => total + deal.fee, 0),
     purchases: deals
       .filter((deal) => deal.toClubId === id)

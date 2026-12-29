@@ -58,6 +58,11 @@ function joinedPlayer(league: League | World, incoming: Player, deal: TransferDe
   return owned;
 }
 
+/** Клуб после ухода игрока: состав, тактика, ведомость и мораль оставшихся. */
+export function clubWithout(club: Club, player: Player): Club {
+  return soldMorale(releasePlayer(club, player), club, player);
+}
+
 /** Продажа лидера или игрока основы задевает оставшихся. */
 function soldMorale(left: Club, seller: Club, player: Player): Club {
   if (!hasTrait(player, 'leader') && !corePlayers(seller).has(player.id)) {
@@ -105,7 +110,7 @@ export function applyDeal<T extends League>(league: T, deal: TransferDeal): T {
   }
 
   const share = sellOnShare(player, deal);
-  const left = soldMorale(releasePlayer(seller, player), seller, player);
+  const left = clubWithout(seller, player);
   const sold: Club = {
     ...left,
     budget: { ...left.budget, transfer: left.budget.transfer + deal.fee - share },

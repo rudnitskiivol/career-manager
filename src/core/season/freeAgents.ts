@@ -226,6 +226,22 @@ export function agentRetires(agent: FreeAgent, seasonNo: number): boolean {
   return chance > 0 && seedFromString(`retire:${agent.player.id}:${seasonNo}`) % 100 < chance;
 }
 
+/** Ищет ли оставшийся без клуба новый: ветераны и объявившие о завершении — нет. */
+export function seeksClub(player: Player): boolean {
+  return player.age < FREE_AGENT_MAX_AGE && player.retiring !== true;
+}
+
+function freeAgent(player: Player, since: number): FreeAgent {
+  const free: Player = { ...player, form: 0 };
+  delete (free as { integration?: unknown }).integration;
+  return { player: free, since };
+}
+
+/** Пул с отпущенным посреди сезона игроком: порядок и предел — как у межсезонья. */
+export function joinPool(pool: readonly FreeAgent[], player: Player, day: number): readonly FreeAgent[] {
+  return seeksClub(player) ? ranked([...pool, freeAgent(player, day)]).slice(0, FREE_AGENT_CAP) : pool;
+}
+
 /**
  * Пул в межсезонье: агенты стареют как игроки без минут, объявившие о
  * завершении и ждавшие дольше года уходят, отпущенные клубами приходят.
@@ -240,12 +256,8 @@ export function freeAgentsOffseason(
     .filter((agent) => agent.player.retiring !== true && startDay - agent.since <= FREE_AGENT_MAX_DAYS)
     .map((agent) => ({ ...agent, player: developPlayer(agent.player, 0, 'balanced', rng) }));
   const fresh = released
-    .filter((player) => player.age < FREE_AGENT_MAX_AGE && player.retiring !== true && player.loan === undefined)
-    .map((player): FreeAgent => {
-      const free: Player = { ...player, form: 0 };
-      delete (free as { integration?: unknown }).integration;
-      return { player: free, since: startDay };
-    });
+    .filter((player) => seeksClub(player) && player.loan === undefined)
+    .map((player) => freeAgent(player, startDay));
   return ranked([...aged, ...fresh]).slice(0, FREE_AGENT_CAP);
 }
 
