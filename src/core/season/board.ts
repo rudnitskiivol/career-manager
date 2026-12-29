@@ -25,7 +25,8 @@ export function setManagedClub(state: SeasonState, clubId: ClubId): SeasonState 
     transfer: {
       ...state.transfer,
       incoming: [],
-      blocked: state.managedClubId === clubId ? state.transfer.blocked : [],
+      // Запреты и списки — решения по прежнему составу.
+      ...(state.managedClubId === clubId ? {} : { blocked: [], saleList: [], loanList: [] }),
     },
     career: hireAt(state.career, state.world, clubId, state.seasonNo),
     // Академия и скауты принадлежат клубу, а не тренеру.

@@ -8,17 +8,18 @@
  * Сделки между ИИ исполняются сразу, предложения по игрокам клуба игрока ждут
  * его ответа во входящих.
  */
-import type { Club, ClubId, League } from '../model/types.ts';
+import type { Club, ClubId, League, Player, PlayerId } from '../model/types.ts';
 import type { Rng } from '../random/rng.ts';
 import { shuffle } from '../random/rng.ts';
 import { applyDeal } from './apply.ts';
 import type { MarketEntry } from './market.ts';
-import { bestTargetFrom, bestTargetIn, clubEntries } from './market.ts';
+import { bestTargetFrom, bestTargetIn, clubEntries, upgradeGain } from './market.ts';
 import { checkOffer, dealOfOffer, respondToOffer } from './offer.ts';
 import type { TransferDeal, TransferKind, TransferOffer, TransferState } from './types.ts';
-import { offerId } from './types.ts';
+import { offerId, withoutPlayer } from './types.ts';
 import { isWindowOpen } from './window.ts';
-import { loanRefusal, willJoin } from './value.ts';
+import { squadStrength } from '../model/generate.ts';
+import { LISTED_FEE_MAX_PCT, LISTED_FEE_MIN_PCT, listedFee, LOAN_LEVEL_GAP, loanFee, loanRefusal, wageDemand, willJoin } from './value.ts';
 
 /** Сколько клубов в среднем выходит на рынок за неделю открытого окна — на CLUBS_PER_BUYER_DRAW клубов. */
 export const AI_BUYERS_PER_WEEK = 3;
@@ -36,6 +37,15 @@ export const CLUBS_PER_BUYER_DRAW = 20;
  * интереса предложений за его игроков нет, как в плейтесте 2026-12.
  */
 export const INTEREST_DAYS = 14;
+
+/**
+ * Раз в столько дней открытого окна (в среднем) за выставленным тренером
+ * игроком приходит клуб — по каждому списку отдельно.
+ */
+export const LISTED_DAYS = 6;
+
+/** Сколько предложений по одному выставленному игроку лежит одновременно: остальные клубы ждут ответа. */
+export const LISTED_OFFERS_MAX = 3;
 
 /** Через сколько дней непринятое предложение снимается. */
 export const OFFER_LIFETIME_DAYS = 14;
@@ -70,7 +80,7 @@ export function runMarketDay<T extends League>(
   rng: Rng,
   managedClubId: ClubId,
 ): MarketDay<T> {
-  const incoming = [...aliveIncoming(transfer.incoming, day)];
+  let incoming = [...aliveIncoming(transfer.incoming, day)];
   if (!isWindowOpen(day)) {
     return { world: league, transfer: { ...transfer, incoming, talks: [] } };
   }
@@ -132,6 +142,23 @@ export function runMarketDay<T extends League>(
     current = applyDeal(current, deal);
     deals.push(deal);
     moved.add(deal.playerId);
+    if (deal.fromClubId === managedClubId) {
+      // Ушедший по отступным: остальные клубы опоздали.
+      incoming = incoming.filter((one) => one.playerId !== deal.playerId);
+    }
+  };
+
+  /** Предложение по игроку тренера — во входящие; отступные клуб не обсуждает: заплатившему игрок уходит сразу. */
+  const offerToCoach = (offer: TransferOffer, player: Player): void => {
+    const clause = player.contract.releaseClause;
+    const triggered =
+      offer.kind === 'buy' && clause !== undefined && offer.fee >= clause && checkOffer(current, offer) === 'ok';
+    const deal = triggered ? dealOfOffer(current, offer) : undefined;
+    if (deal !== undefined) {
+      settle(deal);
+    } else if (!blocked.has(player.id)) {
+      incoming.push(offer);
+    }
   };
 
   /** Предложение покупателя: игроку тренера — во входящие, между ИИ — сделка сразу. */
@@ -158,18 +185,7 @@ export function runMarketDay<T extends League>(
     no += 1;
 
     if (target.clubId === managedClubId) {
-      // Отступные клуб тренера не обсуждает: заплатившему игрок уходит сразу.
-      const clause = target.player.contract.releaseClause;
-      const triggered =
-        kind === 'buy' && clause !== undefined && offer.fee >= clause && checkOffer(current, offer) === 'ok';
-      const deal = triggered ? dealOfOffer(current, offer) : undefined;
-      if (deal === undefined) {
-        if (!blocked.has(target.player.id)) {
-          incoming.push(offer);
-        }
-        return;
-      }
-      settle(deal);
+      offerToCoach(offer, target.player);
       return;
     }
     if (respondToOffer(current, offer).status !== 'accepted') {
@@ -222,5 +238,53 @@ export function runMarketDay<T extends League>(
     }
   }
 
-  return { world: current, transfer: { ...transfer, incoming, deals, nextOfferNo: no } };
+  // Выставленные тренером. Пока списки пусты, PRNG не тратится: прежние сезоны идут как шли.
+  const seekBuyer = (playerId: PlayerId, kind: TransferKind): void => {
+    if (rng.nextInt(1, LISTED_DAYS) !== 1) {
+      return;
+    }
+    const player = current.clubs.find((club) => club.id === managedClubId)?.squad.find((one) => one.id === playerId);
+    const waiting = incoming.filter((one) => one.playerId === playerId);
+    if (player === undefined || waiting.length >= LISTED_OFFERS_MAX) {
+      return;
+    }
+    const fee =
+      kind === 'buy' ? listedFee(player, rng.nextInt(LISTED_FEE_MIN_PCT, LISTED_FEE_MAX_PCT)) : loanFee(player);
+    for (const suitorId of shuffle(
+      rng,
+      current.clubs.map((club) => club.id),
+    )) {
+      const suitor = current.clubs.find((club) => club.id === suitorId) as Club;
+      const offer: TransferOffer = {
+        id: offerId(no),
+        kind,
+        playerId,
+        fromClubId: managedClubId,
+        toClubId: suitorId,
+        fee,
+        wage: wageDemand(player),
+        day,
+      };
+      // Игрок нужен, если он не слабее лучшего на своей позиции; в аренду берут по своему уровню.
+      const wanted =
+        upgradeGain(suitor, player) >= 0 &&
+        (kind === 'buy' || player.overall - squadStrength(suitor) <= LOAN_LEVEL_GAP);
+      if (!wanted || waiting.some((one) => one.toClubId === suitorId) || checkOffer(current, offer) !== 'ok') {
+        continue;
+      }
+      no += 1;
+      offerToCoach(offer, player);
+      return;
+    }
+  };
+  for (const playerId of transfer.saleList) {
+    seekBuyer(playerId, 'buy');
+  }
+  for (const playerId of transfer.loanList) {
+    seekBuyer(playerId, 'loan');
+  }
+
+  const sold = deals.slice(transfer.deals.length).filter((deal) => deal.fromClubId === managedClubId);
+  const lists = sold.reduce((state, deal) => withoutPlayer(state, deal.playerId), transfer);
+  return { world: current, transfer: { ...lists, incoming, deals, nextOfferNo: no } };
 }

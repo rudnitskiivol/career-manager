@@ -510,6 +510,8 @@ function readTalk(value: unknown, path: string): Talk {
 
 function readTransferState(value: unknown, path: string): TransferState {
   const source = readObject(value, path);
+  const ids = (key: 'blocked' | 'saleList' | 'loanList') =>
+    readArray(source[key], `${path}.${key}`).map((item, index) => readString(item, `${path}.${key}[${index}]`));
   return {
     incoming: readArray(source.incoming, `${path}.incoming`).map((item, index) =>
       readOffer(item, `${path}.incoming[${index}]`),
@@ -519,9 +521,9 @@ function readTransferState(value: unknown, path: string): TransferState {
     ),
     nextOfferNo: readInt(source.nextOfferNo, `${path}.nextOfferNo`),
     talks: readArray(source.talks, `${path}.talks`).map((item, index) => readTalk(item, `${path}.talks[${index}]`)),
-    blocked: readArray(source.blocked, `${path}.blocked`).map((item, index) =>
-      readString(item, `${path}.blocked[${index}]`),
-    ),
+    blocked: ids('blocked'),
+    saleList: ids('saleList'),
+    loanList: ids('loanList'),
   };
 }
 

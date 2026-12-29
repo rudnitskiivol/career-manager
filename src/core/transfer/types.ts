@@ -105,9 +105,37 @@ export interface TransferState {
   readonly talks: readonly Talk[];
   /** Игроки клуба тренера, по которым предложения не принимаются («Block Offers» в FC). */
   readonly blocked: readonly PlayerId[];
+  /** Игроки клуба тренера, выставленные на продажу («Transfer List» в FC). */
+  readonly saleList: readonly PlayerId[];
+  /** Игроки клуба тренера, которых он готов отдать в аренду («Loan List»); можно быть в обоих списках. */
+  readonly loanList: readonly PlayerId[];
 }
 
-export const EMPTY_TRANSFER_STATE: TransferState = { incoming: [], deals: [], nextOfferNo: 1, talks: [], blocked: [] };
+export const EMPTY_TRANSFER_STATE: TransferState = {
+  incoming: [],
+  deals: [],
+  nextOfferNo: 1,
+  talks: [],
+  blocked: [],
+  saleList: [],
+  loanList: [],
+};
+
+export const PLAYER_LISTS = ['sale', 'loan'] as const;
+
+export type PlayerList = (typeof PLAYER_LISTS)[number];
+
+/** Рынок без игрока, который ушёл из клуба тренера: ни в списках, ни в предложениях его больше нет. */
+export function withoutPlayer(transfer: TransferState, playerId: PlayerId): TransferState {
+  const others = (ids: readonly PlayerId[]) => ids.filter((id) => id !== playerId);
+  return {
+    ...transfer,
+    incoming: transfer.incoming.filter((offer) => offer.playerId !== playerId),
+    blocked: others(transfer.blocked),
+    saleList: others(transfer.saleList),
+    loanList: others(transfer.loanList),
+  };
+}
 
 /** Идентификатор предложения по его номеру. */
 export function offerId(no: number): string {

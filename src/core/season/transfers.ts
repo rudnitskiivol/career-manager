@@ -3,16 +3,17 @@
  * собственное предложение другому клубу — обе операции детерминированы: PRNG
  * не трогается, поэтому календарь и матчи не сдвигаются от похода на рынок.
  */
-import type { ClubId, PlayerId } from '../model/types.ts';
+import type { ClubId, Player, PlayerId } from '../model/types.ts';
 import { applyDeal } from '../transfer/apply.ts';
 import { dealOfOffer, respondToOffer } from '../transfer/offer.ts';
 import type {
   OfferVerdict,
+  PlayerList,
   TransferKind,
   TransferOffer,
   TransferState,
 } from '../transfer/types.ts';
-import { offerId } from '../transfer/types.ts';
+import { offerId, withoutPlayer } from '../transfer/types.ts';
 import { isWindowOpen } from '../transfer/window.ts';
 import { priceOf, wageDemand } from '../transfer/value.ts';
 import type { ContractOffer, Talk, TalkReply } from '../transfer/talks.ts';
@@ -29,6 +30,20 @@ export interface OfferOutcome {
 
 function withoutOffer(transfer: TransferState, id: string): TransferState {
   return { ...transfer, incoming: transfer.incoming.filter((offer) => offer.id !== id) };
+}
+
+/**
+ * Игрок ушёл из клуба тренера: остальные предложения по нему снимаются, их
+ * письма просрочены, из списков он пропадает.
+ */
+export function forgetPlayer(state: SeasonState, playerId: PlayerId): SeasonState {
+  return {
+    ...state,
+    transfer: withoutPlayer(state.transfer, playerId),
+    mail: state.transfer.incoming
+      .filter((offer) => offer.playerId === playerId)
+      .reduce((mail, offer) => resolveOffer(mail, offer.id, 'expired'), state.mail),
+  };
 }
 
 /** Входящее предложение по номеру; undefined — предложение уже снято. */
@@ -65,12 +80,14 @@ export function acceptIncoming(state: SeasonState, id: string): SeasonState {
       mail: resolveOffer(state.mail, id, 'expired'),
     };
   }
-  const transfer = withoutOffer(state.transfer, id);
+  const left = forgetPlayer(
+    { ...state, transfer: withoutOffer(state.transfer, id), mail: resolveOffer(state.mail, id, 'accepted') },
+    offer.playerId,
+  );
   return {
-    ...state,
+    ...left,
     world: applyDeal(state.world, deal),
-    transfer: { ...transfer, deals: [...transfer.deals, deal] },
-    mail: resolveOffer(state.mail, id, 'accepted'),
+    transfer: { ...left.transfer, deals: [...left.transfer.deals, deal] },
   };
 }
 
@@ -113,22 +130,59 @@ export function haggleIncoming(state: SeasonState, id: string, ask: number): Hag
   return { season: step.reply.kind === 'agreed' ? acceptIncoming(priced, id) : priced, reply: step.reply };
 }
 
+/** Свой игрок, которым клуб тренера распоряжается: арендованный принадлежит другому клубу. */
+function ownPlayer(state: SeasonState, playerId: PlayerId): Player | undefined {
+  return state.world.clubs
+    .find((club) => club.id === state.managedClubId)
+    ?.squad.find((one) => one.id === playerId && one.loan === undefined);
+}
+
+const LIST_KEY = { sale: 'saleList', loan: 'loanList' } as const;
+
 /**
- * Закрыть или открыть игрока своего клуба для предложений. Уже пришедшие по
+ * Выставить своего игрока на продажу или в аренду либо снять. Выставленный
+ * открыт для предложений: запрет снимается сам. Пришедшие предложения при
+ * снятии остаются — на них ещё можно ответить.
+ */
+export function setListed(state: SeasonState, playerId: PlayerId, list: PlayerList, listed: boolean): SeasonState {
+  const key = LIST_KEY[list];
+  const current = state.transfer[key];
+  if (ownPlayer(state, playerId) === undefined || current.includes(playerId) === listed) {
+    return state;
+  }
+  const others = current.filter((id) => id !== playerId);
+  return {
+    ...state,
+    transfer: {
+      ...state.transfer,
+      blocked: listed ? state.transfer.blocked.filter((id) => id !== playerId) : state.transfer.blocked,
+      [key]: listed ? [...others, playerId] : others,
+    },
+  };
+}
+
+/**
+ * Закрыть или открыть игрока своего клуба для предложений. Закрытый снимается
+ * со списков на продажу и в аренду. Уже пришедшие по
  * нему снимаются отказом: иначе «закрыт» спорило бы с письмом, ждущим ответа.
  * Арендованного закрыть нельзя — он принадлежит другому клубу.
  */
 export function setOffersBlocked(state: SeasonState, playerId: PlayerId, blocked: boolean): SeasonState {
-  const player = state.world.clubs
-    .find((club) => club.id === state.managedClubId)
-    ?.squad.find((one) => one.id === playerId);
-  if (player === undefined || player.loan !== undefined || state.transfer.blocked.includes(playerId) === blocked) {
+  if (ownPlayer(state, playerId) === undefined || state.transfer.blocked.includes(playerId) === blocked) {
     return state;
   }
-  const others = state.transfer.blocked.filter((id) => id !== playerId);
+  const without = (ids: readonly PlayerId[]) => ids.filter((id) => id !== playerId);
+  const others = without(state.transfer.blocked);
   const next: SeasonState = {
     ...state,
-    transfer: { ...state.transfer, blocked: blocked ? [...others, playerId] : others },
+    transfer: blocked
+      ? {
+          ...state.transfer,
+          blocked: [...others, playerId],
+          saleList: without(state.transfer.saleList),
+          loanList: without(state.transfer.loanList),
+        }
+      : { ...state.transfer, blocked: others },
   };
   return blocked
     ? state.transfer.incoming

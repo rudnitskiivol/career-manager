@@ -275,8 +275,8 @@ export function advanceDay(state: SeasonState, rules: StopRules = DEFAULT_STOP_R
     mail: sendMail(state.mail, drafts),
   };
   const season = ignoredRequests(lettered, expireOffers(lettered, date));
-  const starters = startersOf(state);
-  const stop: StopReason | undefined = drafts.some((draft) => letterStops(draft, rules, starters))
+  const watched = watchedPlayers(state);
+  const stop: StopReason | undefined = drafts.some((draft) => letterStops(draft, rules, watched))
     ? 'mail'
     : rules.window && daysLeftInWindow(date) === 1
       ? 'deadline'
@@ -316,11 +316,17 @@ function startersOf(state: SeasonState): ReadonlySet<PlayerId> {
   return new Set(state.world.clubs.find((club) => club.id === state.managedClubId)?.tactics.lineup ?? []);
 }
 
+/** Чьи предложения ждут тренера и при правиле «по основе»: старт и те, кого он сам выставил. */
+function watchedPlayers(state: SeasonState): ReadonlySet<PlayerId> {
+  return new Set([...startersOf(state), ...state.transfer.saleList, ...state.transfer.loanList]);
+}
+
 /** Новости шага, ради которых «До события» встаёт: письмо с ответом, окно, травма основы. */
 function eventStop(before: SeasonState, after: SeasonState, rules: StopRules): StopReason | undefined {
   const fresh = after.mail.letters.slice(before.mail.letters.length);
   const starters = startersOf(before);
-  if (fresh.some((letter) => letterStops(letter, rules, starters))) {
+  const watched = watchedPlayers(before);
+  if (fresh.some((letter) => letterStops(letter, rules, watched))) {
     return 'mail';
   }
   if (before.career.employed && !after.career.employed) {

@@ -428,6 +428,10 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
   const youth = academyOffseason(state.academy, (player) =>
     developPlayer(player, ACADEMY_MINUTES, focus, academyRng),
   );
+  const managedSquad = new Set(
+    world.clubs.find((club) => club.id === state.managedClubId)?.squad.map((player) => player.id) ?? [],
+  );
+  const stays = (id: PlayerId): boolean => managedSquad.has(id);
   const next: SeasonState = {
     world,
     fixtures,
@@ -436,12 +440,12 @@ export function runOffseason(state: SeasonState, dataset: LeagueDataset): Season
     rngState: rng.getState(),
     playerStats: [],
     managedClubId: state.managedClubId,
-    // Закрытые для предложений игроки остаются закрытыми и в новом сезоне — пока они в клубе.
+    // Запреты и списки тренера действуют и в новом сезоне — для тех, кто остался в клубе.
     transfer: {
       ...EMPTY_TRANSFER_STATE,
-      blocked: state.transfer.blocked.filter((id) =>
-        world.clubs.some((club) => club.id === state.managedClubId && club.squad.some((one) => one.id === id)),
-      ),
+      blocked: state.transfer.blocked.filter(stays),
+      saleList: state.transfer.saleList.filter(stays),
+      loanList: state.transfer.loanList.filter(stays),
     },
     seasonNo,
     history: [...state.history, summary],

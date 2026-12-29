@@ -105,5 +105,13 @@ export function toV30(root: unknown): void {
 
 /** Сейв текущей версии в форме версии 32: закрытых для предложений игроков нет. */
 export function toV32(root: unknown): void {
+  toV36(root);
   delete (root as { game: { season: { transfer: Record<string, unknown> } } }).game.season.transfer.blocked;
+}
+
+/** Сейв текущей версии в форме версии 36: списков на продажу и в аренду нет. */
+export function toV36(root: unknown): void {
+  const { transfer } = (root as { game: { season: { transfer: Record<string, unknown> } } }).game.season;
+  delete transfer.saleList;
+  delete transfer.loanList;
 }

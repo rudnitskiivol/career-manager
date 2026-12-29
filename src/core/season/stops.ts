@@ -8,7 +8,7 @@ import type { PlayerId } from '../model/types.ts';
 import type { MatchAhead } from './keyMatches.ts';
 import type { MailKind } from './mail.ts';
 
-/** `all` — любое предложение, `starters` — только по игроку основы, `none` — никакое. */
+/** `all` — любое предложение, `starters` — по игроку основы или выставленному тренером, `none` — никакое. */
 export const OFFER_STOPS = ['all', 'starters', 'none'] as const;
 
 export type OfferStop = (typeof OFFER_STOPS)[number];
@@ -65,7 +65,7 @@ export function matchStops(ahead: MatchAhead | undefined, rules: StopRules): boo
 export function letterStops(
   letter: { readonly kind: MailKind; readonly dueDay?: number; readonly playerId?: PlayerId },
   rules: StopRules,
-  starters: ReadonlySet<PlayerId>,
+  watched: ReadonlySet<PlayerId>,
 ): boolean {
   if (letter.dueDay === undefined) {
     return false;
@@ -74,7 +74,7 @@ export function letterStops(
     case 'offer-received':
       return (
         rules.offers === 'all' ||
-        (rules.offers === 'starters' && letter.playerId !== undefined && starters.has(letter.playerId))
+        (rules.offers === 'starters' && letter.playerId !== undefined && watched.has(letter.playerId))
       );
     case 'press-conference':
       return rules.press !== 'none';

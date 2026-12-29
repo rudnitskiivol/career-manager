@@ -553,7 +553,9 @@ export { checkOffer, dealOfOffer, HAGGLE_FLOOR_PCT, respondToOffer } from './tra
 export { applyDeal } from './transfer/apply.ts';
 export type { MarketEntry, MarketFilter, MarketSort, MarketView } from './transfer/market.ts';
 export { bestTarget, MARKET_SORTS, marketEntries, searchMarket, UPGRADE_MARGIN, upgradeGain } from './transfer/market.ts';
-export { AI_BUYERS_PER_WEEK, OFFER_LIFETIME_DAYS, runMarketDay } from './transfer/ai.ts';
+export { AI_BUYERS_PER_WEEK, LISTED_DAYS, LISTED_OFFERS_MAX, OFFER_LIFETIME_DAYS, runMarketDay } from './transfer/ai.ts';
+export type { PlayerList } from './transfer/types.ts';
+export { PLAYER_LISTS } from './transfer/types.ts';
 export type { DealTerms } from './transfer/types.ts';
 export type { HaggleOutcome, OfferOutcome, TalkOutcome } from './season/transfers.ts';
 export type { HaggleReply, HaggleReplyKind, InterestLevel } from './transfer/haggle.ts';
@@ -567,6 +569,7 @@ export {
   cancelTalk,
   offerTerms,
   rejectIncoming,
+  setListed,
   setOffersBlocked,
   haggleIncoming,
   talkFor,

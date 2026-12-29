@@ -51,6 +51,21 @@ export function askingPrice(player: Player, club: Club): number {
 /** Скидка за игрока, который просит трансфер, процентные пункты. */
 export const UNHAPPY_DISCOUNT_PCT = 20;
 
+/**
+ * Предложение за выставленного на продажу, проценты стоимости. Клуб сам хочет
+ * продать, поэтому наценки владельца здесь нет: быстрее, но дешевле, чем
+ * дождаться, пока покупатель придёт сам.
+ */
+export const LISTED_FEE_MIN_PCT = 85;
+export const LISTED_FEE_MAX_PCT = 105;
+
+/** Сумма за выставленного игрока; отступных хватает без согласия, дороже них не платят. */
+export function listedFee(player: Player, pct: number): number {
+  const fee = roundTo(Math.trunc((player.value * pct) / 100), 25_000);
+  const clause = player.contract.releaseClause;
+  return clause === undefined ? fee : Math.min(fee, clause);
+}
+
 /** Плата за аренду: доля от стоимости игрока. */
 export function loanFee(player: Player): number {
   return roundTo(Math.trunc((player.value * LOAN_FEE_PCT) / 100), 25_000);
