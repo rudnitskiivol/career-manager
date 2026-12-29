@@ -105,6 +105,13 @@ h3 {
   font-size: 14px;
 }
 
+/* Бюджет в трансферном центре читается целиком: на планшете уступают вкладки — они прокручиваются. */
+@media (min-width: 700px) {
+  .transferhub .top__right {
+    flex: none;
+  }
+}
+
 .top__right b {
   color: var(--color-text);
 }
@@ -2600,6 +2607,18 @@ h3 {
 
 :root[dir='rtl'] .hub-row.is-sel td:first-child {
   box-shadow: inset -4px 0 0 var(--color-accent);
+}
+
+/* Имя и пометка «на продажу»/«в аренду» в одной строке списка. */
+.hub-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hub-name__listed {
+  padding: 2px 7px;
+  font-size: 11px;
 }
 
 .hub-row[data-unavailable] {

@@ -146,7 +146,10 @@
   группами: Transfer (Add to Transfer List, Add to Loan List, Block Offers),
   Squad (Development Plan, Team Sheets, Team Management, Change Kit Number),
   Contract (Contract Negotiation, Delegate Renewal, Release Player). Кнопок в
-  каждой строке нет.
+  каждой строке нет. У нас порядок тот же; оба списка можно включить сразу,
+  «Блокировать предложения» снимает с обоих. В строке — пометка «на продажу»
+  или «в аренду». «Отпустить» сначала показывает компенсацию — остаток
+  контракта; как её считает FC, в источниках не нашлось.
 - **Tactics** [видео]: карусель тактик стрелками ◄ ►, по центру поле, на нём
   у каждого игрока плашка: фамилия, роль («Box-to-Box»), фокус («Balanced»),
   позиция; под полем три крупных значения — Formation, Build-Up Style,
@@ -167,7 +170,7 @@
 - У нас поиск по умолчанию скрывает тех, кто к нам не пойдёт (статус «Готовы
   перейти»): в переговорах отказ пришёл бы только после ставки.
 - **Transfer Hub**: Shortlist · Sent Offers · Received Offers · Transfer
-  Listed; список (Status, POS, Name, Age, OVR «?», эмблема клуба) + панель
+  Listed (у нас «Выставлены» — и на продажу, и в аренду); список (Status, POS, Name, Age, OVR «?», эмблема клуба) + панель
   игрока + фигура; «Report Status: Scouting in progress… 20%, ETA 7 days».
 - **Received Offers** [видео, по словам автора]: по предложению — Accept, Reject,
   Negotiate, Delegate; «Block Offers» на Y/△; несколько клубов на одного игрока

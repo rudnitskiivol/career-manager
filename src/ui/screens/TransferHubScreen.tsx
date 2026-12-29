@@ -1,15 +1,17 @@
 /**
  * «Трансферный центр» (Transfer Hub FC): подвкладки L1/R1 — шортлист,
- * переговоры, входящие предложения, история. Слева список, справа
- * выбранный и действия с ним. Своих «на продажу» в ядре нет — вкладки тоже.
+ * переговоры, входящие предложения, выставленные игроки клуба, история.
+ * Слева список, справа выбранный и действия с ним.
  */
 import { useState } from 'react';
 import type { Club, Player } from '@core/index';
 import {
+  canRelease,
   estimateOf,
   FULL_KNOWLEDGE,
   isBlocked,
   MAX_SQUAD_SIZE,
+  MIN_SQUAD_SIZE,
   marketEntries,
   playerEstimate,
   windowAt,
@@ -17,7 +19,7 @@ import {
 import { ClubName } from '../components/Crest.tsx';
 import { Pill, ScreenHeader } from '../components/Shell.tsx';
 import { PlayerLink } from '../components/PlayerLink.tsx';
-import { dayMonth, money, positionLabel, rangeText, transferKindLabel } from '../format.ts';
+import { dayMonth, listedText, money, positionLabel, rangeText, transferKindLabel } from '../format.ts';
 import { useI18n } from '../i18n/index.ts';
 import { ratingColor } from '../rating.ts';
 import { padAction } from '../state/actions.ts';
@@ -26,8 +28,8 @@ import { useScreenActions } from '../state/layers.ts';
 import type { Target } from './TransferResultsScreen.tsx';
 import { joinOf, MarketNotes, TargetSide } from './TransferResultsScreen.tsx';
 
-type HubTab = 'shortlist' | 'talks' | 'incoming' | 'history';
-const TABS: readonly HubTab[] = ['shortlist', 'talks', 'incoming', 'history'];
+type HubTab = 'shortlist' | 'talks' | 'incoming' | 'listed' | 'history';
+const TABS: readonly HubTab[] = ['shortlist', 'talks', 'incoming', 'listed', 'history'];
 
 /** Строка списка: игрок со своим клубом, статусом и действиями. */
 interface Row {
@@ -35,6 +37,8 @@ interface Row {
   readonly target: Target;
   readonly status: string;
   readonly tone: 'warn' | 'loss' | 'mut' | undefined;
+  /** Покупатель у входящего: свой клуб в каждой строке ничего не говорит. */
+  readonly buyer?: Club | undefined;
 }
 
 export function TransferHubScreen({ game }: { readonly game: GameApi }): React.JSX.Element {
@@ -67,6 +71,8 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
       owner.club.id === clubId ? estimateOf(owner.player, FULL_KNOWLEDGE) : playerEstimate(season, playerId);
     return estimate === undefined ? undefined : { player: owner.player, club: owner.club, estimate };
   };
+
+  const offersFor = (id: string) => season.transfer.incoming.filter((one) => one.playerId === id);
 
   const rows: readonly Row[] =
     tab === 'shortlist'
@@ -116,10 +122,19 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
                       target,
                       status: t('market.hub.offered', { kind: transferKindLabel(offer.kind), amount: money(offer.fee) }),
                       tone: 'warn',
+                      buyer: byId.get(offer.toClubId),
                     },
                   ];
             })
-          : [];
+          : tab === 'listed'
+            ? club.squad.flatMap((player) => {
+                const target = targetOf(player.id);
+                const status = listedText(player.id, season.transfer);
+                return target === undefined || status === undefined
+                  ? []
+                  : [{ id: player.id, target, status, tone: offersFor(player.id).length > 0 ? 'warn' : undefined }];
+              })
+            : [];
   const current = rows.find((row) => row.id === selected) ?? rows[0];
   const playerId = current?.target.player.id;
   const talk = season.transfer.talks.find((one) => one.playerId === playerId);
@@ -142,6 +157,25 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
     playerId !== undefined && freeScout !== undefined && game.network({ kind: 'assign', scoutId: freeScout.id, playerId });
   const accept = () => offer !== undefined && game.acceptOffer(offer.id);
   const reject = () => offer !== undefined && game.rejectOffer(offer.id);
+  const waiting = tab === 'listed' && playerId !== undefined ? offersFor(playerId) : [];
+  const onSale = playerId !== undefined && season.transfer.saleList.includes(playerId);
+  const onLoan = playerId !== undefined && season.transfer.loanList.includes(playerId);
+  const saleOff = () => playerId !== undefined && game.listPlayer(playerId, 'sale', false);
+  const loanOff = () => playerId !== undefined && game.listPlayer(playerId, 'loan', false);
+  const seeOffers = () => {
+    const first = waiting[0];
+    pickTab('incoming');
+    setSelected(first?.id);
+  };
+  /** Что происходит с выставленным: ждёт ответа, ждёт клубы или уйти не может. */
+  const listedNote = () => {
+    const player = current?.target.player;
+    if (waiting.length > 0) return t('market.hub.listed.offers', { count: waiting.length });
+    if (player !== undefined && !canRelease(club, player)) {
+      return t(player.retiring === true ? 'market.hub.listed.retiring' : 'market.hub.listed.stuck', { min: MIN_SQUAD_SIZE });
+    }
+    return t(open ? 'market.hub.listed.waiting' : 'market.hub.listed.closed');
+  };
   const haggle = () => offer !== undefined && game.openHaggle(offer.id);
 
   useScreenActions(
@@ -160,7 +194,13 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
                 padAction('X', 'hub:haggle', t('contract.haggle.open'), haggle),
                 padAction('RS', 'hub:reject', t('transfers.reject'), reject),
               ]
-            : [],
+            : tab === 'listed'
+              ? [
+                  padAction('Y', 'hub:seeOffers', t('market.hub.listed.see'), seeOffers, waiting.length > 0),
+                  padAction('X', 'hub:saleOff', t('squadHub.action.saleOff'), saleOff, onSale),
+                  padAction('RS', 'hub:loanOff', t('squadHub.action.loanOff'), loanOff, onLoan),
+                ]
+              : [],
   );
 
   const pickTab = (next: string) => {
@@ -172,12 +212,14 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
     shortlist: t('transfers.shortlist'),
     talks: t('transfers.talks'),
     incoming: t('transfers.incomingCaption'),
+    listed: t('market.hub.listed.caption'),
     history: t('transfers.dealsCaption'),
   };
   const empties: Record<HubTab, string> = {
     shortlist: t('transfers.shortlistEmpty'),
     talks: t('transfers.talksEmpty'),
     incoming: t('transfers.incomingEmpty'),
+    listed: t('market.hub.listed.empty'),
     history: t('transfers.dealsEmpty'),
   };
 
@@ -253,7 +295,7 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
                   <th scope="col">{t('table.col.player')}</th>
                   <th scope="col">{t('table.col.age')}</th>
                   <th scope="col">{t('table.col.ovr')}</th>
-                  <th scope="col">{t('table.col.club')}</th>
+                  <th scope="col">{t(tab === 'incoming' ? 'transfers.buyer' : 'table.col.club')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -287,7 +329,7 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
                         <b style={{ color: ratingColor(estimate.overall.low) }}>{rangeText(estimate.overall)}</b>
                       </td>
                       <td>
-                        <ClubName club={owner} short />
+                        <ClubName club={row.buyer ?? owner} short />
                       </td>
                     </tr>
                   );
@@ -319,6 +361,11 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
                   <b>{t('transfers.perWeek', { amount: money(offer.wage) })}</b>
                 </span>
               </div>
+            )}
+            {tab === 'listed' && (
+              <p className="mut market__note" data-testid="listed-note">
+                {listedNote()}
+              </p>
             )}
             <div className="pills market__pills">
               {tab === 'shortlist' && (
@@ -355,8 +402,27 @@ export function TransferHubScreen({ game }: { readonly game: GameApi }): React.J
                   </Pill>
                 </>
               )}
+              {tab === 'listed' && (
+                <>
+                  {waiting.length > 0 && (
+                    <Pill pad="Y" primary onClick={seeOffers}>
+                      {t('market.hub.listed.see')}
+                    </Pill>
+                  )}
+                  {onSale && (
+                    <Pill pad="X" alt onClick={saleOff}>
+                      {t('squadHub.action.saleOff')}
+                    </Pill>
+                  )}
+                  {onLoan && (
+                    <Pill pad="RS" alt onClick={loanOff}>
+                      {t('squadHub.action.loanOff')}
+                    </Pill>
+                  )}
+                </>
+              )}
             </div>
-            <MarketNotes game={game} />
+            {tab !== 'listed' && <MarketNotes game={game} />}
           </TargetSide>
         )}
       </div>

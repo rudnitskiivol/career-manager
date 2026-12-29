@@ -213,14 +213,19 @@ export function TargetSide({
       ) : (
         <p className="dim market__hidden">{t('market.attributesHidden')}</p>
       )}
-      <span className="prow market__know">
-        <span className="mut">{t('market.knowledge')}</span>
-        <b data-testid="target-knowledge">{t('transfers.pct', { pct: estimate.pct })}</b>
-      </span>
-      <span className="bar" aria-hidden="true">
-        <i style={{ width: `${estimate.pct}%` }} />
-      </span>
-      <span className="dim market__scout">{scoutNote}</span>
+      {/* Своего игрока изучать незачем. */}
+      {club?.id !== game.clubId && (
+        <>
+          <span className="prow market__know">
+            <span className="mut">{t('market.knowledge')}</span>
+            <b data-testid="target-knowledge">{t('transfers.pct', { pct: estimate.pct })}</b>
+          </span>
+          <span className="bar" aria-hidden="true">
+            <i style={{ width: `${estimate.pct}%` }} />
+          </span>
+          <span className="dim market__scout">{scoutNote}</span>
+        </>
+      )}
       {children}
     </aside>
   );

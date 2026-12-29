@@ -140,5 +140,8 @@
   "offers": "Offers",
   "offers.open": "allowed",
   "offers.blocked": "blocked",
-  "offers.clauseOnly": "release clause only"
+  "offers.clauseOnly": "release clause only",
+  "offers.sale": "transfer listed",
+  "offers.loan": "loan listed",
+  "offers.both": "transfer, loan"
 }

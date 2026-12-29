@@ -33,5 +33,30 @@
   "action.plan": "Development plan",
   "group.transfer": "Transfer",
   "action.blockOffers": "Block offers",
-  "action.allowOffers": "Allow offers"
+  "action.allowOffers": "Allow offers",
+  "action.saleOn": "Add to transfer list",
+  "action.saleOff": "Remove from transfer list",
+  "action.loanOn": "Add to loan list",
+  "action.loanOff": "Remove from loan list",
+  "action.release": "Release player",
+  "release.title": "Release player",
+  "release.heading": "Release {player}?",
+  "release.cost": "Compensation",
+  "release.costValue": {
+    "one": "{amount} ({count} week at {wage})",
+    "other": "{amount} ({count} weeks at {wage})"
+  },
+  "release.budget": "Transfer budget",
+  "release.budgetValue": "{before} → {after}",
+  "release.wage": "Wages freed",
+  "release.note": "The club pays the rest of the contract. The player becomes a free agent straight away, and any club can sign them. This can’t be undone.",
+  "release.noteVeteran": "The club pays the rest of the contract, and the player retires. This can’t be undone.",
+  "release.confirm": "Release",
+  "release.cancel": "Cancel",
+  "release.error.missing": "The player is no longer at the club",
+  "release.error.loan": "The player is on loan: their contract is with another club",
+  "release.error.leaving": "The player has already agreed a move and leaves in the summer",
+  "release.error.squad-small": "The squad is at its minimum size: nobody can be released",
+  "release.error.position": "This is the last player at this position",
+  "release.error.budget": "The transfer budget can’t cover the compensation"
 }

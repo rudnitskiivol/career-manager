@@ -148,5 +148,8 @@
   "offers": "Предложения",
   "offers.open": "принимаются",
   "offers.blocked": "закрыты",
-  "offers.clauseOnly": "только отступные"
+  "offers.clauseOnly": "только отступные",
+  "offers.sale": "на продажу",
+  "offers.loan": "в аренду",
+  "offers.both": "продажа, аренда"
 }

@@ -18,6 +18,7 @@ import { HagglePanel } from './components/HagglePanel.tsx';
 import { PressPanel } from './components/PressPanel.tsx';
 import { NegotiationPanel } from './components/NegotiationPanel.tsx';
 import { ContractPanel } from './components/ContractPanel.tsx';
+import { ReleasePanel } from './components/ReleasePanel.tsx';
 import { CentralScreen } from './screens/CentralScreen.tsx';
 import { PreMatchScreen } from './screens/PreMatchScreen.tsx';
 import { LiveScreen } from './screens/LiveScreen.tsx';
@@ -158,6 +159,7 @@ export function App(): React.JSX.Element {
   const closeHaggle = game.closeHaggle;
   const closePress = game.closePress;
   const closeContract = game.closeContract;
+  const closeRelease = game.closeRelease;
   // Esc закрывает и панели, и экран игрока: он тоже открыт поверх раздела.
   const closePanel = useCallback(() => {
     setPanel('none');
@@ -166,7 +168,8 @@ export function App(): React.JSX.Element {
     closeHaggle();
     closePress();
     closeContract();
-  }, [closePlayer, closeTalk, closeHaggle, closePress, closeContract]);
+    closeRelease();
+  }, [closePlayer, closeTalk, closeHaggle, closePress, closeContract, closeRelease]);
   // Подсказка первого запуска тоже поверх экрана: пауза под ней не открывается.
   const panelOpen =
     panel !== 'none' ||
@@ -175,6 +178,7 @@ export function App(): React.JSX.Element {
     game.haggle !== undefined ||
     game.press !== undefined ||
     game.contractTalk !== undefined ||
+    game.releasing !== undefined ||
     (game.phase === 'play' && !settings.onboarded);
   const playing = game.phase === 'play' && game.live === undefined;
   const busy = game.busy !== undefined;
@@ -287,6 +291,7 @@ export function App(): React.JSX.Element {
       {game.haggle !== undefined && <HagglePanel game={game} haggle={game.haggle} />}
       {game.press !== undefined && <PressPanel game={game} conference={game.press.conference} />}
       {game.contractTalk !== undefined && <ContractPanel game={game} />}
+      {game.releasing !== undefined && <ReleasePanel game={game} playerId={game.releasing} />}
       {game.signing !== undefined && <SigningCard game={game} signing={game.signing} />}
       {panel === 'pause' && (
         <PauseMenu game={game} settings={settings} onHelp={toggleHelp} onClose={closePanel} />

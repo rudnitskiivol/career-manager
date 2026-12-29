@@ -29,6 +29,7 @@ import type {
   Trait,
   TrainingFocusId,
   TransferKind,
+  TransferState,
   TransferWindow,
 } from '@core/index';
 import {
@@ -462,9 +463,20 @@ export function divisionMoveTone(kind: DivisionMoveKind): 'win' | 'loss' {
   return kind === 'relegated' ? 'loss' : 'win';
 }
 
+/** Куда выставлен свой игрок: на продажу, в аренду или в оба списка; undefined — никуда. */
+export function listedText(playerId: string, transfer: TransferState): string | undefined {
+  const sale = transfer.saleList.includes(playerId);
+  const loan = transfer.loanList.includes(playerId);
+  return sale || loan ? t(sale && loan ? 'player.offers.both' : sale ? 'player.offers.sale' : 'player.offers.loan') : undefined;
+}
+
 /** Принимает ли клуб предложения по своему игроку; отступные действуют и у закрытого. */
-export function offersText(player: Player, blocked: boolean): string {
-  if (!blocked) {
+export function offersText(player: Player, transfer: TransferState): string {
+  const listed = listedText(player.id, transfer);
+  if (listed !== undefined) {
+    return listed;
+  }
+  if (!transfer.blocked.includes(player.id)) {
     return t('player.offers.open');
   }
   return t(player.contract.releaseClause === undefined ? 'player.offers.blocked' : 'player.offers.clauseOnly');

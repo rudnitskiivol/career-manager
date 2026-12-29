@@ -682,6 +682,50 @@ test('игрока можно закрыть для предложений и о
   await expect(profile.locator('.prow').filter({ hasText: 'Предложения' })).toContainText('принимаются');
 });
 
+test('игрока можно выставить на продажу и снять, а отпустить — с подтверждением', async ({ page }, info) => {
+  await open(page, 'Состав');
+  // Нижняя строка: меню у края списка обязано остаться видимым целиком.
+  const row = page.locator('.hub-row').last();
+  const name = await row.getByRole('button').first().innerText();
+  const item = (label: string) => page.getByRole('menuitem', { name: label, exact: true });
+  const choose = async (label: string) => {
+    for (let click = 0; click < 2 && !(await item(label).isVisible()); click += 1) {
+      await row.locator('td').nth(1).click();
+    }
+    await item(label).click();
+  };
+  await choose('Выставить на продажу');
+  await expect(row).toContainText('на продажу');
+  await choose('Предложить в аренду');
+  await expect(row).toContainText('продажа, аренда');
+  await shot(page, info, 'squad-listed');
+
+  await open(page, 'Трансферный центр');
+  await page.getByRole('button', { name: 'Выставлены', exact: true }).click();
+  await expect(page.locator('.hub-row')).toHaveCount(1);
+  await expect(page.getByTestId('listed-note')).toContainText('Предложений пока нет');
+  await shot(page, info, 'hub-listed');
+  await page.getByRole('button', { name: 'Снять с продажи' }).click();
+  await page.getByRole('button', { name: 'Убрать из аренды' }).click();
+  await expect(page.getByText('Никто не выставлен')).toBeVisible();
+
+  await open(page, 'Состав');
+  const count = await page.locator('.hub-row').count();
+  await choose('Отпустить игрока');
+  const panel = page.getByTestId('release-panel');
+  await expect(panel).toContainText('Компенсация');
+  await expect(page.getByTestId('release-cancel')).toBeFocused();
+  await shot(page, info, 'release');
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(page.locator('.hub-row')).toHaveCount(count);
+  await choose('Отпустить игрока');
+  await page.getByTestId('release-confirm').click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator('.hub-row')).toHaveCount(count - 1);
+  await expect(page.locator('.hub-row').filter({ hasText: name })).toHaveCount(0);
+});
+
 test('пауза: «Остановки» выбирают, на чём встаёт время, и помнят выбор', async ({ page }, info) => {
   const pause = page.getByTestId('pause-menu');
   const openStops = async () => {

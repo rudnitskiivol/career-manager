@@ -263,7 +263,7 @@ export function PlayerPanel({
           <Row label={t('player.wage')}>{t('player.perWeek', { amount: money(player.contract.wage) })}</Row>
           <Row label={t('player.contract')}>{t('player.untilValue', { season: player.contract.untilSeason })}</Row>
           {own && player.loan === undefined && (
-            <Row label={t('player.offers')}>{offersText(player, season.transfer.blocked.includes(player.id))}</Row>
+            <Row label={t('player.offers')}>{offersText(player, season.transfer)}</Row>
           )}
         </div>
       </PlayerCard>

@@ -5,7 +5,7 @@
  * выбранного игрока. Кнопок в строках нет, как в FC.
  */
 import { Fragment, useEffect, useState } from 'react';
-import type { AttributeKey, Club, Player, Position, SquadRole } from '@core/index';
+import type { AttributeKey, Club, Player, Position, SquadRole, TransferState } from '@core/index';
 import {
   ATTRIBUTE_KEYS,
   averageRating,
@@ -20,7 +20,7 @@ import {
 import { Flag, Portrait, ShirtNumber, useFlag } from '../components/Identity.tsx';
 import { PlayerLink } from '../components/PlayerLink.tsx';
 import { ScreenHeader } from '../components/Shell.tsx';
-import { attributeLabel, integrationPct, money, moraleTone, offersText, positionLabel, ratingText, traitLabel } from '../format.ts';
+import { attributeLabel, integrationPct, listedText, money, moraleTone, offersText, positionLabel, ratingText, traitLabel } from '../format.ts';
 import { nameParts } from '../names.ts';
 import { matchRatingColor, panelAttributes, ratingColor } from '../rating.ts';
 import { padAction } from '../state/actions.ts';
@@ -63,11 +63,11 @@ const FORM_GLYPH = { up: '↗', flat: '→', down: '↘' } as const;
 function Side({
   club,
   player,
-  blocked,
+  transfer,
 }: {
   readonly club: Club;
   readonly player: Player;
-  readonly blocked: boolean;
+  readonly transfer: TransferState;
 }): React.JSX.Element {
   const { t } = useI18n();
   const nation = useFlag(player.nationality);
@@ -146,7 +146,7 @@ function Side({
         {player.loan === undefined && (
           <span className="prow" data-testid="player-offers">
             <span className="mut">{t('player.offers')}</span>
-            <b>{offersText(player, blocked)}</b>
+            <b>{offersText(player, transfer)}</b>
           </span>
         )}
       </div>
@@ -237,19 +237,27 @@ export function SquadHubScreen({ game }: { readonly game: GameApi }): React.JSX.
     ],
   };
 
+  const { transfer } = game.season;
   const cells = (player: Player): React.ReactNode[] => {
+    const listed = listedText(player.id, transfer);
     const head = [
       <ShirtNumber key="n" number={player.number} />,
       <span key="p" className="mut">
         {positionLabel(player.position)}
       </span>,
-      <PlayerLink
-        key="name"
-        name={player.name}
-        short
-        face={{ id: player.id, club }}
-        onOpen={() => game.openPlayer(player.id)}
-      />,
+      <span key="name" className="hub-name">
+        <PlayerLink
+          name={player.name}
+          short
+          face={{ id: player.id, club }}
+          onOpen={() => game.openPlayer(player.id)}
+        />
+        {listed !== undefined && (
+          <span className="chip hub-name__listed" data-tone="warn">
+            {listed}
+          </span>
+        )}
+      </span>,
     ];
     const ovr = (
       <b key="o" style={{ color: ratingColor(player.overall) }}>
@@ -318,11 +326,35 @@ export function SquadHubScreen({ game }: { readonly game: GameApi }): React.JSX.
     ];
   };
 
-  const blocked = new Set(game.season.transfer.blocked);
   const actionsFor = (player: Player) => {
     const own = player.loan === undefined;
-    const closed = blocked.has(player.id);
+    const closed = transfer.blocked.includes(player.id);
+    const forSale = transfer.saleList.includes(player.id);
+    const forLoan = transfer.loanList.includes(player.id);
+    // Порядок групп — как в FC: сначала трансфер, расторжение — последним в контракте.
     return [
+      {
+        group: t('squadHub.group.transfer'),
+        items: own
+          ? [
+              {
+                id: 'sale',
+                label: t(forSale ? 'squadHub.action.saleOff' : 'squadHub.action.saleOn'),
+                run: () => game.listPlayer(player.id, 'sale', !forSale),
+              },
+              {
+                id: 'loan',
+                label: t(forLoan ? 'squadHub.action.loanOff' : 'squadHub.action.loanOn'),
+                run: () => game.listPlayer(player.id, 'loan', !forLoan),
+              },
+              {
+                id: 'block',
+                label: t(closed ? 'squadHub.action.allowOffers' : 'squadHub.action.blockOffers'),
+                run: () => game.blockOffers(player.id, !closed),
+              },
+            ]
+          : [],
+      },
       {
         group: t('squadHub.group.squad'),
         items: [
@@ -336,17 +368,10 @@ export function SquadHubScreen({ game }: { readonly game: GameApi }): React.JSX.
       },
       {
         group: t('squadHub.group.contract'),
-        items: own ? [{ id: 'renew', label: t('player.renew'), run: () => game.openContract(player.id, 'renew') }] : [],
-      },
-      {
-        group: t('squadHub.group.transfer'),
         items: own
           ? [
-              {
-                id: 'block',
-                label: t(closed ? 'squadHub.action.allowOffers' : 'squadHub.action.blockOffers'),
-                run: () => game.blockOffers(player.id, !closed),
-              },
+              { id: 'renew', label: t('player.renew'), run: () => game.openContract(player.id, 'renew') },
+              { id: 'release', label: t('squadHub.action.release'), run: () => game.openRelease(player.id) },
             ]
           : [],
       },
@@ -440,7 +465,7 @@ export function SquadHubScreen({ game }: { readonly game: GameApi }): React.JSX.
             </tbody>
           </table>
         </section>
-        {current !== undefined && <Side club={club} player={current} blocked={blocked.has(current.id)} />}
+        {current !== undefined && <Side club={club} player={current} transfer={transfer} />}
       </div>
     </div>
   );

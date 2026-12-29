@@ -375,7 +375,7 @@ export function FinancesScreen({ game }: { readonly game: GameApi }): React.JSX.
   const [amount, setAmount] = useState<number>(5_000);
   const perGame = gateToBudget(club, divisionOf(season.world, club.id).tier);
   const income = summary.gate + summary.europe + summary.prize + summary.sales;
-  const expenses = -summary.purchases;
+  const expenses = -(summary.purchases + summary.release);
   const profit = income - expenses;
   const toWage = () => game.rebalance(amount);
   const toTransfer = () => game.rebalance(-amount);
@@ -395,6 +395,7 @@ export function FinancesScreen({ game }: { readonly game: GameApi }): React.JSX.
     { key: 'prize', title: t('finance.row.prize'), value: summary.prize, color: 'var(--color-draw)' },
     { key: 'europe', title: t('finance.row.europe'), value: summary.europe, color: '#c05cc4' },
     { key: 'purchases', title: t('finance.row.purchases'), value: summary.purchases, color: 'var(--color-loss)' },
+    { key: 'release', title: t('finance.row.release'), value: summary.release, color: 'var(--color-loss)' },
     { key: 'rebalance', title: t('finance.row.rebalance'), value: summary.rebalance, color: 'var(--color-dim)' },
   ];
   const entries = season.finance.entries.map((entry, no) => ({ ...entry, no })).reverse();

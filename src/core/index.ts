@@ -857,6 +857,7 @@ export {
   freeAgentOf,
   freeAgentsOffseason,
   freeDemandPct,
+  seeksClub,
   signFreeAgent,
 } from './season/freeAgents.ts';
 export { freeAgentEstimate } from './season/network.ts';

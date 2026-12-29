@@ -33,5 +33,32 @@
   "action.plan": "План развития",
   "group.transfer": "Трансфер",
   "action.blockOffers": "Блокировать предложения",
-  "action.allowOffers": "Разрешить предложения"
+  "action.allowOffers": "Разрешить предложения",
+  "action.saleOn": "Выставить на продажу",
+  "action.saleOff": "Снять с продажи",
+  "action.loanOn": "Предложить в аренду",
+  "action.loanOff": "Убрать из аренды",
+  "action.release": "Отпустить игрока",
+  "release.title": "Отпустить игрока",
+  "release.heading": "Отпустить: {player}?",
+  "release.cost": "Компенсация",
+  "release.costValue": {
+    "one": "{amount} ({count} неделя по {wage})",
+    "few": "{amount} ({count} недели по {wage})",
+    "many": "{amount} ({count} недель по {wage})",
+    "other": "{amount} ({count} недели по {wage})"
+  },
+  "release.budget": "Трансферный бюджет",
+  "release.budgetValue": "{before} → {after}",
+  "release.wage": "Освободится в ведомости",
+  "release.note": "Клуб выплатит остаток контракта. Игрок сразу станет свободным агентом, и его сможет подписать любой клуб. Отменить это нельзя.",
+  "release.noteVeteran": "Клуб выплатит остаток контракта, а игрок завершит карьеру. Отменить это нельзя.",
+  "release.confirm": "Отпустить",
+  "release.cancel": "Отмена",
+  "release.error.missing": "Игрока уже нет в клубе",
+  "release.error.loan": "Игрок в аренде: контракт у него с другим клубом",
+  "release.error.leaving": "Игрок уже договорился о переходе и уйдёт летом",
+  "release.error.squad-small": "Состав на минимуме: отпустить никого нельзя",
+  "release.error.position": "Это последний игрок на своей позиции",
+  "release.error.budget": "В трансферном бюджете не хватает денег на компенсацию"
 }

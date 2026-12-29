@@ -12,6 +12,7 @@ import type {
   HaggleReply,
   LeagueDataset,
   LiveRound,
+  PlayerList,
   Manager,
   ManagerStyle,
   PressAnswer,
@@ -56,6 +57,8 @@ import {
   playRound,
   rejectIncoming,
   haggleIncoming,
+  releasePlayer as releaseFromClub,
+  setListed,
   setOffersBlocked,
   rejectJob,
   restoreLive,
@@ -299,6 +302,13 @@ export interface GameApi extends Game {
   readonly rejectOffer: (id: string) => void;
   /** Закрыть игрока своего клуба для предложений или открыть снова. */
   readonly blockOffers: (playerId: string, blocked: boolean) => void;
+  /** Выставить игрока своего клуба на продажу или в аренду либо снять. */
+  readonly listPlayer: (playerId: string, list: PlayerList, listed: boolean) => void;
+  /** Игрок, расторжение контракта с которым ждёт подтверждения. */
+  readonly releasing: string | undefined;
+  readonly openRelease: (playerId: string) => void;
+  readonly closeRelease: () => void;
+  readonly releasePlayer: (playerId: string) => void;
   /** Итог последнего трансферного действия для показа в интерфейсе. */
   readonly transferNote: string;
   /** Убрать подписи последних действий: выбран другой игрок. */
@@ -1017,6 +1027,24 @@ export function useGame(
     }));
   }, []);
 
+  const listPlayer = useCallback((playerId: string, list: PlayerList, listed: boolean) => {
+    setGame((current) => ({
+      ...current,
+      season: setListed(current.season, playerId, list, listed),
+    }));
+  }, []);
+
+  const [releasing, setReleasing] = useState<string | undefined>(undefined);
+  const openRelease = useCallback((playerId: string) => setReleasing(playerId), []);
+  const closeRelease = useCallback(() => setReleasing(undefined), []);
+  const releasePlayer = useCallback((playerId: string) => {
+    setGame((current) => ({
+      ...current,
+      season: releaseFromClub(current.season, playerId).season,
+    }));
+    setReleasing(undefined);
+  }, []);
+
   const rejectOffer = useCallback((id: string) => {
     setGame((current) => ({
       ...current,
@@ -1119,6 +1147,11 @@ export function useGame(
       acceptOffer,
       rejectOffer,
       blockOffers,
+      listPlayer,
+      releasing,
+      openRelease,
+      closeRelease,
+      releasePlayer,
       transferNote,
       clearNotes,
       youth,
@@ -1201,6 +1234,11 @@ export function useGame(
       acceptOffer,
       rejectOffer,
       blockOffers,
+      listPlayer,
+      releasing,
+      openRelease,
+      closeRelease,
+      releasePlayer,
       transferNote,
       clearNotes,
       youth,

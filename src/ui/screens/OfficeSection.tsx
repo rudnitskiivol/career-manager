@@ -50,7 +50,7 @@ export function OfficeSection({ game }: { readonly game: GameApi }): React.JSX.E
   const goals = goalsProgress(season);
   const summary = financeSummary(season);
   const income = summary.gate + summary.europe + summary.prize + summary.sales;
-  const profit = income + summary.purchases;
+  const profit = income + summary.purchases + summary.release;
   const matches = clubMatches(season, clubId, euroNames(game.dataset));
   const next = matches.find((match) => match.result === undefined && match.date >= season.date);
   const today = calendarDate(season.date);
